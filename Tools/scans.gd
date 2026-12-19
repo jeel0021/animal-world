@@ -3,7 +3,15 @@ const OUT="res://Kit/Scans/"
 func load_map(path):
  var img=Image.load_from_file(ProjectSettings.globalize_path("res://Sources/"+path))
  assert(img!=null)
- if img.get_width()>512: img.resize(512,512,Image.INTERPOLATE_LANCZOS)
+ # Use native resolution within the asset tier. Never invent detail by upscaling.
+ var hero=path.begins_with("bark_willow/") or path.begins_with("rock/")
+ var limit=2048 if hero else 1024
+ var longest=maxi(img.get_width(),img.get_height())
+ if longest>limit:
+  var scale_factor=float(limit)/longest
+  img.resize(maxi(1,roundi(img.get_width()*scale_factor)),maxi(1,roundi(img.get_height()*scale_factor)),Image.INTERPOLATE_LANCZOS)
+ if longest<(1024 if hero else 512):
+  push_warning("Below source detail budget: "+path)
  if path.ends_with("fern_02_diff_1k.jpg"):
   img.convert(Image.FORMAT_RGBA8)
   var alpha=Image.load_from_file(ProjectSettings.globalize_path("res://Sources/fern_02/alpha.jpg"))
