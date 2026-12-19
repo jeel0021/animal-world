@@ -1,0 +1,66 @@
+{
+  "Sources/bark_willow/arm.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/bark_willow/Diffuse.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/bark_willow/nor_gl.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/rock_face_03/arm.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/rock_face_03/Diffuse.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/rock_face_03/nor_gl.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/fern_02/alpha.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/forest_floor/arm.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/forest_floor/Diffuse.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/forest_floor/nor_gl.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/rock/textures/rock_moss_set_01_rough_1k.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/rock/textures/rock_moss_set_01_nor_gl_1k.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/rock/textures/rock_moss_set_01_diff_1k.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/fern_02/textures/fern_02_diff_1k.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/fern_02/textures/fern_02_arm_1k.jpg": [
+    1024,
+    1024
+  ],
+  "Sources/fern_02/textures/fern_02_nor_gl_1k.jpg": [
+    1024,
+    1024
+  ]
+}
