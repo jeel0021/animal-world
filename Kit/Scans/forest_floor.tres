@@ -1,0 +1,14 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Kit/scanned.gdshader" id="1_r31w1"]
+[ext_resource type="Texture2D" path="res://Kit/Scans/forest_floor_Diffuse.res" id="2_6pndw"]
+[ext_resource type="Texture2D" path="res://Kit/Scans/forest_floor_arm.res" id="3_ax61p"]
+[ext_resource type="Texture2D" path="res://Kit/Scans/forest_floor_nor_gl.res" id="4_58x1p"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_r31w1")
+shader_parameter/Diffuse = ExtResource("2_6pndw")
+shader_parameter/nor_gl = ExtResource("4_58x1p")
+shader_parameter/arm = ExtResource("3_ax61p")
+shader_parameter/kind = 2

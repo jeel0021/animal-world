@@ -1,0 +1,13 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://Kit/Scans/rock_textures_rock_moss_set_01_diff_1k.res" id="1_gkc26"]
+[ext_resource type="Texture2D" path="res://Kit/Scans/rock_textures_rock_moss_set_01_nor_gl_1k.res" id="2_v4076"]
+[ext_resource type="Texture2D" path="res://Kit/Scans/rock_textures_rock_moss_set_01_rough_1k.res" id="3_lw7rx"]
+
+[resource]
+albedo_color = Color(0.62, 0.68, 0.71, 1)
+albedo_texture = ExtResource("1_gkc26")
+roughness_texture = ExtResource("3_lw7rx")
+roughness_texture_channel = 1
+normal_enabled = true
+normal_texture = ExtResource("2_v4076")

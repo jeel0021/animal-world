@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_lv4jf"]
+size = Vector3(3.6, 0.2, 29)
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_i3uf8"]
+vertices = PackedVector3Array(-1.35, 0, -6.8, 1.35, 0, -6.8, 1.35, 0, 21, -1.35, 0, 21)
+polygons = [PackedInt32Array(0, 1, 2, 3)]
+
+[node name="Crossing" type="Node3D" unique_id=1573395017]
+
+[node name="StaticBody3D" type="StaticBody3D" parent="." unique_id=1336528144]
+
+[node name="Ford" type="CollisionShape3D" parent="StaticBody3D" unique_id=1409460720]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.11, 7)
+shape = SubResource("BoxShape3D_lv4jf")
+
+[node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=1070494199]
+navigation_mesh = SubResource("NavigationMesh_i3uf8")

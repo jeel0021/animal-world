@@ -1,0 +1,56 @@
+@tool
+extends Node3D
+const BARK=preload("res://Kit/Scans/bark_willow.tres")
+const STONE=preload("res://Kit/Scans/rock_face_03.tres")
+const SOIL=preload("res://Kit/Scans/forest_floor.tres")
+const ROCK=preload("res://Kit/Scans/rock2.res")
+const FERN_A=preload("res://Kit/Scans/fern_022.res")
+const FERN_B=preload("res://Kit/Scans/fern_023.res")
+func _ready():
+ for tile in $Terrain.get_children():tile.material_override=SOIL
+ for layer in [$Banyan,$Banks,$River,$Canopy,$Ridge]:
+  for n in layer.get_children():
+   if not n is MultiMeshInstance3D:continue
+   var id=String(n.name)
+   if id.begins_with("Basalt") or id.begins_with("Boulder"):n.material_override=STONE
+   if id.begins_with("Banyan") or id.begins_with("Evergreen"):n.material_override=BARK
+   if id.begins_with("Banyan"):
+    var fig=preload("res://Kit/prop_ghats_RiverFig_01_LOD1.res")
+    n.multimesh.mesh=fig
+    if not Engine.is_editor_hint():
+     n.levels=n.levels.duplicate()
+     n.levels[1]=fig
+   if id.begins_with("Fern"):
+    var fern=FERN_A if n.get_index()%2 else FERN_B
+    if Engine.is_editor_hint():
+     n.multimesh.mesh=fern
+     continue
+    n.levels=n.levels.duplicate()
+    n.levels[1]=fern
+    n.cuts=Vector2(7,24)
+    n.multimesh.mesh=fern
+   if id.begins_with("Boulder") and absf(n.position.x)<9 and n.position.z> -12 and n.position.z<25:
+    if Engine.is_editor_hint():continue
+    var mm=n.multimesh
+    var near=MultiMeshInstance3D.new()
+    near.name="Moss"+id
+    near.multimesh=MultiMesh.new()
+    near.multimesh.transform_format=MultiMesh.TRANSFORM_3D
+    near.multimesh.mesh=ROCK
+    var keep=[]
+    var focus=[]
+    for i in mm.instance_count:
+     var t=mm.get_instance_transform(i)
+     var pos=t.origin+n.position
+     if absf(pos.x)<6.5 and pos.z<16 and pos.z> -10 and t.basis.get_scale().x>.74 and i%3==0:
+      focus.append(t)
+     else:keep.append(t)
+    if focus.is_empty():
+     near.free()
+     continue
+    near.transform=n.transform
+    near.multimesh.instance_count=focus.size()
+    for i in focus.size():near.multimesh.set_instance_transform(i,focus[i])
+    mm.instance_count=keep.size()
+    for i in keep.size():mm.set_instance_transform(i,keep[i])
+    layer.add_child(near)

@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://Kit/surface.gdshader" id="1_52qup"]
+[ext_resource type="Texture2D" path="res://Kit/Maps/albedo.res" id="2_f8ii7"]
+[ext_resource type="Texture2D" path="res://Kit/Maps/normal.res" id="3_hc8fp"]
+[ext_resource type="Texture2D" path="res://Kit/Maps/orm.res" id="4_sg3bb"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_52qup")
+shader_parameter/albedo = ExtResource("2_f8ii7")
+shader_parameter/orm = ExtResource("4_sg3bb")
+shader_parameter/normal = ExtResource("3_hc8fp")

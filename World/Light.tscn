@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1evcl"]
+
+[sub_resource type="Sky" id="Sky_l87c4"]
+sky_material = SubResource("ProceduralSkyMaterial_1evcl")
+
+[sub_resource type="Environment" id="Environment_khfmv"]
+background_mode = 2
+background_energy_multiplier = 0.57
+sky = SubResource("Sky_l87c4")
+ambient_light_source = 2
+ambient_light_color = Color(0.78, 0.87, 1, 1)
+ambient_light_energy = 0.73
+tonemap_mode = 3
+tonemap_exposure = 0.94
+fog_enabled = true
+fog_light_color = Color(0.85490197, 0.9019608, 0.8627451, 1)
+fog_light_energy = 0.59
+fog_density = 0.0048
+
+[node name="Light" type="Node3D" unique_id=287983057]
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=981750179]
+transform = Transform3D(0.8480481, -0.38755843, 0.3614041, 0, 0.6819984, 0.7313537, -0.52991927, -0.6202231, 0.5783674, 0, 0, 0)
+light_color = Color(1, 0.88, 0.65, 1)
+light_energy = 1.6
+shadow_enabled = true
+directional_shadow_mode = 1
+directional_shadow_max_distance = 44.0
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=28934470]
+environment = SubResource("Environment_khfmv")

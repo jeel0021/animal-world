@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://Kit/prop_ghats_Banyan_01_LOD0.res" id="1_8p2is"]
+[ext_resource type="Script" path="res://World/detail.gd" id="2_uve6g"]
+[ext_resource type="ArrayMesh" path="res://Kit/prop_ghats_Banyan_01_LOD1.res" id="3_mb8k6"]
+[ext_resource type="ArrayMesh" path="res://Kit/prop_ghats_Banyan_01_LOD2.res" id="4_m1h1w"]
+
+[sub_resource type="MultiMesh" id="MultiMesh_wr1rk"]
+resource_local_to_scene = true
+transform_format = 1
+instance_count = 1
+mesh = ExtResource("1_8p2is")
+buffer = PackedFloat32Array(0.9800666, 0, 0.19866933, 0, 0, 1, 0, 0, -0.19866933, 0, 0.9800666, 0)
+
+[node name="Banyan" type="Node3D" unique_id=730731904]
+
+[node name="Banyan70" type="MultiMeshInstance3D" parent="." unique_id=758997652]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6.35, 1.12, 11)
+multimesh = SubResource("MultiMesh_wr1rk")
+script = ExtResource("2_uve6g")
+levels = Array[Mesh]([ExtResource("1_8p2is"), ExtResource("3_mb8k6"), ExtResource("4_m1h1w")])
+cuts = Vector2(18, 42)

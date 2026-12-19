@@ -1,0 +1,27 @@
+[
+  {
+    "height": 1080,
+    "max_ms": 477.312,
+    "over_budget": [
+      [
+        0,
+        477.312
+      ],
+      [
+        41,
+        26.21
+      ]
+    ],
+    "p95_ms": 5.967,
+    "peak_calls": 134,
+    "samples": 900
+  },
+  {
+    "height": 720,
+    "max_ms": 8.254,
+    "over_budget": [],
+    "p95_ms": 5.243,
+    "peak_calls": 132,
+    "samples": 900
+  }
+]

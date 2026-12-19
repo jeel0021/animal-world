@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://World/Terrain.tscn" id="1_na0sm"]
+[ext_resource type="PackedScene" path="res://World/River.tscn" id="2_jjsf8"]
+[ext_resource type="PackedScene" path="res://World/Banyan.tscn" id="3_2joal"]
+[ext_resource type="PackedScene" path="res://World/Canopy.tscn" id="4_ts7xt"]
+[ext_resource type="PackedScene" path="res://World/Banks.tscn" id="5_axp2c"]
+[ext_resource type="PackedScene" path="res://World/Ridge.tscn" id="6_sk4ag"]
+[ext_resource type="PackedScene" path="res://World/Light.tscn" id="7_pjq2m"]
+[ext_resource type="PackedScene" path="res://World/Crossing.tscn" id="8_lwgqv"]
+[ext_resource type="PackedScene" path="res://World/Player.tscn" id="9_y7b3d"]
+[ext_resource type="Script" path="res://World/walk.gd" id="10_ck5x2"]
+
+[ext_resource type="PackedScene" path="res://World/Arrival.tscn" id="arrival"]
+
+[ext_resource type="Script" path="res://World/finish.gd" id="finish"]
+[ext_resource type="PackedScene" path="res://World/Atmosphere.tscn" id="waterfx"]
+
+[node name="Monsoon" type="Node3D" unique_id=1449373416]
+script = ExtResource("finish")
+
+[node name="Terrain" type="Node3D" parent="." unique_id=1593791434 instance=ExtResource("1_na0sm")]
+
+[node name="River" type="Node3D" parent="." unique_id=1026387990 instance=ExtResource("2_jjsf8")]
+
+[node name="Banyan" type="Node3D" parent="." unique_id=730731904 instance=ExtResource("3_2joal")]
+
+[node name="Canopy" type="Node3D" parent="." unique_id=1506207171 instance=ExtResource("4_ts7xt")]
+
+[node name="Banks" type="Node3D" parent="." unique_id=904976366 instance=ExtResource("5_axp2c")]
+
+[node name="Ridge" type="Node3D" parent="." unique_id=1255088080 instance=ExtResource("6_sk4ag")]
+
+[node name="Light" type="Node3D" parent="." unique_id=287983057 instance=ExtResource("7_pjq2m")]
+
+[node name="Crossing" type="Node3D" parent="." unique_id=1573395017 instance=ExtResource("8_lwgqv")]
+
+[node name="Player" type="CharacterBody3D" parent="." unique_id=1907153533 instance=ExtResource("9_y7b3d")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 18)
+script = ExtResource("10_ck5x2")
+
+[node name="Atmosphere" parent="." instance=ExtResource("waterfx")]
+
+[node name="Arrival" parent="." instance=ExtResource("arrival")]
