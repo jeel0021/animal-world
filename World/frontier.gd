@@ -364,6 +364,9 @@ func shelter(tile,at):
  var roof = preload("res://Kit/PSX/floor_ceiling_2.glb").instantiate()
  roof.position.y = 2.9
  hut.add_child(roof)
+ var roof_hit = BoxShape3D.new()
+ roof_hit.size = Vector3(4,.08,4)
+ collider(body,roof_hit,roof.position)
  for z in [-1.7,1.7]:
   var beam = preload("res://Kit/PSX/beam_1.glb").instantiate()
   beam.position = Vector3(0,2.8,z)

@@ -105,9 +105,9 @@ func part(key,x,y,z,yaw=0):
  node.position=Vector3(x,y,z)
  node.rotation_degrees.y=yaw
  add_child(node)
- if key in ["roof","banner","fire","iron"]:return
+ if key in ["banner","fire","iron"]:return
  for mesh in node.find_children("*","MeshInstance3D"):
-  mesh.material_override=brick
+  if key!="roof":mesh.material_override=brick
   if key=="stair" or Engine.is_editor_hint():continue
   if not stone_meshes.has(key):stone_meshes[key]=mesh.mesh.create_trimesh_shape()
   var hit=CollisionShape3D.new()

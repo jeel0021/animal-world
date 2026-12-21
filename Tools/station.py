@@ -137,6 +137,8 @@ for z in [-6,0,6,12,18]:
     light(0,z,'1,.59,.23',.68,2.45,1.06)
 light(0,18.95,'1,.67,.32',1.35,4.4,2.4)
 light(-2.98,19.68,'0.33,0.82,1',.48,1.5,1.38)
+group("Roof")
+block(0,21,9,6,.08,2.97)
 assert not models-set(used),models-set(used)
 refs=[f'[ext_resource type="PackedScene" path="res://Kit/PSX/{n}.glb" id="{n}"]' for n in sorted(models)]
 (root/'World/Station.tscn').write_text('\n\n'.join(['[gd_scene format=3]']+refs+resources+nodes).replace(',.',',0.')+'\n')

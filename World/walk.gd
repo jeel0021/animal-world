@@ -1,9 +1,20 @@
 extends CharacterBody3D
 @onready var eye=$Explore
+const DOUBLE_TAP_MS = 300
+const FLIGHT_CEILING = 90.0 # Keep the ground inside the camera's 122 m far plane.
 var walking=true
-func visit(i):
- walking=i==0 or i==4
+var flying=false
+var last_space=-DOUBLE_TAP_MS-1
+
+func set_flight(enabled: bool):
+ flying=enabled
  velocity=Vector3.ZERO
+ motion_mode=MOTION_MODE_FLOATING if flying else MOTION_MODE_GROUNDED
+ last_space=-DOUBLE_TAP_MS-1
+
+func visit(i):
+ set_flight(false)
+ walking=i==0 or i==4
  if walking:
   position=Vector3(0,.32,22.6)
   eye.position=Vector3(0,1.6,0)
@@ -15,7 +26,17 @@ func visit(i):
   var views=[[Vector3(-1,2,16),Vector3(-7,3,11)],[Vector3(2,1.4,-1),Vector3(0,2,-11)],[Vector3(.12,2.24,9.8),Vector3(0,2.9,20)]]
   eye.look_at_from_position(views[i-1][0],views[i-1][1])
 func _input(e):
- if e is InputEventKey and e.pressed and e.keycode>=KEY_1 and e.keycode<=KEY_5: visit(e.keycode-KEY_1)
+ if e is InputEventKey and e.pressed and not e.echo:
+  if e.keycode>=KEY_1 and e.keycode<=KEY_5:
+   visit(e.keycode-KEY_1)
+  elif walking and e.keycode==KEY_F:
+   set_flight(not flying)
+  elif walking and e.keycode==KEY_SPACE:
+   var now=Time.get_ticks_msec()
+   if now-last_space<=DOUBLE_TAP_MS:
+    set_flight(not flying)
+   else:
+    last_space=now
  if e is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
   eye.rotation.y-=e.relative.x*.004
   eye.rotation.x=clamp(eye.rotation.x-e.relative.y*.004,-1.54,1.54)
@@ -24,6 +45,14 @@ func _physics_process(dt):
  var motion=Vector3(key(KEY_D)-key(KEY_A),0,key(KEY_S)-key(KEY_W)).limit_length()
  if not walking:
   eye.global_position+=(eye.global_basis*motion+Vector3.UP*(key(KEY_E)-key(KEY_Q)))*dt*7
+  return
+ if flying:
+  var speed=26.0 if key(KEY_CTRL) else 10.0
+  velocity=Basis(Vector3.UP,eye.rotation.y)*motion*speed
+  velocity.y=(key(KEY_SPACE)-key(KEY_SHIFT))*speed
+  if velocity.y>0.0:
+   velocity.y=minf(velocity.y,maxf(0.0,FLIGHT_CEILING-position.y)/dt)
+  move_and_slide()
   return
  var swim=position.y< -.68
  var speed=3.1 if swim else (7.2 if key(KEY_SHIFT) else 4.3)

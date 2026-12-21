@@ -3,9 +3,9 @@
 Open project.godot in Godot 4.7 and press F5. The opening view faces the falls from a radio station on the river. Walk through the middle opening onto the 24 m jetty. At the first junction turn left or right to reach land. Follow the trails to two open shelters or head off-trail into the hills, forests and waterways.
 
 - Use WASD to move and drag the left mouse button to look around. Hold Shift to sprint and press Space to jump. In deep water you float automatically and Space pushes you up.
+- Double-tap Space or press F to toggle flight while playing. Fly with WASD, hold Space to rise or Shift to descend, and hold Control to boost. Release movement keys to hover. Flight respects solid obstacles and stops climbing at 90 m above water. Toggle off to drop back to the ground.
 - Press 1 to return to the station and resume walking.
 - Press 2 for the banyan, 3 for the falls or 4 to face the station. These are free cameras with Q and E for vertical movement.
-
 - Press 5 to walk from the castle approach. From the station, take the right branch and continue east past the shelter. Cross the bridge and enter the courtyard. The stairs on the right lead to the outer wall.
 
 ## Editing
