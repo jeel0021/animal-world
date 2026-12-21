@@ -4,7 +4,7 @@
 
 Phase 2 through Step D is complete. The open valley has streamed terrain, a castle, flight, touch controls, quality presets and WorldState weather with CC0 audio. Android Low has three fixed moods. Mac retains the day/night cycle.
 
-The local debug build is `build/Monsoon.apk` (130,688,577 bytes / 124.63 MiB, ARMv7 and ARM64 kept). Its SHA-256 is beside it.
+The local debug build is `build/Monsoon.apk` (131,672,681 bytes / 125.57 MiB, ARMv7 and ARM64 kept; includes ~0.94 MiB from untracked reverted files in `Kit/Canopy/far/` awaiting deletion approval; playable PSS `298,797 KiB`). Its SHA-256 is beside it.
 
 ### Commits on `main`
 
@@ -18,6 +18,7 @@ The local debug build is `build/Monsoon.apk` (130,688,577 bytes / 124.63 MiB, AR
 | `c0416a7` | `Kit/Scans/rock2_low.res`, `World/finish.gd`: add decimated `rock2_low.res` (899 tris vs 5,000) and halve Low moss-rock instance count; keep High unchanged |
 | `733831c` | `Kit/Scans/*.res`: compress 15 raw `ImageTexture` resources to ETC2 `PortableCompressedTexture2D` (40.00 MiB → 7.54 MiB) |
 | `5929d68` | `Kit/PSX/*.png.import`: enable VRAM compression on 50 textures ≥16 KiB (`compress/mode=2`) |
+| `a77dc12` | `World/canopy_batch.gd`: add 1.5 m LOD hysteresis deadband and preserve full-tree `custom_aabb` |
 
 ## Recorded results
 
@@ -34,7 +35,7 @@ Three runs per route, 12 warmup and 140 measured intervals (1% low uses the slow
 | Night Walk | 59.02 / 23.48 / 52.73 | 60.01 / 45.24 / 25.97 | 4 → 0 |
 | Night Flight | 59.74 / 33.15 / 46.06 | 60.01 / 51.48 / 19.95 | 2 → 0 |
 
-*\*Morning Flight overlapped with a concurrent Mac Godot test run.*
+*\*Overlapped with a concurrent Mac Godot test run. Rerun alone (3 runs, `5929d68`): `59.73` avg FPS (`16.74 ms`), `37.01` 1% low, `54.89 ms` worst (`>33 ms: 1`; Run 0 `59.20/54.89`, Run 1 `60.01/18.94`, Run 2 `60.00/20.74`).*
 
 | Metric | Baseline (`38ef58e`) | Mid (`009162c`) | Final (`5929d68`) |
 |---|---|---|---|
@@ -77,13 +78,65 @@ Timestamped emulator logcat (`5929d68`, PID 13141):
 
 Shader caching was left enabled so real Android GPUs keep hardware program-binary caching.
 
+### Far-tree comparison (`Pixel_8_Pro` emulator, Low, `1602×720`) — reverted
+
+Tested custom trimmed crossed cards (`Tools/bake_far_trees.gd`, 6 non-empty strips/side = `24` tris, `26 KiB` ETC2 + `2 KiB` mesh) and hemi-octahedral impostors (`Kit/Canopy/impostor.gdshader`, `8×8` atlas = `2` tris, `217–249 KiB` ETC2 + `545 B` mesh) against current `far_lod` (`770–791` tris).
+
+1-species (`tree_12_oak_green`, same prebuilt tiles, `tex_mib = 56.85–57.01` across all 3 options):
+
+| Option | `v3` / `v4` `dc` & `prim` | `morning_walk` | `morning_flight` | `rainy_walk` | `rainy_flight` |
+|---|---|---|---|---|---|
+| `far_lod` (791 tris) | `308/643,998` · `263/444,369` | 59.90 / 41.87 / 34.53 | 57.92 / 17.26 / 110.70 | 60.01 / 44.08 / 26.52 | 59.59 / 33.13 / 37.17 |
+| `card` (24 tris) | `309/640,056` · `264/442,947` | 59.56 / 30.06 / 58.35 | 59.86 / 39.03 / 30.06 | 59.86 / 41.13 / 31.00 | 59.30 / 27.58 / 76.83 |
+| `impostor` (2 tris, cold shader) | `309/639,506` · `264/442,749` | 52.87 / 7.14 / 354.58 | 58.54 / 18.84 / 68.29 | 58.88 / 22.57 / 68.72 | 59.47 / 25.40 / 57.33 |
+| `impostor` (warmed shader) | `311/639,608` · `266/442,851` | 57.30 / 16.88 / 84.99 | 59.83 / 36.47 / 48.92 | 59.88 / 41.53 / 44.88 | 59.28 / 28.39 / 50.80 |
+
+*Each route shows Avg FPS / 1% low FPS / Worst ms. Visual grid: `build/compare_tree12.png`.* Trimmed cards collapsed flat at 75° flight with a sharp vertical seam; impostors matched `near` silhouettes cleanly at ground and flight angles.
+
+All-4-species impostor trial (`125.58 MiB` APK, `302,762 KiB` PSS vs `124.63 MiB` / `302,484 KiB` baseline; `dc=[306, 221, 194, 285, 252]`):
+
+| Route | `far_lod` (`5929d68`) | Impostors (all 4 species) |
+|---|---|---|
+| Morning Walk | 59.99 / 43.69 / 25.25 (`>33=0`) | 58.76 / 20.64 / 73.93 (`>33=4`) |
+| Morning Flight | 59.73 / 37.01 / 54.89 (`>33=1`) | 58.80 / 19.36 / 69.02 (`>33=5`) |
+| Rainy Walk | 60.01 / 45.52 / 22.23 (`>33=0`) | 59.04 / 24.28 / 63.40 (`>33=3`) |
+| Rainy Flight | 60.00 / 53.63 / 19.00 (`>33=0`) | 59.46 / 28.98 / 51.01 (`>33=2`) |
+| Night Walk | 60.01 / 45.24 / 25.97 (`>33=0`) | 58.45 / 17.67 / 79.27 (`>33=6`) |
+| Night Flight | 60.01 / 51.48 / 19.95 (`>33=0`) | 59.61 / 28.27 / 60.23 (`>33=2`) |
+
+**Decision**: Reverted `World/frontier.gd` back to `far_lod` because all-4-species impostors regressed every route on the emulator (+0.95 MiB APK, +278 KiB PSS) and cards failed visually in flight. Kept `a77dc12` (`1.5 m` LOD hysteresis + full-tree `custom_aabb`).
+
+### Low phone-budget target (`< 150k` triangles, `< 150` draw calls) — not met
+
+Measured on Mac M2 (`1280×720`, Low): totals remain `418k–813k` tris and `180–294` draw calls. Top dominating layers (toggle-off deltas):
+- `atmosphere` (`World/atmosphere.gd`): `97k–254k` tris (`18–34%`), `1–26` dc (225 evergreens + 124 scanned ferns + 28 mist quads).
+- `station`: `106–132` dc (`v0`/`v3`), `25k–49k` tris.
+- `castle`: `123` dc (`v4`), `131k` tris (`31%`).
+- `frontier_rosette`: `68k–131k` tris (`11–16%`).
+- `bank_fern`: `55k–117k` tris (`10–14%`).
+- `canopy_stream`: `5.6k–104k` tris (`1–15%`), `14–40` dc.
+- `frontier_evergreen`: `20k–82k` tris (`5–10%`), `6–18` dc.
+
+### Mac M2 High (`level=2`, `1280×720`) pass breakdown (no High visuals changed)
+
+| View | Full (`FPS / ms / dc / prim`) | Without planar reflection (`-dc / -prim`) | Main pass only (`-shadow dc / -prim`) |
+|---|---|---|---|
+| `v0` Station | 50.8 / 19.68 / 1,093 / 6.74M | 16.09 ms (`-521 / -3.28M`, **3.58 ms**) | 15.82 ms (`-280 / -1.13M`, 0.27 ms) |
+| `v1` Banyan | 59.6 / 16.78 / 981 / 6.85M | 16.68 ms (`-553 / -3.41M`, 0.11 ms) | 16.69 ms (`-236 / -1.34M`) |
+| `v2` Falls | 62.6 / 15.97 / 617 / 4.82M | 16.66 ms (`-306 / -2.35M`) | 16.65 ms (`-131 / -0.61M`) |
+| `v3` Jetty | 58.8 / 17.00 / 1,034 / 6.05M | 16.65 ms (`-521 / -2.98M`, 0.35 ms) | 16.69 ms (`-243 / -0.80M`) |
+| `v4` Castle | 60.0 / 16.65 / 875 / 2.77M | 16.66 ms (`-428 / -1.37M`) | 16.63 ms (`-207 / -0.40M`) |
+
+Mac High drops below 60 FPS because the planar reflection pass doubles the scene (`+306–553` draw calls, `+2.35–3.41M` triangles per frame) inside its `SubViewport`. No High visuals were modified.
+
 ## Known issues
 
 - Cold launch remains ~36.5 s on the emulator due to the OpenGL ES Translator program-binary warning and ~33 s Frame 1 cost (Mac M2 launches in 3.99 s).
 - Mac prints `Image format ETC2_RGB8/RGBA8 not supported by hardware, converting to RGBA8` at load for `Kit/Scans/*.res` (desktop compatibility fallback; Android uploads ETC2 directly).
 - Headless checks reported 8–12 leaked ObjectDB instances and 4–6 resources still in use on exit. No missing resources were reported.
-- Physical phone (**Realme C21Y**) performance, memory and cold launch remain **unverified**.
+- Physical phone (**Realme C21Y**) performance, memory, shader caching and cold launch remain **unverified**.
+- Untracked far-tree experiment files remain on disk awaiting deletion approval (`Kit/Canopy/far/`, `Kit/Canopy/impostor.gdshader`, `Tools/bake_far_trees.gd`), which adds ~0.98 MiB to `all_resources` exports until removed.
 
 ## Pending and next step
 
-Test `build/Monsoon.apk` (124.63 MiB) on **Realme C21Y** (target ≥30 FPS) to measure real-device shader caching, cold launch and frame stability. Check the station pack licence before redistribution. Phase 3 machinery awaits approval.
+Test `build/Monsoon.apk` on **Realme C21Y** (target ≥30 FPS) to measure real-device shader caching, cold launch and frame stability. Approve removal of the reverted experiment files (`Kit/Canopy/far/`, `Kit/Canopy/impostor.gdshader`, `Tools/bake_far_trees.gd`). To move Low toward `<150k` triangles / `<150` draw calls, target `World/atmosphere.gd` (97k–254k tris), `Station`/`Castle` batching (106–132 dc), `frontier_rosette` (68k–131k tris) and `bank_fern` (55k–117k tris). Decide whether Mac High should optimize its planar reflection pass (e.g. reflect simpler LODs or skip reflections when water is off-screen/distant). Check the station pack licence before redistribution. Phase 3 machinery awaits approval.
