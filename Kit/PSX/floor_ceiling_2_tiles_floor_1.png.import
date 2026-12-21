@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://6bkks8kk86bi"
 path="res://.godot/imported/floor_ceiling_2_tiles_floor_1.png-b8f6dc1058cfcd473a5254e1e5065003.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "edf6e4516903b0535c979fc5dc708cc6"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/floor_ceiling_2_tiles_floor_1.png-b8f6dc1058c
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://bblp3nqpwr10k"
 path="res://.godot/imported/ceiling_lamp_1_on_ceiling_lamp_1_on_emission.png-f27def78f03c58254f4989c25051f726.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "199d80218417a61042df15ed314faa87"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/ceiling_lamp_1_on_ceiling_lamp_1_on_emission.
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://cx1t6saum33lp"
 path="res://.godot/imported/chair_mp_1_wood_1.png-be5d500f8226889c92f60cb9cc8e6571.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "307b2ce76ae78f3c674ec474c5c7608f"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/chair_mp_1_wood_1.png-be5d500f8226889c92f60cb
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

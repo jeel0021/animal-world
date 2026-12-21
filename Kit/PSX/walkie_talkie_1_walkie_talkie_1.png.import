@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://c6k5ouxnmguex"
 path="res://.godot/imported/walkie_talkie_1_walkie_talkie_1.png-672c8e5cad13cf1c9c2b71bc6a8bf950.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e4e6e3aab5fc5ce1d19f5f51f18d562f"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/walkie_talkie_1_walkie_talkie_1.png-672c8e5ca
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

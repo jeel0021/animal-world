@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://b6qje6aujlfsb"
 path="res://.godot/imported/armchair_1_fabric_1.png-5d05e86cfc6ead2e8272467079fcdecf.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0be33de4760c3f096cfb93d3721614ed"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/armchair_1_fabric_1.png-5d05e86cfc6ead2e82724
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

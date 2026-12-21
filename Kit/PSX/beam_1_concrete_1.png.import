@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://ca52kj74tojlq"
 path="res://.godot/imported/beam_1_concrete_1.png-e9c9f68a089cd6cd2344afb9ca79150f.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "421182b9cc86bece8d60a01f3d650892"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/beam_1_concrete_1.png-e9c9f68a089cd6cd2344afb
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

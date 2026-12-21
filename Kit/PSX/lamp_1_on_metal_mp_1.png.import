@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://dykeap4dlx575"
 path="res://.godot/imported/lamp_1_on_metal_mp_1.png-a866e7c743197525a8f09af2a442a5f6.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d29d7165265005e3f98a57ec8e515349"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/lamp_1_on_metal_mp_1.png-a866e7c743197525a8f0
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

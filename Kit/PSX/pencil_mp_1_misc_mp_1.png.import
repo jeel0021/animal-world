@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://43ceanmulnl2"
 path="res://.godot/imported/pencil_mp_1_misc_mp_1.png-56ede0e43c7c323e6f84c39117d8e9c9.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "e57ac96c936656f95565da51aaebdf13"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/pencil_mp_1_misc_mp_1.png-56ede0e43c7c323e6f8
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

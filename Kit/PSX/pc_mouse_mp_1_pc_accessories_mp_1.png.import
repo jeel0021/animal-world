@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://bi5f327scwib6"
 path="res://.godot/imported/pc_mouse_mp_1_pc_accessories_mp_1.png-ffcb94640439eb15d6fbbb8ffdfef606.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "eb2a42b2213aaaddccdb20bdf61850dc"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/pc_mouse_mp_1_pc_accessories_mp_1.png-ffcb946
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

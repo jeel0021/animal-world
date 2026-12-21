@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://dy8npee0qthj3"
 path="res://.godot/imported/clock_1_clock_1.png-d0c4d5e44e0a07cf7e2b8b6f6194a0db.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0d0c5f86f064be7bff65481e35c85ee7"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/clock_1_clock_1.png-d0c4d5e44e0a07cf7e2b8b6f6
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

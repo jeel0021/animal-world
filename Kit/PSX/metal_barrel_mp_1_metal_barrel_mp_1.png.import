@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://bowceyk8nqvj5"
 path="res://.godot/imported/metal_barrel_mp_1_metal_barrel_mp_1.png-1c35b0a615d59b807c5e8ddfff716689.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "aad31c50297fa2372f636765a201aeca"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/metal_barrel_mp_1_metal_barrel_mp_1.png-1c35b
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

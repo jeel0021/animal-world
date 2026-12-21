@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://bne7at6hstopi"
 path="res://.godot/imported/supply_crate_1_wooden_crate_7.png-83e93da4d61b7fb0b7fde75930fa6c86.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "bc9da7eda4727d54240058be1ea4edc5"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/supply_crate_1_wooden_crate_7.png-83e93da4d61
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

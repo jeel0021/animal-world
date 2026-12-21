@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://dfc44m3w2nff7"
 path="res://.godot/imported/arc_1_wall_1_door_frame_wood_1.png-137f0e150f41e7e00fb5ea600b280463.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "466d7a534237dce978f698ba34ec8234"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/arc_1_wall_1_door_frame_wood_1.png-137f0e150f
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

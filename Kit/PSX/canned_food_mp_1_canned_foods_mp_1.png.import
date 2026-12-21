@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://dp4tsa2bcofe3"
 path="res://.godot/imported/canned_food_mp_1_canned_foods_mp_1.png-419c8cf790b583a6632143d9ccf10ff2.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "254eb87a300d8f3a162ddb0ec9bbf363"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/canned_food_mp_1_canned_foods_mp_1.png-419c8c
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

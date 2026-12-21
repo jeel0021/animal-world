@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://bwtgrmu6tqdfj"
 path="res://.godot/imported/table_large_2_wood_1.png-0396a83515403901c06e45827f20683e.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "307b2ce76ae78f3c674ec474c5c7608f"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/table_large_2_wood_1.png-0396a83515403901c06e
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

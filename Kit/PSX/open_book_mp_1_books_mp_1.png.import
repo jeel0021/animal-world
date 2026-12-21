@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://jqcw5mbxxdcl"
 path="res://.godot/imported/open_book_mp_1_books_mp_1.png-a6563c7e2881e3d2941a819b4839a174.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ff269b506eff6e5accd821e2c7592c6d"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/open_book_mp_1_books_mp_1.png-a6563c7e2881e3d
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

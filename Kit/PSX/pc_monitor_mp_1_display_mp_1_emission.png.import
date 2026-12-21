@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://ie7s15gl8le2"
 path="res://.godot/imported/pc_monitor_mp_1_display_mp_1_emission.png-e69b5c26c0a096c885bc11cfae6d8e66.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "60647d4840ba8b1d51256f6a7cc1e1be"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/pc_monitor_mp_1_display_mp_1_emission.png-e69
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

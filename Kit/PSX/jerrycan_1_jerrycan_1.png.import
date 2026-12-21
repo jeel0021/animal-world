@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://t3dwocapfu13"
 path="res://.godot/imported/jerrycan_1_jerrycan_1.png-405efa0360ad813dc219ac55bb059108.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "80cee2d124e246352e4d4dae0e0d8bfe"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/jerrycan_1_jerrycan_1.png-405efa0360ad813dc21
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

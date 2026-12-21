@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://brrwp6uq50b38"
 path="res://.godot/imported/window_1_single_no_glass_wall_mp_1.png-3ea51f8f7ee746d60db05481ef74bc64.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "33a0744ec6a72794f8e52bc5167181d4"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/window_1_single_no_glass_wall_mp_1.png-3ea51f
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
