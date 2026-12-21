@@ -28,3 +28,7 @@ Original Monsoon asset based on Concept 01, generated with OpenAI image generati
 ## Animal World · Jungle City — Batch 1
 
 Original Blender meshes, rig, motion and material layouts for Tiger and Tigress. OpenAI image generation produced the approved character sheet and the painted Bengal Workshop and Amber texture artwork from original UV guides. Colour masks derive from those textures. No third-party character assets used.
+
+## Animal World · Jungle City — Batch 2
+
+Original Blender geometry for the seven environment kits and five nature kits follows approved sheets 02, 03, 05 and 06. OpenAI image generation produced the Town and Grove atlases. Each kit carries its own lossless WebP master. Lettering uses Blender's built-in font converted to geometry. No external asset packs.

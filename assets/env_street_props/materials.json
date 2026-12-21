@@ -1,0 +1,192 @@
+{
+  "atlas": "textures/Town512.webp",
+  "pixels": 512,
+  "materials": [
+    "Town512.001",
+    "LampGlass"
+  ],
+  "roughness": 0.84,
+  "origin": "Local metres. See doc/batch2_env.md.",
+  "pieces": {
+    "UtilityPole": {
+      "triangles": 212,
+      "pivot_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_xyz": [
+        [
+          -1.0,
+          -0.175,
+          0.0
+        ],
+        [
+          1.0,
+          0.175,
+          7.0
+        ]
+      ]
+    },
+    "WireSpan": {
+      "triangles": 80,
+      "pivot_xyz": [
+        0.0,
+        0.0,
+        6.8
+      ],
+      "bounds_xyz": [
+        [
+          -0.82,
+          0.0,
+          6.026
+        ],
+        [
+          0.844,
+          20.0,
+          6.8
+        ]
+      ]
+    },
+    "StreetLamp": {
+      "triangles": 132,
+      "pivot_xyz": [
+        2.0,
+        0.0,
+        0.0
+      ],
+      "bounds_xyz": [
+        [
+          1.77,
+          -1.995,
+          0.0
+        ],
+        [
+          2.23,
+          0.2,
+          6.144
+        ]
+      ]
+    },
+    "Bin": {
+      "triangles": 80,
+      "pivot_xyz": [
+        3.0,
+        0.0,
+        0.0
+      ],
+      "bounds_xyz": [
+        [
+          2.64,
+          -0.36,
+          0.0
+        ],
+        [
+          3.36,
+          0.36,
+          0.976
+        ]
+      ]
+    },
+    "Bollard": {
+      "triangles": 112,
+      "pivot_xyz": [
+        4.0,
+        0.0,
+        0.0
+      ],
+      "bounds_xyz": [
+        [
+          3.887,
+          -0.113,
+          0.0
+        ],
+        [
+          4.113,
+          0.113,
+          0.84
+        ]
+      ]
+    },
+    "Handcart": {
+      "triangles": 644,
+      "pivot_xyz": [
+        6.0,
+        0.0,
+        0.0
+      ],
+      "bounds_xyz": [
+        [
+          5.23,
+          -1.81,
+          -0.00511
+        ],
+        [
+          6.77,
+          1.025,
+          1.085
+        ]
+      ]
+    },
+    "Pump": {
+      "triangles": 192,
+      "pivot_xyz": [
+        8.0,
+        0.0,
+        0.0
+      ],
+      "bounds_xyz": [
+        [
+          7.45,
+          -0.55,
+          0.0
+        ],
+        [
+          8.55,
+          1.24392,
+          1.55666
+        ]
+      ]
+    },
+    "Shrine": {
+      "triangles": 284,
+      "pivot_xyz": [
+        11.0,
+        0.0,
+        0.0
+      ],
+      "bounds_xyz": [
+        [
+          10.0,
+          -1.0,
+          0.0
+        ],
+        [
+          12.0,
+          1.0,
+          3.74
+        ]
+      ]
+    },
+    "BusStop": {
+      "triangles": 199,
+      "pivot_xyz": [
+        15.0,
+        0.0,
+        0.0
+      ],
+      "bounds_xyz": [
+        [
+          12.95,
+          -1.06,
+          0.0
+        ],
+        [
+          17.05,
+          1.0,
+          2.76
+        ]
+      ]
+    }
+  }
+}

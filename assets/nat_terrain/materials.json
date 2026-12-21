@@ -1,0 +1,31 @@
+{
+  "atlas": "textures/Grove1024.webp",
+  "pixels": 1024,
+  "materials": [
+    "Grove1024.001"
+  ],
+  "roughness": 0.84,
+  "origin": "Local metres. See doc/batch2_env.md.",
+  "pieces": {
+    "JungleCityBase": {
+      "triangles": 7200,
+      "pivot_xyz": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "bounds_xyz": [
+        [
+          -150.0,
+          -150.0,
+          0.0
+        ],
+        [
+          150.0,
+          150.0,
+          7.4853
+        ]
+      ]
+    }
+  }
+}
