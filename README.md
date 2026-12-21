@@ -8,11 +8,15 @@ Open project.godot in Godot 4.7 and press F5. The opening view faces the falls f
 - Press 2 for the banyan, 3 for the falls or 4 to face the station. These are free cameras with Q and E for vertical movement.
 - Press 5 to walk from the castle approach. From the station, take the right branch and continue east past the shelter. Cross the bridge and enter the courtyard. The stairs on the right lead to the outer wall.
 
+## Time and movement
+
+One full day lasts 20 real minutes, starting at 09:00. Press T to advance three hours and P to pause or resume time while you explore. Change the starting hour and cycle duration on the Light node in World/Light.tscn. The first-person player opens the castle portcullis on approach from either side. It closes after the doorway clears. Space jumps once per press on land. Hold Space to swim upward.
+
 ## Editing
 
 World/Monsoon.tscn assembles the valley and World/Station.tscn. Open Station.tscn to edit the architecture, radio desk, lounge, storage, jetty, lights and collisions. The station root is 26 cm above the river. World/finish.gd excludes intersecting bank props and Kit/scanned.gdshader lowers soil below the station. World/frontier.gd streams a 9 × 9 grid of 32 m tiles around the camera at runtime. The original static valley remains as an editor preview. Adjust the footprints in the terrain generator, shader and prop filter together if moving the building.
 
-Design/Views contains sixteen 720p Godot captures. Design/pack.csv indexes the 592 supplied GLBs and marks the 39 used here. The selected files live in Kit/PSX. Godot imports the embedded textures on first open. No archive or generator is required to play.
+Design/Views contains twenty 720p Godot captures. Design/pack.csv indexes the 592 supplied GLBs and marks the 39 used here. The selected files live in Kit/PSX. Godot imports the embedded textures on first open. No archive or generator is required to play.
 
 Optional rebuild from the project root using Python 3. Tools/pack.py reads Design/selection.txt and the original sibling ZIP. Tools/station.py regenerates World/Station.tscn and overwrites manual edits to that scene. Save edits before regeneration. See Design/Sources.md for provenance.
 

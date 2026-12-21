@@ -2,11 +2,19 @@ extends CharacterBody3D
 @onready var eye=$Explore
 const DOUBLE_TAP_MS = 300
 const FLIGHT_CEILING = 90.0 # Keep the ground inside the camera's 122 m far plane.
+const GRAVITY = 18.0
+const WATERLINE = -1.0
+var jump_buffer := 0.
+var ground_grace := 0.
+var swimming := false
 var walking=true
 var flying=false
 var last_space=-DOUBLE_TAP_MS-1
 
 func set_flight(enabled: bool):
+ jump_buffer=0.
+ ground_grace=0.
+ swimming=false
  flying=enabled
  velocity=Vector3.ZERO
  motion_mode=MOTION_MODE_FLOATING if flying else MOTION_MODE_GROUNDED
@@ -37,6 +45,7 @@ func _input(e):
     set_flight(not flying)
    else:
     last_space=now
+    if not flying:jump_buffer=.12
  if e is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
   eye.rotation.y-=e.relative.x*.004
   eye.rotation.x=clamp(eye.rotation.x-e.relative.y*.004,-1.54,1.54)
@@ -54,18 +63,30 @@ func _physics_process(dt):
    velocity.y=minf(velocity.y,maxf(0.0,FLIGHT_CEILING-position.y)/dt)
   move_and_slide()
   return
- var swim=position.y< -.68
- var speed=3.1 if swim else (7.2 if key(KEY_SHIFT) else 4.3)
+ swimming=position.y<(-.51 if swimming else -.7)
+ var speed=3.1 if swimming else (7.2 if key(KEY_SHIFT) else 4.3)
  var travel=Basis(Vector3.UP,eye.rotation.y)*motion*speed
- velocity.x=travel.x
- velocity.z=travel.z
- if swim:
-  velocity.y=clampf((-1.0-position.y)*6.,-2.,3.)
-  if key(KEY_SPACE):velocity.y=4.6
- elif is_on_floor():
-  velocity.y=6.1 if key(KEY_SPACE) else -1.
+ var accel=12. if swimming else (36. if is_on_floor() else 15.)
+ var planar=Vector2(velocity.x,velocity.z).move_toward(Vector2(travel.x,travel.z),accel*dt)
+ velocity.x=planar.x
+ velocity.z=planar.y
+ if swimming:
+  ground_grace=0.
+  # Damped buoyancy keeps the camera above water even after a deep fall.
+  velocity.y=clampf(velocity.y,-4.,5.)
+  velocity.y+=((WATERLINE-position.y)*32.-velocity.y*10.)*dt
+  if key(KEY_SPACE):velocity.y=5.
  else:
-  velocity.y=maxf(velocity.y-18.*dt,-38.)
+  ground_grace=.1 if is_on_floor() else maxf(0.,ground_grace-dt)
+  if jump_buffer>0. and ground_grace>0.:
+   velocity.y=6.1
+   ground_grace=0.
+   jump_buffer=0.
+  elif is_on_floor():
+   velocity.y=-1.
+  else:
+   velocity.y=maxf(velocity.y-GRAVITY*dt,-38.)
+ jump_buffer=maxf(0.,jump_buffer-dt)
  move_and_slide()
  if position.y< -40.:visit(0)
 

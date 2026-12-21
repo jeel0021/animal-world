@@ -1,9 +1,13 @@
 [gd_scene format=3]
 
-[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1evcl"]
+[ext_resource type="Script" path="res://World/daylight.gd" id="clock"]
+[ext_resource type="Shader" path="res://Assets/sky.gdshader" id="sky"]
+
+[sub_resource type="ShaderMaterial" id="CycleSky"]
+shader = ExtResource("sky")
 
 [sub_resource type="Sky" id="Sky_l87c4"]
-sky_material = SubResource("ProceduralSkyMaterial_1evcl")
+sky_material = SubResource("CycleSky")
 
 [sub_resource type="Environment" id="Environment_khfmv"]
 background_mode = 2
@@ -15,11 +19,13 @@ ambient_light_energy = 0.87
 tonemap_mode = 3
 tonemap_exposure = 0.94
 fog_enabled = true
+fog_sky_affect = 0.14
 fog_light_color = Color(0.52, 0.71, 0.72, 1)
 fog_light_energy = 0.59
 fog_density = 0.018
 
 [node name="Light" type="Node3D" unique_id=287983057]
+script = ExtResource("clock")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=981750179]
 transform = Transform3D(0.8480481, -0.38755843, 0.3614041, 0, 0.6819984, 0.7313537, -0.52991927, -0.6202231, 0.5783674, 0, 0, 0)

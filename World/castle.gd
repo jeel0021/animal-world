@@ -22,6 +22,10 @@ var paving: ShaderMaterial
 var lights: Array[OmniLight3D] = []
 var stone_meshes = {}
 var flicker := 0.
+var gate: AnimatableBody3D
+var hold_open := 0.
+var gate_height := 0.
+@onready var player = get_node_or_null("../Player")
 
 func surface(color_map,normal_map,arm,scale_m):
  var m=ShaderMaterial.new()
@@ -43,7 +47,7 @@ func _ready():
   part(wall,14,0,-x,90)
   part(wall,-14,0,x,-90)
  part("gate",-2,0,14)
- part("iron",0,2.72,14)
+ build_gate()
  for side in [-1,1]:
   tower(side*14,14,2,true)
   tower(side*14,-14,3,true)
@@ -105,7 +109,7 @@ func part(key,x,y,z,yaw=0):
  node.position=Vector3(x,y,z)
  node.rotation_degrees.y=yaw
  add_child(node)
- if key in ["banner","fire","iron"]:return
+ if key in ["banner","fire"]:return
  for mesh in node.find_children("*","MeshInstance3D"):
   if key!="roof":mesh.material_override=brick
   if key=="stair" or Engine.is_editor_hint():continue
@@ -158,3 +162,28 @@ func _process(delta):
  flicker+=delta
  for i in lights.size():
   lights[i].light_energy=1.9+.38*sin(flicker*11+i)+.24*sin(flicker*17+3*i)
+
+func build_gate():
+ gate=AnimatableBody3D.new()
+ gate.name="Portcullis"
+ gate.position=Vector3(0,0,14)
+ gate.add_child(PARTS.iron.instantiate())
+ var shape=BoxShape3D.new()
+ shape.size=Vector3(2.46,3.3,.11)
+ var hit=CollisionShape3D.new()
+ hit.shape=shape
+ hit.position=Vector3(0,1.56,-.55)
+ gate.add_child(hit)
+ add_child(gate)
+
+func _physics_process(delta):
+ if Engine.is_editor_hint() or not player:return
+ var offset=to_local(player.global_position)-Vector3(0,0,13.45)
+ # Hold the portcullis clear of the whole doorway, including a hovering player.
+ if absf(offset.x)<3.5 and absf(offset.z)<10. and offset.y<5.:
+  hold_open=2.
+ else:
+  hold_open=maxf(hold_open-delta,0.)
+ var target=2.76 if hold_open>0. else 0.
+ gate_height=move_toward(gate_height,target,delta*(3.4 if hold_open>0. else 1.65))
+ gate.position.y=gate_height

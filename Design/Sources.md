@@ -19,7 +19,7 @@ The user supplied PSX Mega Pack v3.2.1.zip. See pack.csv for the exact archive p
 
 ## Itch.io forest assets
 
-Both original ZIPs are local in Sources/Itch, excluded from Git and Godot imports. The scene uses the selected files in Kit and loads without the archives.
+Archive names identify the original downloads. The project keeps the selected assets in Kit and license records in Sources.
 
 | Source | Archive | Models | License |
 |---|---|---|---|
@@ -32,6 +32,6 @@ World/frontier.gd builds folded leaves and grass locally, and uses the existing 
 
 ## Moated castle
 
-- [Avramania’s Castle & Siege](https://avramania.itch.io/castle-siege), free edition, CC0 1.0. Sources/Fort contains the original archive and license. Kit/Fort uses eleven GLBs for the walls, gate, portcullis, stairs, towers, banners and braziers.
+- [Avramania’s Castle & Siege](https://avramania.itch.io/castle-siege), free edition, CC0 1.0. Sources/Fort retains the license. Kit/Fort uses eleven GLBs for the walls, gate, portcullis, stairs, towers, banners and braziers.
 - [Castle Brick 01](https://polyhaven.com/a/castle_brick_01) at 2K and [Mossy Cobblestone](https://polyhaven.com/a/mossy_cobblestone) at 1K by Poly Haven, [CC0](https://polyhaven.com/license). Both use diffuse, OpenGL normal and packed occlusion, roughness and metallic maps. The custom triplanar stone shader uses the occlusion and roughness channels and treats masonry as nonmetallic.
 - The bridge and landscape were built for Monsoon. Rails reuse bark_willow. The courtyard uses the previously supplied wooden crate.
