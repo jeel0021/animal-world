@@ -11,7 +11,7 @@ Clear Monsoon and rebuild from a new concept, keeping Git history to recover com
 
 Target layout: `concept/`, `blender/`, `assets/<name>/` (self-contained model, material, textures, scene), `world/`, `scripts/`, `tests/`, `doc/`.
 
-Status: waiting for the author's new concept (a line or two, or a reference image) and deletion approval. Running benchmarks have been stopped.
+The previous world was cleared in `96537c3`. Animal World: Jungle City has seven approved concept sheets. [Batch 1](batch1.md) awaits character review and Gemini Helium integration. All performance results below belong to the previous world.
 
 ## Previous world snapshot (pre-clear)
 

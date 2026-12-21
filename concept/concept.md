@@ -6,7 +6,7 @@ Offline Indian open-world life, driving and stunt sandbox in Godot 4.7 (Compatib
 
 The **Bengal Tiger** is the marketing face of the game. Inside the game, players pick any species and gender freely and can switch later without losing vehicles, money, property or progress.
 
-> Status: Concept locked. Seven Phase 1 sheets await author review. Blender and material work have not started. All budgets and targets below are **proposed targets, currently unverified**.
+> Status: Concept locked. Seven Phase 1 sheets approved. [Batch 1](../doc/batch1.md) is ready for character review. Runtime budgets remain unverified.
 
 ## 1. Visual and tone direction
 
@@ -134,4 +134,4 @@ Real-device numbers must be measured later and logged in `doc/status.md`.
 
 ## 9. Immediate next step
 
-Review and approve the Phase 1 concept sheets listed in [assets.md](assets.md#1-concept-images-conceptimages) before starting Blender work. Full asset breakdown lives in [assets.md](assets.md).
+Review the first two characters and the shared skeleton before expanding the roster. Full asset breakdown lives in [assets.md](assets.md).

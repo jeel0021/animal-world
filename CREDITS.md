@@ -24,3 +24,7 @@ NOX/rain.ogg | Ambiance_Rain_Strong_Loop_Stereo.wav
 ## Undershot waterwheel · 2026-12-21
 
 Original Monsoon asset based on Concept 01, generated with OpenAI image generation and approved by the project owner. [Blender source](Sources/Waterwheel.blend) and [generator](Sources/waterwheel.py) include original geometry and a procedural 1024×1024 wet teak, moss and iron atlas. No third-party models or textures.
+
+## Animal World · Jungle City — Batch 1
+
+Original Blender meshes, rig, motion and material layouts for Tiger and Tigress. OpenAI image generation produced the approved character sheet and the painted Bengal Workshop and Amber texture artwork from original UV guides. Colour masks derive from those textures. No third-party character assets used.

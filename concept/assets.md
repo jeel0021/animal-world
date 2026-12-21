@@ -13,18 +13,18 @@ Complete inventory of assets needed, mapped to the modular `assets/<name>/` fold
 
 ## 1. Concept images (`concept/images/`)
 
-Sheets 01–06 and 09 are ready for author review. OpenAI image generation produced seven 1536 × 1024 PNGs. Sheets 07 and 08 remain deferred.
+The author approved sheets 01–06 and 09 with the engineering notes below. OpenAI image generation produced seven 1536 × 1024 PNGs. Sheets 07 and 08 remain deferred.
 
-The Phase 1 block is 300 × 300 m. Other dimensions are proposals. Use the written values for review. The illustrations exaggerate landmarks and the scale bar is approximate. Do not measure distances from pixels.
+The Phase 1 block is 300 × 300 m. Batch 1 uses a 1.80 m crown height. Other dimensions are proposals. Use the written values for review. The illustrations exaggerate landmarks and the scale bar is approximate. Do not measure distances from pixels.
 
 | Sheet | Proposed reference dimensions and checks |
 |---|---|
 | 01 | 1.80 m to crown, excluding ears and antlers. Check shared joints, grips, seated reach and tail clearance in Blender. |
-| 02 | 18 × 16 m lot, 6 × 3.6 m clear bay opening, 4 m gate, 4 × 6 m pad. Check the turn from the pad to the loop. |
+| 02 | 18 × 16 m lot, 6 × 3.6 m clear bay opening, 4 m gate, 4 × 6 m pad. Keep at least 3.2 m clear between lift posts within the 6 m bay. Check the turn from the pad to the loop. |
 | 03 | 2.4 × 1.8 × 2.5 m kiosk. The 6 m street and two 1.5 m footpaths occupy 9 m. |
-| 04 | Motorcycle 2.05 m, auto 2.65 m, booster 0.90 m, tyre diameter 0.80 m. Validate steering and suspension clearance. |
-| 05 | Two 3.5 m lanes and two 1 m shoulders occupy 9 m. Use the simplified tree profiles for modelling. |
-| 06 | Lay out six 50 m cells per axis. Use the map for connections and the garage plan for its footprint. |
+| 04 | Motorcycle 2.05 m, auto 2.65 m, booster 0.90 m, tyre diameter 0.80 m. Before Batch 3 the author will choose rear-only or all three monster tyres for the auto. Validate steering and suspension clearance. |
+| 05 | Two 3.5 m lanes and two 1 m shoulders occupy 9 m. Use low-poly palms and banyans. Simulate wet reflections in the Compatibility shader and skip planar reflections. |
+| 06 | Lay out six 50 m cells per axis. Use the map only for zones. Place geometry by the written metres on sheets 02, 03 and 05. |
 | 09 | 48 dp minimum touch target. Check the controls on a device later. Sheet 01 governs character proportions. |
 
 | File | Phase | Subject | Owner |
