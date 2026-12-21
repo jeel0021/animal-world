@@ -35,7 +35,7 @@ var loaded := {}
 var pending: Array[Vector2i] = []
 var center := Vector2i.MAX
 var indices := PackedInt32Array()
-@onready var player = $"../Player"
+@onready var eye = $"../Player/Explore"
 @onready var pool = $"../River/Pool"
 
 func _ready():
@@ -98,7 +98,7 @@ func trail_z(x:float) -> float:
  return 13.5+3.*sin(x*.08)*smoothstep(14.,34.,absf(x))*(1.-smoothstep(53.,72.,x))
 
 func _process(_dt):
- var pos = player.get_node("Explore").global_position
+ var pos = eye.global_position
  var next = Vector2i(floori(pos.x/SIZE),floori(pos.z/SIZE))
  if next!=center:
   refresh(next)
@@ -129,18 +129,30 @@ func build(cell: Vector2i):
  var tile = MeshInstance3D.new()
  tile.position = origin
  tile.name = "Ground_%d_%d" % [cell.x,cell.y]
+ var stride: int = SIZE+3
  var vertices := PackedVector3Array()
  var normals := PackedVector3Array()
  var heights := PackedFloat32Array()
+ var map_heights := PackedFloat32Array()
+ var grid_w: int = SIZE+1
+ heights.resize(stride*stride)
+ vertices.resize(grid_w*grid_w)
+ normals.resize(grid_w*grid_w)
+ map_heights.resize(grid_w*grid_w)
  for z in range(-1,SIZE+2):
+  var row: int = (z+1)*stride
   for x in range(-1,SIZE+2):
-   heights.append(elevation(origin.x+x,origin.z+z))
- var stride = SIZE+3
- for z in SIZE+1:
-  for x in SIZE+1:
-   var i = (z+1)*stride+x+1
-   vertices.append(Vector3(x,heights[i],z))
-   normals.append(Vector3(heights[i-1]-heights[i+1],2,heights[i-stride]-heights[i+stride]).normalized())
+   heights[row+x+1] = elevation(origin.x+x,origin.z+z)
+ for z in grid_w:
+  var h_row: int = (z+1)*stride
+  var out_row: int = z*grid_w
+  for x in grid_w:
+   var i = h_row+x+1
+   var h_val = heights[i]
+   var out_i = out_row+x
+   map_heights[out_i] = h_val
+   vertices[out_i] = Vector3(x,h_val,z)
+   normals[out_i] = Vector3(heights[i-1]-heights[i+1],2,heights[i-stride]-heights[i+stride]).normalized()
  var arrays = []
  arrays.resize(Mesh.ARRAY_MAX)
  arrays[Mesh.ARRAY_VERTEX] = vertices
@@ -152,7 +164,12 @@ func build(cell: Vector2i):
  tile.material_override = SOIL
  var body = StaticBody3D.new()
  var shape = CollisionShape3D.new()
- shape.shape = mesh.create_trimesh_shape()
+ var height_shape = HeightMapShape3D.new()
+ height_shape.map_width = grid_w
+ height_shape.map_depth = grid_w
+ height_shape.map_data = map_heights
+ shape.shape = height_shape
+ shape.position = Vector3(SIZE*.5,0.,SIZE*.5)
  body.add_child(shape)
  tile.add_child(body)
  scatter(tile,cell,origin)
