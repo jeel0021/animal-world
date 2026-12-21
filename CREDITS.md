@@ -36,3 +36,7 @@ Original Blender geometry for the seven environment kits and five nature kits fo
 ## Animal World · Jungle City — Batch 3
 
 Original Sloth Bear and Chital meshes and material layouts follow Sheet 01. OpenAI image generation produced the Fauna atlas. The characters reuse this project's Batch 1 JungleRig, JungleMotion, mechanic clothing geometry, eye meshes and Amber and Jade eye artwork. No third-party character assets.
+
+## Animal World · Jungle City — Batch 4
+
+Original commuter motorcycle, auto-rickshaw, booster and monster tyre meshes based on approved Sheet 04. OpenAI image generation produced the shared Workshop enamel, steel, rubber and leather atlas. The Tiger shown in fit previews comes from Batch 1. No third-party vehicle assets.
