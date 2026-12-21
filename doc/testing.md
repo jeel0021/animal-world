@@ -27,3 +27,15 @@ bash Tools/mobile/play.sh playable
 The probe replaces the installed game temporarily. Finish with the playable build. Check fullscreen edges, movement, look, jumping, flight, presets and moods. The FPS panel measures touch delivery to Godot’s next post-draw signal. It excludes screen response.
 
 Realme C21Y performance remains unverified until measured on that phone.
+
+## Waterwheel handoff for Gemini
+
+Run from Monsoon on Mac. Keep the test window visible until PASS.
+
+```sh
+godot --rendering-method gl_compatibility --fixed-fps 60 --always-on-top -s Sources/test_waterwheel.gd
+```
+
+The script creates one isolated instance of `res://Assets/Waterwheel/Waterwheel.tscn`. Check the log for atlas, draw, mesh, rotation and collision results. Compare `build/gd_*.png` with the local Blender references `build/bl_*.png` and inspect the paired `build/switch_*.png` frames. Rain uses overcast lighting only.
+
+For interactive QA use a temporary test scene. Place the pivot 1.35 m above water. Try 0, 6 and −6 rpm. Check player capsule contact at both supports, the feet and the paddle guard. At 75° vertical FOV move out past 26.4 and 49.5 m, then back through 40.5 and 21.6 m. Watch for chatter, highlight changes and shadow jumps. Repeat on Pixel 8 Pro before sign-off. Leave the live world and Phase 3 untouched.
