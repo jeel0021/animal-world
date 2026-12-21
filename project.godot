@@ -33,3 +33,10 @@ window/stretch/aspect.android="expand"
 window/size/mode.android=3
 window/handheld/orientation=0
 window/vsync/vsync_mode=0
+
+[shader_globals]
+
+monsoon_wind={
+"type": "vec2",
+"value": Vector2(0.5, 0.2)
+}

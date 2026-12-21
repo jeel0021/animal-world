@@ -20,4 +20,8 @@ for i in {1..145}; do
 done
 grep -E 'MON (view|done|ready)|ERROR|SCRIPT ERROR|FATAL' "$out/$1/game.log"|head -20
 device shell dumpsys meminfo "$pkg" > "$out/$1/mem.txt"
-for i in {0..9}; do device exec-out run-as "$pkg" cat files/v$i.png > "$out/$1/$i.png"; done
+grep -q "MON done" "$out/$1/game.log"
+ids=()
+if grep -q "MON level 2" "$out/$1/game.log" || ! grep -q "MON level" "$out/$1/game.log"; then ids+=({0..4}); fi
+if grep -q "MON level 0" "$out/$1/game.log"; then ids+=({5..9}); fi
+for i in "${ids[@]}"; do device exec-out run-as "$pkg" cat files/v$i.png > "$out/$1/$i.png"; done

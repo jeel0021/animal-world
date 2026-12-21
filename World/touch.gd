@@ -7,6 +7,11 @@ var stick:=Vector2.ZERO
 var actions={}
 var last_stats=0
 var stats=""
+var touch_start:=0
+var last_touch:=-1.
+var frame_start:=0
+var frame_sum:=0
+var frames:=0
 var show_stats=false
 var inset=50.
 var up=-1
@@ -20,6 +25,18 @@ func _ready():
  resized.connect(layout)
  layout()
  Input.use_accumulated_input=false
+ RenderingServer.frame_post_draw.connect(post_draw)
+
+func post_draw():
+ if not show_stats:return
+ var now=Time.get_ticks_usec()
+ if touch_start>0:
+  last_touch=(now-touch_start)/1000.
+  touch_start=0
+ if frame_start>0:
+  frame_sum+=now-frame_start
+  frames+=1
+ frame_start=now
 
 func layout():
  var screen=DisplayServer.screen_get_size()
@@ -46,6 +63,8 @@ func sync_input():
  queue_redraw()
 
 func _input(e):
+ if show_stats and touch_start==0 and (e is InputEventScreenTouch or e is InputEventScreenDrag):
+  touch_start=Time.get_ticks_usec()
  if e is InputEventScreenTouch:
   if not e.pressed:
    if owners.get(e.index)=="move":stick=Vector2.ZERO
@@ -69,7 +88,13 @@ func _input(e):
      if not player.flying:player.jump_buffer=.14
     "down":down=e.index
     "quality":quality.apply((quality.level+1)%3)
-    "stats":show_stats=not show_stats
+    "stats":
+     show_stats=not show_stats
+     frame_start=0
+     frame_sum=0
+     frames=0
+     last_touch=-1.
+     touch_start=0
     "mood":
      var state=player.get_node_or_null("../WorldState")
      if state:state.next_mood()
@@ -87,6 +112,9 @@ func _process(_delta):
  if show_stats and Time.get_ticks_msec()-last_stats>500:
   last_stats=Time.get_ticks_msec()
   stats="%d FPS    %d draws    %.0f MiB static"%[Engine.get_frames_per_second(),Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME),Performance.get_monitor(Performance.MEMORY_STATIC)/1048576.]
+  stats+="    %.1f ms/frame    Touch to draw %s"%[frame_sum/float(maxi(frames,1))/1000.,("%.1f ms"%last_touch) if last_touch>=0 else "—"]
+  frame_sum=0
+  frames=0
   queue_redraw()
 
 func _draw():
@@ -121,5 +149,5 @@ func _draw():
    draw_arc(center,51,0,TAU,48,ink,2,true)
   draw_string(font,center+Vector2(-65,8),label,HORIZONTAL_ALIGNMENT_CENTER,130,22,ink)
  if show_stats:
-  draw_rect(Rect2(inset,94,494,43),bg)
+  draw_rect(Rect2(inset,94,910,43),bg)
   draw_string(font,Vector2(inset+12,123),stats,HORIZONTAL_ALIGNMENT_LEFT,-1,22,ink)

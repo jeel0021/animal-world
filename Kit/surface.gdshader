@@ -3,10 +3,11 @@ render_mode cull_disabled;
 uniform sampler2D albedo:repeat_enable,filter_linear_mipmap;
 uniform sampler2D orm:repeat_enable,filter_linear_mipmap;
 uniform sampler2D normal:repeat_enable,filter_linear_mipmap;
+global uniform vec2 monsoon_wind;
 varying vec3 p;
 void vertex(){
  p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
- if(COLOR.g>COLOR.r*1.25) VERTEX.x+=.022*sin(TIME*1.4+p.x+p.z+p.y);
+ if(COLOR.g>COLOR.r*1.25) VERTEX.xz+=monsoon_wind*.022*sin(TIME*1.4+p.x+p.z+p.y);
 }
 void fragment(){
  if(!FRONT_FACING) NORMAL=-NORMAL;

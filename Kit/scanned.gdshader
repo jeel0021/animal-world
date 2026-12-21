@@ -4,6 +4,7 @@ uniform sampler2D Diffuse: source_color,repeat_enable,filter_linear_mipmap_aniso
 uniform sampler2D nor_gl: repeat_enable,filter_linear_mipmap;
 uniform sampler2D arm: repeat_enable,filter_linear_mipmap;
 uniform int kind;
+global uniform vec2 monsoon_wind;
 varying vec3 p;
 void vertex(){
  p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
@@ -14,7 +15,7 @@ void vertex(){
   VERTEX.y-=apron*max(p.y+.18,0.);
   p.y=(MODEL_MATRIX*vec4(VERTEX,1.)).y;
  }
- if(kind==0 && COLOR.g>COLOR.r*1.25) VERTEX.x+=.025*sin(TIME+p.z+p.x);
+ if(kind==0 && COLOR.g>COLOR.r*1.25) VERTEX.xz+=monsoon_wind*.025*sin(TIME+p.z+p.x);
 }
 void fragment(){
  if(!FRONT_FACING)NORMAL=-NORMAL;

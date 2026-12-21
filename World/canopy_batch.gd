@@ -35,12 +35,13 @@ class Bucket:
   var changed := false
   for i in centers.size():
    var main := in_range(centers[i].distance_squared_to(eye))
-   var reflected := in_range(centers[i].distance_squared_to(mirror))
+   var reflected := main if eye==mirror else in_range(centers[i].distance_squared_to(mirror))
    if far and (main or reflected):
     var box := bounds[i]
     box.position += tile.global_position
     if main and outside(box,view):main = false
-    if reflected and outside(box,reflection):reflected = false
+    if eye==mirror:reflected=main
+    elif reflected and outside(box,reflection):reflected = false
    # Shared, player only (water layer), or reflection only.
    var layer := (1 if reflected else 2) if main else (4 if reflected else 0)
    if layers[i] != layer:
@@ -89,12 +90,13 @@ func add_species(poses: Array, high: Mesh, low: Mesh):
 func _process(_delta):
  var camera := get_viewport().get_camera_3d()
  if not camera:return
- var state := [camera.global_transform,camera.get_camera_projection(),mirror_camera.get_camera_projection()]
+ var reflect: bool = mirror_camera.get_viewport().render_target_update_mode != SubViewport.UPDATE_DISABLED
+ var state := [camera.global_transform,camera.get_camera_projection(),reflect]
  if state == previous:return
  previous = state
  var eye := to_local(camera.global_position)
- var mirror := to_local(mirror_camera.global_position)
+ var mirror := to_local(mirror_camera.global_position) if reflect else eye
  var view := camera.get_frustum()
- var reflection := mirror_camera.get_frustum()
+ var reflection := mirror_camera.get_frustum() if reflect else view
  for bucket in buckets:
   bucket.update(self,eye,mirror,view,reflection)

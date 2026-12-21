@@ -35,10 +35,19 @@ func run():
  for i in 110:await get_tree().process_frame
  print("MON ready ",get_viewport().get_visible_rect()," ",RenderingServer.get_current_rendering_method())
  var quality=w.get_node_or_null("Quality")
- for level in ([2,0] if quality else [2]):
+ for level in ([0] if w.has_node("WorldState") else ([2,0] if quality else [2])):
   if quality:quality.apply(level)
+  light.paused=true
   print("MON level ",level)
   await suite(w,p,light,mirror,sun,castle,level)
+ if w.has_node("WorldState"):
+  var state=w.get_node("WorldState")
+  for mood in 2:
+   state.next_mood()
+   print("MON level ",mood+3)
+   for run_id in 3:
+    await measure(p,false)
+    await measure(p,true)
  print("MON done")
 
 func suite(w,p,light,mirror,sun,castle,level):

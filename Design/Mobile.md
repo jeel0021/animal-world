@@ -17,3 +17,19 @@ Castle | 1339/887/240 | 354/241/240 | 320/207/0 | 665/439/0 | 247/247/73 | 993/5
 Step C expands the Android viewport to fit wide screens. The Pixel 8 Pro reports 1602×720 logical pixels on a 2992×1344 display. Drag left stick to walk, drag open space to look, tap Jump or Fly, and hold Up or Down in flight. Tap the current quality label to cycle presets. FPS toggles engine metrics. Realme hardware remains untested.
 
 The editor-only plugin is enabled by a local override.cfg. Move it aside when rolling back Step A. It is excluded from the staging copy along with the local Codex settings.
+
+## Step D · Full-width Android Low
+
+On this Pixel 8 Pro AVD the internal viewport expanded to 1602×720. The low preset skips mirror frustum checks and sun shadow rendering. The benchmark build excludes touch UI. Three runs per route produced these measurements.
+
+Mood | Walk average / 1% low | Flight average / 1% low | Mean frame time walk / flight
+---|---|---|---
+Morning | 58.97 / 21.58 | 59.70 / 35.08 | 16.96 / 16.75 ms
+Rainy | 58.95 / 23.47 | 58.26 / 16.14 | 16.96 / 17.16 ms
+Night | 59.30 / 27.14 | 59.21 / 23.91 | 16.86 / 16.89 ms
+
+In camera order, the morning views used 306, 221, 192, 283 and 251 draws. Android dumpsys PSS at benchmark completion was 357329 KiB versus 355101 KiB before. These snapshots include shared and managed memory. Longest recorded interval was 116.08 ms in rainy flight. Even with prewarming the rain shader and reusing the tone mapper for lightning, the 60 FPS target is not sustained. The original first rainy walk had a 2601.93 ms interval. Cache state may contribute to the improvement.
+
+Tap the top-right mood button to cycle Morning, Rainy and Night. On desktop M changes moods, F1–F3 set quality, and day/night runs unless paused with P. Android Low locks time to the selected mood. The optional FPS panel times touch delivery in Godot to the next frame_post_draw signal. It does not measure the touchscreen, GPU completion or display latency.
+
+Historical Mac Phase 1 ranges for Station 63.14–66.28 versus 62.30–65.51, Banyan 62.49–66.68 versus 61.85–63.58, Falls 87.61–88.34 versus 86.34–89.86, and Castle 90.79–95.90 versus 85.75–93.67 overlap. A three-run overlap cannot establish noise or a particular cause. Static camera measurements exclude streaming overhead. No new Mac or physical phone gameplay was run.

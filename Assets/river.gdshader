@@ -1,17 +1,19 @@
 shader_type spatial;
 render_mode specular_schlick_ggx;
+uniform float current_time=0.;
+uniform float rainfall=0.;
 uniform bool planar=true;
 uniform sampler2D flow:repeat_enable,filter_linear_mipmap;
 uniform sampler2D reflected:filter_linear,repeat_disable;
 varying vec3 p;
 void vertex(){p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;}
 void fragment(){
- float t=TIME;
+ float t=current_time;
  vec2 q=p.xz;
  float a=texture(flow,q*vec2(.095,.19)-vec2(.015,.092)*t).r;
  float b=texture(flow,q*vec2(.24,.39)+vec2(.03,-.16)*t+a*.045).r;
  float c=texture(flow,q*.68-vec2(.029,.26)*t).r;
- vec2 ripple=vec2(a+b-1.,b+c-1.);
+ vec2 ripple=vec2(a+b-1.,b+c-1.)*(1.+rainfall*.35);
  vec2 uv=vec2(SCREEN_UV.x,1.-SCREEN_UV.y)+ripple*vec2(.031,.088);
  vec3 mirror=planar ? texture(reflected,clamp(uv,.002,.998)).rgb : vec3(.105,.24,.28)+.035*ripple.y;
  float grazing=pow(1.-abs(dot(NORMAL,VIEW)),3.);

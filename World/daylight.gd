@@ -12,6 +12,7 @@ func _ready():
 
 func _unhandled_key_input(event):
  if not event.pressed or event.echo:return
+ if OS.has_feature("android") and get_node("../Quality").level==0:return
  match event.keycode:
   KEY_T:set_hour(hour+3.)
   KEY_P:paused=not paused

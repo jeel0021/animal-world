@@ -51,9 +51,10 @@ func apply(value:int):
  var fx=world.get_node("Atmosphere")
  var mirror=fx.reflection
  mirror.render_target_update_mode=SubViewport.UPDATE_DISABLED if level==Level.LOW else SubViewport.UPDATE_ALWAYS
- mirror.size=Vector2i(320,180) if level==Level.MEDIUM else Vector2i(512,288)
+ var height=180 if level==Level.MEDIUM else 288
+ mirror.size=Vector2i(roundi(get_viewport().get_visible_rect().size.aspect()*height),height)
  world.get_node("River/Pool").material_override.set_shader_parameter("planar",level!=Level.LOW)
- get_viewport().msaa_3d=Viewport.MSAA_2X if level==Level.HIGH else Viewport.MSAA_DISABLED
+ get_viewport().msaa_3d=Viewport.MSAA_2X if level==Level.HIGH and not OS.has_feature("android") else Viewport.MSAA_DISABLED
  grass=grass.filter(func(ref):return ref.get_ref()!=null)
  for ref in grass:ref.get_ref().visibility_range_end=[12.,22.,32.][level]
  changed.emit(level)

@@ -6,7 +6,7 @@ Checked 2026-12-21. This is a candidate register. No listed file was downloaded 
 
 ### [FilmCow / Mechanisms & Movement](https://filmcow.itch.io/filmcow-sfx-2)
 
-Custom licence. **On hold pending separate approval.**
+Custom licence. **Rejected. Do not use.**
 
 > All of the sounds are available to you on a completely royalty-free basis. You can use these sounds in as many projects as you like, either personal or commercial. You are not required to credit me. The only restrictions on the usage of these sounds are:
 >
@@ -53,3 +53,20 @@ Asset | Author | Licence
 [Mud Forest](https://polyhaven.com/a/mud_forest) | eye-candy.xyz | CC0 1.0
 [Oak Wood Planks](https://polyhaven.com/a/oak_wood_planks) | Dimitrios Savva | CC0 1.0
 [Rusty Metal 03](https://polyhaven.com/a/rusty_metal_03) | Amal Kumar | CC0 1.0
+
+## Phase 2 shipped audio · 2026-12-21
+
+The following files alone are used. No FilmCow or ClearBenchStudio material is included. Each link above provides the creator’s usage terms.
+
+[NOX Sound Design, Essentials Series](https://nox-sound-design.itch.io/essentials-series-sfx-nox-sound) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · Nature Essentials, 2026-12-21. Stereo loops transcoded to 32 kHz Vorbis.
+
+Game file | Source WAV
+---|---
+NOX/birds.ogg | Ambiance_Forest_Birds_Loop_Stereo.wav
+NOX/cicadas.ogg | Ambiance_Cicadas_Loop_Stereo.wav
+NOX/river.ogg | Ambiance_River_Moderate_Loop_Stereo.wav
+NOX/falls.ogg | Ambiance_Waterfall_Calm_Loop_Stereo.wav
+NOX/wind.ogg | Ambiance_Wind_Forest_Loop_Stereo.wav
+NOX/rain.ogg | Ambiance_Rain_Strong_Loop_Stereo.wav
+
+[CluckFox, Rain and Thunder](https://cluckfox.itch.io/rain-and-thunder) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) · 2026-12-21. CluckFox/thunder.wav uses seconds 23–30 of 01 - CluckFox - Porch 1.flac, low-pass filtered, faded and mixed to mono at 24 kHz.

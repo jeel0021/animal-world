@@ -81,11 +81,14 @@ func _ready():
    for batch in tile.get_children():
     if batch.is_in_group("grass"):quality.register_grass(batch)
 
+  var state=preload("res://World/world_state.gd").new()
+  state.name="WorldState"
+  add_child(state)
   if OS.has_feature("android") and not has_node("/root/MobileProbe"):
    var hud=CanvasLayer.new()
    add_child(hud)
    hud.add_child(preload("res://World/touch.gd").new())
-   print("MON playable ",get_viewport().get_visible_rect())
+   RenderingServer.frame_post_draw.connect(func():print("MON playable ",get_viewport().get_visible_rect()),CONNECT_ONE_SHOT)
 
 # Leave the original riverbank resources intact outside the building footprint.
 func clear_station():
