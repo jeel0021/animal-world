@@ -20,3 +20,7 @@ NOX/rain.ogg | Ambiance_Rain_Strong_Loop_Stereo.wav
 > You can use these sounds for personal and commercial projects. All sounds are released under CC0, allowing you to use them freely without attribution or restrictions. — NOX Sound Design
 
 > The recordings may be freely used in any way without attribution. — CluckFox
+
+## Undershot waterwheel · 2026-12-21
+
+Original Monsoon asset based on Concept 01, generated with OpenAI image generation and approved by the project owner. [Blender source](Sources/Waterwheel.blend) and [generator](Sources/waterwheel.py) include original geometry and a procedural 1024×1024 wet teak, moss and iron atlas. No third-party models or textures.
