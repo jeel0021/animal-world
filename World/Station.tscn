@@ -1,0 +1,1333 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/arc_1_wall_1.glb" id="arc_1_wall_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/armchair_1.glb" id="armchair_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/beam_1.glb" id="beam_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/canned_food_mp_1.glb" id="canned_food_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/canned_food_mp_2.glb" id="canned_food_mp_2"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/cardboard_box_1.glb" id="cardboard_box_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/cardboard_box_2.glb" id="cardboard_box_2"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/cassette_tape_mp_1.glb" id="cassette_tape_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/ceiling_fan_mp_1.glb" id="ceiling_fan_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/ceiling_lamp_1_on.glb" id="ceiling_lamp_1_on"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/chair_mp_1.glb" id="chair_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/clock_1.glb" id="clock_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/coffee_table_1.glb" id="coffee_table_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/floor_ceiling_1.glb" id="floor_ceiling_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/floor_ceiling_2.glb" id="floor_ceiling_2"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/glass_bottle_1.glb" id="glass_bottle_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/jerrycan_1.glb" id="jerrycan_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/lamp_1_on.glb" id="lamp_1_on"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/metal_barrel_mp_1.glb" id="metal_barrel_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/notebook_1.glb" id="notebook_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/open_book_mp_1.glb" id="open_book_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/pc_keyboard_mp_1.glb" id="pc_keyboard_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/pc_monitor_mp_1.glb" id="pc_monitor_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/pc_mouse_mp_1.glb" id="pc_mouse_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/pc_mp_1.glb" id="pc_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/pencil_mp_1.glb" id="pencil_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/pillar_1.glb" id="pillar_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/pipe_1.glb" id="pipe_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/potted_cactus_mp_1.glb" id="potted_cactus_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/shelf_mp_2.glb" id="shelf_mp_2"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/supply_crate_1.glb" id="supply_crate_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/table_large_2.glb" id="table_large_2"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/tv_mp_1.glb" id="tv_mp_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/vent_1.glb" id="vent_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/vhs_tape_1.glb" id="vhs_tape_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/walkie_talkie_1.glb" id="walkie_talkie_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/wall_1.glb" id="wall_1"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/window_1_single_no_glass.glb" id="window_1_single_no_glass"]
+
+[ext_resource type="PackedScene" path="res://Kit/PSX/wooden_crate_1.glb" id="wooden_crate_1"]
+
+[sub_resource type="BoxShape3D" id="box0"]
+size = Vector3(0.25,3,6)
+
+[sub_resource type="BoxShape3D" id="box1"]
+size = Vector3(3.3,3,0.4)
+
+[sub_resource type="BoxShape3D" id="box2"]
+size = Vector3(0.25,3,6)
+
+[sub_resource type="BoxShape3D" id="box3"]
+size = Vector3(3.3,3,0.4)
+
+[sub_resource type="BoxShape3D" id="box4"]
+size = Vector3(9,3,0.25)
+
+[sub_resource type="BoxShape3D" id="box5"]
+size = Vector3(9,0.22,6)
+
+[sub_resource type="BoxShape3D" id="box6"]
+size = Vector3(2.38,0.2,24)
+
+[sub_resource type="BoxShape3D" id="box7"]
+size = Vector3(0.14,0.8,24)
+
+[sub_resource type="BoxShape3D" id="box8"]
+size = Vector3(0.14,0.8,24)
+
+[sub_resource type="BoxShape3D" id="box9"]
+size = Vector3(2.4,0.9,0.12)
+
+[sub_resource type="BoxShape3D" id="box10"]
+size = Vector3(1.72,1,0.9)
+
+[sub_resource type="BoxShape3D" id="box11"]
+size = Vector3(0.48,0.6,0.48)
+
+[sub_resource type="BoxShape3D" id="box12"]
+size = Vector3(1.52,1,1.05)
+
+[sub_resource type="BoxShape3D" id="box13"]
+size = Vector3(1.64,0.66,0.64)
+
+[sub_resource type="BoxShape3D" id="box14"]
+size = Vector3(1.7,1,0.9)
+
+[sub_resource type="BoxShape3D" id="box15"]
+size = Vector3(1.54,1.4,0.5)
+
+[sub_resource type="BoxShape3D" id="box16"]
+size = Vector3(0.78,1,0.78)
+
+[sub_resource type="BoxShape3D" id="box17"]
+size = Vector3(0.8,1,1.64)
+
+[sub_resource type="BoxShape3D" id="box18"]
+size = Vector3(0.7,0.37,0.48)
+
+[sub_resource type="StandardMaterial3D" id="Amber"]
+shading_mode = 0
+albedo_color = Color(1,0.71,0.24,1)
+
+[sub_resource type="CylinderMesh" id="Lens"]
+material = SubResource("Amber")
+top_radius = 0.066
+bottom_radius = 0.066
+height = 0.09
+radial_segments = 8
+
+[node name="Station" type="Node3D"]
+
+[node name="Architecture" type="Node3D" parent="."]
+
+[node name="floor_ceiling_1_1" instance=ExtResource("floor_ceiling_1") parent="Architecture"]
+position = Vector3(-3, -0.01, 19.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.744, 1, 0.744)
+
+[node name="floor_ceiling_2_1" instance=ExtResource("floor_ceiling_2") parent="Architecture"]
+position = Vector3(-3, 3.01, 19.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.744, 1, 0.744)
+
+[node name="floor_ceiling_1_2" instance=ExtResource("floor_ceiling_1") parent="Architecture"]
+position = Vector3(-3, -0.01, 22.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.744, 1, 0.744)
+
+[node name="floor_ceiling_2_2" instance=ExtResource("floor_ceiling_2") parent="Architecture"]
+position = Vector3(-3, 3.01, 22.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.744, 1, 0.744)
+
+[node name="arc_1_wall_1_1" instance=ExtResource("arc_1_wall_1") parent="Architecture"]
+position = Vector3(-3, 0, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="wall_1_1" instance=ExtResource("wall_1") parent="Architecture"]
+position = Vector3(-3, 0, 24)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(0.74, 1, 1)
+
+[node name="beam_1_1" instance=ExtResource("beam_1") parent="Architecture"]
+position = Vector3(-3, 3.06, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 1.8)
+
+[node name="beam_1_2" instance=ExtResource("beam_1") parent="Architecture"]
+position = Vector3(-3, 3.06, 24)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 1.8)
+
+[node name="floor_ceiling_1_3" instance=ExtResource("floor_ceiling_1") parent="Architecture"]
+position = Vector3(0, -0.01, 19.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.744, 1, 0.744)
+
+[node name="floor_ceiling_2_3" instance=ExtResource("floor_ceiling_2") parent="Architecture"]
+position = Vector3(0, 3.01, 19.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.744, 1, 0.744)
+
+[node name="floor_ceiling_1_4" instance=ExtResource("floor_ceiling_1") parent="Architecture"]
+position = Vector3(0, -0.01, 22.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.744, 1, 0.744)
+
+[node name="floor_ceiling_2_4" instance=ExtResource("floor_ceiling_2") parent="Architecture"]
+position = Vector3(0, 3.01, 22.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.744, 1, 0.744)
+
+[node name="arc_1_wall_1_2" instance=ExtResource("arc_1_wall_1") parent="Architecture"]
+position = Vector3(0, 0, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="wall_1_2" instance=ExtResource("wall_1") parent="Architecture"]
+position = Vector3(0, 0, 24)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(0.74, 1, 1)
+
+[node name="beam_1_3" instance=ExtResource("beam_1") parent="Architecture"]
+position = Vector3(0, 3.06, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 1.8)
+
+[node name="beam_1_4" instance=ExtResource("beam_1") parent="Architecture"]
+position = Vector3(0, 3.06, 24)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 1.8)
+
+[node name="floor_ceiling_1_5" instance=ExtResource("floor_ceiling_1") parent="Architecture"]
+position = Vector3(3, -0.01, 19.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.744, 1, 0.744)
+
+[node name="floor_ceiling_2_5" instance=ExtResource("floor_ceiling_2") parent="Architecture"]
+position = Vector3(3, 3.01, 19.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.744, 1, 0.744)
+
+[node name="floor_ceiling_1_6" instance=ExtResource("floor_ceiling_1") parent="Architecture"]
+position = Vector3(3, -0.01, 22.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.744, 1, 0.744)
+
+[node name="floor_ceiling_2_6" instance=ExtResource("floor_ceiling_2") parent="Architecture"]
+position = Vector3(3, 3.01, 22.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.744, 1, 0.744)
+
+[node name="arc_1_wall_1_3" instance=ExtResource("arc_1_wall_1") parent="Architecture"]
+position = Vector3(3, 0, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="wall_1_3" instance=ExtResource("wall_1") parent="Architecture"]
+position = Vector3(3, 0, 24)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(0.74, 1, 1)
+
+[node name="beam_1_5" instance=ExtResource("beam_1") parent="Architecture"]
+position = Vector3(3, 3.06, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 1.8)
+
+[node name="beam_1_6" instance=ExtResource("beam_1") parent="Architecture"]
+position = Vector3(3, 3.06, 24)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 1.8)
+
+[node name="window_1_single_no_glass_1" instance=ExtResource("window_1_single_no_glass") parent="Architecture"]
+position = Vector3(-4.5, 0, 19.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 1, 1)
+
+[node name="window_1_single_no_glass_2" instance=ExtResource("window_1_single_no_glass") parent="Architecture"]
+position = Vector3(-4.5, 0, 22.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 1, 1)
+
+[node name="pillar_1_1" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(-4.5, 0, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pillar_1_2" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(-4.5, -3, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pillar_1_3" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(-4.5, 0, 21)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pillar_1_4" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(-4.5, -3, 21)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pillar_1_5" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(-4.5, 0, 24)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pillar_1_6" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(-4.5, -3, 24)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Body_1" type="StaticBody3D" parent="Architecture"]
+position = Vector3(-4.5, 1.5, 21)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/Body_1"]
+shape = SubResource("box0")
+
+[node name="Body_2" type="StaticBody3D" parent="Architecture"]
+position = Vector3(-2.85, 1.5, 18)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/Body_2"]
+shape = SubResource("box1")
+
+[node name="beam_1_7" instance=ExtResource("beam_1") parent="Architecture"]
+position = Vector3(-3, 0.85, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.72, 0.34, 0.6)
+
+[node name="pillar_1_7" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(-1.5, -3, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="window_1_single_no_glass_3" instance=ExtResource("window_1_single_no_glass") parent="Architecture"]
+position = Vector3(4.5, 0, 19.5)
+rotation_degrees = Vector3(0, -90, 0)
+scale = Vector3(0.75, 1, 1)
+
+[node name="window_1_single_no_glass_4" instance=ExtResource("window_1_single_no_glass") parent="Architecture"]
+position = Vector3(4.5, 0, 22.5)
+rotation_degrees = Vector3(0, -90, 0)
+scale = Vector3(0.75, 1, 1)
+
+[node name="pillar_1_8" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(4.5, 0, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pillar_1_9" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(4.5, -3, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pillar_1_10" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(4.5, 0, 21)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pillar_1_11" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(4.5, -3, 21)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pillar_1_12" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(4.5, 0, 24)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pillar_1_13" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(4.5, -3, 24)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Body_3" type="StaticBody3D" parent="Architecture"]
+position = Vector3(4.5, 1.5, 21)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/Body_3"]
+shape = SubResource("box2")
+
+[node name="Body_4" type="StaticBody3D" parent="Architecture"]
+position = Vector3(2.85, 1.5, 18)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/Body_4"]
+shape = SubResource("box3")
+
+[node name="beam_1_8" instance=ExtResource("beam_1") parent="Architecture"]
+position = Vector3(3, 0.85, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.72, 0.34, 0.6)
+
+[node name="pillar_1_14" instance=ExtResource("pillar_1") parent="Architecture"]
+position = Vector3(1.5, -3, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Body_5" type="StaticBody3D" parent="Architecture"]
+position = Vector3(0, 1.5, 24)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/Body_5"]
+shape = SubResource("box4")
+
+[node name="Body_6" type="StaticBody3D" parent="Architecture"]
+position = Vector3(0, -0.11, 21)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Architecture/Body_6"]
+shape = SubResource("box5")
+
+[node name="beam_1_9" instance=ExtResource("beam_1") parent="Architecture"]
+position = Vector3(-3, -0.2, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 1, 0.82)
+
+[node name="beam_1_10" instance=ExtResource("beam_1") parent="Architecture"]
+position = Vector3(0, -0.2, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 1, 0.82)
+
+[node name="beam_1_11" instance=ExtResource("beam_1") parent="Architecture"]
+position = Vector3(3, -0.2, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 1, 0.82)
+
+[node name="Jetty" type="Node3D" parent="."]
+
+[node name="floor_ceiling_1_7" instance=ExtResource("floor_ceiling_1") parent="Jetty"]
+position = Vector3(0, -0.01, 16.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.596, 1, 0.744)
+
+[node name="beam_1_12" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, 0.56, 16.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_13" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, -0.16, 16.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_15" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(-1.14, -1.6, 15.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="beam_1_14" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, 0.56, 16.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_15" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, -0.16, 16.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_16" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(1.14, -1.6, 15.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="floor_ceiling_1_8" instance=ExtResource("floor_ceiling_1") parent="Jetty"]
+position = Vector3(0, -0.01, 13.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.596, 1, 0.744)
+
+[node name="beam_1_16" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, 0.56, 13.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_17" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, -0.16, 13.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_17" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(-1.14, -1.6, 12.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="beam_1_18" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, 0.56, 13.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_19" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, -0.16, 13.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_18" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(1.14, -1.6, 12.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="floor_ceiling_1_9" instance=ExtResource("floor_ceiling_1") parent="Jetty"]
+position = Vector3(0, -0.01, 10.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.596, 1, 0.744)
+
+[node name="beam_1_20" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, 0.56, 10.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_21" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, -0.16, 10.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_19" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(-1.14, -1.6, 9.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="beam_1_22" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, 0.56, 10.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_23" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, -0.16, 10.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_20" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(1.14, -1.6, 9.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="floor_ceiling_1_10" instance=ExtResource("floor_ceiling_1") parent="Jetty"]
+position = Vector3(0, -0.01, 7.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.596, 1, 0.744)
+
+[node name="beam_1_24" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, 0.56, 7.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_25" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, -0.16, 7.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_21" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(-1.14, -1.6, 6.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="beam_1_26" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, 0.56, 7.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_27" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, -0.16, 7.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_22" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(1.14, -1.6, 6.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="floor_ceiling_1_11" instance=ExtResource("floor_ceiling_1") parent="Jetty"]
+position = Vector3(0, -0.01, 4.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.596, 1, 0.744)
+
+[node name="beam_1_28" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, 0.56, 4.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_29" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, -0.16, 4.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_23" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(-1.14, -1.6, 3.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="beam_1_30" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, 0.56, 4.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_31" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, -0.16, 4.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_24" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(1.14, -1.6, 3.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="floor_ceiling_1_12" instance=ExtResource("floor_ceiling_1") parent="Jetty"]
+position = Vector3(0, -0.01, 1.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.596, 1, 0.744)
+
+[node name="beam_1_32" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, 0.56, 1.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_33" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, -0.16, 1.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_25" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(-1.14, -1.6, 0.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="beam_1_34" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, 0.56, 1.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_35" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, -0.16, 1.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_26" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(1.14, -1.6, 0.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="floor_ceiling_1_13" instance=ExtResource("floor_ceiling_1") parent="Jetty"]
+position = Vector3(0, -0.01, -1.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.596, 1, 0.744)
+
+[node name="beam_1_36" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, 0.56, -1.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_37" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, -0.16, -1.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_27" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(-1.14, -1.6, -3.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="beam_1_38" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, 0.56, -1.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_39" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, -0.16, -1.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_28" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(1.14, -1.6, -3.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="floor_ceiling_1_14" instance=ExtResource("floor_ceiling_1") parent="Jetty"]
+position = Vector3(0, -0.01, -4.5)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.596, 1, 0.744)
+
+[node name="beam_1_40" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, 0.56, -4.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_41" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-1.14, -0.16, -4.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_29" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(-1.14, -1.6, -6.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="beam_1_42" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, 0.56, -4.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.19, 0.35)
+
+[node name="beam_1_43" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(1.14, -0.16, -4.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_30" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(1.14, -1.6, -6.0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.29, 0.76, 0.29)
+
+[node name="Body_7" type="StaticBody3D" parent="Jetty"]
+position = Vector3(0, -0.1, 6)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Jetty/Body_7"]
+shape = SubResource("box6")
+
+[node name="Body_8" type="StaticBody3D" parent="Jetty"]
+position = Vector3(-1.14, 0.4, 6)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Jetty/Body_8"]
+shape = SubResource("box7")
+
+[node name="Body_9" type="StaticBody3D" parent="Jetty"]
+position = Vector3(1.14, 0.4, 6)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Jetty/Body_9"]
+shape = SubResource("box8")
+
+[node name="Body_10" type="StaticBody3D" parent="Jetty"]
+position = Vector3(0, 0.45, -6)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Jetty/Body_10"]
+shape = SubResource("box9")
+
+[node name="beam_1_44" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(0, 0.56, -6)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.57, 0.19, 0.35)
+
+[node name="RadioDesk" type="Node3D" parent="."]
+
+[node name="table_large_2_1" instance=ExtResource("table_large_2") parent="RadioDesk"]
+position = Vector3(-2.85, 0, 19.42)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Body_11" type="StaticBody3D" parent="RadioDesk"]
+position = Vector3(-2.85, 0.5, 19.42)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="RadioDesk/Body_11"]
+shape = SubResource("box10")
+
+[node name="pc_monitor_mp_1_1" instance=ExtResource("pc_monitor_mp_1") parent="RadioDesk"]
+position = Vector3(-2.92, 0.96, 19.26)
+rotation_degrees = Vector3(0, 8, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pc_keyboard_mp_1_1" instance=ExtResource("pc_keyboard_mp_1") parent="RadioDesk"]
+position = Vector3(-2.89, 0.96, 19.69)
+rotation_degrees = Vector3(0, 4, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pc_mouse_mp_1_1" instance=ExtResource("pc_mouse_mp_1") parent="RadioDesk"]
+position = Vector3(-2.48, 0.96, 19.7)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pc_mp_1_1" instance=ExtResource("pc_mp_1") parent="RadioDesk"]
+position = Vector3(-3.53, 0.96, 19.33)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="walkie_talkie_1_1" instance=ExtResource("walkie_talkie_1") parent="RadioDesk"]
+position = Vector3(-2.23, 0.96, 19.49)
+rotation_degrees = Vector3(0, -15, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="potted_cactus_mp_1_1" instance=ExtResource("potted_cactus_mp_1") parent="RadioDesk"]
+position = Vector3(-2.3, 0.96, 19.12)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="chair_mp_1_1" instance=ExtResource("chair_mp_1") parent="RadioDesk"]
+position = Vector3(-2.94, 0, 20.36)
+rotation_degrees = Vector3(0, 160, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Body_12" type="StaticBody3D" parent="RadioDesk"]
+position = Vector3(-2.94, 0.3, 20.36)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="RadioDesk/Body_12"]
+shape = SubResource("box11")
+
+[node name="clock_1_1" instance=ExtResource("clock_1") parent="RadioDesk"]
+position = Vector3(-1.5, 2.18, 18.25)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="vent_1_1" instance=ExtResource("vent_1") parent="RadioDesk"]
+position = Vector3(-2.96, 2.34, 23.89)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pipe_1_1" instance=ExtResource("pipe_1") parent="RadioDesk"]
+position = Vector3(-4.08, 0, 23.66)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pipe_1_2" instance=ExtResource("pipe_1") parent="RadioDesk"]
+position = Vector3(-3.77, 0, 23.66)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="ListeningRoom" type="Node3D" parent="."]
+
+[node name="armchair_1_1" instance=ExtResource("armchair_1") parent="ListeningRoom"]
+position = Vector3(3, 0, 23.68)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Body_13" type="StaticBody3D" parent="ListeningRoom"]
+position = Vector3(3, 0.5, 23.17)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="ListeningRoom/Body_13"]
+shape = SubResource("box12")
+
+[node name="coffee_table_1_1" instance=ExtResource("coffee_table_1") parent="ListeningRoom"]
+position = Vector3(2.91, 0, 21.96)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Body_14" type="StaticBody3D" parent="ListeningRoom"]
+position = Vector3(2.91, 0.33, 21.96)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="ListeningRoom/Body_14"]
+shape = SubResource("box13")
+
+[node name="open_book_mp_1_1" instance=ExtResource("open_book_mp_1") parent="ListeningRoom"]
+position = Vector3(2.75, 0.66, 21.98)
+rotation_degrees = Vector3(0, 161, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="pencil_mp_1_1" instance=ExtResource("pencil_mp_1") parent="ListeningRoom"]
+position = Vector3(3.08, 0.66, 22.02)
+rotation_degrees = Vector3(0, 31, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="glass_bottle_1_1" instance=ExtResource("glass_bottle_1") parent="ListeningRoom"]
+position = Vector3(3.51, 0.66, 21.89)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="notebook_1_1" instance=ExtResource("notebook_1") parent="ListeningRoom"]
+position = Vector3(2.29, 0.66, 21.95)
+rotation_degrees = Vector3(0, 14, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="table_large_2_2" instance=ExtResource("table_large_2") parent="ListeningRoom"]
+position = Vector3(2.97, 0, 19.2)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Body_15" type="StaticBody3D" parent="ListeningRoom"]
+position = Vector3(2.97, 0.5, 19.2)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="ListeningRoom/Body_15"]
+shape = SubResource("box14")
+
+[node name="tv_mp_1_1" instance=ExtResource("tv_mp_1") parent="ListeningRoom"]
+position = Vector3(3.14, 0.96, 19.16)
+rotation_degrees = Vector3(0, -9, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="vhs_tape_1_1" instance=ExtResource("vhs_tape_1") parent="ListeningRoom"]
+position = Vector3(2.46, 0.96, 19.34)
+rotation_degrees = Vector3(0, 27, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="cassette_tape_mp_1_1" instance=ExtResource("cassette_tape_mp_1") parent="ListeningRoom"]
+position = Vector3(2.65, 0.96, 19.46)
+rotation_degrees = Vector3(0, -8, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Stores" type="Node3D" parent="."]
+
+[node name="shelf_mp_2_1" instance=ExtResource("shelf_mp_2") parent="Stores"]
+position = Vector3(-2.92, 0, 23.61)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="shelf_mp_2_2" instance=ExtResource("shelf_mp_2") parent="Stores"]
+position = Vector3(-2.15, 0, 23.61)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Body_16" type="StaticBody3D" parent="Stores"]
+position = Vector3(-2.53, 0.7, 23.61)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Stores/Body_16"]
+shape = SubResource("box15")
+
+[node name="canned_food_mp_1_1" instance=ExtResource("canned_food_mp_1") parent="Stores"]
+position = Vector3(-2.78, 1.4, 23.52)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="canned_food_mp_2_1" instance=ExtResource("canned_food_mp_2") parent="Stores"]
+position = Vector3(-2.58, 1.4, 23.52)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="wooden_crate_1_1" instance=ExtResource("wooden_crate_1") parent="Stores"]
+position = Vector3(-2.11, 1.4, 23.59)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="cardboard_box_2_1" instance=ExtResource("cardboard_box_2") parent="Stores"]
+position = Vector3(-1.31, 0, 23.38)
+rotation_degrees = Vector3(0, -6, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="cardboard_box_1_1" instance=ExtResource("cardboard_box_1") parent="Stores"]
+position = Vector3(-1.31, 0.73, 23.38)
+rotation_degrees = Vector3(0, 5, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Body_17" type="StaticBody3D" parent="Stores"]
+position = Vector3(-1.31, 0.5, 23.38)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Stores/Body_17"]
+shape = SubResource("box16")
+
+[node name="metal_barrel_mp_1_1" instance=ExtResource("metal_barrel_mp_1") parent="Stores"]
+position = Vector3(-3.9, 0, 22.74)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="metal_barrel_mp_1_2" instance=ExtResource("metal_barrel_mp_1") parent="Stores"]
+position = Vector3(-3.84, 0, 21.9)
+rotation_degrees = Vector3(0, 68, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Body_18" type="StaticBody3D" parent="Stores"]
+position = Vector3(-3.89, 0.5, 22.3)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Stores/Body_18"]
+shape = SubResource("box17")
+
+[node name="jerrycan_1_1" instance=ExtResource("jerrycan_1") parent="Stores"]
+position = Vector3(-3.88, 1.08, 22.73)
+rotation_degrees = Vector3(0, 20, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="supply_crate_1_1" instance=ExtResource("supply_crate_1") parent="Stores"]
+position = Vector3(-2.54, 0, 22.96)
+rotation_degrees = Vector3(0, 8, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Body_19" type="StaticBody3D" parent="Stores"]
+position = Vector3(-2.54, 0.185, 22.96)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Stores/Body_19"]
+shape = SubResource("box18")
+
+[node name="Power" type="Node3D" parent="."]
+
+[node name="ceiling_fan_mp_1_1" instance=ExtResource("ceiling_fan_mp_1") parent="Power"]
+position = Vector3(0, 2.98, 20.4)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="ceiling_lamp_1_on_1" instance=ExtResource("ceiling_lamp_1_on") parent="Power"]
+position = Vector3(-2.9, 2.99, 21)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Pool_1" type="OmniLight3D" parent="Power"]
+position = Vector3(-2.9, 2.58, 21)
+rotation_degrees = Vector3(0, 0, 0)
+light_color = Color(1,0.57,0.24,1)
+light_energy = 2.8
+omni_range = 4.8
+omni_attenuation = 1.4
+
+[node name="ceiling_lamp_1_on_2" instance=ExtResource("ceiling_lamp_1_on") parent="Power"]
+position = Vector3(2.9, 2.99, 21)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Pool_2" type="OmniLight3D" parent="Power"]
+position = Vector3(2.9, 2.58, 21)
+rotation_degrees = Vector3(0, 0, 0)
+light_color = Color(1,0.57,0.24,1)
+light_energy = 2.8
+omni_range = 4.8
+omni_attenuation = 1.4
+
+[node name="lamp_1_on_1" instance=ExtResource("lamp_1_on") parent="Power"]
+position = Vector3(-0.2, 2.57, 23.85)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Pool_3" type="OmniLight3D" parent="Power"]
+position = Vector3(0, 2.35, 23.46)
+rotation_degrees = Vector3(0, 0, 0)
+light_color = Color(1,0.56,0.22,1)
+light_energy = 1.6
+omni_range = 3
+omni_attenuation = 1.4
+
+[node name="Sign_1" type="Label3D" parent="Power"]
+position = Vector3(0, 2.05, 23.84)
+rotation_degrees = Vector3(0, 180, 0)
+text = "KALI  /  RIVER RELAY"
+font_size = 80
+pixel_size = 0.0023
+modulate = Color(1,0.83,0.48,1)
+outline_size = 5
+
+[node name="Sign_2" type="Label3D" parent="Power"]
+position = Vector3(0, 1.49, 23.84)
+rotation_degrees = Vector3(0, 180, 0)
+text = "07"
+font_size = 80
+pixel_size = 0.006
+modulate = Color(1,0.83,0.48,1)
+outline_size = 5
+
+[node name="Sign_3" type="Label3D" parent="Power"]
+position = Vector3(0, 3.04, 17.75)
+rotation_degrees = Vector3(0, 180, 0)
+text = "RELAY    07"
+font_size = 80
+pixel_size = 0.0034
+modulate = Color(1,0.83,0.48,1)
+outline_size = 5
+
+[node name="Signal" type="Node3D" parent="."]
+
+[node name="pipe_1_3" instance=ExtResource("pipe_1") parent="Signal"]
+position = Vector3(-2.88, 3, 19.1)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.6, 1.6, 0.6)
+
+[node name="beam_1_45" instance=ExtResource("beam_1") parent="Signal"]
+position = Vector3(-2.88, 5.2, 19.1)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.72, 0.09, 0.19)
+
+[node name="beam_1_46" instance=ExtResource("beam_1") parent="Signal"]
+position = Vector3(-2.88, 5.74, 19.1)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.625, 0.09, 0.19)
+
+[node name="beam_1_47" instance=ExtResource("beam_1") parent="Signal"]
+position = Vector3(-2.88, 6.28, 19.1)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.53, 0.09, 0.19)
+
+[node name="beam_1_48" instance=ExtResource("beam_1") parent="Signal"]
+position = Vector3(-2.88, 6.82, 19.1)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.43499999999999994, 0.09, 0.19)
+
+[node name="beam_1_49" instance=ExtResource("beam_1") parent="Signal"]
+position = Vector3(-2.88, 7.36, 19.1)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.33999999999999997, 0.09, 0.19)
+
+[node name="lamp_1_on_2" instance=ExtResource("lamp_1_on") parent="Signal"]
+position = Vector3(-3, 2.81, 17.75)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Pool_4" type="OmniLight3D" parent="Signal"]
+position = Vector3(-3, 2.5, 17.5)
+rotation_degrees = Vector3(0, 0, 0)
+light_color = Color(1,0.46,0.18,1)
+light_energy = 2.2
+omni_range = 3.3
+omni_attenuation = 1.4
+
+[node name="lamp_1_on_3" instance=ExtResource("lamp_1_on") parent="Signal"]
+position = Vector3(3, 2.81, 17.75)
+rotation_degrees = Vector3(0, 180, 0)
+scale = Vector3(1, 1, 1)
+
+[node name="Pool_5" type="OmniLight3D" parent="Signal"]
+position = Vector3(3, 2.5, 17.5)
+rotation_degrees = Vector3(0, 0, 0)
+light_color = Color(1,0.46,0.18,1)
+light_energy = 2.2
+omni_range = 3.3
+omni_attenuation = 1.4
+
+[node name="pipe_1_4" instance=ExtResource("pipe_1") parent="Signal"]
+position = Vector3(-1.14, 0.64, -6)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.32, 0.1, 0.32)
+
+[node name="Guide_1" type="MeshInstance3D" parent="Signal"]
+position = Vector3(-1.14, 0.91, -6)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Lens")
+
+[node name="ceiling_lamp_1_on_3" instance=ExtResource("ceiling_lamp_1_on") parent="Signal"]
+position = Vector3(-1.14, 1.04, -6)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.18, 0.68, 0.18)
+
+[node name="pipe_1_5" instance=ExtResource("pipe_1") parent="Signal"]
+position = Vector3(1.14, 0.64, -6)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.32, 0.1, 0.32)
+
+[node name="Guide_2" type="MeshInstance3D" parent="Signal"]
+position = Vector3(1.14, 0.91, -6)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Lens")
+
+[node name="ceiling_lamp_1_on_4" instance=ExtResource("ceiling_lamp_1_on") parent="Signal"]
+position = Vector3(1.14, 1.04, -6)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.18, 0.68, 0.18)
+
+[node name="Pool_6" type="OmniLight3D" parent="Signal"]
+position = Vector3(0, 1.06, -6)
+rotation_degrees = Vector3(0, 0, 0)
+light_color = Color(1,0.59,0.23,1)
+light_energy = 0.68
+omni_range = 2.45
+omni_attenuation = 1.4
+
+[node name="pipe_1_6" instance=ExtResource("pipe_1") parent="Signal"]
+position = Vector3(-1.14, 0.64, 0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.32, 0.1, 0.32)
+
+[node name="Guide_3" type="MeshInstance3D" parent="Signal"]
+position = Vector3(-1.14, 0.91, 0)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Lens")
+
+[node name="ceiling_lamp_1_on_5" instance=ExtResource("ceiling_lamp_1_on") parent="Signal"]
+position = Vector3(-1.14, 1.04, 0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.18, 0.68, 0.18)
+
+[node name="pipe_1_7" instance=ExtResource("pipe_1") parent="Signal"]
+position = Vector3(1.14, 0.64, 0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.32, 0.1, 0.32)
+
+[node name="Guide_4" type="MeshInstance3D" parent="Signal"]
+position = Vector3(1.14, 0.91, 0)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Lens")
+
+[node name="ceiling_lamp_1_on_6" instance=ExtResource("ceiling_lamp_1_on") parent="Signal"]
+position = Vector3(1.14, 1.04, 0)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.18, 0.68, 0.18)
+
+[node name="Pool_7" type="OmniLight3D" parent="Signal"]
+position = Vector3(0, 1.06, 0)
+rotation_degrees = Vector3(0, 0, 0)
+light_color = Color(1,0.59,0.23,1)
+light_energy = 0.68
+omni_range = 2.45
+omni_attenuation = 1.4
+
+[node name="pipe_1_8" instance=ExtResource("pipe_1") parent="Signal"]
+position = Vector3(-1.14, 0.64, 6)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.32, 0.1, 0.32)
+
+[node name="Guide_5" type="MeshInstance3D" parent="Signal"]
+position = Vector3(-1.14, 0.91, 6)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Lens")
+
+[node name="ceiling_lamp_1_on_7" instance=ExtResource("ceiling_lamp_1_on") parent="Signal"]
+position = Vector3(-1.14, 1.04, 6)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.18, 0.68, 0.18)
+
+[node name="pipe_1_9" instance=ExtResource("pipe_1") parent="Signal"]
+position = Vector3(1.14, 0.64, 6)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.32, 0.1, 0.32)
+
+[node name="Guide_6" type="MeshInstance3D" parent="Signal"]
+position = Vector3(1.14, 0.91, 6)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Lens")
+
+[node name="ceiling_lamp_1_on_8" instance=ExtResource("ceiling_lamp_1_on") parent="Signal"]
+position = Vector3(1.14, 1.04, 6)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.18, 0.68, 0.18)
+
+[node name="Pool_8" type="OmniLight3D" parent="Signal"]
+position = Vector3(0, 1.06, 6)
+rotation_degrees = Vector3(0, 0, 0)
+light_color = Color(1,0.59,0.23,1)
+light_energy = 0.68
+omni_range = 2.45
+omni_attenuation = 1.4
+
+[node name="pipe_1_10" instance=ExtResource("pipe_1") parent="Signal"]
+position = Vector3(-1.14, 0.64, 12)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.32, 0.1, 0.32)
+
+[node name="Guide_7" type="MeshInstance3D" parent="Signal"]
+position = Vector3(-1.14, 0.91, 12)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Lens")
+
+[node name="ceiling_lamp_1_on_9" instance=ExtResource("ceiling_lamp_1_on") parent="Signal"]
+position = Vector3(-1.14, 1.04, 12)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.18, 0.68, 0.18)
+
+[node name="pipe_1_11" instance=ExtResource("pipe_1") parent="Signal"]
+position = Vector3(1.14, 0.64, 12)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.32, 0.1, 0.32)
+
+[node name="Guide_8" type="MeshInstance3D" parent="Signal"]
+position = Vector3(1.14, 0.91, 12)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Lens")
+
+[node name="ceiling_lamp_1_on_10" instance=ExtResource("ceiling_lamp_1_on") parent="Signal"]
+position = Vector3(1.14, 1.04, 12)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.18, 0.68, 0.18)
+
+[node name="Pool_9" type="OmniLight3D" parent="Signal"]
+position = Vector3(0, 1.06, 12)
+rotation_degrees = Vector3(0, 0, 0)
+light_color = Color(1,0.59,0.23,1)
+light_energy = 0.68
+omni_range = 2.45
+omni_attenuation = 1.4
+
+[node name="pipe_1_12" instance=ExtResource("pipe_1") parent="Signal"]
+position = Vector3(-1.14, 0.64, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.32, 0.1, 0.32)
+
+[node name="Guide_9" type="MeshInstance3D" parent="Signal"]
+position = Vector3(-1.14, 0.91, 18)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Lens")
+
+[node name="ceiling_lamp_1_on_11" instance=ExtResource("ceiling_lamp_1_on") parent="Signal"]
+position = Vector3(-1.14, 1.04, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.18, 0.68, 0.18)
+
+[node name="pipe_1_13" instance=ExtResource("pipe_1") parent="Signal"]
+position = Vector3(1.14, 0.64, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.32, 0.1, 0.32)
+
+[node name="Guide_10" type="MeshInstance3D" parent="Signal"]
+position = Vector3(1.14, 0.91, 18)
+rotation_degrees = Vector3(0, 0, 0)
+mesh = SubResource("Lens")
+
+[node name="ceiling_lamp_1_on_12" instance=ExtResource("ceiling_lamp_1_on") parent="Signal"]
+position = Vector3(1.14, 1.04, 18)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.18, 0.68, 0.18)
+
+[node name="Pool_10" type="OmniLight3D" parent="Signal"]
+position = Vector3(0, 1.06, 18)
+rotation_degrees = Vector3(0, 0, 0)
+light_color = Color(1,0.59,0.23,1)
+light_energy = 0.68
+omni_range = 2.45
+omni_attenuation = 1.4
+
+[node name="Pool_11" type="OmniLight3D" parent="Signal"]
+position = Vector3(0, 2.4, 18.95)
+rotation_degrees = Vector3(0, 0, 0)
+light_color = Color(1,0.67,0.32,1)
+light_energy = 1.35
+omni_range = 4.4
+omni_attenuation = 1.4
+
+[node name="Pool_12" type="OmniLight3D" parent="Signal"]
+position = Vector3(-2.98, 1.38, 19.68)
+rotation_degrees = Vector3(0, 0, 0)
+light_color = Color(0.33,0.82,1,1)
+light_energy = 0.48
+omni_range = 1.5
+omni_attenuation = 1.4

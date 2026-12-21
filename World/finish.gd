@@ -7,6 +7,7 @@ const ROCK=preload("res://Kit/Scans/rock2.res")
 const FERN_A=preload("res://Kit/Scans/fern_022.res")
 const FERN_B=preload("res://Kit/Scans/fern_023.res")
 func _ready():
+ clear_station()
  for tile in $Terrain.get_children():tile.material_override=SOIL
  for layer in [$Banyan,$Banks,$River,$Canopy,$Ridge]:
   for n in layer.get_children():
@@ -54,3 +55,21 @@ func _ready():
     mm.instance_count=keep.size()
     for i in keep.size():mm.set_instance_transform(i,keep[i])
     layer.add_child(near)
+
+# Leave the original riverbank resources intact outside the building footprint.
+func clear_station():
+ var room=AABB(Vector3(-4.6,.08,17.6),Vector3(9.2,3.5,6.6))
+ var deck=AABB(Vector3(-1.23,.23,-6),Vector3(2.46,2.2,24))
+ for batch in $Banks.get_children():
+  if not batch is MultiMeshInstance3D:continue
+  var mm=batch.multimesh
+  var keep=[]
+  var bounds=batch.levels[0].get_aabb()
+  for i in mm.instance_count:
+   var pose=mm.get_instance_transform(i)
+   var box=batch.transform*pose*bounds
+   if not (box.intersects(room) or box.intersects(deck)):
+    keep.append(pose)
+  if keep.size()==mm.instance_count:continue
+  mm.instance_count=keep.size()
+  for i in keep.size():mm.set_instance_transform(i,keep[i])

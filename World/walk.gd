@@ -4,11 +4,11 @@ var walking=true
 func visit(i):
  walking=i==0
  if walking:
-  position=Vector3(0,.04,18)
+  position=Vector3(0,.32,22.6)
   eye.position=Vector3(0,1.6,0)
-  eye.rotation=Vector3(.09,0,0)
+  eye.rotation=Vector3(-.06,0,0)
  else:
-  var views=[[Vector3(-1,2,16),Vector3(-7,3,11)],[Vector3(2,1.4,-1),Vector3(0,2,-11)],[Vector3(0,25,8),Vector3(0,9,-38)]]
+  var views=[[Vector3(-1,2,16),Vector3(-7,3,11)],[Vector3(2,1.4,-1),Vector3(0,2,-11)],[Vector3(.12,2.24,9.8),Vector3(0,2.9,20)]]
   eye.look_at_from_position(views[i-1][0],views[i-1][1])
 func _input(e):
  if e is InputEventKey and e.pressed and e.keycode>=KEY_1 and e.keycode<=KEY_4: visit(e.keycode-KEY_1)
@@ -24,5 +24,4 @@ func _physics_process(dt):
  velocity=Basis(Vector3.UP,eye.rotation.y)*motion*3.6
  velocity.y=-1
  move_and_slide()
- position.x=clampf(position.x,-1.35,1.35)
- position.z=clampf(position.z,-6.8,21.)
+func _ready():visit(0)

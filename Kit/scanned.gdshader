@@ -7,6 +7,13 @@ uniform int kind;
 varying vec3 p;
 void vertex(){
  p=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
+ // Lower the riverbank underneath Relay 07 and blend into the banks.
+ if(kind==2){
+  vec2 edge=abs(p.xz-vec2(0.,21.))-vec2(5.3,3.8);
+  float apron=1.-smoothstep(0.,1.2,max(edge.x,edge.y));
+  VERTEX.y-=apron*max(p.y+.18,0.);
+  p.y=(MODEL_MATRIX*vec4(VERTEX,1.)).y;
+ }
  if(kind==0 && COLOR.g>COLOR.r*1.25) VERTEX.x+=.025*sin(TIME+p.z+p.x);
 }
 void fragment(){

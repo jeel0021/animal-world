@@ -7,11 +7,10 @@
 [ext_resource type="PackedScene" path="res://World/Banks.tscn" id="5_axp2c"]
 [ext_resource type="PackedScene" path="res://World/Ridge.tscn" id="6_sk4ag"]
 [ext_resource type="PackedScene" path="res://World/Light.tscn" id="7_pjq2m"]
-[ext_resource type="PackedScene" path="res://World/Crossing.tscn" id="8_lwgqv"]
+[ext_resource type="PackedScene" path="res://World/Station.tscn" id="8_lwgqv"]
 [ext_resource type="PackedScene" path="res://World/Player.tscn" id="9_y7b3d"]
 [ext_resource type="Script" path="res://World/walk.gd" id="10_ck5x2"]
 
-[ext_resource type="PackedScene" path="res://World/Arrival.tscn" id="arrival"]
 
 [ext_resource type="Script" path="res://World/finish.gd" id="finish"]
 [ext_resource type="PackedScene" path="res://World/Atmosphere.tscn" id="waterfx"]
@@ -33,12 +32,11 @@ script = ExtResource("finish")
 
 [node name="Light" type="Node3D" parent="." unique_id=287983057 instance=ExtResource("7_pjq2m")]
 
-[node name="Crossing" type="Node3D" parent="." unique_id=1573395017 instance=ExtResource("8_lwgqv")]
+[node name="Station" type="Node3D" parent="." unique_id=1573395017 instance=ExtResource("8_lwgqv")]
+position = Vector3(0, 0.26, 0)
 
 [node name="Player" type="CharacterBody3D" parent="." unique_id=1907153533 instance=ExtResource("9_y7b3d")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.04, 18)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 22.6)
 script = ExtResource("10_ck5x2")
 
 [node name="Atmosphere" parent="." instance=ExtResource("waterfx")]
-
-[node name="Arrival" parent="." instance=ExtResource("arrival")]

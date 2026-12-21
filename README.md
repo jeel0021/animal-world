@@ -1,40 +1,15 @@
-# Monsoon
-Open project.godot with Godot 4.7.2 and press F5. Start in World/Monsoon.tscn. Only this project is active. Old source and prototype releases are in ../Recovery/previous.zip.
+# Monsoon · Kali River Relay 07
+
+Open project.godot in Godot 4.7 and press F5. The opening view faces the falls from a radio station on the river. Walk through the middle opening onto the 24 m jetty. The station and jetty form the playable area.
+
+- Use WASD to move and drag the left mouse button to look around.
+- Press 1 to return to the station and resume walking.
+- Press 2 for the banyan, 3 for the falls or 4 to face the station. These are free cameras with Q and E for vertical movement.
 
 ## Editing
-The root composes eleven independent scenes. Open a child .tscn directly to edit it. Save custom work as a separate scene before running generators, which replace their outputs. No generation is needed to play.
 
-| Scene | Responsibility |
-|---|---|
-| Terrain | Ground tiles, 32 m grid with partial edges |
-| River | Two waterfall lips, foam, basalt shelves and pool |
-| Banks | Boulder, bamboo and fern groups |
-| Banyan | Hero tree and roots |
-| Canopy | Near trees |
-| Ridge | Escarpment and simplified forest |
-| Light | One shadowed sun, fog, sky and ACES |
-| Crossing | Shallow ford collision and navigation strip |
-| Player | Capsule, camera and viewpoint controls |
-| Atmosphere | Reflected camera, spray, foreground ferns and hillside trees |
-| Arrival | Brief title and fade while the scene renders before movement begins |
+World/Monsoon.tscn assembles the valley and World/Station.tscn. Open Station.tscn to edit the architecture, radio desk, lounge, storage, jetty, lights and collisions. The station root is 26 cm above the river. World/finish.gd excludes intersecting bank props and Kit/scanned.gdshader lowers soil below the station. Adjust both footprints if moving the building.
 
-1 returns to the ford. Walk with WASD and drag to look. Keys 2, 3 and 4 switch to free cameras at the fig, falls and ridge. Use Q and E for height there. The ford is the only walkable route. Free cameras may cross scenery.
+Design/Views contains four 720p Godot captures. Design/pack.csv indexes the 592 supplied GLBs and marks the 39 used here. The selected files live in Kit/PSX. Godot imports the embedded textures on first open. No archive or generator is required to play.
 
-## Sources and ownership
-ImageGen created the two reference boards under Concepts. The scene combines the original generated terrain, vegetation, water and shaders with five CC0 Poly Haven sources. See Design/Sources.md for attribution and changes. No plugin code ships in the scene. Development used the Claude router and Godot guides from awesome-gamedev-agent-skills, cache revision 47ad654288b1. Godot is the runtime. The installed plugins are optional for editing.
-
-## Regeneration
-Run from this folder. Tools/forms.gd defines geometry. Tools/kit.gd writes the 24 engine-native mesh resources, shared texture set and Kit/assets.json. Tools/layout.gd defines placement, and Tools/compose.gd partitions the layout and serializes the modules. Run composition with graphics enabled because Godot's dummy renderer drops MultiMesh transforms.
-
-```sh
-godot --headless -s Tools/kit.gd
-godot -s Tools/compose.gd
-godot -s Tools/check.gd
-godot --resolution 384x288 -s Tools/silhouettes.gd
-godot --disable-vsync --resolution 1280x720 -s Tools/audit.gd
-godot --disable-vsync --resolution 1280x720 -s Tools/traverse.gd
-```
-
-The bake and compose tools are developer commands. Run only on a copy if preserving hand edits. Review and Concepts are excluded from Godot import. See Design/Art.md and Review/current.html.
-
-Run godot --headless -s Tools/roots.gd to regenerate the 7,766-triangle river fig after kit changes. Use Tools/cap.gd for the current 720p edition. See Review/current.html.
+Optional rebuild from the project root using Python 3. Tools/pack.py reads Design/selection.txt and the original sibling ZIP. Tools/station.py regenerates World/Station.tscn and overwrites manual edits to that scene. Save edits before regeneration. See Design/Sources.md for provenance.

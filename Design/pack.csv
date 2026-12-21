@@ -1,0 +1,593 @@
+name,category,meshes,triangles,images,selected,archive_path
+cobweb_1,Decals,1,4,cobweb_1,0,PSX Mega Pack/Models/GLB (recommended)/Decals/cobweb_1.glb
+cobweb_2,Decals,1,4,cobweb_2,0,PSX Mega Pack/Models/GLB (recommended)/Decals/cobweb_2.glb
+cobweb_4,Decals,1,4,cobweb_4,0,PSX Mega Pack/Models/GLB (recommended)/Decals/cobweb_4.glb
+cobweb_5,Decals,1,4,cobweb_5,0,PSX Mega Pack/Models/GLB (recommended)/Decals/cobweb_5.glb
+button_12,Electronics & Misc,1,340,cable_2|button_12,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/button_12.glb
+ceiling_fan_mp_1,Electronics & Misc,2,780,plastic_mp_3|wood_4,1,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/ceiling_fan_mp_1.glb
+ceiling_fan_mp_1_1_light_off,Electronics & Misc,2,1058,plastic_mp_3|wood_4|lamp_1_off,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/ceiling_fan_mp_1_1_light_off.glb
+ceiling_fan_mp_1_1_light_on,Electronics & Misc,1,728,plastic_mp_3|lamp_1_on_yellow,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/ceiling_fan_mp_1_1_light_on.glb
+ceiling_fan_mp_1_1_light_on_blades,Electronics & Misc,1,330,plastic_mp_3|wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/ceiling_fan_mp_1_1_light_on_blades.glb
+ceiling_fan_mp_2,Electronics & Misc,2,832,plastic_mp_2|wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/ceiling_fan_mp_2.glb
+ceiling_fan_mp_2_1_light_off,Electronics & Misc,2,1110,plastic_mp_2|wood_4|lamp_1_off,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/ceiling_fan_mp_2_1_light_off.glb
+ceiling_fan_mp_2_1_light_on,Electronics & Misc,2,1110,plastic_mp_2|wood_4|lamp_1_on_yellow,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/ceiling_fan_mp_2_1_light_on.glb
+cell_phone_3,Electronics & Misc,1,216,cell_phone_3,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/cell_phone_3.glb
+cell_phone_battery_1,Electronics & Misc,1,28,cell_phone_battery_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/cell_phone_battery_1.glb
+cell_phone_battery_1_1,Electronics & Misc,1,28,cell_phone_battery_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/cell_phone_battery_1_1.glb
+cell_phone_battery_2,Electronics & Misc,1,28,cell_phone_battery_2,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/cell_phone_battery_2.glb
+cell_phone_battery_2_1,Electronics & Misc,1,28,cell_phone_battery_2,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/cell_phone_battery_2_1.glb
+electrical_outlet_1,Electronics & Misc,1,94,electrical_outlets_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/electrical_outlet_1.glb
+electrical_outlet_2,Electronics & Misc,1,68,electrical_outlets_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/electrical_outlet_2.glb
+electrical_outlet_3,Electronics & Misc,1,22,electrical_outlets_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/electrical_outlet_3.glb
+elevator_buttons_1,Electronics & Misc,1,368,elevator_buttons_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/elevator_buttons_1.glb
+elevator_call_button_1,Electronics & Misc,1,232,elevator_call_button_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/elevator_call_button_1.glb
+elevator_screen_1,Electronics & Misc,1,312,elevator_screen_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/elevator_screen_1.glb
+elevator_sign_1,Electronics & Misc,1,320,elevator_sign_1_emission|elevator_sign_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/elevator_sign_1.glb
+handheld_game_console_1,Electronics & Misc,1,252,handheld_game_console_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/handheld_game_console_1.glb
+handheld_tablet_1,Electronics & Misc,1,172,handheld_tablet_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/handheld_tablet_1.glb
+light_switch_1,Electronics & Misc,1,38,light_switches_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/light_switch_1.glb
+light_switch_1_1,Electronics & Misc,1,38,light_switches_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/light_switch_1_1.glb
+monitoring_screen_mp_1,Electronics & Misc,3,494,pc_monitor_mp_1|display_mp_1_emission|crt_screen_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/monitoring_screen_mp_1.glb
+monitoring_screen_mp_1_1,Electronics & Misc,3,494,pc_monitor_mp_1_1|display_mp_1_emission|crt_screen_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/monitoring_screen_mp_1_1.glb
+mouse_pad_mp_1,Electronics & Misc,1,44,mouse_pad_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/mouse_pad_mp_1.glb
+pc_keyboard_mp_1,Electronics & Misc,1,144,pc_accessories_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/pc_keyboard_mp_1.glb
+pc_keyboard_mp_2,Electronics & Misc,1,132,pc_accessories_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/pc_keyboard_mp_2.glb
+pc_keyboard_mp_3,Electronics & Misc,1,128,pc_accessories_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/pc_keyboard_mp_3.glb
+pc_monitor_mp_1,Electronics & Misc,2,354,pc_monitor_mp_1|display_mp_1_emission|crt_screen_mp_2,1,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/pc_monitor_mp_1.glb
+pc_mouse_mp_1,Electronics & Misc,1,204,pc_accessories_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/pc_mouse_mp_1.glb
+pc_mouse_mp_2,Electronics & Misc,1,200,pc_accessories_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/pc_mouse_mp_2.glb
+pc_mp_1,Electronics & Misc,1,32,pc_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/pc_mp_1.glb
+tv_mp_1,Electronics & Misc,1,670,tvs_mp_1|crt_screen_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/tv_mp_1.glb
+tv_mp_1_1,Electronics & Misc,1,670,tvs_mp_1|crt_screen_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/tv_mp_1_1.glb
+tv_mp_1_2,Electronics & Misc,1,670,tvs_mp_1|crt_screen_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/tv_mp_1_2.glb
+vent_1,Electronics & Misc,1,52,vent_1,1,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/vent_1.glb
+vent_2,Electronics & Misc,1,42,vent_2,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/vent_2.glb
+vent_3,Electronics & Misc,1,26,vent_3,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/vent_3.glb
+vent_mp_1,Electronics & Misc,1,42,vents_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/vent_mp_1.glb
+vent_mp_1_1,Electronics & Misc,1,42,vents_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/vent_mp_1_1.glb
+walkie_talkie_2,Electronics & Misc,1,238,walkie_talkie_2,0,PSX Mega Pack/Models/GLB (recommended)/Electronics & Misc/walkie_talkie_2.glb
+armchair_1,Furniture,1,592,fabric_1|wood_6,1,PSX Mega Pack/Models/GLB (recommended)/Furniture/armchair_1.glb
+armchair_1_1,Furniture,1,592,fabric_2|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/armchair_1_1.glb
+armchair_1_2,Furniture,1,592,fabric_6|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/armchair_1_2.glb
+armchair_1_3,Furniture,1,592,fabric_4|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/armchair_1_3.glb
+armchair_2,Furniture,1,480,fabric_1|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/armchair_2.glb
+armchair_2_1,Furniture,1,480,fabric_2|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/armchair_2_1.glb
+armchair_2_2,Furniture,1,480,fabric_6|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/armchair_2_2.glb
+armchair_2_3,Furniture,1,480,fabric_4|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/armchair_2_3.glb
+bed_1,Furniture,1,744,metal_mp_5|old_mattress_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_1.glb
+bed_1_frame,Furniture,1,416,metal_mp_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_1_frame.glb
+bed_2,Furniture,1,1454,metal_mp_5|old_mattress_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_2.glb
+bed_2_1,Furniture,1,1454,metal_mp_5|old_mattress_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_2_1.glb
+bed_4,Furniture,1,940,old_mattress_mp_2_1|wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_4.glb
+bed_4_1,Furniture,1,940,old_mattress_mp_2_1|wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_4_1.glb
+bed_4_2,Furniture,1,940,old_mattress_mp_2_1|wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_4_2.glb
+bed_4_3,Furniture,1,940,old_mattress_mp_1_1|wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_4_3.glb
+bed_4_4,Furniture,1,940,old_mattress_mp_1_1|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_4_4.glb
+bed_5,Furniture,1,696,old_mattress_mp_2_1|wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_5.glb
+bed_5_1,Furniture,1,696,old_mattress_mp_2_1|wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_5_1.glb
+bed_5_2,Furniture,1,696,old_mattress_mp_2_1|wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_5_2.glb
+bed_5_3,Furniture,1,696,old_mattress_mp_1_1|wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_5_3.glb
+bed_5_4,Furniture,1,696,old_mattress_mp_1_1|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bed_5_4.glb
+bedside_table_1,Furniture,2,478,wood_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bedside_table_1.glb
+bedside_table_1_1,Furniture,2,478,wood_3|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bedside_table_1_1.glb
+bedside_table_1_2,Furniture,2,478,wood_4|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bedside_table_1_2.glb
+bedside_table_1_3,Furniture,2,478,wood_5|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bedside_table_1_3.glb
+bedside_table_1_4,Furniture,2,478,wood_6|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bedside_table_1_4.glb
+bedside_table_2,Furniture,2,484,wood_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bedside_table_2.glb
+bedside_table_2_1,Furniture,2,484,wood_3|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bedside_table_2_1.glb
+bedside_table_2_2,Furniture,2,484,wood_4|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bedside_table_2_2.glb
+bedside_table_2_3,Furniture,2,484,wood_5|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bedside_table_2_3.glb
+bedside_table_2_4,Furniture,2,484,wood_6|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/bedside_table_2_4.glb
+chair_mp_1,Furniture,1,212,wood_1,1,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_1.glb
+chair_mp_1_1,Furniture,1,212,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_1_1.glb
+chair_mp_1_2,Furniture,1,212,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_1_2.glb
+chair_mp_1_3,Furniture,1,212,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_1_3.glb
+chair_mp_1_4,Furniture,1,212,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_1_4.glb
+chair_mp_2,Furniture,1,132,wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_2.glb
+chair_mp_2_1,Furniture,1,132,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_2_1.glb
+chair_mp_2_2,Furniture,1,132,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_2_2.glb
+chair_mp_2_3,Furniture,1,132,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_2_3.glb
+chair_mp_2_4,Furniture,1,132,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_2_4.glb
+chair_mp_3,Furniture,1,264,wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_3.glb
+chair_mp_3_1,Furniture,1,264,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_3_1.glb
+chair_mp_3_2,Furniture,1,264,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_3_2.glb
+chair_mp_3_3,Furniture,1,264,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_3_3.glb
+chair_mp_3_4,Furniture,1,264,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_3_4.glb
+chair_mp_4,Furniture,1,424,wood_6|fabric_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_4.glb
+chair_mp_4_1,Furniture,1,424,wood_3|fabric_2,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_4_1.glb
+chair_mp_4_2,Furniture,1,424,wood_4|fabric_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_4_2.glb
+chair_mp_4_3,Furniture,1,424,wood_6|fabric_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_4_3.glb
+chair_mp_5,Furniture,1,576,wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_5.glb
+chair_mp_5_1,Furniture,1,576,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_5_1.glb
+chair_mp_5_2,Furniture,1,576,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_5_2.glb
+chair_mp_5_3,Furniture,1,576,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_5_3.glb
+chair_mp_5_4,Furniture,1,576,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/chair_mp_5_4.glb
+coffee_table_1,Furniture,1,104,wood_1,1,PSX Mega Pack/Models/GLB (recommended)/Furniture/coffee_table_1.glb
+coffee_table_1_1,Furniture,1,104,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/coffee_table_1_1.glb
+coffee_table_1_2,Furniture,1,104,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/coffee_table_1_2.glb
+coffee_table_1_3,Furniture,1,104,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/coffee_table_1_3.glb
+coffee_table_1_4,Furniture,1,104,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/coffee_table_1_4.glb
+dinner_table_1,Furniture,1,92,wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/dinner_table_1.glb
+dinner_table_1_1,Furniture,1,92,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/dinner_table_1_1.glb
+dinner_table_1_2,Furniture,1,92,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/dinner_table_1_2.glb
+dinner_table_1_3,Furniture,1,92,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/dinner_table_1_3.glb
+dinner_table_1_4,Furniture,1,92,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/dinner_table_1_4.glb
+display_cabinet_mp_1,Furniture,2,636,wood_1|glass_mp_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/display_cabinet_mp_1.glb
+display_cabinet_mp_1_1,Furniture,2,636,wood_3|glass_mp_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/display_cabinet_mp_1_1.glb
+display_cabinet_mp_1_2,Furniture,2,636,wood_4|glass_mp_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/display_cabinet_mp_1_2.glb
+display_cabinet_mp_1_3,Furniture,2,636,wood_5|glass_mp_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/display_cabinet_mp_1_3.glb
+display_cabinet_mp_1_4,Furniture,2,592,wood_6|glass_mp_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/display_cabinet_mp_1_4.glb
+display_cabinet_mp_2,Furniture,4,1432,wood_1|glass_mp_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/display_cabinet_mp_2.glb
+display_cabinet_mp_2_1,Furniture,4,1432,wood_3|glass_mp_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/display_cabinet_mp_2_1.glb
+display_cabinet_mp_2_2,Furniture,4,1432,wood_4|glass_mp_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/display_cabinet_mp_2_2.glb
+display_cabinet_mp_2_3,Furniture,4,1432,wood_5|glass_mp_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/display_cabinet_mp_2_3.glb
+display_cabinet_mp_2_4,Furniture,4,1432,wood_6|glass_mp_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/display_cabinet_mp_2_4.glb
+old_mattress_mp_1,Furniture,1,328,old_mattress_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/old_mattress_mp_1.glb
+old_mattress_mp_1_1,Furniture,1,328,old_mattress_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/old_mattress_mp_1_1.glb
+pillow_mp_1,Furniture,1,428,pillow_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/pillow_mp_1.glb
+pillow_mp_2,Furniture,1,428,pillow_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/pillow_mp_2.glb
+shelf_mp_2,Furniture,1,168,wood_1,1,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_2.glb
+shelf_mp_2_1,Furniture,1,168,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_2_1.glb
+shelf_mp_2_2,Furniture,1,168,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_2_2.glb
+shelf_mp_2_3,Furniture,1,168,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_2_3.glb
+shelf_mp_2_4,Furniture,1,168,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_2_4.glb
+shelf_mp_3,Furniture,1,168,wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_3.glb
+shelf_mp_3_1,Furniture,1,168,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_3_1.glb
+shelf_mp_3_2,Furniture,1,168,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_3_2.glb
+shelf_mp_3_3,Furniture,1,168,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_3_3.glb
+shelf_mp_3_4,Furniture,1,168,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_3_4.glb
+shelf_mp_4,Furniture,1,64,wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_4.glb
+shelf_mp_4_1,Furniture,1,64,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_4_1.glb
+shelf_mp_4_2,Furniture,1,64,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_4_2.glb
+shelf_mp_4_3,Furniture,1,64,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_4_3.glb
+shelf_mp_4_4,Furniture,1,64,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_4_4.glb
+shelf_mp_5,Furniture,1,46,wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_5.glb
+shelf_mp_5_1,Furniture,1,46,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_5_1.glb
+shelf_mp_5_2,Furniture,1,46,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_5_2.glb
+shelf_mp_5_3,Furniture,1,46,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_5_3.glb
+shelf_mp_5_4,Furniture,1,46,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_5_4.glb
+shelf_mp_6,Furniture,1,46,wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_6.glb
+shelf_mp_6_1,Furniture,1,46,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_6_1.glb
+shelf_mp_6_2,Furniture,1,46,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_6_2.glb
+shelf_mp_6_3,Furniture,1,46,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_6_3.glb
+shelf_mp_6_4,Furniture,1,46,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_6_4.glb
+shelf_mp_7,Furniture,1,46,wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_7.glb
+shelf_mp_7_1,Furniture,1,46,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_7_1.glb
+shelf_mp_7_2,Furniture,1,46,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_7_2.glb
+shelf_mp_7_3,Furniture,1,46,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_7_3.glb
+shelf_mp_7_4,Furniture,1,46,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/shelf_mp_7_4.glb
+sofa_1,Furniture,1,648,fabric_1|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_1.glb
+sofa_1_1,Furniture,1,648,fabric_2|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_1_1.glb
+sofa_1_2,Furniture,1,648,fabric_6|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_1_2.glb
+sofa_1_3,Furniture,1,648,fabric_4|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_1_3.glb
+sofa_3,Furniture,1,508,wood_6|fabric_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_3.glb
+sofa_3_1,Furniture,1,508,wood_6|fabric_2,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_3_1.glb
+sofa_3_2,Furniture,1,508,wood_6|fabric_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_3_2.glb
+sofa_3_3,Furniture,1,508,wood_6|fabric_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_3_3.glb
+sofa_4,Furniture,1,596,wood_6|fabric_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_4.glb
+sofa_4_1,Furniture,1,596,wood_3|fabric_2,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_4_1.glb
+sofa_4_2,Furniture,1,596,wood_6|fabric_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_4_2.glb
+sofa_4_3,Furniture,1,596,wood_6|fabric_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_4_3.glb
+sofa_5,Furniture,1,766,fabric_1|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_5.glb
+sofa_5_1,Furniture,1,766,fabric_2|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_5_1.glb
+sofa_5_2,Furniture,1,766,fabric_6|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_5_2.glb
+sofa_5_3,Furniture,1,766,fabric_4|wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/sofa_5_3.glb
+table_large_2,Furniture,1,92,wood_1,1,PSX Mega Pack/Models/GLB (recommended)/Furniture/table_large_2.glb
+table_large_2_1,Furniture,1,92,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/table_large_2_1.glb
+table_large_2_2,Furniture,1,92,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/table_large_2_2.glb
+table_large_2_3,Furniture,1,92,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/table_large_2_3.glb
+table_large_2_4,Furniture,1,92,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/table_large_2_4.glb
+table_large_3,Furniture,1,54,wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/table_large_3.glb
+table_large_3_1,Furniture,1,54,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/table_large_3_1.glb
+table_large_3_2,Furniture,1,54,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/table_large_3_2.glb
+table_large_3_3,Furniture,1,54,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/table_large_3_3.glb
+table_large_3_4,Furniture,1,54,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/table_large_3_4.glb
+tv_table_1,Furniture,1,76,wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/tv_table_1.glb
+tv_table_1_1,Furniture,1,76,wood_3,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/tv_table_1_1.glb
+tv_table_1_2,Furniture,1,76,wood_4,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/tv_table_1_2.glb
+tv_table_1_3,Furniture,1,76,wood_5,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/tv_table_1_3.glb
+tv_table_1_4,Furniture,1,76,wood_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/tv_table_1_4.glb
+tv_table_4,Furniture,2,418,wood_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/tv_table_4.glb
+tv_table_4_1,Furniture,2,418,wood_3|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/tv_table_4_1.glb
+tv_table_4_2,Furniture,2,418,wood_4|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/tv_table_4_2.glb
+tv_table_4_3,Furniture,2,418,wood_5|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/tv_table_4_3.glb
+tv_table_4_4,Furniture,2,418,wood_6|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/tv_table_4_4.glb
+wardrobe_mp_1,Furniture,4,1426,wood_1|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/wardrobe_mp_1.glb
+wardrobe_mp_1_1,Furniture,4,1426,wood_3|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/wardrobe_mp_1_1.glb
+wardrobe_mp_1_2,Furniture,4,1426,wood_4|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/wardrobe_mp_1_2.glb
+wardrobe_mp_1_3,Furniture,4,1426,wood_5|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/wardrobe_mp_1_3.glb
+wardrobe_mp_1_4,Furniture,4,1426,wood_6|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Furniture/wardrobe_mp_1_4.glb
+ammo_box_1,Items & Weapons,1,12,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_box_1.glb
+ammo_box_1_1,Items & Weapons,1,96,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_box_1_1.glb
+ammo_box_mp_1,Items & Weapons,1,96,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_box_mp_1.glb
+ammo_box_mp_1_1,Items & Weapons,1,14,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_box_mp_1_1.glb
+ammo_box_mp_2,Items & Weapons,1,96,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_box_mp_2.glb
+ammo_box_mp_2_1,Items & Weapons,1,14,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_box_mp_2_1.glb
+ammo_box_mp_3,Items & Weapons,1,96,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_box_mp_3.glb
+ammo_box_mp_3_1,Items & Weapons,1,14,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_box_mp_3_1.glb
+ammo_box_mp_4,Items & Weapons,1,96,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_box_mp_4.glb
+ammo_box_mp_4_1,Items & Weapons,1,14,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_box_mp_4_1.glb
+ammo_box_mp_5,Items & Weapons,1,208,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_box_mp_5.glb
+ammo_box_mp_5_1,Items & Weapons,1,14,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_box_mp_5_1.glb
+ammo_pistol_loose_1pc_mp_1,Items & Weapons,1,94,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_pistol_loose_1pc_mp_1.glb
+ammo_pistol_loose_1pc_mp_2,Items & Weapons,1,94,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_pistol_loose_1pc_mp_2.glb
+ammo_pistol_loose_1pc_mp_3,Items & Weapons,1,94,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_pistol_loose_1pc_mp_3.glb
+ammo_pistol_loose_2pcs_mp_2,Items & Weapons,1,188,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_pistol_loose_2pcs_mp_2.glb
+ammo_pistol_loose_3pcs_mp_1,Items & Weapons,1,282,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_pistol_loose_3pcs_mp_1.glb
+ammo_pistol_loose_4pcs_mp_3,Items & Weapons,1,376,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_pistol_loose_4pcs_mp_3.glb
+ammo_pistol_loose_5pcs_mp_1,Items & Weapons,1,470,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_pistol_loose_5pcs_mp_1.glb
+ammo_pistol_loose_5pcs_mp_2,Items & Weapons,1,470,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_pistol_loose_5pcs_mp_2.glb
+ammo_pistol_loose_mp_1_casing,Items & Weapons,1,60,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_pistol_loose_mp_1_casing.glb
+ammo_pistol_loose_mp_2_casing,Items & Weapons,1,60,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_pistol_loose_mp_2_casing.glb
+ammo_pistol_loose_mp_3_casing,Items & Weapons,1,60,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/ammo_pistol_loose_mp_3_casing.glb
+bandage_mp_1,Items & Weapons,1,140,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/bandage_mp_1.glb
+bandage_mp_2,Items & Weapons,1,140,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/bandage_mp_2.glb
+battery_mp_1,Items & Weapons,1,108,batteries_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/battery_mp_1.glb
+battery_mp_1_1,Items & Weapons,1,192,batteries_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/battery_mp_1_1.glb
+battery_mp_2,Items & Weapons,1,192,batteries_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/battery_mp_2.glb
+battery_mp_2_1,Items & Weapons,1,192,batteries_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/battery_mp_2_1.glb
+battery_mp_3_1,Items & Weapons,1,184,batteries_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/battery_mp_3_1.glb
+battery_mp_3_2,Items & Weapons,1,184,batteries_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/battery_mp_3_2.glb
+butcher_knife_mp_1,Items & Weapons,1,112,kitchen_knife_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/butcher_knife_mp_1.glb
+canned_food_mp_1,Items & Weapons,1,211,canned_foods_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/canned_food_mp_1.glb
+canned_food_mp_2,Items & Weapons,1,211,canned_foods_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/canned_food_mp_2.glb
+canned_food_mp_3,Items & Weapons,1,211,canned_foods_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/canned_food_mp_3.glb
+canned_food_mp_4,Items & Weapons,1,211,canned_foods_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/canned_food_mp_4.glb
+canned_food_mp_5_rusty,Items & Weapons,1,211,canned_foods_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/canned_food_mp_5_rusty.glb
+cash_1,Items & Weapons,1,28,money_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cash_1.glb
+cash_1_2,Items & Weapons,1,28,money_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cash_1_2.glb
+cash_2,Items & Weapons,1,38,money_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cash_2.glb
+cash_2_1,Items & Weapons,1,38,money_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cash_2_1.glb
+cash_3,Items & Weapons,1,76,money_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cash_3.glb
+cash_3_1,Items & Weapons,1,76,money_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cash_3_1.glb
+cash_4,Items & Weapons,1,28,money_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cash_4.glb
+cash_5,Items & Weapons,1,38,money_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cash_5.glb
+cash_5_1,Items & Weapons,1,38,money_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cash_5_1.glb
+cash_6,Items & Weapons,1,76,money_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cash_6.glb
+cash_6_1,Items & Weapons,1,76,money_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cash_6_1.glb
+cassette_tape_mp_1,Items & Weapons,1,144,cassette_tape_1,1,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cassette_tape_mp_1.glb
+cassette_tape_mp_2,Items & Weapons,1,144,cassette_tape_2,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cassette_tape_mp_2.glb
+cell_phone_1,Items & Weapons,1,156,cell_phone_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cell_phone_1.glb
+cell_phone_2,Items & Weapons,1,156,cell_phone_2,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cell_phone_2.glb
+cig_1,Items & Weapons,1,32,cigs_packet_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cig_1.glb
+cigs_packet_1,Items & Weapons,1,12,cigs_packet_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/cigs_packet_1.glb
+coin_mp_1,Items & Weapons,1,48,money_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/coin_mp_1.glb
+compact_disc_mp_1,Items & Weapons,1,144,compact_disc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/compact_disc_mp_1.glb
+dosimeter_1,Items & Weapons,1,559,dosimeter_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/dosimeter_1.glb
+dosimeter_2,Items & Weapons,1,559,dosimeter_2,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/dosimeter_2.glb
+dosimeter_4,Items & Weapons,1,343,dosimeter_3,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/dosimeter_4.glb
+flashlight_1,Items & Weapons,1,510,flashlight_1_emission|flashlight_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/flashlight_1.glb
+flashlight_mp_1,Items & Weapons,1,284,flashlight_1_emission|flashlight_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/flashlight_mp_1.glb
+floppy_disc_1,Items & Weapons,1,48,floppy_disc_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/floppy_disc_1.glb
+gay_card_mp_1,Items & Weapons,1,28,identification_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/gay_card_mp_1.glb
+glass_bottle_1,Items & Weapons,1,278,glass_bottles_1,1,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/glass_bottle_1.glb
+glass_bottle_2,Items & Weapons,1,278,glass_bottles_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/glass_bottle_2.glb
+hand_saw_1,Items & Weapons,1,178,hand_saw_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/hand_saw_1.glb
+healing_potion_mp_1,Items & Weapons,1,144,misc_mp_3,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/healing_potion_mp_1.glb
+healing_potion_mp_2,Items & Weapons,1,144,misc_mp_3,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/healing_potion_mp_2.glb
+id_mp_1,Items & Weapons,1,28,identification_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/id_mp_1.glb
+id_mp_1_1,Items & Weapons,1,28,identification_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/id_mp_1_1.glb
+incognito_mask_mp_1,Items & Weapons,1,756,incognito_mask_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/incognito_mask_mp_1.glb
+key_mp_1,Items & Weapons,1,220,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/key_mp_1.glb
+key_mp_1_1,Items & Weapons,1,220,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/key_mp_1_1.glb
+key_mp_1_2,Items & Weapons,1,220,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/key_mp_1_2.glb
+key_mp_2,Items & Weapons,1,472,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/key_mp_2.glb
+key_mp_2_1,Items & Weapons,1,472,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/key_mp_2_1.glb
+key_mp_2_2,Items & Weapons,1,472,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/key_mp_2_2.glb
+key_mp_3,Items & Weapons,1,312,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/key_mp_3.glb
+key_mp_3_1,Items & Weapons,1,312,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/key_mp_3_1.glb
+key_mp_3_2,Items & Weapons,1,312,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/key_mp_3_2.glb
+key_mp_4,Items & Weapons,1,312,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/key_mp_4.glb
+key_mp_4_1,Items & Weapons,1,312,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/key_mp_4_1.glb
+key_mp_4_2,Items & Weapons,1,312,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/key_mp_4_2.glb
+keycard_1,Items & Weapons,1,28,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/keycard_1.glb
+keycard_1_1,Items & Weapons,1,28,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/keycard_1_1.glb
+keycard_1_2,Items & Weapons,1,28,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/keycard_1_2.glb
+keycard_1_3,Items & Weapons,1,28,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/keycard_1_3.glb
+keycard_1_authorization_level_1,Items & Weapons,1,28,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/keycard_1_authorization_level_1.glb
+keycard_1_authorization_level_2,Items & Weapons,1,28,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/keycard_1_authorization_level_2.glb
+keycard_1_authorization_level_3,Items & Weapons,1,28,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/keycard_1_authorization_level_3.glb
+keycard_1_authorization_level_4,Items & Weapons,1,28,keys_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/keycard_1_authorization_level_4.glb
+knife_mp_1,Items & Weapons,1,186,knife_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/knife_mp_1.glb
+knife_mp_1_1,Items & Weapons,1,186,knife_mp_1_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/knife_mp_1_1.glb
+lighter_mp_1,Items & Weapons,1,176,lighters_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/lighter_mp_1.glb
+lighter_mp_1_1,Items & Weapons,1,176,lighters_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/lighter_mp_1_1.glb
+lighter_mp_1_2,Items & Weapons,1,176,lighters_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/lighter_mp_1_2.glb
+lollipop_mp_1,Items & Weapons,1,254,lollipops_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/lollipop_mp_1.glb
+lollipop_mp_1_1,Items & Weapons,1,254,lollipops_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/lollipop_mp_1_1.glb
+lollipop_mp_1_2,Items & Weapons,1,254,lollipops_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/lollipop_mp_1_2.glb
+lollipop_mp_1_3,Items & Weapons,1,254,lollipops_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/lollipop_mp_1_3.glb
+matchbox_1,Items & Weapons,1,12,matchbox_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/matchbox_1.glb
+matchbox_2,Items & Weapons,1,12,matchbox_2,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/matchbox_2.glb
+meat_1,Items & Weapons,1,272,meat_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/meat_1.glb
+meat_1_1,Items & Weapons,1,272,meat_1_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/meat_1_1.glb
+nails_1,Items & Weapons,1,264,metal_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/nails_1.glb
+nails_1_rusty,Items & Weapons,1,264,metal_mp_6,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/nails_1_rusty.glb
+pills_1,Items & Weapons,1,128,pills_bottle_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pills_1.glb
+pills_2,Items & Weapons,1,128,pills_bottle_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pills_2.glb
+pills_2_1,Items & Weapons,1,128,pills_bottle_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pills_2_1.glb
+pills_2_2,Items & Weapons,1,128,pills_bottle_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pills_2_2.glb
+pills_3,Items & Weapons,1,96,pills_bottle_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pills_3.glb
+pills_bottle_1,Items & Weapons,1,80,pills_bottle_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pills_bottle_1.glb
+pills_bottle_1_1,Items & Weapons,1,80,pills_bottle_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pills_bottle_1_1.glb
+pills_bottle_1_2,Items & Weapons,1,80,pills_bottle_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pills_bottle_1_2.glb
+pills_bottle_2,Items & Weapons,1,112,pills_bottle_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pills_bottle_2.glb
+pills_bottle_2_1,Items & Weapons,1,112,pills_bottle_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pills_bottle_2_1.glb
+pills_bottle_2_2,Items & Weapons,1,112,pills_bottle_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pills_bottle_2_2.glb
+pills_packet_1,Items & Weapons,1,284,misc_mp_3|pills_bottle_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pills_packet_1.glb
+pistol_mp_1,Items & Weapons,4,598,pistols_mp_1|ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pistol_mp_1.glb
+pistol_mp_1_1,Items & Weapons,4,596,pistols_mp_1|ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pistol_mp_1_1.glb
+pistol_mp_1_2,Items & Weapons,4,598,pistols_mp_1|ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pistol_mp_1_2.glb
+pistol_mp_1_3,Items & Weapons,4,598,pistols_mp_1|ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pistol_mp_1_3.glb
+pistol_mp_1_mag_empty,Items & Weapons,1,92,pistols_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pistol_mp_1_mag_empty.glb
+pistol_mp_1_mag_extended_empty,Items & Weapons,1,90,pistols_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pistol_mp_1_mag_extended_empty.glb
+pistol_mp_1_mag_extended_loaded,Items & Weapons,1,184,pistols_mp_1|ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pistol_mp_1_mag_extended_loaded.glb
+pistol_mp_1_mag_loaded,Items & Weapons,1,186,pistols_mp_1|ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/pistol_mp_1_mag_loaded.glb
+poison_mp_1,Items & Weapons,1,144,misc_mp_3,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/poison_mp_1.glb
+police_baton_mp_1,Items & Weapons,1,208,misc_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/police_baton_mp_1.glb
+screwdriver_mp_1,Items & Weapons,1,112,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/screwdriver_mp_1.glb
+screwdriver_mp_1_1,Items & Weapons,1,112,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/screwdriver_mp_1_1.glb
+screwdriver_mp_1_2,Items & Weapons,1,112,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/screwdriver_mp_1_2.glb
+screwdriver_mp_2,Items & Weapons,1,122,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/screwdriver_mp_2.glb
+screwdriver_mp_2_1,Items & Weapons,1,122,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/screwdriver_mp_2_1.glb
+screwdriver_mp_2_2,Items & Weapons,1,122,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/screwdriver_mp_2_2.glb
+shotgun_ammo_1,Items & Weapons,1,564,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/shotgun_ammo_1.glb
+shotgun_ammo_2,Items & Weapons,1,2034,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/shotgun_ammo_2.glb
+shotgun_ammo_2_1,Items & Weapons,1,1658,ammo_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/shotgun_ammo_2_1.glb
+smartphone_mp_1,Items & Weapons,1,80,smartphone_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/smartphone_mp_1.glb
+smartphone_mp_1_broken,Items & Weapons,1,80,smartphone_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/smartphone_mp_1_broken.glb
+suppressor_mp_1,Items & Weapons,1,128,pistols_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/suppressor_mp_1.glb
+suppressor_mp_2,Items & Weapons,1,128,pistols_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/suppressor_mp_2.glb
+sword_mp_1,Items & Weapons,1,152,sword_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/sword_mp_1.glb
+syringe_mp_1,Items & Weapons,1,254,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/syringe_mp_1.glb
+syringe_mp_1_1,Items & Weapons,1,278,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/syringe_mp_1_1.glb
+vape_mp_1,Items & Weapons,1,90,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/vape_mp_1.glb
+walkie_talkie_1,Items & Weapons,1,247,walkie_talkie_1,1,PSX Mega Pack/Models/GLB (recommended)/Items & Weapons/walkie_talkie_1.glb
+cardboard_box_1,Large Props,1,56,cardboard_box_1,1,PSX Mega Pack/Models/GLB (recommended)/Large Props/cardboard_box_1.glb
+cardboard_box_2,Large Props,1,70,cardboard_box_2,1,PSX Mega Pack/Models/GLB (recommended)/Large Props/cardboard_box_2.glb
+cardboard_box_2_1,Large Props,1,222,cardboard_box_2,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/cardboard_box_2_1.glb
+carpet_mp_1,Large Props,1,18,carpet_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/carpet_mp_1.glb
+curtain_rod_mp_1,Large Props,1,1070,plastic_mp_2|metal_mp_6,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/curtain_rod_mp_1.glb
+metal_barrel_mp_0,Large Props,1,192,metal_barrel_mp_0,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/metal_barrel_mp_0.glb
+metal_barrel_mp_1,Large Props,1,384,metal_barrel_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Large Props/metal_barrel_mp_1.glb
+metal_barrel_mp_2,Large Props,1,384,metal_barrel_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/metal_barrel_mp_2.glb
+metal_barrel_mp_3,Large Props,1,384,metal_barrel_mp_3,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/metal_barrel_mp_3.glb
+pipe_1,Large Props,1,1728,pipe_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Large Props/pipe_1.glb
+pipe_1_corner,Large Props,1,900,pipe_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/pipe_1_corner.glb
+pipe_1_cross,Large Props,1,1936,pipe_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/pipe_1_cross.glb
+pipe_1_short,Large Props,1,924,pipe_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/pipe_1_short.glb
+pipe_valve_holder_large_1,Large Props,2,294,valve_1|pipe_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/pipe_valve_holder_large_1.glb
+supply_crate_1,Large Props,1,3607,wooden_crate_7|glass_bottles_1|canned_foods_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Large Props/supply_crate_1.glb
+supply_crate_1_1,Large Props,1,3022,wooden_crate_7_1|glass_bottles_1|canned_foods_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/supply_crate_1_1.glb
+supply_crate_1_1_empty,Large Props,1,260,wooden_crate_7_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/supply_crate_1_1_empty.glb
+supply_crate_1_2,Large Props,1,3022,wooden_crate_7_2|glass_bottles_1|canned_foods_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/supply_crate_1_2.glb
+supply_crate_1_2_empty,Large Props,1,260,wooden_crate_7_2,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/supply_crate_1_2_empty.glb
+supply_crate_1_3,Large Props,1,3607,wooden_crate_7_3|glass_bottles_1|canned_foods_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/supply_crate_1_3.glb
+supply_crate_1_3_empty,Large Props,1,260,wooden_crate_7_3,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/supply_crate_1_3_empty.glb
+supply_crate_1_4,Large Props,1,2985,wooden_crate_7_4|glass_bottles_1|canned_foods_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/supply_crate_1_4.glb
+supply_crate_1_4_empty,Large Props,1,260,wooden_crate_7_4,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/supply_crate_1_4_empty.glb
+supply_crate_1_empty,Large Props,1,260,wooden_crate_7,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/supply_crate_1_empty.glb
+toilet_mp_1,Large Props,1,750,toilet_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/toilet_mp_1.glb
+toilet_mp_1_1,Large Props,2,1146,metal_mp_1|plastic_mp_2|toilet_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/toilet_mp_1_1.glb
+toilet_mp_1_2,Large Props,1,560,toilet_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/toilet_mp_1_2.glb
+vending_machine_1,Large Props,1,188,vending_machine_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/vending_machine_1.glb
+wooden_crate_1,Large Props,1,184,wooden_crate_1,1,PSX Mega Pack/Models/GLB (recommended)/Large Props/wooden_crate_1.glb
+wooden_crate_1_1,Large Props,1,112,wooden_crate_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/wooden_crate_1_1.glb
+wooden_crate_2,Large Props,1,347,wooden_crate_2,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/wooden_crate_2.glb
+wooden_crate_3,Large Props,1,259,wooden_crate_3,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/wooden_crate_3.glb
+wooden_crate_3_1,Large Props,1,259,wooden_crate_3_1,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/wooden_crate_3_1.glb
+wooden_crate_4,Large Props,1,347,wooden_crate_4,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/wooden_crate_4.glb
+wooden_crate_5,Large Props,1,347,wooden_crate_5,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/wooden_crate_5.glb
+wooden_crate_6,Large Props,1,108,wooden_crate_6,0,PSX Mega Pack/Models/GLB (recommended)/Large Props/wooden_crate_6.glb
+ceiling_lamp_1_fake_light_1,Lighting,1,16,fake_light_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_1_fake_light_1.glb
+ceiling_lamp_1_fake_light_2,Lighting,1,16,fake_light_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_1_fake_light_2.glb
+ceiling_lamp_1_off,Lighting,2,1132,metal_mp_4|metal_mp_1|ceiling_lamp_1_off,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_1_off.glb
+ceiling_lamp_1_on,Lighting,2,1132,metal_mp_4|metal_mp_1|ceiling_lamp_1_on_emission|ceiling_lamp_1_on,1,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_1_on.glb
+ceiling_lamp_2_fake_light_1,Lighting,1,16,fake_light_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_2_fake_light_1.glb
+ceiling_lamp_2_fake_light_2,Lighting,1,16,fake_light_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_2_fake_light_2.glb
+ceiling_lamp_2_off,Lighting,2,716,metal_mp_4|metal_mp_1|ceiling_lamp_1_off,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_2_off.glb
+ceiling_lamp_2_on,Lighting,2,716,metal_mp_4|metal_mp_1|ceiling_lamp_1_on_emission|ceiling_lamp_1_on,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_2_on.glb
+ceiling_lamp_4_1_a_off,Lighting,2,880,metal_mp_4|lamp_3_off,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_4_1_a_off.glb
+ceiling_lamp_4_1_a_on,Lighting,2,880,metal_mp_4|lamp_3_emission|lamp_3,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_4_1_a_on.glb
+ceiling_lamp_4_1_b_off,Lighting,2,880,metal_mp_4|lamp_3_off,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_4_1_b_off.glb
+ceiling_lamp_4_1_b_on,Lighting,2,880,metal_mp_4|lamp_3_emission|lamp_3,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_4_1_b_on.glb
+ceiling_lamp_4_1_off,Lighting,2,660,metal_mp_4|lamp_3_off,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_4_1_off.glb
+ceiling_lamp_4_1_on,Lighting,2,660,metal_mp_4|lamp_3_emission|lamp_3,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_4_1_on.glb
+ceiling_lamp_4_a_off,Lighting,1,256,lamp_3_off,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_4_a_off.glb
+ceiling_lamp_4_a_on,Lighting,1,256,lamp_3_emission|lamp_3,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_4_a_on.glb
+ceiling_lamp_4_b_off,Lighting,1,256,lamp_3_off,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_4_b_off.glb
+ceiling_lamp_4_b_on,Lighting,1,256,lamp_3_emission|lamp_3,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_4_b_on.glb
+ceiling_lamp_4_off,Lighting,1,36,lamp_3_off,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_4_off.glb
+ceiling_lamp_4_on,Lighting,1,36,lamp_3_emission|lamp_3,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_4_on.glb
+ceiling_lamp_mp_1_1_fake_light_1,Lighting,1,64,fake_light_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_mp_1_1_fake_light_1.glb
+ceiling_lamp_mp_1_1_fake_light_2,Lighting,1,64,fake_light_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_mp_1_1_fake_light_2.glb
+ceiling_lamp_mp_1_1_off,Lighting,1,472,lamp_1_off|lamp_3_1_off|metal_mp_4|plastic_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_mp_1_1_off.glb
+ceiling_lamp_mp_1_1_on,Lighting,1,472,lamp_1_on_yellow|lamp_3_1_off|metal_mp_4|plastic_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_mp_1_1_on.glb
+ceiling_lamp_mp_1_off,Lighting,1,472,lamp_1_off|lamp_3_off|metal_mp_4|plastic_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_mp_1_off.glb
+ceiling_lamp_mp_1_on,Lighting,1,472,lamp_1_on_yellow|lamp_3_off|metal_mp_4|plastic_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/ceiling_lamp_mp_1_on.glb
+fake_light_window_2_double,Lighting,1,32,fake_light_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/fake_light_window_2_double.glb
+fake_light_window_2_single,Lighting,1,32,fake_light_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/fake_light_window_2_single.glb
+lamp_1_1_off,Lighting,1,778,lamp_1_off|metal_mp_4|plastic_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_1_1_off.glb
+lamp_1_1_on,Lighting,1,778,lamp_1_on_yellow|metal_mp_4|plastic_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_1_1_on.glb
+lamp_1_off,Lighting,1,778,metal_mp_1|lamp_1_off|metal_mp_4|plastic_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_1_off.glb
+lamp_1_on,Lighting,1,778,metal_mp_1|lamp_1_on_yellow|metal_mp_4|plastic_mp_2,1,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_1_on.glb
+lamp_2_2_off,Lighting,1,522,lamp_1_off|metal_mp_4|plastic_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_2_2_off.glb
+lamp_2_2_on,Lighting,1,522,lamp_1_on_yellow|metal_mp_4|plastic_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_2_2_on.glb
+lamp_2_off,Lighting,1,522,metal_mp_1|lamp_1_off|metal_mp_4|plastic_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_2_off.glb
+lamp_2_on,Lighting,1,522,metal_mp_1|lamp_1_on_yellow|metal_mp_4|plastic_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_2_on.glb
+lamp_3_1_off,Lighting,2,656,metal_mp_4|lamp_3_off,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_3_1_off.glb
+lamp_3_1_on,Lighting,2,656,metal_mp_4|lamp_3_emission|lamp_3,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_3_1_on.glb
+lamp_3_off,Lighting,1,32,lamp_3_off,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_3_off.glb
+lamp_3_on,Lighting,1,32,lamp_3_emission|lamp_3,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_3_on.glb
+lamp_5_1_off,Lighting,2,918,metal_mp_4|plastic_mp_2|lamp_1_off,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_5_1_off.glb
+lamp_5_1_on,Lighting,2,918,metal_mp_4|plastic_mp_2|lamp_1_on_yellow,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_5_1_on.glb
+lamp_5_off,Lighting,2,662,metal_mp_4|plastic_mp_2|lamp_1_off,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_5_off.glb
+lamp_5_on,Lighting,2,662,metal_mp_4|plastic_mp_2|lamp_1_on_yellow,0,PSX Mega Pack/Models/GLB (recommended)/Lighting/lamp_5_on.glb
+arc_1_wall_1,Modular Structures,1,78,wall_3|door_frame_wood_1,1,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/arc_1_wall_1.glb
+arc_1_wall_1_plain,Modular Structures,1,18,wall_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/arc_1_wall_1_plain.glb
+arc_1_wall_2_1,Modular Structures,1,78,wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/arc_1_wall_2_1.glb
+arc_1_wall_2_2,Modular Structures,1,78,wall_6|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/arc_1_wall_2_2.glb
+arc_2_wall_1,Modular Structures,1,122,wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/arc_2_wall_1.glb
+arc_2_wall_1_plain,Modular Structures,1,62,wall_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/arc_2_wall_1_plain.glb
+arc_2_wall_2_1,Modular Structures,1,122,wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/arc_2_wall_2_1.glb
+arc_2_wall_2_2,Modular Structures,1,122,wall_6|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/arc_2_wall_2_2.glb
+bars_metal_1,Modular Structures,1,216,metal_mp_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/bars_metal_1.glb
+bars_metal_2,Modular Structures,1,180,metal_mp_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/bars_metal_2.glb
+beam_1,Modular Structures,1,16,concrete_1,1,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/beam_1.glb
+beam_2,Modular Structures,1,16,concrete_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/beam_2.glb
+beam_4,Modular Structures,1,60,metal_mp_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/beam_4.glb
+beam_5,Modular Structures,1,68,metal_mp_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/beam_5.glb
+catwalk_1,Modular Structures,2,240,metal_mp_6|floor_3_metal_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/catwalk_1.glb
+door_1_loose,Modular Structures,2,712,door_handle_1|door_2,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/door_1_loose.glb
+door_2_loose,Modular Structures,2,712,door_handle_1|door_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/door_2_loose.glb
+door_3_loose,Modular Structures,2,348,door_handle_1|door_3,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/door_3_loose.glb
+door_4_loose,Modular Structures,2,328,door_handle_2|door_4,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/door_4_loose.glb
+door_mp_1_loose,Modular Structures,2,264,door_handle_1|door_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/door_mp_1_loose.glb
+door_mp_6_loose,Modular Structures,1,184,door_mp_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/door_mp_6_loose.glb
+doorway_1,Modular Structures,3,456,door_handle_2|door_4|wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/doorway_1.glb
+doorway_1_1,Modular Structures,3,476,door_handle_1|door_3|wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/doorway_1_1.glb
+doorway_1_half,Modular Structures,1,128,wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/doorway_1_half.glb
+doorway_1_plain,Modular Structures,2,252,door_mp_6|wall_mp_1|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/doorway_1_plain.glb
+doorway_2,Modular Structures,3,840,door_handle_1|door_1|wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/doorway_2.glb
+doorway_2_1,Modular Structures,3,392,door_handle_1|door_2|wall_6|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/doorway_2_1.glb
+doorway_2_1_half,Modular Structures,1,128,wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/doorway_2_1_half.glb
+doorway_2_2_half,Modular Structures,1,128,wall_6|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/doorway_2_2_half.glb
+doorway_2_wide,Modular Structures,5,784,door_handle_2|door_4_double|wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/doorway_2_wide.glb
+doorway_3_half,Modular Structures,1,68,wall_mp_1|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/doorway_3_half.glb
+doorway_3_wide,Modular Structures,5,824,door_handle_1|door_3_double|wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/doorway_3_wide.glb
+doorway_door_mp_1,Modular Structures,3,392,door_handle_1|door_mp_1|wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/doorway_door_mp_1.glb
+double_single_doorway_1,Modular Structures,1,208,wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/double_single_doorway_1.glb
+double_single_doorway_2,Modular Structures,1,208,wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/double_single_doorway_2.glb
+double_single_doorway_2_1,Modular Structures,1,208,wall_6|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/double_single_doorway_2_1.glb
+double_single_doorway_3,Modular Structures,1,124,wall_mp_1|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/double_single_doorway_3.glb
+elevator_1,Modular Structures,5,926,elevator_door_1|floor_3_metal|concrete_4|metal_mp_1|wood_4|elevator_buttons_1|elevator_screen_1|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/elevator_1.glb
+elevator_2,Modular Structures,5,926,elevator_door_2|floor_3_metal|concrete_2|metal_mp_1|wood_4|elevator_buttons_1|elevator_screen_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/elevator_2.glb
+elevator_doorway_1,Modular Structures,1,682,wall_3|door_frame_wood_1|metal_mp_1|wood_painted_white_mp_1|elevator_sign_1_emission|elevator_sign_1|elevator_call_button_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/elevator_doorway_1.glb
+elevator_doorway_2,Modular Structures,1,682,wall_6|door_frame_wood_1|metal_mp_1|elevator_sign_1_emission|elevator_sign_1|elevator_call_button_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/elevator_doorway_2.glb
+elevator_doorway_2_1,Modular Structures,3,722,elevator_door_1|wall_6|wood_painted_white_mp_1|metal_mp_1|elevator_sign_1_emission|elevator_sign_1|elevator_call_button_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/elevator_doorway_2_1.glb
+elevator_doorway_3,Modular Structures,3,906,elevator_door_2|wall_mp_1|wood_4|metal_mp_1|elevator_sign_1_emission|elevator_sign_1|elevator_call_button_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/elevator_doorway_3.glb
+floor_ceiling_1,Modular Structures,1,20,floor_1|concrete_1,1,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/floor_ceiling_1.glb
+floor_ceiling_2,Modular Structures,1,20,tiles_floor_1|concrete_1,1,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/floor_ceiling_2.glb
+floor_ceiling_3,Modular Structures,1,20,floor_2|concrete_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/floor_ceiling_3.glb
+half_arc_pillar_1_wall_1_plain,Modular Structures,1,34,wall_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/half_arc_pillar_1_wall_1_plain.glb
+half_arc_pillar_2_tall_wall_1_plain,Modular Structures,1,72,wall_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/half_arc_pillar_2_tall_wall_1_plain.glb
+half_arc_pillar_2_wall_1_plain,Modular Structures,1,64,wall_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/half_arc_pillar_2_wall_1_plain.glb
+pillar_1,Modular Structures,1,64,wall_3|door_frame_wood_1,1,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/pillar_1.glb
+pillar_1_plain_1,Modular Structures,1,8,wall_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/pillar_1_plain_1.glb
+pillar_1_plain_2,Modular Structures,1,8,wall_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/pillar_1_plain_2.glb
+pillar_2,Modular Structures,1,64,wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/pillar_2.glb
+pillar_3,Modular Structures,1,64,wall_6|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/pillar_3.glb
+pipe_valve_holder_large_2,Modular Structures,2,372,metal_mp_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/pipe_valve_holder_large_2.glb
+pipe_valve_holder_large_2_1,Modular Structures,2,372,pipe_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/pipe_valve_holder_large_2_1.glb
+pipes_holder_1,Modular Structures,1,76,metal_mp_4|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/pipes_holder_1.glb
+side_doorway_1,Modular Structures,1,128,wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/side_doorway_1.glb
+side_doorway_2,Modular Structures,1,128,wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/side_doorway_2.glb
+side_doorway_2_1,Modular Structures,1,128,wall_6|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/side_doorway_2_1.glb
+side_doorway_3,Modular Structures,1,68,wall_mp_1|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/side_doorway_3.glb
+stairs_3,Modular Structures,1,68,concrete_4,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/stairs_3.glb
+stairs_4,Modular Structures,1,76,concrete_4,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/stairs_4.glb
+stairs_5_concrete,Modular Structures,1,132,concrete_4,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/stairs_5_concrete.glb
+stairs_5_wood,Modular Structures,1,172,floor_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/stairs_5_wood.glb
+stairs_mp_1,Modular Structures,1,130,concrete_4,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/stairs_mp_1.glb
+toilet_cabin_mp_1,Modular Structures,3,908,metal_mp_1|panel_mp_1|metal_mp_4|metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/toilet_cabin_mp_1.glb
+tunnel_1,Modular Structures,1,18074,wall_5|metal_mp_6|plastic_1|plastic_2|plastic_3|cable_1|concrete_2,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/tunnel_1.glb
+tunnel_entrance_platform_1,Modular Structures,1,86,metal_mp_6|floor_3_metal_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/tunnel_entrance_platform_1.glb
+tunnel_mp_1_cross_tee,Modular Structures,1,52,wall_mp_1|floor_3_metal_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/tunnel_mp_1_cross_tee.glb
+tunnel_mp_1_elbow,Modular Structures,1,24,wall_mp_1|floor_3_metal_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/tunnel_mp_1_elbow.glb
+tunnel_mp_1_straight,Modular Structures,1,12,wall_mp_1|floor_3_metal_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/tunnel_mp_1_straight.glb
+tunnel_mp_1_straight_inclined,Modular Structures,1,12,wall_mp_1|floor_3_metal_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/tunnel_mp_1_straight_inclined.glb
+tunnel_mp_1_tee,Modular Structures,1,32,wall_mp_1|floor_3_metal_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/tunnel_mp_1_tee.glb
+wall_1,Modular Structures,1,48,wall_3|door_frame_wood_1,1,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1.glb
+wall_1_1_half,Modular Structures,1,48,wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_1_half.glb
+wall_1_1_rounded_corner_1,Modular Structures,1,192,wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_1_rounded_corner_1.glb
+wall_1_2_half,Modular Structures,1,48,wall_6|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_2_half.glb
+wall_1_2_rounded_corner_1,Modular Structures,1,192,wall_6|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_2_rounded_corner_1.glb
+wall_1_3_half,Modular Structures,1,12,wall_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_3_half.glb
+wall_1_half,Modular Structures,1,48,wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_half.glb
+wall_1_plain,Modular Structures,1,12,wall_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_plain.glb
+wall_1_rounded_corner,Modular Structures,1,48,wall_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_rounded_corner.glb
+wall_1_rounded_corner_1,Modular Structures,1,192,wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_rounded_corner_1.glb
+wall_1_rounded_corner_1_1,Modular Structures,1,120,wall_mp_1|wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_rounded_corner_1_1.glb
+wall_1_rounded_corner_1_2,Modular Structures,1,120,wall_3|wall_mp_1|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_rounded_corner_1_2.glb
+wall_1_tunnel_hole,Modular Structures,1,650,wall_mp_1|metal_mp_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_tunnel_hole.glb
+wall_1_tunnel_hole_1,Modular Structures,1,866,wall_mp_1|metal_mp_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_tunnel_hole_1.glb
+wall_1_tunnel_hole_2,Modular Structures,1,830,wall_mp_1|metal_mp_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_1_tunnel_hole_2.glb
+wall_2_1,Modular Structures,1,48,wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_2_1.glb
+wall_2_2,Modular Structures,1,48,wall_6|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/wall_2_2.glb
+window_1_single,Modular Structures,1,298,wall_mp_1|door_frame_wood_1|window_2_emission|window_2,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_1_single.glb
+window_1_single_frame_only,Modular Structures,1,88,wall_mp_1|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_1_single_frame_only.glb
+window_1_single_no_glass,Modular Structures,1,232,wall_mp_1|door_frame_wood_1,1,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_1_single_no_glass.glb
+window_2_1_double,Modular Structures,1,502,wall_6|door_frame_wood_1|window_2_emission|window_2,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_2_1_double.glb
+window_2_1_single,Modular Structures,1,334,wall_6|door_frame_wood_1|window_2_emission|window_2,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_2_1_single.glb
+window_2_1_single_frame_only,Modular Structures,1,124,wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_2_1_single_frame_only.glb
+window_2_1_single_no_glass,Modular Structures,1,268,wall_6|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_2_1_single_no_glass.glb
+window_2_2_double,Modular Structures,1,502,wall_6|wood_painted_white_mp_1|window_2_emission|window_2,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_2_2_double.glb
+window_2_2_single,Modular Structures,1,334,wall_6|wood_painted_white_mp_1|window_2_emission|window_2,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_2_2_single.glb
+window_2_2_single_frame_only,Modular Structures,1,124,wall_6|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_2_2_single_frame_only.glb
+window_2_2_single_no_glass,Modular Structures,1,268,wall_6|wood_painted_white_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_2_2_single_no_glass.glb
+window_2_double,Modular Structures,1,502,wall_3|door_frame_wood_1|window_2_emission|window_2,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_2_double.glb
+window_2_single,Modular Structures,1,334,wall_3|door_frame_wood_1|window_2_emission|window_2,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_2_single.glb
+window_2_single_frame_only,Modular Structures,1,124,wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_2_single_frame_only.glb
+window_2_single_no_glass,Modular Structures,1,268,wall_3|door_frame_wood_1,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_2_single_no_glass.glb
+window_metal_bars_double,Modular Structures,1,2068,metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_metal_bars_double.glb
+window_metal_bars_single,Modular Structures,1,996,metal_6,0,PSX Mega Pack/Models/GLB (recommended)/Modular Structures/window_metal_bars_single.glb
+ashtray_1,Small Props,1,776,ash_tray_mp_1|cigs_packet_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/ashtray_1.glb
+book_mp_1,Small Props,1,42,books_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/book_mp_1.glb
+book_mp_10,Small Props,1,42,books_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/book_mp_10.glb
+book_mp_2,Small Props,1,42,books_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/book_mp_2.glb
+book_mp_3,Small Props,1,42,books_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/book_mp_3.glb
+book_mp_4,Small Props,1,42,books_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/book_mp_4.glb
+book_mp_5,Small Props,1,42,books_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/book_mp_5.glb
+book_mp_6,Small Props,1,42,books_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/book_mp_6.glb
+book_mp_7,Small Props,1,42,books_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/book_mp_7.glb
+book_mp_8,Small Props,1,42,books_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/book_mp_8.glb
+book_mp_9,Small Props,1,42,books_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/book_mp_9.glb
+brick_1,Small Props,1,536,bricks_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/brick_1.glb
+brick_1_1,Small Props,1,536,bricks_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/brick_1_1.glb
+brick_1_2,Small Props,1,536,bricks_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/brick_1_2.glb
+brick_1_3,Small Props,1,536,bricks_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/brick_1_3.glb
+car_battery_1,Small Props,1,266,batteries_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/car_battery_1.glb
+cig_2,Small Props,1,144,cigs_packet_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/cig_2.glb
+cig_3,Small Props,1,112,cigs_packet_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/cig_3.glb
+clock_1,Small Props,3,526,clock_1,1,PSX Mega Pack/Models/GLB (recommended)/Small Props/clock_1.glb
+clock_2,Small Props,3,526,clock_2,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/clock_2.glb
+concrete_block_1,Small Props,1,100,concrete_block_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/concrete_block_1.glb
+cross_1,Small Props,1,26,cross_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/cross_1.glb
+cross_mp_2,Small Props,1,92,cross_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/cross_mp_2.glb
+fish_skeleton_mp_1,Small Props,1,140,fish_skeleton_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/fish_skeleton_mp_1.glb
+fork_mp_1,Small Props,1,256,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/fork_mp_1.glb
+gold_bar_pcs_1,Small Props,1,36,gold_bar_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/gold_bar_pcs_1.glb
+jerrycan_1,Small Props,1,528,jerrycan_1,1,PSX Mega Pack/Models/GLB (recommended)/Small Props/jerrycan_1.glb
+jerrycan_1_1,Small Props,1,528,jerrycan_1_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/jerrycan_1_1.glb
+keypad_1,Small Props,1,400,keypad_1_emission|keypad_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/keypad_1.glb
+keypad_2,Small Props,1,282,keypad_2_emission|keypad_2|metal_mp_4,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/keypad_2.glb
+magnet_mp_1,Small Props,1,76,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/magnet_mp_1.glb
+notebook_1,Small Props,1,936,notebook_1|metal_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Small Props/notebook_1.glb
+open_book_mp_1,Small Props,1,78,books_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Small Props/open_book_mp_1.glb
+padlock_1,Small Props,2,388,padlock_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/padlock_1.glb
+padlock_2,Small Props,3,390,padlock_2,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/padlock_2.glb
+padlock_3,Small Props,3,390,padlock_3,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/padlock_3.glb
+padlock_4,Small Props,3,390,padlock_4,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/padlock_4.glb
+painting_1,Small Props,1,92,painting_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/painting_1.glb
+pc_speaker_1_left,Small Props,1,82,pc_speakers_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/pc_speaker_1_left.glb
+pc_speaker_1_right,Small Props,1,142,pc_speakers_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/pc_speaker_1_right.glb
+pen_mp_1,Small Props,1,98,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/pen_mp_1.glb
+pencil_mp_1,Small Props,1,54,misc_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Small Props/pencil_mp_1.glb
+photo_frame_mp_1,Small Props,1,84,photo_frames_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/photo_frame_mp_1.glb
+photo_frame_mp_2,Small Props,1,84,photo_frames_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/photo_frame_mp_2.glb
+planter_pot_mp_1_empty,Small Props,1,256,potted_cactus_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/planter_pot_mp_1_empty.glb
+planter_pot_mp_1_full,Small Props,1,252,potted_cactus_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/planter_pot_mp_1_full.glb
+plate_mp_1,Small Props,1,432,plate_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/plate_mp_1.glb
+potted_cactus_mp_1,Small Props,1,398,potted_cactus_mp_1,1,PSX Mega Pack/Models/GLB (recommended)/Small Props/potted_cactus_mp_1.glb
+sponge_mp_1,Small Props,1,30,misc_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/sponge_mp_1.glb
+sponge_mp_2,Small Props,1,118,misc_mp_2,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/sponge_mp_2.glb
+spoon_mp_1,Small Props,1,238,misc_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/spoon_mp_1.glb
+tin_can_mp_1_rusty,Small Props,1,415,canned_foods_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/tin_can_mp_1_rusty.glb
+tin_can_mp_1_rusty_1,Small Props,1,443,canned_foods_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/tin_can_mp_1_rusty_1.glb
+toy_brick_1,Small Props,1,270,toy_bricks_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/toy_brick_1.glb
+toy_brick_1_1,Small Props,1,270,toy_bricks_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/toy_brick_1_1.glb
+toy_brick_1_2,Small Props,1,270,toy_bricks_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/toy_brick_1_2.glb
+toy_brick_1_3,Small Props,1,270,toy_bricks_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/toy_brick_1_3.glb
+tv_remote_mp_1,Small Props,1,76,tv_remote_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/tv_remote_mp_1.glb
+underwear_mp_1,Small Props,1,206,underwear_mp_1,0,PSX Mega Pack/Models/GLB (recommended)/Small Props/underwear_mp_1.glb
+vhs_tape_1,Small Props,1,36,vhs_tape_1,1,PSX Mega Pack/Models/GLB (recommended)/Small Props/vhs_tape_1.glb
