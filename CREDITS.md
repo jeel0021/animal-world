@@ -32,3 +32,7 @@ Original Blender meshes, rig, motion and material layouts for Tiger and Tigress.
 ## Animal World · Jungle City — Batch 2
 
 Original Blender geometry for the seven environment kits and five nature kits follows approved sheets 02, 03, 05 and 06. OpenAI image generation produced the Town and Grove atlases. Each kit carries its own lossless WebP master. Lettering uses Blender's built-in font converted to geometry. No external asset packs.
+
+## Animal World · Jungle City — Batch 3
+
+Original Sloth Bear and Chital meshes and material layouts follow Sheet 01. OpenAI image generation produced the Fauna atlas. The characters reuse this project's Batch 1 JungleRig, JungleMotion, mechanic clothing geometry, eye meshes and Amber and Jade eye artwork. No third-party character assets.

@@ -1,0 +1,8 @@
+{
+  "baseColor": "../textures/Fauna.webp",
+  "eye": "../textures/Amber.webp",
+  "coatTile": 4,
+  "roughness": 0.79,
+  "metallic": 0,
+  "colourSpace": "sRGB"
+}
