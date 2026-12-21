@@ -16,3 +16,16 @@ Run godot -s Tools/cap.gd for four native screenshots and 360 frames of traversa
 ## River station
 
 The user supplied PSX Mega Pack v3.2.1.zip. See pack.csv for the exact archive path and embedded image names per model. The 39 selected GLBs were extracted unchanged. The archive included no license file. Verify the pack terms before redistribution. The structure layout, guide lights and collisions were made for this project.
+
+## Itch.io forest assets
+
+Both original ZIPs are local in Sources/Itch, excluded from Git and Godot imports. The scene uses the selected files in Kit and loads without the archives.
+
+| Source | Archive | Models | License |
+|---|---|---|---|
+| [Polyy.AI, 3D Deciduous Trees Pack](https://polyyai.itch.io/3d-deciduous-trees-pack) | woodland.zip | 01 Umbrella Canopy, 08 Columnar Green, 09 Round Green, 12 Oak Green | CC0 1.0, see Sources/Itch/Woodland-LICENSE.txt |
+| [Okki, Mossy Forest Floor sample 1.2](https://okkigoesout.itch.io/free-psx-forest-props-sample) | forest.zip | TreeStump, FallenLog, RockMossy | CC0 1.0, see Sources/Itch/Forest-README.txt |
+
+The four original GLBs in Kit/Canopy have opaque geometry and 1K base colour, tangent normal, occlusion and metallic-roughness textures. The far_tree meshes use the corresponding full model materials. To regenerate those geometry files from the project root use `blender --background --factory-startup --python Sources/Itch/proxy.py`. The Blender reduction protects the lower trunk. Near and far variants switch at 21 m.
+
+World/frontier.gd builds folded leaves and grass locally, and uses the existing scanned bark and rock materials on the three small props in Kit/Grove. The existing station pack has separate terms as described above.

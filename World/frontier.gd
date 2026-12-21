@@ -11,6 +11,23 @@ const MESHES = [
  preload("res://Kit/env_ghats_Bamboo_01_LOD2.res"),
  preload("res://Kit/prop_ghats_Fern_01_LOD1.res"),
  preload("res://Kit/prop_ghats_Boulder_01_LOD1.res")]
+const GROVE = [
+ preload("res://Kit/Canopy/tree_01_umbrella_canopy.glb"),
+ preload("res://Kit/Canopy/tree_08_columnar_green.glb"),
+ preload("res://Kit/Canopy/tree_09_round_green.glb"),
+ preload("res://Kit/Canopy/tree_12_oak_green.glb")]
+const FAR_GROVE = [
+ preload("res://Kit/Canopy/far_tree_01_umbrella_canopy.glb"),
+ preload("res://Kit/Canopy/far_tree_08_columnar_green.glb"),
+ preload("res://Kit/Canopy/far_tree_09_round_green.glb"),
+ preload("res://Kit/Canopy/far_tree_12_oak_green.glb")]
+const LITTER = [
+ preload("res://Kit/Grove/RockMossy.glb"),
+ preload("res://Kit/Grove/TreeStump.glb"),
+ preload("res://Kit/Grove/FallenLog.glb")]
+var distant: Array[Mesh] = []
+const RANGE = [134,98,42,70,127,127,107,85,57,57,64,49,57,32]
+var vegetation: Array[Mesh] = []
 var valley := FastNoiseLite.new()
 var hills := FastNoiseLite.new()
 var climate := FastNoiseLite.new()
@@ -22,6 +39,7 @@ var indices := PackedInt32Array()
 @onready var pool = $"../River/Pool"
 
 func _ready():
+ prepare_grove()
  valley.frequency = .045
  hills.seed = 818
  hills.frequency = .009
@@ -127,10 +145,51 @@ func build(cell: Vector2i):
  add_child(tile)
  loaded[cell] = tile
 
+func mesh_of(scene: PackedScene) -> Mesh:
+ var source = scene.instantiate()
+ var mesh = source.find_children("*","MeshInstance3D")[0].mesh
+ source.free()
+ return mesh
+
+func prepare_grove():
+ vegetation.assign(MESHES)
+ for i in GROVE.size():
+  var mesh = mesh_of(GROVE[i]).duplicate()
+  var bark_and_leaves = mesh.surface_get_material(0).duplicate()
+  bark_and_leaves.albedo_color = Color(.66,.74,.61)
+  bark_and_leaves.metallic_specular = .13
+  bark_and_leaves.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+  mesh.surface_set_material(0,bark_and_leaves)
+  var far_mesh = mesh_of(FAR_GROVE[i]).duplicate()
+  far_mesh.surface_set_material(0,mesh.surface_get_material(0))
+  vegetation.append(mesh)
+  distant.append(far_mesh)
+ vegetation.append(rosette(11,1.1))
+ vegetation.append(rosette(16,.65))
+ for prop in LITTER:vegetation.append(mesh_of(prop))
+ vegetation.append(grass_patch())
+
+func add_tree(tile,kind,pose):
+ var tree = MeshInstance3D.new()
+ tree.mesh = vegetation[kind]
+ tree.transform = pose
+ tree.visibility_range_end = 21.
+ tree.visibility_range_end_margin = 0.
+ tile.add_child(tree)
+ var far_tree = MeshInstance3D.new()
+ far_tree.mesh = distant[kind-4]
+ far_tree.transform = pose
+ far_tree.visibility_range_begin = 21.
+ far_tree.visibility_range_begin_margin = 0.
+ far_tree.visibility_range_end = 94.
+ far_tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+ tile.add_child(far_tree)
+
 func scatter(tile,cell,origin):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([cell.x,cell.y,447])
- var batches = [[],[],[],[]]
+ var batches = []
+ for mesh in vegetation:batches.append([])
  for n in 132:
   var x = rng.randf_range(.5,31.5)
   var z = rng.randf_range(.5,31.5)
@@ -145,25 +204,106 @@ func scatter(tile,cell,origin):
   var kind = 2 if n>=30 else (3 if n<6 else (1 if density>.32 else 0))
   if kind<2 and (density<-.22 or (absf(wx)<24 and absf(wz)<32)):continue
   var size = rng.randf_range(.42,.99) if kind<2 else rng.randf_range(.55,1.8)
-  var pose = Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*size),Vector3(x,h-(.34 if kind<2 else .12),z))
-  batches[kind].append(pose)
+  var angle = rng.randf()*TAU
+  # Derive variety without consuming extra draws from the placement generator.
+  var variant = hash(Vector3i(cell.x,n,cell.y))%100
+  var sink = .12
+  var trunk_height = 0.
   if kind==0:
+   if variant<65:
+    kind = 4+variant%4
+   trunk_height = size*3.
+   sink = .28
+  elif kind==1:
+   sink = .34
+  elif kind==3:
+   kind = 10 if variant<60 else 3
+   sink = size*.17
+  elif kind==2:
+   if variant<47:
+    kind = 8+variant%2
+    size *= .84
+    sink = .09
+   elif variant<54:
+    kind = 10
+    sink = size*.16
+   elif variant<59:
+    kind = 11 if variant%2 else 12
+    sink = .065
+  var basis = Basis(Vector3.UP,angle)
+  if kind>=10:
+   # Lay fallen timber along the local slope instead of balancing on its pivot.
+   var normal = Vector3(elevation(wx-.5,wz)-elevation(wx+.5,wz),1.,elevation(wx,wz-.5)-elevation(wx,wz+.5)).normalized()
+   if normal.y<.8:continue
+   basis = Basis(Quaternion(Vector3.UP,normal))*basis
+  var pose = Transform3D(basis.scaled(Vector3.ONE*size),Vector3(x,h-sink,z))
+  if kind>=4 and kind<=7:
+   var height = size*12.
+   pose.basis = basis.scaled(Vector3.ONE*height)
+   pose.origin.y += height*.50
+   add_tree(tile,kind,pose)
+  else:
+   batches[kind].append(pose)
+  if trunk_height>0.:
    var trunk = CapsuleShape3D.new()
-   trunk.radius=.26*size
-   trunk.height=4.*size
-   collider(tile.get_child(0),trunk,pose.origin+Vector3.UP*size*1.7)
- for kind in 4:
+   trunk.radius=.23*size
+   trunk.height=trunk_height
+   collider(tile.get_child(0),trunk,Vector3(x,h+trunk_height*.45,z))
+ # Frame the two landings and mark the turn near each shelter.
+ if cell.y==0 and cell.x in [-2,-1,0,1]:
+  var side = -1 if cell.x<0 else 1
+  var grove = [[10.8,16.76,9.6,4],[13.7,9.9,8.7,7],[21.8,17.7,10.7,6]] if cell.x in [-1,0] else [[39.3,19.2,9.,7],[44.2,7.2,11.,4],[54.6,17.8,8.,6]]
+  for entry in grove:
+   var wx = side*entry[0]
+   var z = entry[1]
+   var base = Vector3(wx-origin.x,elevation(wx,z)-.38,z)
+   var pose = Transform3D(Basis(Vector3.UP,wx).scaled(Vector3.ONE*entry[2]),base+Vector3.UP*entry[2]*.5)
+   add_tree(tile,entry[3],pose)
+   var trunk = CapsuleShape3D.new()
+   trunk.radius = .31
+   trunk.height = 3.
+   collider(tile.get_child(0),trunk,base+Vector3.UP*1.5)
+ # Low tufts, shrubs and fallen wood follow the trail without covering the walking line.
+ if cell.y==0 and absi(cell.x)<=3:
+  for i in 250:
+   var x = rng.randf_range(.1,31.9)
+   var wx = origin.x+x
+   if absf(wx)<7.6 or absf(wx)>95.:continue
+   var side = -1. if i%2 else 1.
+   var trail = 13.5+3.*sin(wx*.08)*smoothstep(14.,34.,absf(wx))
+   var z = trail+side*rng.randf_range(1.1,3.7)
+   if absf(absf(wx)-48.)<2.5 and absf(z-18.)<2.5:continue
+   var h = elevation(wx,z)
+   if h<.18:continue
+   var kind = 13
+   var size = rng.randf_range(.48,1.32)
+   if i%9==0 and absf(z-trail)>2.:
+    kind = 8+i%2
+    size *= .78
+   elif i%33==0:
+    kind = 10
+    size *= .72
+   var basis = Basis(Vector3.UP,rng.randf()*TAU)
+   var sink = .085
+   if kind==10:
+    var normal = Vector3(elevation(wx-.5,z)-elevation(wx+.5,z),1.,elevation(wx,z-.5)-elevation(wx,z+.5)).normalized()
+    basis = Basis(Quaternion(Vector3.UP,normal))*basis
+    sink = size*.29
+   batches[kind].append(Transform3D(basis.scaled(Vector3.ONE*size),Vector3(x,h-sink,z)))
+ for kind in batches.size():
   if batches[kind].is_empty():continue
   var node = MultiMeshInstance3D.new()
   var mm = MultiMesh.new()
   mm.transform_format = MultiMesh.TRANSFORM_3D
-  mm.mesh = MESHES[kind]
+  mm.mesh = vegetation[kind]
   mm.instance_count = batches[kind].size()
   for i in mm.instance_count:mm.set_instance_transform(i,batches[kind][i])
   node.multimesh = mm
   if kind==0:node.material_override = BARK
-  if kind==3:node.material_override = STONE
-  node.visibility_range_end = [134,98,42,70][kind]
+  if kind in [3,10]:node.material_override = STONE
+  if kind in [11,12]:node.material_override = BARK
+  if kind==13:node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+  node.visibility_range_end = RANGE[kind]
   node.visibility_range_end_margin = 5
   tile.add_child(node)
 
@@ -210,3 +350,61 @@ func shelter(tile,at):
  var crate_box = BoxShape3D.new()
  crate_box.size = Vector3(.72,.36,.5)
  collider(body,crate_box,crate.position+Vector3.UP*.18)
+
+
+# One small, two-sided mesh shared by all trail verges.
+func grass_patch() -> Mesh:
+ var rng = RandomNumberGenerator.new()
+ rng.seed = 504
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for blade in 29:
+  var turn = Basis(Vector3.UP,rng.randf()*TAU)
+  var root = turn.z*rng.randf_range(.02,.42)
+  var width = turn.x*rng.randf_range(.015,.055)
+  var tip = root+Vector3.UP*rng.randf_range(.24,.65)+turn.z*.16
+  st.set_color(Color(.16,.21,.05))
+  st.add_vertex(root-width)
+  st.add_vertex(root+width)
+  st.set_color(Color(.54,.62,.22)*rng.randf_range(.68,1.))
+  st.add_vertex(tip)
+ st.generate_normals()
+ var mat = StandardMaterial3D.new()
+ mat.vertex_color_use_as_albedo = true
+ mat.vertex_color_is_srgb = true
+ mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+ st.set_material(mat)
+ return st.commit()
+
+
+# Curved, folded leaves built from two tapered strips along a raised midrib.
+func rosette(count: int,length: float) -> Mesh:
+ var st = SurfaceTool.new()
+ st.begin(Mesh.PRIMITIVE_TRIANGLES)
+ for i in count:
+  var turn = Basis(Vector3.UP,i*2.39996)
+  var spread = .23+.76*float(i)/count
+  var last = []
+  for step in 9:
+   var t = step/8.
+   var arch = t*(1.5-spread*.8)+sin(t*PI)*.35
+   var spine = (turn.z*spread*t+Vector3.UP*arch)*length
+   var width = pow(maxf(0.,sin(t*PI)),.73)*.135*length+.004
+   var fold = Vector3.UP*.32*width
+   var row = [spine-turn.x*width-fold,spine,spine+turn.x*width-fold]
+   if step>0:
+    for edge in 2:
+     for idx in [edge,edge+3,edge+1,edge+1,edge+3,edge+4]:
+      var shade = Color(.14,.29,.076).lerp(Color(.35,.46,.125),t*.8)
+      st.set_color(shade.lightened(.084) if idx%3==1 else shade)
+      st.add_vertex(last[idx] if idx<3 else row[idx-3])
+   last=row
+ st.generate_normals()
+ var mat = StandardMaterial3D.new()
+ mat.vertex_color_use_as_albedo=true
+ mat.vertex_color_is_srgb=true
+ mat.roughness=.82
+ mat.metallic_specular=.13
+ mat.cull_mode=BaseMaterial3D.CULL_DISABLED
+ st.set_material(mat)
+ return st.commit()
