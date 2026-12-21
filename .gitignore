@@ -6,3 +6,6 @@
 /override.cfg
 
 /build/
+
+.DS_Store
+/Kit/assets.json
