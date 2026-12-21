@@ -1,9 +1,11 @@
 #!/bin/bash
 set -eu
 cd "$(dirname "$0")/../.."
-out="$PWD/../mobile-review"
-stage="$out/stage"
-mkdir -p "$stage"
+out="$PWD/build"
+mkdir -p "$out"
+touch "$out/.gdignore"
+stage=$(mktemp -d "$out/.stage.XXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
 rsync -ac Assets Kit World "$stage/"
 mkdir -p "$stage/Tools"
 cp Tools/layout.gd "$stage/Tools/"
@@ -19,8 +21,8 @@ var benchmark_move=0.
  sed -i '' 's/key(KEY_S)-key(KEY_W)/key(KEY_S)-key(KEY_W)+benchmark_move/' "$stage/World/walk.gd"
  cp Tools/mobile/probe.gd "$stage/"
  printf '\n[autoload]\nMobileProbe="*res://probe.gd"\n' >> "$stage/project.godot"
-elif [ -f "$stage/probe.gd" ]; then
- mv "$stage/probe.gd" "$out/last-probe.gd"
 fi
 cd "$stage"
 godot --headless --path . --export-debug Android "$out/$2.apk" > "$out/$2-export.log" 2>&1
+cd "$out"
+shasum -a 256 "$2.apk" > "$2.apk.sha256"
