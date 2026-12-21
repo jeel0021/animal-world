@@ -1,18 +1,9 @@
 {
-  "doubleSided": true,
-  "extensions": {
-    "KHR_materials_specular": {
-      "specularFactor": 0.46000000834465027
-    }
-  },
-  "name": "Amber",
-  "pbrMetallicRoughness": {
-    "baseColorTexture": {
-      "file": "../textures/Amber.webp",
-      "space": "sRGB",
-      "texCoord": 0
-    },
-    "metallicFactor": 0,
-    "roughnessFactor": 0.7200000286102295
-  }
+  "baseColor": "../textures/Amber.webp",
+  "colourSpace": "sRGB",
+  "manifest": "../materials.json",
+  "model": "AmberEyes",
+  "slots": [
+    "Amber_Iris"
+  ]
 }

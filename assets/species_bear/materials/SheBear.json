@@ -2,7 +2,13 @@
   "baseColor": "../textures/Fauna.webp",
   "eye": "../textures/Jade.webp",
   "coatTile": 1,
-  "roughness": 0.79,
-  "metallic": 0,
-  "colourSpace": "sRGB"
+  "colourSpace": "sRGB",
+  "slots": [
+    "Fauna_Fur",
+    "Fauna_Leather",
+    "Fauna_Hardware",
+    "Fauna_Cloth",
+    "Jade_Iris"
+  ],
+  "manifest": "../materials.json"
 }

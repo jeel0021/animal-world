@@ -1,0 +1,38 @@
+{
+  "AmberEyes": {
+    "masters": {
+      "Amber_Iris": "textures/Amber.webp"
+    },
+    "materials": {
+      "Amber_Iris": {
+        "doubleSided": true,
+        "name": "Amber_Iris",
+        "pbrMetallicRoughness": {
+          "baseColorTexture": {
+            "index": 0
+          },
+          "metallicFactor": 0,
+          "roughnessFactor": 0.09000000357627869
+        }
+      }
+    }
+  },
+  "AmberEyesF": {
+    "masters": {
+      "Jade_Iris": "textures/Jade.webp"
+    },
+    "materials": {
+      "Jade_Iris": {
+        "doubleSided": true,
+        "name": "Jade_Iris",
+        "pbrMetallicRoughness": {
+          "baseColorTexture": {
+            "index": 0
+          },
+          "metallicFactor": 0,
+          "roughnessFactor": 0.09000000357627869
+        }
+      }
+    }
+  }
+}
