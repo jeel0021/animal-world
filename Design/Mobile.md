@@ -13,3 +13,7 @@ Banyan | 1326/981/193 | 222/194/193 | 310/236/0 | 794/551/0 | 390/390/98 | 0/0/0
 Falls | 674/621/181 | 194/181/181 | 142/131/0 | 338/309/0 | 353/353/99 | 0/0/0 | 88/88/29 | 149/96/20
 Jetty | 1386/1026/266 | 359/268/266 | 339/241/0 | 688/517/0 | 317/317/93 | 0/0/0 | 98/98/33 | 941/581/133
 Castle | 1339/887/240 | 354/241/240 | 320/207/0 | 665/439/0 | 247/247/73 | 993/541/133 | 98/98/33 | 0/0/0
+
+Step C expands the Android viewport to fit wide screens. The Pixel 8 Pro reports 1602×720 logical pixels on a 2992×1344 display. Drag left stick to walk, drag open space to look, tap Jump or Fly, and hold Up or Down in flight. Tap the current quality label to cycle presets. FPS toggles engine metrics. Realme hardware remains untested.
+
+The editor-only plugin is enabled by a local override.cfg. Move it aside when rolling back Step A. It is excluded from the staging copy along with the local Codex settings.

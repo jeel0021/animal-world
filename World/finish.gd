@@ -81,6 +81,12 @@ func _ready():
    for batch in tile.get_children():
     if batch.is_in_group("grass"):quality.register_grass(batch)
 
+  if OS.has_feature("android") and not has_node("/root/MobileProbe"):
+   var hud=CanvasLayer.new()
+   add_child(hud)
+   hud.add_child(preload("res://World/touch.gd").new())
+   print("MON playable ",get_viewport().get_visible_rect())
+
 # Leave the original riverbank resources intact outside the building footprint.
 func clear_station():
  var room=AABB(Vector3(-4.6,.08,17.6),Vector3(9.2,3.5,6.6))

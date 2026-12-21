@@ -4,6 +4,9 @@ const DOUBLE_TAP_MS = 300
 const FLIGHT_CEILING = 90.0 # Keep the ground inside the camera's 122 m far plane.
 const GRAVITY = 18.0
 const WATERLINE = -1.0
+var touch_axis:=Vector2.ZERO
+var touch_rise:=false
+var touch_sink:=false
 var jump_buffer := 0.
 var ground_grace := 0.
 var swimming := false
@@ -46,19 +49,19 @@ func _input(e):
    else:
     last_space=now
     if not flying:jump_buffer=.12
- if e is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
+ if not OS.has_feature("android") and e is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
   eye.rotation.y-=e.relative.x*.004
   eye.rotation.x=clamp(eye.rotation.x-e.relative.y*.004,-1.54,1.54)
 func key(k):return float(Input.is_key_pressed(k))
 func _physics_process(dt):
- var motion=Vector3(key(KEY_D)-key(KEY_A),0,key(KEY_S)-key(KEY_W)).limit_length()
+ var motion=Vector3(key(KEY_D)-key(KEY_A)+touch_axis.x,0,key(KEY_S)-key(KEY_W)+touch_axis.y).limit_length()
  if not walking:
   eye.global_position+=(eye.global_basis*motion+Vector3.UP*(key(KEY_E)-key(KEY_Q)))*dt*7
   return
  if flying:
   var speed=26.0 if key(KEY_CTRL) else 10.0
   velocity=Basis(Vector3.UP,eye.rotation.y)*motion*speed
-  velocity.y=(key(KEY_SPACE)-key(KEY_SHIFT))*speed
+  velocity.y=(key(KEY_SPACE)-key(KEY_SHIFT)+float(touch_rise)-float(touch_sink))*speed
   if velocity.y>0.0:
    velocity.y=minf(velocity.y,maxf(0.0,FLIGHT_CEILING-position.y)/dt)
   move_and_slide()
@@ -75,7 +78,7 @@ func _physics_process(dt):
   # Damped buoyancy keeps the camera above water even after a deep fall.
   velocity.y=clampf(velocity.y,-4.,5.)
   velocity.y+=((WATERLINE-position.y)*32.-velocity.y*10.)*dt
-  if key(KEY_SPACE):velocity.y=5.
+  if touch_rise or key(KEY_SPACE):velocity.y=5.
  else:
   ground_grace=.1 if is_on_floor() else maxf(0.,ground_grace-dt)
   if jump_buffer>0. and ground_grace>0.:
