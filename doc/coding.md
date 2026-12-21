@@ -16,6 +16,14 @@ Follow this order for 3D assets and environments.
 | Astra | concept image → Blender → materials |
 | Gemini Helium | optimization → Godot → Android testing |
 
+### Astra image and texture rules
+
+Author instruction for Astra:
+
+- Use the image generation tool for both **concept sheets** and **textures**, matching the material design.
+- Keep artwork and textures **high quality**.
+- Always save generated concept images and textures as **lossless WebP** (`.webp`).
+
 ## Planned modular layout
 
 Each asset under `assets/<name>/` holds its own model, material, textures and scene so it can be changed or deleted without touching other assets:
