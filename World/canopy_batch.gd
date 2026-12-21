@@ -7,7 +7,11 @@ class Bucket:
  var poses: Array
  var centers := PackedVector3Array()
  var bounds: Array[AABB] = []
+ var total_box := AABB()
+ var center := Vector3.ZERO
+ var radius := 0.0
  var layers := PackedByteArray()
+ var active := false
  var batches := {}
  var far: bool
 
@@ -16,10 +20,14 @@ class Bucket:
   mesh = source
   far = distant
   layers.resize(poses.size())
-  for pose in poses:
-   var box: AABB = pose * mesh.get_aabb()
+  var src_box := mesh.get_aabb()
+  for i in poses.size():
+   var box: AABB = poses[i] * src_box
    centers.append(box.get_center())
    bounds.append(box)
+   total_box = box if i == 0 else total_box.merge(box)
+  center = total_box.get_center()
+  radius = total_box.size.length() * 0.5
 
  func in_range(d2: float) -> bool:
   return d2 >= 21.*21. and d2 < 94.*94. if far else d2 < 21.*21.
@@ -31,23 +39,32 @@ class Bucket:
    if plane.distance_to(box.get_support(-plane.normal)) > .001:return true
   return false
 
- func update(tile: Node3D, eye: Vector3, mirror: Vector3, view: Array[Plane], reflection: Array[Plane]):
+ func update(tile: Node3D, eye: Vector3, mirror: Vector3, view: Array[Plane], reflection: Array[Plane], reflect: bool) -> bool:
+  var max_r := 94.0 + radius if far else 21.0 + radius
+  var max_r2 := max_r * max_r
+  if not active and center.distance_squared_to(eye) > max_r2 and (not reflect or center.distance_squared_to(mirror) > max_r2):
+   return false
   var changed := false
+  var has_any := false
+  var origin := tile.global_position
   for i in centers.size():
    var main := in_range(centers[i].distance_squared_to(eye))
-   var reflected := main if eye==mirror else in_range(centers[i].distance_squared_to(mirror))
+   var reflected := (main if eye==mirror else in_range(centers[i].distance_squared_to(mirror))) if reflect else false
    if far and (main or reflected):
     var box := bounds[i]
-    box.position += tile.global_position
+    box.position += origin
     if main and outside(box,view):main = false
-    if eye==mirror:reflected=main
-    elif reflected and outside(box,reflection):reflected = false
+    if reflect:
+     if eye==mirror:reflected=main
+     elif reflected and outside(box,reflection):reflected = false
    # Shared, player only (water layer), or reflection only.
    var layer := (1 if reflected else 2) if main else (4 if reflected else 0)
+   if layer: has_any = true
    if layers[i] != layer:
     layers[i] = layer
     changed = true
-  if not changed:return
+  active = has_any
+  if not changed:return active
   var counts := [0,0,0,0,0]
   for i in layers.size():
    var layer := layers[i]
@@ -78,25 +95,50 @@ class Bucket:
   for layer in batches:
    batches[layer].multimesh.visible_instance_count = counts[layer]
    batches[layer].visible = counts[layer] > 0
+  return active
 
 var buckets: Array[Bucket] = []
-var previous: Array = []
+var tile_box := AABB()
+var tile_center := Vector3.ZERO
+var tile_radius := 0.0
+var tile_active := false
+var prev_xform := Transform3D()
+var prev_proj := Projection()
+var prev_reflect := false
+var has_prev := false
 var mirror_camera: Camera3D
 
 func add_species(poses: Array, high: Mesh, low: Mesh):
- buckets.append(Bucket.new(poses,high,false))
- buckets.append(Bucket.new(poses,low,true))
+ var b_near := Bucket.new(poses,high,false)
+ var b_far := Bucket.new(poses,low,true)
+ var merged := b_near.total_box.merge(b_far.total_box)
+ tile_box = merged if buckets.is_empty() else tile_box.merge(merged)
+ tile_center = tile_box.get_center()
+ tile_radius = tile_box.size.length() * 0.5
+ buckets.append(b_near)
+ buckets.append(b_far)
 
 func _process(_delta):
  var camera := get_viewport().get_camera_3d()
  if not camera:return
  var reflect: bool = mirror_camera.get_viewport().render_target_update_mode != SubViewport.UPDATE_DISABLED
- var state := [camera.global_transform,camera.get_camera_projection(),reflect]
- if state == previous:return
- previous = state
+ var xform := camera.global_transform
+ var proj := camera.get_camera_projection()
+ if has_prev and reflect == prev_reflect and xform == prev_xform and proj == prev_proj:return
+ has_prev = true
+ prev_xform = xform
+ prev_proj = proj
+ prev_reflect = reflect
  var eye := to_local(camera.global_position)
  var mirror := to_local(mirror_camera.global_position) if reflect else eye
+ var max_r := 94.0 + tile_radius
+ var max_r2 := max_r * max_r
+ if not tile_active and tile_center.distance_squared_to(eye) > max_r2 and (not reflect or tile_center.distance_squared_to(mirror) > max_r2):
+  return
  var view := camera.get_frustum()
  var reflection := mirror_camera.get_frustum() if reflect else view
+ var next_active := false
  for bucket in buckets:
-  bucket.update(self,eye,mirror,view,reflection)
+  if bucket.update(self,eye,mirror,view,reflection,reflect):
+   next_active = true
+ tile_active = next_active
