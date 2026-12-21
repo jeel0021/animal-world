@@ -23,6 +23,7 @@ Author instruction for Astra:
 - Use the image generation tool for both **concept sheets** and **textures**, matching the material design.
 - Keep artwork and textures **high quality**.
 - Always save generated concept images and textures as **lossless WebP** (`.webp`).
+- Give **male and female characters distinct materials and colour palettes** so players can tell them apart quickly, while keeping equal gameplay abilities and customization freedom. Astra is responsible for checking this distinction in both concept sheets and textures/materials.
 
 ## Planned modular layout
 
