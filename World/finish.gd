@@ -4,6 +4,8 @@ const BARK=preload("res://Kit/Scans/bark_willow.tres")
 const STONE=preload("res://Kit/Scans/rock_face_03.tres")
 const SOIL=preload("res://Kit/Scans/forest_floor.tres")
 const ROCK=preload("res://Kit/Scans/rock2.res")
+const ROCK_LOW=preload("res://Kit/Scans/rock2_low.res")
+var moss_batches: Array[MultiMeshInstance3D]=[]
 const FERN_A=preload("res://Kit/Scans/fern_022.res")
 const FERN_B=preload("res://Kit/Scans/fern_023.res")
 func _ready():
@@ -72,11 +74,14 @@ func _ready():
     mm.instance_count=keep.size()
     for i in keep.size():mm.set_instance_transform(i,keep[i])
     layer.add_child(near)
+    moss_batches.append(near)
 
  if not Engine.is_editor_hint():
   var quality=preload("res://World/quality.gd").new()
   quality.name="Quality"
   add_child(quality)
+  quality.changed.connect(apply_rocks)
+  apply_rocks(quality.level)
   for tile in $Frontier.loaded.values():
    for batch in tile.get_children():
     if batch.is_in_group("grass"):quality.register_grass(batch)
@@ -90,6 +95,12 @@ func _ready():
    add_child(hud)
    hud.add_child(preload("res://World/touch.gd").new())
    RenderingServer.frame_post_draw.connect(func():print("MON playable ",get_viewport().get_visible_rect()),CONNECT_ONE_SHOT)
+
+func apply_rocks(level: int):
+ for near in moss_batches:
+  var mm=near.multimesh
+  mm.mesh=ROCK_LOW if level==0 else ROCK
+  mm.visible_instance_count=ceili(mm.instance_count*0.5) if level==0 else mm.instance_count
 
 # Leave the original riverbank resources intact outside the building footprint.
 func clear_station():
