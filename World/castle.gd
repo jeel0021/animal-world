@@ -22,7 +22,7 @@ var brick: ShaderMaterial
 var paving: ShaderMaterial
 var lights: Array[OmniLight3D] = []
 var stone_meshes = {}
-var masonry := StaticBody3D.new()
+var masonry: StaticBody3D
 var flicker := 0.
 var gate: AnimatableBody3D
 var hold_open := 0.
@@ -39,6 +39,7 @@ func surface(color_map,normal_map,arm,scale_m):
  return m
 
 func _ready():
+ masonry=StaticBody3D.new()
  add_child(masonry)
  banner_material.shader=preload("res://Kit/Fort/banner.gdshader")
  brick=surface(preload("res://Kit/Fort/castle_brick_01_Diffuse.jpg"),preload("res://Kit/Fort/castle_brick_01_nor_gl.jpg"),preload("res://Kit/Fort/castle_brick_01_arm.jpg"),.3)

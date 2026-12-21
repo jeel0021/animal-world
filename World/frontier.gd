@@ -329,6 +329,10 @@ func scatter(tile,cell,origin):
   node.visibility_range_end = RANGE[kind]
   node.visibility_range_end_margin = 5
   tile.add_child(node)
+  if kind==13:
+   node.add_to_group("grass")
+   var quality=get_node_or_null("../Quality")
+   if quality:quality.register_grass(node)
 
 func collider(body,shape,at):
  var hit = CollisionShape3D.new()

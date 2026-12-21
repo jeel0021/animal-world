@@ -73,6 +73,14 @@ func _ready():
     for i in keep.size():mm.set_instance_transform(i,keep[i])
     layer.add_child(near)
 
+ if not Engine.is_editor_hint():
+  var quality=preload("res://World/quality.gd").new()
+  quality.name="Quality"
+  add_child(quality)
+  for tile in $Frontier.loaded.values():
+   for batch in tile.get_children():
+    if batch.is_in_group("grass"):quality.register_grass(batch)
+
 # Leave the original riverbank resources intact outside the building footprint.
 func clear_station():
  var room=AABB(Vector3(-4.6,.08,17.6),Vector3(9.2,3.5,6.6))
