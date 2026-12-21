@@ -13,7 +13,9 @@ func _ready():
  reflection.positional_shadow_atlas_size=0
  add_child(reflection)
  reflection.add_child(mirror)
- mirror.cull_mask=1
+ # Layer 3 is reserved for trees visible only in the reflection.
+ mirror.cull_mask=1|4
+ get_parent().get_node("Player/Explore").set_cull_mask_value(3,false)
  mirror.far=122
  pool.material_override=pool.material_override.duplicate()
  pool.material_override.set_shader_parameter("reflected",reflection.get_texture())

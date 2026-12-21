@@ -22,6 +22,7 @@ var brick: ShaderMaterial
 var paving: ShaderMaterial
 var lights: Array[OmniLight3D] = []
 var stone_meshes = {}
+var masonry := StaticBody3D.new()
 var flicker := 0.
 var gate: AnimatableBody3D
 var hold_open := 0.
@@ -38,6 +39,7 @@ func surface(color_map,normal_map,arm,scale_m):
  return m
 
 func _ready():
+ add_child(masonry)
  banner_material.shader=preload("res://Kit/Fort/banner.gdshader")
  brick=surface(preload("res://Kit/Fort/castle_brick_01_Diffuse.jpg"),preload("res://Kit/Fort/castle_brick_01_nor_gl.jpg"),preload("res://Kit/Fort/castle_brick_01_arm.jpg"),.3)
  paving=surface(preload("res://Kit/Fort/mossy_cobblestone_Diffuse.jpg"),preload("res://Kit/Fort/mossy_cobblestone_nor_gl.jpg"),preload("res://Kit/Fort/mossy_cobblestone_arm.jpg"),.34)
@@ -122,9 +124,14 @@ func part(key,x,y,z,yaw=0):
   if not stone_meshes.has(key):stone_meshes[key]=mesh.mesh.create_trimesh_shape()
   var hit=CollisionShape3D.new()
   hit.shape=stone_meshes[key]
-  var body=StaticBody3D.new()
-  body.add_child(hit)
-  mesh.add_child(body)
+  # Accumulate local transforms to avoid a round trip through world space.
+  var relative = mesh.transform
+  var ancestor = mesh.get_parent()
+  while ancestor != self:
+   relative = ancestor.transform * relative
+   ancestor = ancestor.get_parent()
+  hit.transform=relative
+  masonry.add_child(hit)
 
 func tower(x,z,levels,roof):
  part("base",x,0,z)
@@ -134,15 +141,13 @@ func tower(x,z,levels,roof):
  if roof:part("roof",x,top+2.,z)
 
 func block(at,size):
- var body=StaticBody3D.new()
  var hit=CollisionShape3D.new()
  var shape=BoxShape3D.new()
  shape.size=size
  hit.shape=shape
- body.position=at
- body.add_child(hit)
- add_child(body)
- return body
+ hit.position=at
+ masonry.add_child(hit)
+ return hit
 
 func box(at,size,material,solid=true):
  var piece=MeshInstance3D.new()

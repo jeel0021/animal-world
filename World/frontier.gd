@@ -185,22 +185,6 @@ func prepare_grove():
  for prop in LITTER:vegetation.append(mesh_of(prop))
  vegetation.append(grass_patch())
 
-func add_tree(tile,kind,pose):
- var tree = MeshInstance3D.new()
- tree.mesh = vegetation[kind]
- tree.transform = pose
- tree.visibility_range_end = 21.
- tree.visibility_range_end_margin = 0.
- tile.add_child(tree)
- var far_tree = MeshInstance3D.new()
- far_tree.mesh = distant[kind-4]
- far_tree.transform = pose
- far_tree.visibility_range_begin = 21.
- far_tree.visibility_range_begin_margin = 0.
- far_tree.visibility_range_end = 94.
- far_tree.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
- tile.add_child(far_tree)
-
 func scatter(tile,cell,origin):
  var rng = RandomNumberGenerator.new()
  rng.seed = hash([cell.x,cell.y,447])
@@ -258,9 +242,7 @@ func scatter(tile,cell,origin):
    var height = size*12.
    pose.basis = basis.scaled(Vector3.ONE*height)
    pose.origin.y += height*.50
-   add_tree(tile,kind,pose)
-  else:
-   batches[kind].append(pose)
+  batches[kind].append(pose)
   if trunk_height>0.:
    var trunk = CapsuleShape3D.new()
    trunk.radius=.23*size
@@ -275,7 +257,7 @@ func scatter(tile,cell,origin):
    var z = entry[1]
    var base = Vector3(wx-origin.x,elevation(wx,z)-.38,z)
    var pose = Transform3D(Basis(Vector3.UP,wx).scaled(Vector3.ONE*entry[2]),base+Vector3.UP*entry[2]*.5)
-   add_tree(tile,entry[3],pose)
+   batches[entry[3]].append(pose)
    var trunk = CapsuleShape3D.new()
    trunk.radius = .31
    trunk.height = 3.
@@ -323,8 +305,16 @@ func scatter(tile,cell,origin):
    var h = elevation(wx,wz)
    var basis = Basis(Vector3.UP,rng.randf()*TAU)
    batches[kind].append(Transform3D(basis.scaled(Vector3.ONE*size),Vector3(x,h-.14,z)))
+ var canopy = null
  for kind in batches.size():
   if batches[kind].is_empty():continue
+  if kind in [4,5,6,7]:
+   if canopy == null:
+    canopy = preload("res://World/canopy_batch.gd").new()
+    canopy.mirror_camera = $"../Atmosphere".mirror
+    tile.add_child(canopy)
+   canopy.add_species(batches[kind],vegetation[kind],distant[kind-4])
+   continue
   var node = MultiMeshInstance3D.new()
   var mm = MultiMesh.new()
   mm.transform_format = MultiMesh.TRANSFORM_3D
