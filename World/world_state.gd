@@ -101,7 +101,7 @@ func mix_loop(key,gain):
 
 func update_audio(pos):
  var day=smoothstep(.05,.44,sin((clock.hour-6.)*TAU/24.))
- var near_river=1.-smoothstep(2.,27.,Vector2(pos.x,pos.y).length())
+ var near_river=1.-smoothstep(2.,27.,Vector2(pos.x,pos.z).length())
  var falls=1.-smoothstep(3.,30.,pos.distance_to(Vector3(0,4,-9)))
  var low=quality.level==0
  mix_loop("rain",rain*.52)
