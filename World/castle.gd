@@ -17,6 +17,7 @@ const PARTS = {
  "banner":preload("res://Kit/Fort/mdvl_castle_banner_01.glb"),
  "fire":preload("res://Kit/Fort/mdvl_castle_brazier_01.glb")
 }
+var banner_material := ShaderMaterial.new()
 var brick: ShaderMaterial
 var paving: ShaderMaterial
 var lights: Array[OmniLight3D] = []
@@ -37,6 +38,7 @@ func surface(color_map,normal_map,arm,scale_m):
  return m
 
 func _ready():
+ banner_material.shader=preload("res://Kit/Fort/banner.gdshader")
  brick=surface(preload("res://Kit/Fort/castle_brick_01_Diffuse.jpg"),preload("res://Kit/Fort/castle_brick_01_nor_gl.jpg"),preload("res://Kit/Fort/castle_brick_01_arm.jpg"),.3)
  paving=surface(preload("res://Kit/Fort/mossy_cobblestone_Diffuse.jpg"),preload("res://Kit/Fort/mossy_cobblestone_nor_gl.jpg"),preload("res://Kit/Fort/mossy_cobblestone_arm.jpg"),.34)
  # Outer curtain, four corner towers, paired gate towers and a raised portcullis.
@@ -109,7 +111,11 @@ func part(key,x,y,z,yaw=0):
  node.position=Vector3(x,y,z)
  node.rotation_degrees.y=yaw
  add_child(node)
- if key in ["banner","fire"]:return
+ if key=="banner":
+  for mesh in node.find_children("*","MeshInstance3D"):
+   mesh.material_override=banner_material
+  return
+ if key=="fire":return
  for mesh in node.find_children("*","MeshInstance3D"):
   if key!="roof":mesh.material_override=brick
   if key=="stair" or Engine.is_editor_hint():continue
