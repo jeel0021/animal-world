@@ -13,19 +13,31 @@ Complete inventory of assets needed, mapped to the modular `assets/<name>/` fold
 
 ## 1. Concept images (`concept/images/`)
 
-Create and approve before Blender modeling. *(None generated yet.)*
+Sheets 01–06 and 09 are ready for author review. OpenAI image generation produced seven 1536 × 1024 PNGs. Sheets 07 and 08 remain deferred.
+
+The Phase 1 block is 300 × 300 m. Other dimensions are proposals. Use the written values for review. The illustrations exaggerate landmarks and the scale bar is approximate. Do not measure distances from pixels.
+
+| Sheet | Proposed reference dimensions and checks |
+|---|---|
+| 01 | 1.80 m to crown, excluding ears and antlers. Check shared joints, grips, seated reach and tail clearance in Blender. |
+| 02 | 18 × 16 m lot, 6 × 3.6 m clear bay opening, 4 m gate, 4 × 6 m pad. Check the turn from the pad to the loop. |
+| 03 | 2.4 × 1.8 × 2.5 m kiosk. The 6 m street and two 1.5 m footpaths occupy 9 m. |
+| 04 | Motorcycle 2.05 m, auto 2.65 m, booster 0.90 m, tyre diameter 0.80 m. Validate steering and suspension clearance. |
+| 05 | Two 3.5 m lanes and two 1 m shoulders occupy 9 m. Use the simplified tree profiles for modelling. |
+| 06 | Lay out six 50 m cells per axis. Use the map for connections and the garage plan for its footprint. |
+| 09 | 48 dp minimum touch target. Check the controls on a device later. Sheet 01 governs character proportions. |
 
 | File | Phase | Subject | Owner |
 |---|---|---|---|
-| `01_characters_hero.png` | P1 | Style B turnaround: Tiger + Tigress (marketing face), plus Bear & Deer proportion sheet | A |
-| `02_garage_home.png` | P1 | Jugaad Garage, workshop bay, starting house, yard layout | A |
-| `03_village_market.png` | P1 | Indian village street, chai stall, shops, electric poles, signage mood | A |
-| `04_vehicles_jugaad.png` | P1 | Motorcycle & Auto-rickshaw with rocket booster & monster tyres | A |
-| `05_monsoon_jungle_road.png` | P1 | Highway edge, monsoon wet-road mood, stylized trees, mountain backdrop | A |
-| `06_world_layout_aerial.png` | P1 | Top-down `300 × 300 m` P1 block placed inside full Jungle City / Suryanagar map | A |
+| [01_characters_hero.png](images/01_characters_hero.png) | P1 | Style B turnaround: Tiger + Tigress (marketing face), plus Bear & Deer proportion sheet | A |
+| [02_garage_home.png](images/02_garage_home.png) | P1 | Jugaad Garage, workshop bay, starting house, yard layout | A |
+| [03_village_market.png](images/03_village_market.png) | P1 | Indian village street, chai stall, shops, electric poles, signage mood | A |
+| [04_vehicles_jugaad.png](images/04_vehicles_jugaad.png) | P1 | Motorcycle & Auto-rickshaw with rocket booster & monster tyres | A |
+| [05_monsoon_jungle_road.png](images/05_monsoon_jungle_road.png) | P1 | Highway edge, monsoon wet-road mood, stylized trees, mountain backdrop | A |
+| [06_world_layout_aerial.png](images/06_world_layout_aerial.png) | P1 | Top-down `300 × 300 m` P1 block placed inside full Jungle City / Suryanagar map | A |
 | `07_species_batch2.png` | P2 | Lion, Langur, Wolf, Fox M/F silhouettes on shared rig | A |
 | `08_species_custom.png` | P3 | Cobra, Peafowl, Elephant anatomy & clothing fit sheets | A |
-| `09_ui_style.png` | P1 | In-game phone, HUD buttons, character creator & garage panel look | A |
+| [09_ui_style.png](images/09_ui_style.png) | P1 | In-game phone, HUD buttons, character creator & garage panel look | A |
 
 ---
 
