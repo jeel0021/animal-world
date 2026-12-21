@@ -24,3 +24,14 @@ Release SHA-256 for godot-ai-v4-plugin.zip
     3b47ea425873a76de25b67d1920913290d5ac59dafdf6a3f84046e53d436b9b3
 
 The digest comes from GitHub release metadata. No archive was fetched or verified locally.
+
+## Installed locally
+
+The v4.6.2 archive matched the recorded SHA-256. Managed Python 3.13.14 was installed through uv. All optional domains are disabled. Monsoon/.codex/config.toml limits Codex to three inspection tools. The global Codex config was left unchanged. The local stdio bridge read /Monsoon with 12 children and /Monsoon/Terrain with 42. The editor registered a debug helper. Use the isolated Android export workflow to omit it.
+
+### Rollback
+
+1. Close the Monsoon editor and disconnect its bridge. Move the local .codex/config.toml and addons/godot_ai folder outside the project.
+2. Remove the godot_ai plugin entry and _mcp_game_helper autoload from project.godot. Preserve subsequent project changes.
+3. With Godot closed, remove only the added godot_ai settings from the editor settings file. Original copies of project.godot, editor_settings-4.7.tres and config.toml are in ../mobile-review/backup. Compare before restoring to avoid overwriting later changes.
+4. If no other project needs the managed interpreter, run uv python uninstall 3.13.14. Do not clear shared caches.
