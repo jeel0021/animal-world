@@ -35,11 +35,14 @@ Each assembled character has 29 mesh objects. The visible neck, forearms and ank
 
 ## Materials
 
-The GLBs carry the complete opaque materials. Lossless WebP is the artwork master. The requested PNG copies have identical decoded RGB values and the two base colour PNGs are embedded in the GLBs. The standalone modules duplicate artwork for portability. Package only the required pieces in the game. The two material JSON files record the exported settings and relative texture references for editing. They are descriptive files. Tint masks are supplied separately for future integration. Sample masks as linear data with the corresponding base UVs.
+Sheet 01 distinguishes the two default outfits by colour. Tiger wears mustard over slate with Bengal_Workshop. Tigress wears jade teal over sunflower mustard with Bengal_Jade. Both use the same UV layout, coat markings and red plaid. Keep both palettes available to every player. No ability or customization rules depend on the materials.
+
+The GLBs carry the complete opaque materials. Lossless WebP is the artwork master. Each dressed GLB embeds its own coat and clothing atlas plus the shared eye texture as PNG. The standalone modules duplicate artwork for portability. Package only the required pieces in the game. The material JSON files record the exported settings and relative texture references for editing. They are descriptive files. Tint masks are supplied separately for future integration. Sample masks as linear data with the corresponding base UVs.
 
 | File under assets/ | Pixels | Usage |
 |---|---|---|
 | species_tiger/textures/Bengal_Workshop.webp | 1024 × 1024 | sRGB fur, paw, mouth, shirt, cargo, belt and plaid trim regions |
+| species_tiger/textures/Bengal_Jade.webp | 1024 × 1024 | Tigress default with jade twill, sunflower canvas and espresso leather |
 | char_fur_patterns/textures/fur_masks.webp | 512 × 512 | R orange coat, G stripes, B cream fur. Restrict to fur meshes. |
 | char_eyes/textures/Amber.webp | 512 × 512 | sRGB iris and highlights |
 | char_eyes/textures/IrisMask.webp | 512 × 512 | R iris, G pupil, B catchlight |

@@ -1,0 +1,18 @@
+{
+  "doubleSided": true,
+  "extensions": {
+    "KHR_materials_specular": {
+      "specularFactor": 0.46000000834465027
+    }
+  },
+  "name": "Bengal_Jade",
+  "pbrMetallicRoughness": {
+    "baseColorTexture": {
+      "file": "../textures/Bengal_Jade.webp",
+      "space": "sRGB",
+      "texCoord": 0
+    },
+    "metallicFactor": 0,
+    "roughnessFactor": 0.7200000286102295
+  }
+}
