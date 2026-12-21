@@ -40,3 +40,7 @@ Original Sloth Bear and Chital meshes and material layouts follow Sheet 01. Open
 ## Animal World · Jungle City — Batch 4
 
 Original commuter motorcycle, auto-rickshaw, booster and monster tyre meshes based on approved Sheet 04. OpenAI image generation produced the shared Workshop enamel, steel, rubber and leather atlas. The Tiger shown in fit previews comes from Batch 1. No third-party vehicle assets.
+
+## Jungle City material polish
+
+OpenAI image generation supplied the original shading layer, asphalt swatch and meadow painting used with the existing Bengal, Fauna, Town and Grove artwork. No additional third-party assets.

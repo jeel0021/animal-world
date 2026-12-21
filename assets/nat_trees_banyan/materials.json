@@ -2,10 +2,27 @@
   "atlas": "textures/Grove1024.webp",
   "pixels": 1024,
   "materials": [
-    "Grove1024"
+    "Grove1024_Organic"
   ],
-  "roughness": 0.84,
   "origin": "Local metres. See doc/batch2_env.md.",
+  "slots": {
+    "Grove1024_Organic": {
+      "doubleSided": true,
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.5199999809265137
+        }
+      },
+      "name": "Grove1024_Organic",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0,
+        "roughnessFactor": 0.9200000166893005
+      }
+    }
+  },
   "pieces": {
     "Banyan0_LOD0": {
       "triangles": 1460,

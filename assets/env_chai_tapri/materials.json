@@ -2,10 +2,51 @@
   "atlas": "textures/Town1024.webp",
   "pixels": 1024,
   "materials": [
-    "Town1024.003"
+    "Town1024_Timber",
+    "Town1024_Enamel",
+    "Town1024_Steel"
   ],
-  "roughness": 0.84,
   "origin": "Local metres. See doc/batch2_env.md.",
+  "slots": {
+    "Town1024_Timber": {
+      "doubleSided": true,
+      "extensions": {
+        "KHR_materials_specular": {
+          "specularFactor": 0.5199999809265137
+        }
+      },
+      "name": "Town1024_Timber",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 0
+        },
+        "metallicFactor": 0,
+        "roughnessFactor": 0.5600000023841858
+      }
+    },
+    "Town1024_Enamel": {
+      "doubleSided": true,
+      "name": "Town1024_Enamel",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 1
+        },
+        "metallicFactor": 0.12999999523162842,
+        "roughnessFactor": 0.38999998569488525
+      }
+    },
+    "Town1024_Steel": {
+      "doubleSided": true,
+      "name": "Town1024_Steel",
+      "pbrMetallicRoughness": {
+        "baseColorTexture": {
+          "index": 2
+        },
+        "metallicFactor": 0.8199999928474426,
+        "roughnessFactor": 0.33000001311302185
+      }
+    }
+  },
   "pieces": {
     "ChaiKiosk": {
       "triangles": 563,
@@ -28,7 +69,7 @@
       ]
     },
     "TeaStove": {
-      "triangles": 276,
+      "triangles": 308,
       "pivot_xyz": [
         0.57,
         -0.39,
@@ -48,7 +89,7 @@
       ]
     },
     "TeaBench": {
-      "triangles": 60,
+      "triangles": 124,
       "pivot_xyz": [
         -2.0,
         0.0,
@@ -68,7 +109,7 @@
       ]
     },
     "Stool0": {
-      "triangles": 60,
+      "triangles": 124,
       "pivot_xyz": [
         2.0,
         -0.5,
@@ -88,7 +129,7 @@
       ]
     },
     "Stool1": {
-      "triangles": 60,
+      "triangles": 124,
       "pivot_xyz": [
         2.55,
         0.0,
@@ -108,7 +149,7 @@
       ]
     },
     "Stool2": {
-      "triangles": 60,
+      "triangles": 124,
       "pivot_xyz": [
         3.1,
         -0.5,
