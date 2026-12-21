@@ -29,3 +29,9 @@ Both original ZIPs are local in Sources/Itch, excluded from Git and Godot import
 The four original GLBs in Kit/Canopy have opaque geometry and 1K base colour, tangent normal, occlusion and metallic-roughness textures. The far_tree meshes use the corresponding full model materials. To regenerate those geometry files from the project root use `blender --background --factory-startup --python Sources/Itch/proxy.py`. The Blender reduction protects the lower trunk. Near and far variants switch at 21 m.
 
 World/frontier.gd builds folded leaves and grass locally, and uses the existing scanned bark and rock materials on the three small props in Kit/Grove. The existing station pack has separate terms as described above.
+
+## Moated castle
+
+- [Avramania’s Castle & Siege](https://avramania.itch.io/castle-siege), free edition, CC0 1.0. Sources/Fort contains the original archive and license. Kit/Fort uses eleven GLBs for the walls, gate, portcullis, stairs, towers, banners and braziers.
+- [Castle Brick 01](https://polyhaven.com/a/castle_brick_01) at 2K and [Mossy Cobblestone](https://polyhaven.com/a/mossy_cobblestone) at 1K by Poly Haven, [CC0](https://polyhaven.com/license). Both use diffuse, OpenGL normal and packed occlusion, roughness and metallic maps. The custom triplanar stone shader uses the occlusion and roughness channels and treats masonry as nonmetallic.
+- The bridge and landscape were built for Monsoon. Rails reuse bark_willow. The courtyard uses the previously supplied wooden crate.

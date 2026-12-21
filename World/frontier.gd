@@ -79,7 +79,23 @@ func elevation(x: float,z: float) -> float:
   h = lerpf(h,far_h,smoothstep(38.,92.,distance))
  var rest = maxf(absf(absf(x)-48.),absf(z-18.))
  if rest<8.:h=lerpf(8.,h,smoothstep(3.,8.,rest))
+ # Rounded moat island, continuous with the river water plane at y=0.
+ var r = moat_distance(x,z)
+ if r<44.:
+  var bank = 1.2-3.25*smoothstep(17.,21.,r)+3.25*smoothstep(25.,29.,r)
+  h = lerpf(bank,h,smoothstep(31.,44.,r))
+ if x>50. and x<74.:
+  var slope = lerpf(8.,1.2,smoothstep(50.,74.,x))
+  var offset = absf(z-trail_z(x))
+  h = lerpf(h,slope,smoothstep(50.,55.,x)*(1.-smoothstep(3.,10.,offset)))
  return h
+
+func moat_distance(x:float,z:float) -> float:
+ var q = Vector2(absf(x-104.),absf(z-13.5))-Vector2(13.,13.)
+ return q.max(Vector2.ZERO).length()+minf(maxf(q.x,q.y),0.)+13.
+
+func trail_z(x:float) -> float:
+ return 13.5+3.*sin(x*.08)*smoothstep(14.,34.,absf(x))*(1.-smoothstep(53.,72.,x))
 
 func _process(_dt):
  var pos = player.get_node("Explore").global_position
@@ -196,8 +212,9 @@ func scatter(tile,cell,origin):
   var wx = origin.x+x
   var wz = origin.z+z
   var h = elevation(wx,wz)
+  if moat_distance(wx,wz)<30. or (wx>55 and wx<80 and absf(wz-13.5)<5.):continue
   if h<.2 or (absf(wx)<10 and wz> -15 and wz<29):continue
-  var trail=13.5+3.*sin(wx*.08)*smoothstep(14.,34.,absf(wx))
+  var trail=trail_z(wx)
   if absf(wz-trail)<1.9 and absf(wx)<96:continue
   if absf(absf(wx)-48.)<4. and absf(wz-18.)<4.:continue
   var density = hills.get_noise_2d(wx*2,wz*2)
@@ -268,9 +285,10 @@ func scatter(tile,cell,origin):
   for i in 250:
    var x = rng.randf_range(.1,31.9)
    var wx = origin.x+x
+   if wx>73.:continue
    if absf(wx)<7.6 or absf(wx)>95.:continue
    var side = -1. if i%2 else 1.
-   var trail = 13.5+3.*sin(wx*.08)*smoothstep(14.,34.,absf(wx))
+   var trail = trail_z(wx)
    var z = trail+side*rng.randf_range(1.1,3.7)
    if absf(absf(wx)-48.)<2.5 and absf(z-18.)<2.5:continue
    var h = elevation(wx,z)
@@ -290,6 +308,21 @@ func scatter(tile,cell,origin):
     basis = Basis(Quaternion(Vector3.UP,normal))*basis
     sink = size*.29
    batches[kind].append(Transform3D(basis.scaled(Vector3.ONE*size),Vector3(x,h-sink,z)))
+ # Vegetation and boulders on the two lips of the moat.
+ if cell.x in [2,3,4] and cell.y in [-1,0,1]:
+  for i in 720:
+   var x = rng.randf_range(0.,32.)
+   var z = rng.randf_range(0.,32.)
+   var wx = x+origin.x
+   var wz = z+origin.z
+   var r = moat_distance(wx,wz)
+   if not (r>16.3 and r<18.9 or r>27.1 and r<29.9):continue
+   if wx<105 and absf(wz-13.5)<2.6:continue
+   var kind = [13,13,8,9,10,2,13,3][i%8]
+   var size = rng.randf_range(.64,1.55)
+   var h = elevation(wx,wz)
+   var basis = Basis(Vector3.UP,rng.randf()*TAU)
+   batches[kind].append(Transform3D(basis.scaled(Vector3.ONE*size),Vector3(x,h-.14,z)))
  for kind in batches.size():
   if batches[kind].is_empty():continue
   var node = MultiMeshInstance3D.new()

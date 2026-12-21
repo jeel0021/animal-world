@@ -17,6 +17,8 @@
 
 [ext_resource type="Script" path="res://World/frontier.gd" id="stream"]
 
+[ext_resource type="PackedScene" path="res://World/Castle.tscn" id="fort"]
+
 [node name="Monsoon" type="Node3D" unique_id=1449373416]
 script = ExtResource("finish")
 
@@ -45,3 +47,7 @@ script = ExtResource("10_ck5x2")
 
 [node name="Frontier" type="Node3D" parent="."]
 script = ExtResource("stream")
+
+[node name="Castle" parent="." instance=ExtResource("fort")]
+position = Vector3(104,1.2,13.5)
+rotation = Vector3(0,-1.5707963,0)
