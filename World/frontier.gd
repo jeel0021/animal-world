@@ -21,11 +21,29 @@ const FAR_GROVE = [
  preload("res://Kit/Canopy/far_tree_08_columnar_green.glb"),
  preload("res://Kit/Canopy/far_tree_09_round_green.glb"),
  preload("res://Kit/Canopy/far_tree_12_oak_green.glb")]
+const LOD_NEAR = [
+ preload("res://Kit/Canopy/lod/tree_01_umbrella_canopy_near.glb"),
+ preload("res://Kit/Canopy/lod/tree_08_columnar_green_near.glb"),
+ preload("res://Kit/Canopy/lod/tree_09_round_green_near.glb"),
+ preload("res://Kit/Canopy/lod/tree_12_oak_green_near.glb")]
+const LOD_MID = [
+ preload("res://Kit/Canopy/lod/tree_01_umbrella_canopy_mid.glb"),
+ preload("res://Kit/Canopy/lod/tree_08_columnar_green_mid.glb"),
+ preload("res://Kit/Canopy/lod/tree_09_round_green_mid.glb"),
+ preload("res://Kit/Canopy/lod/tree_12_oak_green_mid.glb")]
+const LOD_FAR = [
+ preload("res://Kit/Canopy/lod/tree_01_umbrella_canopy_far.glb"),
+ preload("res://Kit/Canopy/lod/tree_08_columnar_green_far.glb"),
+ preload("res://Kit/Canopy/lod/tree_09_round_green_far.glb"),
+ preload("res://Kit/Canopy/lod/tree_12_oak_green_far.glb")]
 const LITTER = [
  preload("res://Kit/Grove/RockMossy.glb"),
  preload("res://Kit/Grove/TreeStump.glb"),
  preload("res://Kit/Grove/FallenLog.glb")]
 var distant: Array[Mesh] = []
+var lod_near_meshes: Array[Mesh] = []
+var lod_mid_meshes: Array[Mesh] = []
+var lod_far_meshes: Array[Mesh] = []
 const RANGE = [134,98,42,70,127,127,107,85,57,57,64,49,57,32]
 var vegetation: Array[Mesh] = []
 var valley := FastNoiseLite.new()
@@ -195,8 +213,17 @@ func prepare_grove():
   mesh.surface_set_material(0,bark_and_leaves)
   var far_mesh = mesh_of(FAR_GROVE[i]).duplicate()
   far_mesh.surface_set_material(0,mesh.surface_get_material(0))
+  var near_lod = mesh_of(LOD_NEAR[i]).duplicate()
+  near_lod.surface_set_material(0,mesh.surface_get_material(0))
+  var mid_lod = mesh_of(LOD_MID[i]).duplicate()
+  mid_lod.surface_set_material(0,mesh.surface_get_material(0))
+  var far_lod = mesh_of(LOD_FAR[i]).duplicate()
+  far_lod.surface_set_material(0,mesh.surface_get_material(0))
   vegetation.append(mesh)
   distant.append(far_mesh)
+  lod_near_meshes.append(near_lod)
+  lod_mid_meshes.append(mid_lod)
+  lod_far_meshes.append(far_lod)
  vegetation.append(rosette(11,1.1))
  vegetation.append(rosette(16,.65))
  for prop in LITTER:vegetation.append(mesh_of(prop))
@@ -329,8 +356,10 @@ func scatter(tile,cell,origin):
    if canopy == null:
     canopy = preload("res://World/canopy_batch.gd").new()
     canopy.mirror_camera = $"../Atmosphere".mirror
+    canopy.quality_node = get_node_or_null("../Quality")
     tile.add_child(canopy)
-   canopy.add_species(batches[kind],vegetation[kind],distant[kind-4])
+   var sp = kind - 4
+   canopy.add_species(batches[kind],vegetation[kind],distant[sp],lod_near_meshes[sp],lod_mid_meshes[sp],lod_far_meshes[sp])
    continue
   var node = MultiMeshInstance3D.new()
   var mm = MultiMesh.new()

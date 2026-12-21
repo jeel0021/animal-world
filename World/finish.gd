@@ -80,6 +80,7 @@ func _ready():
   for tile in $Frontier.loaded.values():
    for batch in tile.get_children():
     if batch.is_in_group("grass"):quality.register_grass(batch)
+    elif batch.get_script() and batch.get_script().resource_path.ends_with("canopy_batch.gd"):batch.quality_node=quality
 
   var state=preload("res://World/world_state.gd").new()
   state.name="WorldState"
