@@ -10,3 +10,23 @@
 Follow this order for 3D assets and environments.
 
 **Concept image → Blender → Materials → Optimization → Godot → Android testing**
+
+| Owner | Stages |
+|---|---|
+| Astra | concept image → Blender → materials |
+| Gemini Helium | optimization → Godot → Android testing |
+
+## Planned modular layout
+
+Each asset under `assets/<name>/` holds its own model, material, textures and scene so it can be changed or deleted without touching other assets:
+
+```text
+Monsoon/
+  concept/
+  blender/
+  assets/<name>/   model, material, textures, scene
+  world/
+  scripts/
+  tests/
+  doc/
+```

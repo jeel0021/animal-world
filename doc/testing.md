@@ -28,6 +28,10 @@ The probe replaces the installed game temporarily. Finish with the playable buil
 
 Realme C21Y performance remains unverified until measured on that phone.
 
+## Rebuild note
+
+After the rebuild, keep automated tests under `tests/`. Gemini Helium owns optimization → Godot → Android testing. Do not launch benchmarks while files are being cleared, and do not write or send agent prompts until the author asks.
+
 ## Waterwheel handoff for Gemini
 
 Run from Monsoon on Mac. Keep the test window visible until PASS.

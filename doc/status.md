@@ -1,12 +1,35 @@
 # Monsoon status
 
-## Done
+## Author's wish (active plan)
 
-Phase 2 through Step D is complete. The open valley has streamed terrain, a castle, flight, touch controls, quality presets and WorldState weather with CC0 audio. Android Low has three fixed moods. Mac retains the day/night cycle.
+Clear Monsoon and rebuild from a new concept, keeping Git history to recover committed work. Keep and trim `doc/`, `AGENTS.md` and `CREDITS.md`. Stop running benchmarks before deleting anything. No agent prompt until the author asks.
 
-The local debug build is `build/Monsoon.apk` (131,672,681 bytes / 125.57 MiB, ARMv7 and ARM64 kept; includes ~0.94 MiB from untracked reverted files in `Kit/Canopy/far/` awaiting deletion approval; playable PSS `298,797 KiB`). Its SHA-256 is beside it.
+| Owner | Stages |
+|---|---|
+| Astra | concept image → Blender → materials |
+| Gemini Helium | optimization → Godot → Android testing |
 
-### Commits on `main`
+Target layout: `concept/`, `blender/`, `assets/<name>/` (self-contained model, material, textures, scene), `world/`, `scripts/`, `tests/`, `doc/`.
+
+Status: waiting for the author's new concept (a line or two, or a reference image) and deletion approval. Running benchmarks have been stopped.
+
+## Previous world snapshot (pre-clear)
+
+Phase 2 through Step D and the isolated waterwheel import (`ddb9cf2`) are committed on local `main`. The live world was left unchanged; Phase 3 was not started.
+
+The local debug build is `build/Monsoon.apk` (135,847,069 bytes / 129.55 MiB at `ddb9cf2`, ARMv7 and ARM64 kept; includes ~0.94 MiB from untracked reverted files in `Kit/Canopy/far/` and +3.98 MiB from uncompressed `Assets/Waterwheel/parts.res`).
+
+### Waterwheel test findings (`ddb9cf2`, partial — stopped for rebuild plan)
+
+- **Mac isolated test (`Sources/test_waterwheel.gd`)**: PASS (`gl_compatibility`, `1280×720`). Atlas SHA-256 matched; LOD triangles `8,012 / 2,972 / 848`; main draws `4`, with shadows `15 / 12 / 8`.
+- **Headless QA (`0`, `6`, `-6` rpm)**: scale, pivot (`Rotor` origin pinned at `(0, 1.35, 0)`), stationary `Bearing_A/B` and `Guard`, and player capsule collisions all passed (including landing on `PaddleSweep` at `y = 3.16 m`).
+- **Mac `68°` FOV LOD hysteresis**: out `[[10, 0], [31, 1], [57, 2]]`, back `[[65, 2], [46, 1], [24, 0]]` (zero chatter).
+- **Mac M2 before → after** (instanced in temporary world at `(2.8, 1.35, 11.5)`, `6 rpm`): Low `v0` `59.99 → 60.01 FPS`, `dc 287 → 296`, `prim 790,726 → 810,126`; Low `v3` `60.17 → 60.02 FPS`, `dc 269 → 281`, `prim 548,132 → 594,838`; High `v0` `59.64 → 59.52 FPS`, `dc 1123 → 1141`, `prim 6,870,537 → 6,913,709`; High `v3` `60.33 → 59.12 FPS`, `dc 1030 → 1072`, `prim 6,055,342 → 6,230,074`; texture memory **`+5.34 MiB`** (`176.66 → 182.00 MiB` Low).
+- **Issues found (if carried over)**: `Assets/Waterwheel/parts.res` embeds an uncompressed `1024×1024` RGBA8 `ImageTexture` (`3.97 MiB` file / `5.33 MiB` raw data); `LOD2` `Bearing_A/B` grows `+9.9 cm` taller (`max_y = 0.293 m` vs `0.194 m`); `gd_night.png` is darker than `bl_night.png`; upward-facing paddles blow out slightly white in morning sun (`teak.gdshader` leaves default `SPECULAR = 0.5`).
+- **Android emulator (`Pixel_8_Pro`)**: APK size `135,847,069 B` (`129.55 MiB`, `+3.98 MiB` vs `125.57 MiB`); cold launch 3 runs `[35.47, 36.39, 37.70]` avg **`36.52 s`** (unchanged from `36.48 s`); 6-route before/after benchmark was stopped for the rebuild plan (**unverified**).
+- **Realme C21Y**: **unverified**.
+
+### Commits on `main` (prior world)
 
 | Commit | Change |
 |---|---|
@@ -139,4 +162,4 @@ Mac High drops below 60 FPS because the planar reflection pass doubles the scene
 
 ## Pending and next step
 
-Test `build/Monsoon.apk` on **Realme C21Y** (target ≥30 FPS) to measure real-device shader caching, cold launch and frame stability. Approve removal of the reverted experiment files (`Kit/Canopy/far/`, `Kit/Canopy/impostor.gdshader`, `Tools/bake_far_trees.gd`). To move Low toward `<150k` triangles / `<150` draw calls, target `World/atmosphere.gd` (97k–254k tris), `Station`/`Castle` batching (106–132 dc), `frontier_rosette` (68k–131k tris) and `bank_fern` (55k–117k tris). Decide whether Mac High should optimize its planar reflection pass (e.g. reflect simpler LODs or skip reflections when water is off-screen/distant). Check the station pack licence before redistribution. Phase 3 machinery awaits approval.
+Author's wish: clear Monsoon and rebuild from a new concept (keeping Git history, trimmed `doc/`, `AGENTS.md` and `CREDITS.md`) using the modular layout in [AGENTS.md](../AGENTS.md). Waiting for the new concept and explicit deletion approval. No agent prompt until the author asks. Phase 3 awaits approval / superseded by rebuild. **Realme C21Y** remains unverified.
