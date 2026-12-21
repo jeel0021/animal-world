@@ -44,3 +44,7 @@ Original commuter motorcycle, auto-rickshaw, booster and monster tyre meshes bas
 ## Jungle City material polish
 
 OpenAI image generation supplied the original shading layer, asphalt swatch and meadow painting used with the existing Bengal, Fauna, Town and Grove artwork. No additional third-party assets.
+
+## Animal World · Jungle City — Batch 5
+
+OpenAI image generation produced the title lettering, tiger launcher art, palm background, splash and UI glyphs using the project's Sheet 09 and polished tiger design. The six portraits are Blender Cycles renders of the project's Batch 1 and 3 characters after the material pass. No external icon packs or font files were added.

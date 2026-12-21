@@ -11,7 +11,7 @@ Clear Monsoon and rebuild from a new concept, keeping Git history to recover com
 
 Target layout: `concept/`, `blender/`, `assets/<name>/` (self-contained model, material, textures, scene), `world/`, `scripts/`, `tests/`, `doc/`.
 
-The previous world was cleared in `96537c3`. Animal World: Jungle City has seven approved concept sheets. [Batch 1](batch1.md) passed visual review at `0878dad`. [Batch 2](batch2_env.md) passed visual review at `8228553`. [Batch 3](batch3_species.md) passed visual review at `12c7406`. [Batch 4](batch4_vehicles.md) passed visual review at `90e0e01`. The [material and fit pass](polish_pass.md) awaits author review. Godot integration remains pending. All performance results below belong to the previous world.
+The previous world was cleared in `96537c3`. Animal World: Jungle City has seven approved concept sheets. [Batch 1](batch1.md) passed visual review at `0878dad`. [Batch 2](batch2_env.md) passed visual review at `8228553`. [Batch 3](batch3_species.md) passed visual review at `12c7406`. [Batch 4](batch4_vehicles.md) passed visual review at `90e0e01`. The [material and fit pass](polish_pass.md) passed visual review at `6a767f9` and `2241570`. [Batch 5 UI art](batch5_ui.md) awaits author review. Godot integration remains pending. All performance results below belong to the previous world.
 
 ## Previous world snapshot (pre-clear)
 
