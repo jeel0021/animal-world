@@ -13,6 +13,6 @@ The original glTF and 1K maps live under Sources, excluded from import. Download
 
 Run godot -s Tools/cap.gd for four native screenshots and 360 frames of traversal. Append -- uncapped to test headroom for that process only. The shipped cap is 60. Timing includes frame limiting unless explicitly disabled. The older Review/index.html covers the earlier procedural prototype.
 
-## Relay 07
+## River station
 
-The user supplied PSX Mega Pack v3.2.1.zip. See pack.csv for the exact archive path and embedded image names per model. The 39 selected GLBs were extracted unchanged. The archive included no license file. Verify the pack terms before redistribution. The structure layout, signage, guide lights and collisions were made for this project.
+The user supplied PSX Mega Pack v3.2.1.zip. See pack.csv for the exact archive path and embedded image names per model. The 39 selected GLBs were extracted unchanged. The archive included no license file. Verify the pack terms before redistribution. The structure layout, guide lights and collisions were made for this project.

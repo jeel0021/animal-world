@@ -3,6 +3,7 @@ extends CharacterBody3D
 var walking=true
 func visit(i):
  walking=i==0
+ velocity=Vector3.ZERO
  if walking:
   position=Vector3(0,.32,22.6)
   eye.position=Vector3(0,1.6,0)
@@ -21,7 +22,22 @@ func _physics_process(dt):
  if not walking:
   eye.global_position+=(eye.global_basis*motion+Vector3.UP*(key(KEY_E)-key(KEY_Q)))*dt*7
   return
- velocity=Basis(Vector3.UP,eye.rotation.y)*motion*3.6
- velocity.y=-1
+ var swim=position.y< -.68
+ var speed=3.1 if swim else (7.2 if key(KEY_SHIFT) else 4.3)
+ var travel=Basis(Vector3.UP,eye.rotation.y)*motion*speed
+ velocity.x=travel.x
+ velocity.z=travel.z
+ if swim:
+  velocity.y=clampf((-1.0-position.y)*6.,-2.,3.)
+  if key(KEY_SPACE):velocity.y=4.6
+ elif is_on_floor():
+  velocity.y=6.1 if key(KEY_SPACE) else -1.
+ else:
+  velocity.y=maxf(velocity.y-18.*dt,-38.)
  move_and_slide()
-func _ready():visit(0)
+ if position.y< -40.:visit(0)
+
+func _ready():
+ floor_snap_length=.42
+ floor_max_angle=deg_to_rad(53)
+ visit(0)

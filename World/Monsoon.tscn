@@ -15,6 +15,8 @@
 [ext_resource type="Script" path="res://World/finish.gd" id="finish"]
 [ext_resource type="PackedScene" path="res://World/Atmosphere.tscn" id="waterfx"]
 
+[ext_resource type="Script" path="res://World/frontier.gd" id="stream"]
+
 [node name="Monsoon" type="Node3D" unique_id=1449373416]
 script = ExtResource("finish")
 
@@ -40,3 +42,6 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.32, 22.6)
 script = ExtResource("10_ck5x2")
 
 [node name="Atmosphere" parent="." instance=ExtResource("waterfx")]
+
+[node name="Frontier" type="Node3D" parent="."]
+script = ExtResource("stream")

@@ -14,7 +14,7 @@ func _ready():
  add_child(reflection)
  reflection.add_child(mirror)
  mirror.cull_mask=1
- mirror.far=125
+ mirror.far=122
  pool.material_override=pool.material_override.duplicate()
  pool.material_override.set_shader_parameter("reflected",reflection.get_texture())
  var spray=ShaderMaterial.new()
@@ -37,7 +37,7 @@ func _ready():
   batch.instance_count=62
   for k in 62:
    var side=1 if k%2 else -1
-   var p=Vector3(side*rng.randf_range(3.7,5.5),rng.randf_range(.25,.54),rng.randf_range(7.,13.8))
+   var p=Vector3(side*rng.randf_range(3.7,5.5),rng.randf_range(.25,.54),rng.randf_range(7.,11.6))
    if k>41:p=Vector3(rng.randf_range(-4.9,-3.6),rng.randf_range(.38,1.13),rng.randf_range(10.1,12.6))
    var scale_factor=rng.randf_range(.85,2.2)
    batch.set_instance_transform(k,Transform3D(Basis(Vector3.UP,rng.randf()*TAU).scaled(Vector3.ONE*scale_factor),p))

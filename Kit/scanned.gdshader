@@ -31,6 +31,12 @@ void fragment(){
  float moss=smoothstep(.42,.91,n.y*.55+.22*sin(p.x*2.2+p.z)+.36*m.r);
  vec3 wet=kind==1?vec3(.23,.31,.38):(kind==2?vec3(.16,.23,.18):vec3(1.16,1.07,.91));
  ALBEDO=wet*color*mix(vec3(.75,.76,.7),vec3(.41,.72,.23),moss);
+ if(kind==2){
+  float path_z=13.5+3.*sin(p.x*.08)*smoothstep(14.,34.,abs(p.x));
+  float trail=1.-smoothstep(.42,1.67,abs(p.z-path_z)+.72*(m.r-.5)+.18*sin(p.x*1.3));
+  trail*=smoothstep(6.,9.,abs(p.x))*(1.-smoothstep(72.,96.,abs(p.x)));
+  ALBEDO=mix(ALBEDO,color*vec3(.205,.168,.119),trail*.87);
+ }
  ROUGHNESS=clamp(m.g,.42,.86);
  AO=m.r;
  NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*(grad-dot(n,grad)*n)*.65);

@@ -7,6 +7,23 @@ const ROCK=preload("res://Kit/Scans/rock2.res")
 const FERN_A=preload("res://Kit/Scans/fern_022.res")
 const FERN_B=preload("res://Kit/Scans/fern_023.res")
 func _ready():
+ if not Engine.is_editor_hint():
+  $Terrain.hide()
+  $Ridge.hide()
+  $Ridge.process_mode=Node.PROCESS_MODE_DISABLED
+  for layer in [$Canopy,$Banks]:
+   for batch in layer.get_children():
+    if not batch is MultiMeshInstance3D:continue
+    var mm=batch.multimesh
+    var kept=[]
+    for i in mm.instance_count:
+     var pose=mm.get_instance_transform(i)
+     var pos=batch.transform*pose.origin
+     if absf(pos.x)>22 or absf(pos.z)>36:continue
+     if absf(pos.z-13.5)<2.3 and absf(pos.x)>9:continue
+     kept.append(pose)
+    mm.instance_count=kept.size()
+    for i in kept.size():mm.set_instance_transform(i,kept[i])
  clear_station()
  for tile in $Terrain.get_children():tile.material_override=SOIL
  for layer in [$Banyan,$Banks,$River,$Canopy,$Ridge]:
@@ -68,7 +85,8 @@ func clear_station():
   for i in mm.instance_count:
    var pose=mm.get_instance_transform(i)
    var box=batch.transform*pose*bounds
-   if not (box.intersects(room) or box.intersects(deck)):
+   var crossing=AABB(Vector3(-12,-1,11.8),Vector3(24,5,3.4))
+   if not (box.intersects(room) or box.intersects(deck) or box.intersects(crossing)):
     keep.append(pose)
   if keep.size()==mm.instance_count:continue
   mm.instance_count=keep.size()

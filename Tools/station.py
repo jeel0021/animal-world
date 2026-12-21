@@ -23,8 +23,6 @@ def block(x,z,w,d,h=1,y=0):
     nodes.append(f'[node name="Shape" type="CollisionShape3D" parent="{parent}/Body_{used["Body"]}"]\nshape = SubResource("{key}")')
 def light(x,z,color,energy,radius,y=2.58):
     node('Pool','type="OmniLight3D"',x,y,z,props=f'light_color = Color({color},1)\nlight_energy = {energy}\nomni_range = {radius}\nomni_attenuation = 1.4')
-def label(text,x,y,z,angle,size):
-    node('Sign','type="Label3D"',x,y,z,angle,f'text = "{text}"\nfont_size = 80\npixel_size = {size}\nmodulate = Color(1,0.83,0.48,1)\noutline_size = 5')
 group('Architecture')
 for x in [-3,0,3]:
     for z in [19.5,22.5]:
@@ -53,11 +51,21 @@ for i in range(8):
     z=16.5-3*i
     put('floor_ceiling_1',0,z,y=-.01,s=(.596,1,.744))
     for side in [-1,1]:
-        put('beam_1',1.14*side,z,90,.56,(.75,.19,.35))
+        if i!=1:put('beam_1',1.14*side,z,90,.56,(.75,.19,.35))
         put('beam_1',1.14*side,z,90,-.16,(.75,.65,.7))
         put('pillar_1',1.14*side,z-1.5,y=-1.6,s=(.29,.76,.29))
 block(0,6,2.38,24,.2,-.2)
-for x in [-1.14,1.14]:block(x,6,.14,24,.8)
+for side in [-1,1]:
+    block(1.14*side,3,.14,18,.8)
+    block(1.14*side,16.5,.14,3,.8)
+    # The first opening on each side leads to a riverbank.
+    for j in range(2):
+        x=side*(2.7+3*j)
+        put('floor_ceiling_1',x,13.5,90,-.01,(.596,1,.744))
+        for z in [12.36,14.64]:
+            put('beam_1',x,z,y=-.16,s=(.75,.65,.7))
+            put('pillar_1',side*(1.45+3*j),z,y=-1.7,s=(.28,.59,.28))
+    block(4.19*side,13.5,6.02,2.38,.2,-.2)
 block(0,-6,2.4,.12,.9)
 put('beam_1',0,-6,y=.56,s=(.57,.19,.35))
 group('RadioDesk')
@@ -111,9 +119,6 @@ for x in [-2.9,2.9]:
     light(x,21,'1,.57,.24',2.8,4.8)
 put('lamp_1_on',-.2,23.85,180,2.57)
 light(0,23.46,'1,.56,.22',1.6,3,2.35)
-label('KALI  /  RIVER RELAY',0,2.05,23.84,180,.0023)
-label('07',0,1.49,23.84,180,.006)
-label('RELAY    07',0,3.04,17.75,180,.0034)
 group('Signal')
 put('pipe_1',-2.88,19.1,y=3,s=(.6,1.6,.6))
 for i in range(5):

@@ -100,39 +100,51 @@ size = Vector3(9,0.22,6)
 size = Vector3(2.38,0.2,24)
 
 [sub_resource type="BoxShape3D" id="box7"]
-size = Vector3(0.14,0.8,24)
+size = Vector3(0.14,0.8,18)
 
 [sub_resource type="BoxShape3D" id="box8"]
-size = Vector3(0.14,0.8,24)
+size = Vector3(0.14,0.8,3)
 
 [sub_resource type="BoxShape3D" id="box9"]
-size = Vector3(2.4,0.9,0.12)
+size = Vector3(6.02,0.2,2.38)
 
 [sub_resource type="BoxShape3D" id="box10"]
-size = Vector3(1.72,1,0.9)
+size = Vector3(0.14,0.8,18)
 
 [sub_resource type="BoxShape3D" id="box11"]
-size = Vector3(0.48,0.6,0.48)
+size = Vector3(0.14,0.8,3)
 
 [sub_resource type="BoxShape3D" id="box12"]
-size = Vector3(1.52,1,1.05)
+size = Vector3(6.02,0.2,2.38)
 
 [sub_resource type="BoxShape3D" id="box13"]
-size = Vector3(1.64,0.66,0.64)
+size = Vector3(2.4,0.9,0.12)
 
 [sub_resource type="BoxShape3D" id="box14"]
-size = Vector3(1.7,1,0.9)
+size = Vector3(1.72,1,0.9)
 
 [sub_resource type="BoxShape3D" id="box15"]
-size = Vector3(1.54,1.4,0.5)
+size = Vector3(0.48,0.6,0.48)
 
 [sub_resource type="BoxShape3D" id="box16"]
-size = Vector3(0.78,1,0.78)
+size = Vector3(1.52,1,1.05)
 
 [sub_resource type="BoxShape3D" id="box17"]
-size = Vector3(0.8,1,1.64)
+size = Vector3(1.64,0.66,0.64)
 
 [sub_resource type="BoxShape3D" id="box18"]
+size = Vector3(1.7,1,0.9)
+
+[sub_resource type="BoxShape3D" id="box19"]
+size = Vector3(1.54,1.4,0.5)
+
+[sub_resource type="BoxShape3D" id="box20"]
+size = Vector3(0.78,1,0.78)
+
+[sub_resource type="BoxShape3D" id="box21"]
+size = Vector3(0.8,1,1.64)
+
+[sub_resource type="BoxShape3D" id="box22"]
 size = Vector3(0.7,0.37,0.48)
 
 [sub_resource type="StandardMaterial3D" id="Amber"]
@@ -476,11 +488,6 @@ rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.596, 1, 0.744)
 
 [node name="beam_1_16" instance=ExtResource("beam_1") parent="Jetty"]
-position = Vector3(-1.14, 0.56, 13.5)
-rotation_degrees = Vector3(0, 90, 0)
-scale = Vector3(0.75, 0.19, 0.35)
-
-[node name="beam_1_17" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, -0.16, 13.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -490,12 +497,7 @@ position = Vector3(-1.14, -1.6, 12.0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.29, 0.76, 0.29)
 
-[node name="beam_1_18" instance=ExtResource("beam_1") parent="Jetty"]
-position = Vector3(1.14, 0.56, 13.5)
-rotation_degrees = Vector3(0, 90, 0)
-scale = Vector3(0.75, 0.19, 0.35)
-
-[node name="beam_1_19" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_17" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, -0.16, 13.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -510,12 +512,12 @@ position = Vector3(0, -0.01, 10.5)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.596, 1, 0.744)
 
-[node name="beam_1_20" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_18" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, 0.56, 10.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.19, 0.35)
 
-[node name="beam_1_21" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_19" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, -0.16, 10.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -525,12 +527,12 @@ position = Vector3(-1.14, -1.6, 9.0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.29, 0.76, 0.29)
 
-[node name="beam_1_22" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_20" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, 0.56, 10.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.19, 0.35)
 
-[node name="beam_1_23" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_21" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, -0.16, 10.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -545,12 +547,12 @@ position = Vector3(0, -0.01, 7.5)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.596, 1, 0.744)
 
-[node name="beam_1_24" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_22" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, 0.56, 7.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.19, 0.35)
 
-[node name="beam_1_25" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_23" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, -0.16, 7.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -560,12 +562,12 @@ position = Vector3(-1.14, -1.6, 6.0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.29, 0.76, 0.29)
 
-[node name="beam_1_26" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_24" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, 0.56, 7.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.19, 0.35)
 
-[node name="beam_1_27" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_25" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, -0.16, 7.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -580,12 +582,12 @@ position = Vector3(0, -0.01, 4.5)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.596, 1, 0.744)
 
-[node name="beam_1_28" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_26" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, 0.56, 4.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.19, 0.35)
 
-[node name="beam_1_29" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_27" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, -0.16, 4.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -595,12 +597,12 @@ position = Vector3(-1.14, -1.6, 3.0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.29, 0.76, 0.29)
 
-[node name="beam_1_30" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_28" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, 0.56, 4.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.19, 0.35)
 
-[node name="beam_1_31" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_29" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, -0.16, 4.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -615,12 +617,12 @@ position = Vector3(0, -0.01, 1.5)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.596, 1, 0.744)
 
-[node name="beam_1_32" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_30" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, 0.56, 1.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.19, 0.35)
 
-[node name="beam_1_33" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_31" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, -0.16, 1.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -630,12 +632,12 @@ position = Vector3(-1.14, -1.6, 0.0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.29, 0.76, 0.29)
 
-[node name="beam_1_34" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_32" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, 0.56, 1.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.19, 0.35)
 
-[node name="beam_1_35" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_33" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, -0.16, 1.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -650,12 +652,12 @@ position = Vector3(0, -0.01, -1.5)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.596, 1, 0.744)
 
-[node name="beam_1_36" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_34" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, 0.56, -1.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.19, 0.35)
 
-[node name="beam_1_37" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_35" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, -0.16, -1.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -665,12 +667,12 @@ position = Vector3(-1.14, -1.6, -3.0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.29, 0.76, 0.29)
 
-[node name="beam_1_38" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_36" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, 0.56, -1.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.19, 0.35)
 
-[node name="beam_1_39" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_37" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, -0.16, -1.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -685,12 +687,12 @@ position = Vector3(0, -0.01, -4.5)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.596, 1, 0.744)
 
-[node name="beam_1_40" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_38" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, 0.56, -4.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.19, 0.35)
 
-[node name="beam_1_41" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_39" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(-1.14, -0.16, -4.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -700,12 +702,12 @@ position = Vector3(-1.14, -1.6, -6.0)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.29, 0.76, 0.29)
 
-[node name="beam_1_42" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_40" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, 0.56, -4.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.19, 0.35)
 
-[node name="beam_1_43" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="beam_1_41" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(1.14, -0.16, -4.5)
 rotation_degrees = Vector3(0, 90, 0)
 scale = Vector3(0.75, 0.65, 0.7)
@@ -724,7 +726,7 @@ rotation_degrees = Vector3(0, 0, 0)
 shape = SubResource("box6")
 
 [node name="Body_8" type="StaticBody3D" parent="Jetty"]
-position = Vector3(-1.14, 0.4, 6)
+position = Vector3(-1.14, 0.4, 3)
 rotation_degrees = Vector3(0, 0, 0)
 
 
@@ -732,22 +734,154 @@ rotation_degrees = Vector3(0, 0, 0)
 shape = SubResource("box7")
 
 [node name="Body_9" type="StaticBody3D" parent="Jetty"]
-position = Vector3(1.14, 0.4, 6)
+position = Vector3(-1.14, 0.4, 16.5)
 rotation_degrees = Vector3(0, 0, 0)
 
 
 [node name="Shape" type="CollisionShape3D" parent="Jetty/Body_9"]
 shape = SubResource("box8")
 
+[node name="floor_ceiling_1_15" instance=ExtResource("floor_ceiling_1") parent="Jetty"]
+position = Vector3(-2.7, -0.01, 13.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.596, 1, 0.744)
+
+[node name="beam_1_42" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-2.7, -0.16, 12.36)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_31" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(-1.45, -1.7, 12.36)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.28, 0.59, 0.28)
+
+[node name="beam_1_43" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-2.7, -0.16, 14.64)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_32" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(-1.45, -1.7, 14.64)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.28, 0.59, 0.28)
+
+[node name="floor_ceiling_1_16" instance=ExtResource("floor_ceiling_1") parent="Jetty"]
+position = Vector3(-5.7, -0.01, 13.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.596, 1, 0.744)
+
+[node name="beam_1_44" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-5.7, -0.16, 12.36)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_33" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(-4.45, -1.7, 12.36)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.28, 0.59, 0.28)
+
+[node name="beam_1_45" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(-5.7, -0.16, 14.64)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_34" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(-4.45, -1.7, 14.64)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.28, 0.59, 0.28)
+
 [node name="Body_10" type="StaticBody3D" parent="Jetty"]
-position = Vector3(0, 0.45, -6)
+position = Vector3(-4.19, -0.1, 13.5)
 rotation_degrees = Vector3(0, 0, 0)
 
 
 [node name="Shape" type="CollisionShape3D" parent="Jetty/Body_10"]
 shape = SubResource("box9")
 
-[node name="beam_1_44" instance=ExtResource("beam_1") parent="Jetty"]
+[node name="Body_11" type="StaticBody3D" parent="Jetty"]
+position = Vector3(1.14, 0.4, 3)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Jetty/Body_11"]
+shape = SubResource("box10")
+
+[node name="Body_12" type="StaticBody3D" parent="Jetty"]
+position = Vector3(1.14, 0.4, 16.5)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Jetty/Body_12"]
+shape = SubResource("box11")
+
+[node name="floor_ceiling_1_17" instance=ExtResource("floor_ceiling_1") parent="Jetty"]
+position = Vector3(2.7, -0.01, 13.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.596, 1, 0.744)
+
+[node name="beam_1_46" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(2.7, -0.16, 12.36)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_35" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(1.45, -1.7, 12.36)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.28, 0.59, 0.28)
+
+[node name="beam_1_47" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(2.7, -0.16, 14.64)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_36" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(1.45, -1.7, 14.64)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.28, 0.59, 0.28)
+
+[node name="floor_ceiling_1_18" instance=ExtResource("floor_ceiling_1") parent="Jetty"]
+position = Vector3(5.7, -0.01, 13.5)
+rotation_degrees = Vector3(0, 90, 0)
+scale = Vector3(0.596, 1, 0.744)
+
+[node name="beam_1_48" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(5.7, -0.16, 12.36)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_37" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(4.45, -1.7, 12.36)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.28, 0.59, 0.28)
+
+[node name="beam_1_49" instance=ExtResource("beam_1") parent="Jetty"]
+position = Vector3(5.7, -0.16, 14.64)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.75, 0.65, 0.7)
+
+[node name="pillar_1_38" instance=ExtResource("pillar_1") parent="Jetty"]
+position = Vector3(4.45, -1.7, 14.64)
+rotation_degrees = Vector3(0, 0, 0)
+scale = Vector3(0.28, 0.59, 0.28)
+
+[node name="Body_13" type="StaticBody3D" parent="Jetty"]
+position = Vector3(4.19, -0.1, 13.5)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Jetty/Body_13"]
+shape = SubResource("box12")
+
+[node name="Body_14" type="StaticBody3D" parent="Jetty"]
+position = Vector3(0, 0.45, -6)
+rotation_degrees = Vector3(0, 0, 0)
+
+
+[node name="Shape" type="CollisionShape3D" parent="Jetty/Body_14"]
+shape = SubResource("box13")
+
+[node name="beam_1_50" instance=ExtResource("beam_1") parent="Jetty"]
 position = Vector3(0, 0.56, -6)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.57, 0.19, 0.35)
@@ -759,13 +893,13 @@ position = Vector3(-2.85, 0, 19.42)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(1, 1, 1)
 
-[node name="Body_11" type="StaticBody3D" parent="RadioDesk"]
+[node name="Body_15" type="StaticBody3D" parent="RadioDesk"]
 position = Vector3(-2.85, 0.5, 19.42)
 rotation_degrees = Vector3(0, 0, 0)
 
 
-[node name="Shape" type="CollisionShape3D" parent="RadioDesk/Body_11"]
-shape = SubResource("box10")
+[node name="Shape" type="CollisionShape3D" parent="RadioDesk/Body_15"]
+shape = SubResource("box14")
 
 [node name="pc_monitor_mp_1_1" instance=ExtResource("pc_monitor_mp_1") parent="RadioDesk"]
 position = Vector3(-2.92, 0.96, 19.26)
@@ -802,13 +936,13 @@ position = Vector3(-2.94, 0, 20.36)
 rotation_degrees = Vector3(0, 160, 0)
 scale = Vector3(1, 1, 1)
 
-[node name="Body_12" type="StaticBody3D" parent="RadioDesk"]
+[node name="Body_16" type="StaticBody3D" parent="RadioDesk"]
 position = Vector3(-2.94, 0.3, 20.36)
 rotation_degrees = Vector3(0, 0, 0)
 
 
-[node name="Shape" type="CollisionShape3D" parent="RadioDesk/Body_12"]
-shape = SubResource("box11")
+[node name="Shape" type="CollisionShape3D" parent="RadioDesk/Body_16"]
+shape = SubResource("box15")
 
 [node name="clock_1_1" instance=ExtResource("clock_1") parent="RadioDesk"]
 position = Vector3(-1.5, 2.18, 18.25)
@@ -837,26 +971,26 @@ position = Vector3(3, 0, 23.68)
 rotation_degrees = Vector3(0, 180, 0)
 scale = Vector3(1, 1, 1)
 
-[node name="Body_13" type="StaticBody3D" parent="ListeningRoom"]
+[node name="Body_17" type="StaticBody3D" parent="ListeningRoom"]
 position = Vector3(3, 0.5, 23.17)
 rotation_degrees = Vector3(0, 0, 0)
 
 
-[node name="Shape" type="CollisionShape3D" parent="ListeningRoom/Body_13"]
-shape = SubResource("box12")
+[node name="Shape" type="CollisionShape3D" parent="ListeningRoom/Body_17"]
+shape = SubResource("box16")
 
 [node name="coffee_table_1_1" instance=ExtResource("coffee_table_1") parent="ListeningRoom"]
 position = Vector3(2.91, 0, 21.96)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(1, 1, 1)
 
-[node name="Body_14" type="StaticBody3D" parent="ListeningRoom"]
+[node name="Body_18" type="StaticBody3D" parent="ListeningRoom"]
 position = Vector3(2.91, 0.33, 21.96)
 rotation_degrees = Vector3(0, 0, 0)
 
 
-[node name="Shape" type="CollisionShape3D" parent="ListeningRoom/Body_14"]
-shape = SubResource("box13")
+[node name="Shape" type="CollisionShape3D" parent="ListeningRoom/Body_18"]
+shape = SubResource("box17")
 
 [node name="open_book_mp_1_1" instance=ExtResource("open_book_mp_1") parent="ListeningRoom"]
 position = Vector3(2.75, 0.66, 21.98)
@@ -883,13 +1017,13 @@ position = Vector3(2.97, 0, 19.2)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(1, 1, 1)
 
-[node name="Body_15" type="StaticBody3D" parent="ListeningRoom"]
+[node name="Body_19" type="StaticBody3D" parent="ListeningRoom"]
 position = Vector3(2.97, 0.5, 19.2)
 rotation_degrees = Vector3(0, 0, 0)
 
 
-[node name="Shape" type="CollisionShape3D" parent="ListeningRoom/Body_15"]
-shape = SubResource("box14")
+[node name="Shape" type="CollisionShape3D" parent="ListeningRoom/Body_19"]
+shape = SubResource("box18")
 
 [node name="tv_mp_1_1" instance=ExtResource("tv_mp_1") parent="ListeningRoom"]
 position = Vector3(3.14, 0.96, 19.16)
@@ -918,13 +1052,13 @@ position = Vector3(-2.15, 0, 23.61)
 rotation_degrees = Vector3(0, 180, 0)
 scale = Vector3(1, 1, 1)
 
-[node name="Body_16" type="StaticBody3D" parent="Stores"]
+[node name="Body_20" type="StaticBody3D" parent="Stores"]
 position = Vector3(-2.53, 0.7, 23.61)
 rotation_degrees = Vector3(0, 0, 0)
 
 
-[node name="Shape" type="CollisionShape3D" parent="Stores/Body_16"]
-shape = SubResource("box15")
+[node name="Shape" type="CollisionShape3D" parent="Stores/Body_20"]
+shape = SubResource("box19")
 
 [node name="canned_food_mp_1_1" instance=ExtResource("canned_food_mp_1") parent="Stores"]
 position = Vector3(-2.78, 1.4, 23.52)
@@ -951,13 +1085,13 @@ position = Vector3(-1.31, 0.73, 23.38)
 rotation_degrees = Vector3(0, 5, 0)
 scale = Vector3(1, 1, 1)
 
-[node name="Body_17" type="StaticBody3D" parent="Stores"]
+[node name="Body_21" type="StaticBody3D" parent="Stores"]
 position = Vector3(-1.31, 0.5, 23.38)
 rotation_degrees = Vector3(0, 0, 0)
 
 
-[node name="Shape" type="CollisionShape3D" parent="Stores/Body_17"]
-shape = SubResource("box16")
+[node name="Shape" type="CollisionShape3D" parent="Stores/Body_21"]
+shape = SubResource("box20")
 
 [node name="metal_barrel_mp_1_1" instance=ExtResource("metal_barrel_mp_1") parent="Stores"]
 position = Vector3(-3.9, 0, 22.74)
@@ -969,13 +1103,13 @@ position = Vector3(-3.84, 0, 21.9)
 rotation_degrees = Vector3(0, 68, 0)
 scale = Vector3(1, 1, 1)
 
-[node name="Body_18" type="StaticBody3D" parent="Stores"]
+[node name="Body_22" type="StaticBody3D" parent="Stores"]
 position = Vector3(-3.89, 0.5, 22.3)
 rotation_degrees = Vector3(0, 0, 0)
 
 
-[node name="Shape" type="CollisionShape3D" parent="Stores/Body_18"]
-shape = SubResource("box17")
+[node name="Shape" type="CollisionShape3D" parent="Stores/Body_22"]
+shape = SubResource("box21")
 
 [node name="jerrycan_1_1" instance=ExtResource("jerrycan_1") parent="Stores"]
 position = Vector3(-3.88, 1.08, 22.73)
@@ -987,13 +1121,13 @@ position = Vector3(-2.54, 0, 22.96)
 rotation_degrees = Vector3(0, 8, 0)
 scale = Vector3(1, 1, 1)
 
-[node name="Body_19" type="StaticBody3D" parent="Stores"]
+[node name="Body_23" type="StaticBody3D" parent="Stores"]
 position = Vector3(-2.54, 0.185, 22.96)
 rotation_degrees = Vector3(0, 0, 0)
 
 
-[node name="Shape" type="CollisionShape3D" parent="Stores/Body_19"]
-shape = SubResource("box18")
+[node name="Shape" type="CollisionShape3D" parent="Stores/Body_23"]
+shape = SubResource("box22")
 
 [node name="Power" type="Node3D" parent="."]
 
@@ -1041,33 +1175,6 @@ light_energy = 1.6
 omni_range = 3
 omni_attenuation = 1.4
 
-[node name="Sign_1" type="Label3D" parent="Power"]
-position = Vector3(0, 2.05, 23.84)
-rotation_degrees = Vector3(0, 180, 0)
-text = "KALI  /  RIVER RELAY"
-font_size = 80
-pixel_size = 0.0023
-modulate = Color(1,0.83,0.48,1)
-outline_size = 5
-
-[node name="Sign_2" type="Label3D" parent="Power"]
-position = Vector3(0, 1.49, 23.84)
-rotation_degrees = Vector3(0, 180, 0)
-text = "07"
-font_size = 80
-pixel_size = 0.006
-modulate = Color(1,0.83,0.48,1)
-outline_size = 5
-
-[node name="Sign_3" type="Label3D" parent="Power"]
-position = Vector3(0, 3.04, 17.75)
-rotation_degrees = Vector3(0, 180, 0)
-text = "RELAY    07"
-font_size = 80
-pixel_size = 0.0034
-modulate = Color(1,0.83,0.48,1)
-outline_size = 5
-
 [node name="Signal" type="Node3D" parent="."]
 
 [node name="pipe_1_3" instance=ExtResource("pipe_1") parent="Signal"]
@@ -1075,27 +1182,27 @@ position = Vector3(-2.88, 3, 19.1)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.6, 1.6, 0.6)
 
-[node name="beam_1_45" instance=ExtResource("beam_1") parent="Signal"]
+[node name="beam_1_51" instance=ExtResource("beam_1") parent="Signal"]
 position = Vector3(-2.88, 5.2, 19.1)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.72, 0.09, 0.19)
 
-[node name="beam_1_46" instance=ExtResource("beam_1") parent="Signal"]
+[node name="beam_1_52" instance=ExtResource("beam_1") parent="Signal"]
 position = Vector3(-2.88, 5.74, 19.1)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.625, 0.09, 0.19)
 
-[node name="beam_1_47" instance=ExtResource("beam_1") parent="Signal"]
+[node name="beam_1_53" instance=ExtResource("beam_1") parent="Signal"]
 position = Vector3(-2.88, 6.28, 19.1)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.53, 0.09, 0.19)
 
-[node name="beam_1_48" instance=ExtResource("beam_1") parent="Signal"]
+[node name="beam_1_54" instance=ExtResource("beam_1") parent="Signal"]
 position = Vector3(-2.88, 6.82, 19.1)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.43499999999999994, 0.09, 0.19)
 
-[node name="beam_1_49" instance=ExtResource("beam_1") parent="Signal"]
+[node name="beam_1_55" instance=ExtResource("beam_1") parent="Signal"]
 position = Vector3(-2.88, 7.36, 19.1)
 rotation_degrees = Vector3(0, 0, 0)
 scale = Vector3(0.33999999999999997, 0.09, 0.19)

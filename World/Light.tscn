@@ -17,7 +17,7 @@ tonemap_exposure = 0.94
 fog_enabled = true
 fog_light_color = Color(0.52, 0.71, 0.72, 1)
 fog_light_energy = 0.59
-fog_density = 0.009
+fog_density = 0.018
 
 [node name="Light" type="Node3D" unique_id=287983057]
 

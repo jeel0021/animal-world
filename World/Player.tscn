@@ -17,3 +17,4 @@ shape = SubResource("CapsuleShape3D_twhws")
 [node name="Explore" type="Camera3D" parent="." unique_id=794493567]
 transform = Transform3D(1, 0, 0, 0, 0.9959527, -0.08987855, 0, 0.08987855, 0.9959527, 0, 1.6, 0)
 fov = 68.0
+far = 122.0
