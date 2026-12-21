@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://cw1pesshlxrku"
 path="res://.godot/imported/tree_09_round_green_3.png-76925ebc05430a3ac8e1c7229aa8a8d7.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "38bb421d726261592ffe699bd90e1685"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/tree_09_round_green_3.png-76925ebc05430a3ac8e
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

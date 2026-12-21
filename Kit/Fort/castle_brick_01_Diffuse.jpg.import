@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://buni6uma6d1dy"
 path="res://.godot/imported/castle_brick_01_Diffuse.jpg-a6ed5bb1f6c342f2cb8533b2554a72ee.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 
 [deps]
@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/castle_brick_01_Diffuse.jpg-a6ed5bb1f6c342f2c
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://dchf67mx00sd6"
 path="res://.godot/imported/mossy_cobblestone_nor_gl.jpg-ec5e0582752b4dc8f942ccd36b8978fd.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 
 [deps]
@@ -15,7 +15,7 @@ dest_files=["res://.godot/imported/mossy_cobblestone_nor_gl.jpg-ec5e0582752b4dc8
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

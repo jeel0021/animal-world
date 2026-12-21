@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://cbw0w6ia48g7m"
 path="res://.godot/imported/tree_08_columnar_green_2.png-79826c4f02be1b16f1b96c64d4c47a7d.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "dda1468ae0d252ee38def52230dac214"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/tree_08_columnar_green_2.png-79826c4f02be1b16
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
