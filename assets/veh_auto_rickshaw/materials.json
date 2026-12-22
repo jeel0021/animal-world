@@ -177,5 +177,44 @@
         "roughnessFactor": 0.08500000089406967
       }
     }
+  },
+  "monsterFit": {
+    "units": "metres",
+    "axes": "glTF +Y up, +Z forward",
+    "rootLiftY": 0.311,
+    "pitchDegrees": 0,
+    "radius": 0.4,
+    "socketOffsets": {
+      "Socket_Wheel_F": [
+        0,
+        -0.166,
+        0.32
+      ],
+      "Socket_Wheel_RL": [
+        0.37,
+        -0.166,
+        0.028
+      ],
+      "Socket_Wheel_RR": [
+        -0.37,
+        -0.166,
+        0.028
+      ]
+    },
+    "monsterOnly": [
+      "DragSpacer_RL",
+      "DragSpacer_RR",
+      "FrontFork_Monster_LOD0",
+      "FrontFork_Monster_LOD1",
+      "FrontGuard_Monster_LOD0",
+      "FrontGuard_Monster_LOD1"
+    ],
+    "stockOnlyPrefixes": [
+      "Wheel_",
+      "Spindle_F_",
+      "Fork_LOD",
+      "FrontGuard_LOD"
+    ],
+    "selectOneLod": true
   }
 }
