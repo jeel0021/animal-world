@@ -1,5 +1,5 @@
 extends RefCounted
-## Every playable hero in one table. A new hero needs one line here, a material and a portrait.
+## Every playable hero in one table. A new hero needs one line here, a material, and a portrait in app/assets/.
 
 const HEROES := {
 	"Tiger": "Male",
@@ -13,10 +13,6 @@ const STRIDE := {
 }
 
 static var _motion: Dictionary = {}
-
-
-static func portrait(hero: String) -> Texture2D:
-	return load("res://assets/ui_icons/textures/%s.webp" % hero) as Texture2D
 
 
 static func stride(hero: String, clip: String) -> float:

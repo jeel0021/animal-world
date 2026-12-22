@@ -2,7 +2,7 @@ extends Node
 ## Only the engine thread consumes commands and changes scene state.
 
 var world: Node
-var ui: CanvasLayer
+var commands: Node
 var host: Object
 var screen := "splash"
 var studio: CanvasLayer
@@ -14,9 +14,9 @@ func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	process_physics_priority = -100
 	world = get_parent()
-	ui = world.ui
+	commands = world.commands
 	host = Engine.get_singleton("JungleCityHost")
-	ui.notice.connect(func(message: String, duration: float):
+	commands.notice.connect(func(message: String, duration: float):
 		host.call("publish", "notice", JSON.stringify({"message": message, "duration": duration}))
 	)
 	_publish()
@@ -34,9 +34,9 @@ func _screen(next: String) -> void:
 		if studio == null:
 			studio = CanvasLayer.new()
 			add_child(studio)
-			ui.build_turntable(studio)
-		ui.preview_hero(world.player.current_char)
-		ui.rotate_preview(0.0)
+			commands.build_turntable(studio)
+		commands.preview_hero(world.player.current_char)
+		commands.rotate_preview(0.0)
 	elif studio != null:
 		studio.queue_free()
 		studio = null
@@ -48,39 +48,39 @@ func _command(cmd: Dictionary) -> void:
 		"screen": _screen(str(value))
 		"spawn":
 			if value in ["motorcycle", "auto_rickshaw"]:
-				ui.spawn_vehicle_requested.emit(value)
-		"rocket": ui.toggle_booster_requested.emit()
-		"monster": ui.toggle_monster_requested.emit()
+				commands.spawn_vehicle_requested.emit(value)
+		"rocket": commands.toggle_booster_requested.emit()
+		"monster": commands.toggle_monster_requested.emit()
 		"weather":
 			if value in ["sunny", "monsoon", "night"]:
-				ui.weather_requested.emit(value)
-		"garage": ui.teleport_garage_requested.emit()
-		"stunt": ui.teleport_stunt_requested.emit()
+				commands.weather_requested.emit(value)
+		"garage": commands.teleport_garage_requested.emit()
+		"stunt": commands.teleport_stunt_requested.emit()
 		"quality":
-			if value in [0, 1, 2]:
-				ui.quality_requested.emit(int(value))
+			if value is float and int(value) in [0, 1, 2]:  # JSON numbers are always float
+				commands.quality_requested.emit(int(value))
 		"enter":
 			_apply(0)
 			host.call("clearControls")
-			ui.enter_exit_requested.emit()
+			commands.enter_exit_requested.emit()
 		"jump": world.player.trigger_jump()
-		"roar": ui.emote_requested.emit()
-		"horn": ui.horn_requested.emit()
-		"reset": ui.camera_reset_requested.emit()
+		"roar": commands.emote_requested.emit()
+		"horn": commands.horn_requested.emit()
+		"reset": commands.camera_reset_requested.emit()
 		"turn":
 			if studio != null and value is float:
-				ui.rotate_preview(value)
+				commands.rotate_preview(value)
 			return
 		"preview", "apply":
 			if studio == null or not value is Dictionary:
 				return
-			if value.get("hero") not in ui.Heroes.HEROES:
+			if value.get("hero") not in commands.Heroes.HEROES:
 				return
 			if cmd.action == "apply":
-				ui.character_selected.emit(value.hero)
+				commands.character_selected.emit(value.hero)
 				_screen("play")
 			else:
-				ui.preview_hero(value.hero)
+				commands.preview_hero(value.hero)
 		_: return
 	world.audio_mgr.play_sfx("ui_tap", -10.0)
 	_publish()

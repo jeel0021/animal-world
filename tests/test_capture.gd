@@ -47,7 +47,9 @@ func _run() -> void:
 	_view(main, Vector3(-9.0, 3.5, 16.0), Vector3(0.0, 1.0, 0.0))
 	await _shot("game_night.png")
 	main.weather_mgr.apply_weather("sunny")
-	main.ui.creator_panel.visible = true
-	main.ui._refresh_preview()
-	await _shot("game_creator.png")
+	var layer := CanvasLayer.new()
+	main.add_child(layer)
+	main.commands.build_turntable(layer)
+	main.commands.preview_hero("Tigress")
+	await _shot("game_turntable.png")
 	quit(0)

@@ -41,9 +41,6 @@ func _run() -> void:
 	var main := scene.instantiate() as Node3D
 	root.add_child(main)
 	await _wait(12)
-	var ui := main.get("ui") as CanvasLayer
-	ui.call("hide_splash")
-	main.set("_splash_done", true)
 	var wmgr := main.get("weather_mgr") as Node
 	var cam_rig := main.get("cam_rig") as Node3D
 	cam_rig.set_physics_process(false)

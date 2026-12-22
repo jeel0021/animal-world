@@ -1,5 +1,5 @@
 extends Node3D
-## Wires the save, audio, weather, camera, player, vehicles and UI together on the current ground.
+## Wires the save, audio, weather, camera, player, vehicles and app commands together on the current ground.
 
 const SaveMgrScript := preload("res://scripts/save_manager.gd")
 const AudioMgrScript := preload("res://scripts/audio_manager.gd")
@@ -7,7 +7,7 @@ const WeatherMgrScript := preload("res://scripts/weather_manager.gd")
 const CameraRigScript := preload("res://scripts/camera_rig.gd")
 const PlayerScript := preload("res://scripts/player_controller.gd")
 const VehicleScript := preload("res://scripts/vehicle_controller.gd")
-const GameUIScript := preload("res://scripts/game_ui.gd")
+const Commands := preload("res://scripts/commands.gd")
 const Heroes := preload("res://scripts/heroes.gd")
 const Ground := preload("res://world/test_ground.gd")
 
@@ -16,19 +16,14 @@ var audio_mgr: Node
 var weather_mgr: Node
 var cam_rig: Node3D
 var player: CharacterBody3D
-var ui: CanvasLayer
-var external_hud := false
+var commands: Node
 var pacing := preload("res://host/frame_pacing.gd").new()
 
 var vehicles: Array[CharacterBody3D] = []
 var active_vehicle: CharacterBody3D = null
 
-var _fps_accum := 0.0
-var _fps_frames := 0
-var _fps_display := 60.0
 var _splash_timer := 0.65
 var _splash_done := false
-var _ui_tick := 0.0
 
 
 func _ready() -> void:
@@ -56,9 +51,7 @@ func _ready() -> void:
 	weather_mgr = WeatherMgrScript.new()
 	weather_mgr.name = "WeatherManager"
 	weather_mgr.current_mood = str(save_mgr.get_value("weather", "sunny"))
-	var saved: Variant = save_mgr.get_value("quality", 0)
-	weather_mgr.current_quality = int(saved) if saved in [0, 1, 2] else 0
-	external_hud = Engine.has_singleton("JungleCityHost")
+	weather_mgr.current_quality = clampi(int(save_mgr.get_value("quality", 0)), 0, 2)
 	add_child(pacing)
 	pacing.set_quality(weather_mgr.current_quality)
 	weather_mgr.quality_changed.connect(pacing.set_quality)
@@ -71,11 +64,11 @@ func _ready() -> void:
 	weather_mgr.night_lights = ground.lamps
 	weather_mgr.apply_weather(weather_mgr.current_mood)
 	_build_player_and_vehicles()
-	_build_ui()
+	_connect_commands()
 
 	cam_rig.set_target(player, 4.8, 1.45, true)
 	cam_rig.reset_behind_target()
-	if external_hud:
+	if Engine.has_singleton("JungleCityHost"):
 		add_child(preload("res://host/bridge.gd").new())
 
 
@@ -107,60 +100,50 @@ func _create_vehicle(kind: String, pos: Vector3, yaw: float) -> CharacterBody3D:
 	v.position = pos
 	v.rotation.y = yaw
 	v.stunt_landed.connect(func(air_t: float, dist: float):
-		ui.show_toast("STUNT! %.1f m  (%.1fs air)" % [dist, air_t], 2.8)
+		commands.say("STUNT! %.1f m  (%.1fs air)" % [dist, air_t], 2.8)
 	)
 	add_child(v)
 	vehicles.append(v)
 	return v
 
 
-func _build_ui() -> void:
-	ui = GameUIScript.new()
-	ui.name = "GameUI"
-	ui.external_hud = external_hud
-	add_child(ui)
-	ui.set_audio(audio_mgr)
-	if not external_hud:
-		ui.phone_panel.visibility_changed.connect(_menu_pacing)
-		ui.creator_panel.visibility_changed.connect(_menu_pacing)
-
-	ui.spawn_vehicle_requested.connect(_on_spawn_vehicle)
-	ui.toggle_booster_requested.connect(_on_toggle_booster)
-	ui.toggle_monster_requested.connect(_on_toggle_monster)
-	ui.weather_requested.connect(func(mood: String):
+func _connect_commands() -> void:
+	commands = Commands.new()
+	commands.name = "Commands"
+	add_child(commands)
+	commands.spawn_vehicle_requested.connect(_on_spawn_vehicle)
+	commands.toggle_booster_requested.connect(_on_toggle_booster)
+	commands.toggle_monster_requested.connect(_on_toggle_monster)
+	commands.weather_requested.connect(func(mood: String):
 		weather_mgr.apply_weather(mood)
 		audio_mgr.set_weather(mood)
 		save_mgr.set_value("weather", mood)
 	)
-	ui.teleport_garage_requested.connect(func():
+	commands.teleport_garage_requested.connect(func():
 		_teleport_actor(Ground.SPAWN, 0.0)
-		ui.show_toast("Start point")
+		commands.say("Start point")
 	)
-	ui.teleport_stunt_requested.connect(func():
+	commands.teleport_stunt_requested.connect(func():
 		_teleport_actor(Ground.STUNT, 0.0)
-		ui.show_toast("Stunt ramp, go north!")
+		commands.say("Stunt ramp, go north!")
 	)
-	ui.enter_exit_requested.connect(_on_enter_exit)
-	ui.camera_reset_requested.connect(func(): cam_rig.reset_behind_target())
-	ui.emote_requested.connect(func(): player.trigger_emote("emote_roar"))
-	ui.horn_requested.connect(func():
+	commands.enter_exit_requested.connect(_on_enter_exit)
+	commands.camera_reset_requested.connect(func(): cam_rig.reset_behind_target())
+	commands.emote_requested.connect(func(): player.trigger_emote("emote_roar"))
+	commands.horn_requested.connect(func():
 		if active_vehicle != null:
 			active_vehicle.honk()
 	)
-	ui.quality_requested.connect(func(lvl: int):
+	commands.quality_requested.connect(func(lvl: int):
 		weather_mgr.apply_quality(lvl)
 		save_mgr.set_value("quality", lvl)
-		ui.show_toast("Quality: %s" % ["Low", "Medium", "High"][lvl])
+		commands.say("Quality: %s" % ["Low", "Medium", "High"][lvl])
 	)
-	ui.character_selected.connect(func(cname: String):
+	commands.character_selected.connect(func(cname: String):
 		player.set_character(cname)
 		save_mgr.set_value("character", cname)
-		ui.show_toast("Hero: %s" % cname)
+		commands.say("Hero: %s" % cname)
 	)
-
-
-func _menu_pacing() -> void:
-	pacing.set_playing(_splash_done and not ui.phone_panel.visible and not ui.creator_panel.visible)
 
 
 func _on_spawn_vehicle(kind: String) -> void:
@@ -182,31 +165,31 @@ func _on_spawn_vehicle(kind: String) -> void:
 		target_veh.global_rotation = Vector3(0.0, ref_node.global_rotation.y, 0.0)
 	audio_mgr.play_sfx("wrench", -8.0)
 	save_mgr.set_value("vehicle", kind)
-	ui.show_toast("Spawned %s" % ("Motorcycle" if kind == "motorcycle" else "Auto-Rickshaw"))
+	commands.say("Spawned %s" % ("Motorcycle" if kind == "motorcycle" else "Auto-Rickshaw"))
 
 
 func _on_toggle_booster() -> void:
 	var v: CharacterBody3D = active_vehicle if active_vehicle != null else _nearest_vehicle(12.0)
 	if v == null:
-		ui.show_toast("Move near a vehicle first")
+		commands.say("Move near a vehicle first")
 		return
 	var next_on := not bool(v.rocket_enabled)
 	v.set_rocket_booster(next_on)
 	save_mgr.set_value("rocket_booster", next_on)
 	audio_mgr.play_sfx("wrench", -7.0)
-	ui.show_toast("Rocket Booster: %s" % ("ON" if next_on else "OFF"))
+	commands.say("Rocket Booster: %s" % ("ON" if next_on else "OFF"))
 
 
 func _on_toggle_monster() -> void:
 	var v: CharacterBody3D = active_vehicle if active_vehicle != null else _nearest_vehicle(12.0)
 	if v == null:
-		ui.show_toast("Move near a vehicle first")
+		commands.say("Move near a vehicle first")
 		return
 	var next_on := not bool(v.monster_enabled)
 	v.set_monster_tyres(next_on)
 	save_mgr.set_value("monster_tyres", next_on)
 	audio_mgr.play_sfx("wrench", -7.0)
-	ui.show_toast("Monster Tyres: %s" % ("ON" if next_on else "OFF"))
+	commands.say("Monster Tyres: %s" % ("ON" if next_on else "OFF"))
 
 
 func _nearest_vehicle(max_dist: float) -> CharacterBody3D:
@@ -231,7 +214,7 @@ func _on_enter_exit() -> void:
 		return
 	var near := _nearest_vehicle(6.8)
 	if near == null:
-		ui.show_toast("No vehicle nearby")
+		commands.say("No vehicle nearby")
 		return
 	active_vehicle = near
 	player.mount_vehicle(near, near.seat_driver, near.get_drive_anim())
@@ -278,50 +261,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_toggle_booster()
 		elif k == KEY_T:
 			_on_toggle_monster()
-		elif k == KEY_C and not external_hud:
-			ui.creator_panel.visible = not ui.creator_panel.visible
-			if ui.creator_panel.visible:
-				ui._refresh_preview()
+		elif k == KEY_C:
+			var heroes: Array = Heroes.HEROES.keys()
+			commands.character_selected.emit(heroes[(heroes.find(player.current_char) + 1) % heroes.size()])
 
 
 func _process(delta: float) -> void:
-	if not _splash_done:
-		_splash_timer -= delta
-		if _splash_timer <= 0.0:
-			_splash_done = true
-			ui.hide_splash()
-			pacing.set_playing(true)
-			print("JC playable")
-
-	if external_hud:
-		return
-	# Feed touch controls into player or active vehicle.
-	if active_vehicle != null:
-		active_vehicle.steer_input = float(ui.steer_left_down) - float(ui.steer_right_down)
-		active_vehicle.throttle_input = float(ui.accel_down) - float(ui.brake_down)
-		active_vehicle.brake_input = ui.brake_down and active_vehicle.throttle_input < 0.0
-		active_vehicle.boost_held = ui.boost_down
-	else:
-		player.move_input = Vector2(
-			float(ui.steer_right_down) - float(ui.steer_left_down),
-			float(ui.brake_down) - float(ui.accel_down)
-		)
-		if Input.is_action_just_pressed("ui_accept") and not ui.creator_panel.visible:
-			player.trigger_jump()
-
-	_fps_accum += delta
-	_fps_frames += 1
-	_ui_tick += delta
-	if _fps_accum >= 0.4:
-		_fps_display = _fps_frames / _fps_accum
-		_fps_accum = 0.0
-		_fps_frames = 0
-	if _ui_tick >= 0.12:
-		_ui_tick = 0.0
-		var dc := int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
-		var prim := int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
-		var spd: float = float(active_vehicle.get_speed_kmh()) if active_vehicle != null else 0.0
-		var heat: float = float(active_vehicle.boost_heat) if active_vehicle != null else 0.0
-		var rkt: bool = bool(active_vehicle.rocket_enabled) if active_vehicle != null else false
-		var mst: bool = bool(active_vehicle.monster_enabled) if active_vehicle != null else false
-		ui.update_state(active_vehicle != null, spd, heat, rkt, mst, weather_mgr.current_mood, _fps_display, dc, prim)
+	_splash_timer -= delta
+	if _splash_timer <= 0.0:
+		_splash_done = true
+		pacing.set_playing(true)
+		print("JC playable")
+		set_process(false)

@@ -5,15 +5,16 @@ Run from the project folder with Godot 4.7.2.
 ```sh
 godot --headless --import                              # after adding or changing assets
 godot --headless -s tests/test_smoke.gd                # must end in ALL PASS
+godot --headless -s tests/test_app_link.gd             # app buttons to game, must end in ALL PASS
 godot --rendering-method gl_compatibility --fixed-fps 60 -s tests/test_capture.gd   # screenshots in tmp/, look at them
 godot --rendering-method gl_compatibility --always-on-top -s tests/test_perf.gd     # only when speed matters
 ```
 
-The smoke test may print a few "resources still in use at exit" lines. Any other error is a failure.
+The tests may print a few "leaked" or "resources still in use at exit" lines. Any other error is a failure.
 
 For heroes and clips also run the checks in [hero](hero.md).
 
-Keys on Mac: WASD move, Shift sprint, Space jump, E enter or leave a vehicle, R roar, H horn, M weather, C choose hero, F1 to F3 quality.
+The Mac window shows only the 3D world, because all interface is in the app. Keys on Mac: WASD move, Shift sprint, Space jump, E enter or leave a vehicle, R roar, H horn, M weather, C next hero, B rocket, T monster tyres, F1 to F3 quality.
 
 ## Android
 

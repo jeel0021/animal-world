@@ -54,12 +54,20 @@ func _run() -> void:
 	for i in 60:
 		await physics_frame
 	_check(player.is_on_floor() and absf(player.global_position.y) < 0.05, "Player stands on the ground")
-	main.ui.accel_down = true
+	player.move_input = Vector2(0.0, -1.0)
 	for i in 60:
 		await physics_frame
 	var speed := Vector2(player.velocity.x, player.velocity.z).length()
 	_check(absf(speed - player.RUN_SPEED) < 0.1 and player.anim_player.current_animation == "run", "Player runs at %.1f m/s" % speed)
-	main.ui.accel_down = false
+	player.move_input = Vector2.ZERO
+
+	var layer := CanvasLayer.new()
+	main.add_child(layer)
+	main.commands.build_turntable(layer)
+	main.commands.preview_hero("Tigress")
+	main.commands.character_selected.emit("Tigress")
+	_check(player.current_char == "Tigress", "App command changes hero")
+	layer.queue_free()
 
 	for mood in ["monsoon", "night", "sunny"]:
 		main.weather_mgr.apply_weather(mood)
@@ -75,6 +83,8 @@ func _run() -> void:
 	main._on_enter_exit()
 	await physics_frame
 	_check(main.active_vehicle == null, "Dismounts")
+
+	_check(main.find_children("*", "BaseButton", true, false).is_empty() and main.find_children("*", "Label", true, false).is_empty(), "No interface is drawn by Godot")
 
 	print("=== SMOKE TEST: %s ===" % ("ALL PASS" if failures == 0 else "%d FAILURES" % failures))
 	main.queue_free()

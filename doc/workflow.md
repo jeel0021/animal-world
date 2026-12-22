@@ -64,7 +64,7 @@ See [hero](hero.md). The rig and the clip library are finished, so a new hero is
 2. Add a spec in `scripts/hero/specs.py` by measuring the pictures in pixels. Copy the closest existing hero.
 3. Run `sh scripts/hero/build.sh <name> <size>`. Hooves, antlers or other new parts need a new function in `build_hero.py`.
 4. Look at it with `scripts/hero/preview.py`, standing, moving and riding.
-5. Add one line in `scripts/heroes.gd`, a material `assets/heroes/<Name>.tres` and a portrait.
+5. Add one line in `scripts/heroes.gd`, a material `assets/heroes/<Name>.tres`, and a portrait in `app/assets/` listed in `app/src/ui/creator.js`.
 
 ## Vehicle
 
@@ -77,3 +77,7 @@ Build on a 1 m grid. Doors are 2.2 m high and 1 m wide, storeys 3.2 m. Collision
 ## Animation and reaction
 
 See the reaction plan in [hero](hero.md). Add clips in `scripts/hero/animate.py`, never by hand in the .blend, because a rebuild replaces it. Bake both sizes, run `check_motion.py`, then look at the frames.
+
+## Interface
+
+Screens, buttons and icons belong to the app only. See the interface section in [coding](coding.md).

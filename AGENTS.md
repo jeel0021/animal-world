@@ -23,11 +23,14 @@ An Indian open-world action game for phones, in the spirit of GTA, with many pla
 | `scripts/` | game code |
 | `scripts/hero/`, `scripts/tools/` | reusable build and check tools |
 | `tests/` | automated checks |
-| `app/`, `host/` | Android app shell and its Godot bridge |
+| `app/` | the app: all interface code and interface art |
+| `host/` | the Godot side of the link between app and game |
 | `tmp/` | your one-off scripts, renders and logs. Ignored by git, can be wiped any time |
 | `build/` | exported APKs only. Ignored by git |
 
 A script that will be used again goes in `scripts/`. Everything else goes in `tmp/`. No backup, review, old or v2 folders, because git keeps history.
+
+**Interface.** Every button, menu, HUD, label, icon and splash is made in the app, in `app/src/ui/`, with its art in `app/assets/`. Never build interface in Godot. Godot draws only the 3D world and the 3D hero turntable. This is the author's final decision.
 
 **Images.** The image agent only makes pictures, from a prompt the author passes on. Mesh, UV, rig, materials, animation and code are built in this project. Do not write or send image prompts until the author asks.
 
