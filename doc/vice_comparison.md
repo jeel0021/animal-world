@@ -1,42 +1,47 @@
-# Tiger pair · painted single-atlas prototype
+# Tiger pair · painted single-atlas heroes and HeroRig
 
-TigerLite and TigressLite sit beside the Phase 1 heroes. Nothing in Godot uses them yet.
+TigerLite and TigressLite sit beside the Phase 1 heroes. Nothing in the game uses them yet.
 
 | | Tiger | TigerLite | Tigress | TigressLite |
 |---|---:|---:|---:|---:|
-| Triangles | 7,316 | 4,946 | 7,496 | 4,950 |
+| Triangles | 7,316 | 5,010 | 7,496 | 5,014 |
 | Mesh primitives | 31 | 1 | 31 | 1 |
 | Materials | 5 | 1 | 5 | 1 |
-| GLB bytes | 2,542,272 | 1,650,172 | 2,344,652 | 1,523,420 |
-| Embedded clips | 12 | 0, shared | 12 | 0, shared |
+| Joints | 49 | 77 | 49 | 77 |
+| Clips | 12 embedded | 16 shared | 12 embedded | 16 shared |
+| Designed height | | 1.80 m | | 1.68 m |
 
 One primitive is one draw-call candidate per pass. Actual draw calls and FPS are unmeasured.
+
+## HeroRig
+
+`rig.py` holds one bone layout for every hero: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each character's spec.
+
+`animate.py` bakes one library per body size, `HeroMotion_Male` and `HeroMotion_Female`, with the same 16 clip names. Heroes built with the same joint positions share a library. A new body size needs its own bake.
+
+The tail rests straight on the centre line. Its rest angles are fixed and `tail_k` in the spec sets its length, so the same tail motion is meant to serve short tails too. Each clip gives the tail a height curve, a sideways curve and a wave.
 
 ## Build
 
 ```sh
-blender -b blender/species_tiger/Tiger.blend -P blender/vice_tools/build_hero.py -- tiger
-blender -b blender/species_tiger/Tigress.blend -P blender/vice_tools/build_hero.py -- tigress
+blender -b --factory-startup -P blender/vice_tools/build_hero.py -- tiger      # or tigress
+blender -b --factory-startup -P blender/vice_tools/animate.py -- tiger Male    # or tigress Female
 python3 blender/vice_tools/check_hero.py
+blender -b blender/hero_rig/HeroRig_Male.blend --python-exit-code 1 -P blender/vice_tools/check_motion.py
 ```
 
-Paintings live in `concept/images/vice_source/`. `specs.py` holds each character's outline measurements in source pixels. `build_hero.py` fits the mesh to them, gives every face corner a source position, then rasterises the 1024 atlas from those positions. Do not paint the atlas by hand, since a rebuild replaces it. A new species needs six matching images and a new spec. Hooves, antlers or a short tail also need new part code.
+Paintings live in `concept/images/vice_source/`. `specs.py` holds each outline in source pixels, and `s` sets metres per pixel. Do not paint the atlas by hand, since a rebuild replaces it. A new species needs six matching images and a spec. Hooves and antlers also need new part code.
 
-The head uses front, side and back paintings and is mirrored. Legs, sleeves, hands, feet, ears and the jacket back are mirrored too. The jacket skirt is a separate thickness with a rear tail vent, inside the same mesh.
+## Verified
 
-## Verified in Blender 5.3.1
-
-- Both skins match `rest.json` and the JungleRig inverse bind bytes. Weights sum to one.
-- All 12 JungleMotion clips resolve and play on every frame. The lowest point is 8 mm below ground, in enter_exit.
-- The tail mesh does not cross either vehicle chassis on any drive_bike or drive_auto frame.
-- WebP masters are lossless VP8L and match the PNG images embedded in the GLBs. The mask master is R roughness, G metallic, B occlusion. The embedded copy uses glTF ORM order.
+- Each hero's 77 joints match its motion library. Weights sum to one and WebP masters are lossless.
+- Lowest ground contact is 13 mm below ground, in walk. Looping clips close exactly.
+- The tail misses both vehicles on every drive frame. Middle finger joints stay within 14 mm of a vehicle surface.
+- In a separate Godot project, both heroes load as one surface and every clip track finds its bone.
 
 ## Limits
 
-- Eyes are painted, so EyeL, EyeR, BrowL and BrowR do not move and the heroes cannot blink.
-- Occlusion is constant 1.0. The paintings carry soft crease shading.
-- JungleRig has longer arms and a shorter torso than the paintings. Proportions follow the rig.
-- Ring and little fingers share the Ring bone.
-- A faint join remains under Tiger's chin at close range.
-- Coat and sleeve clipping was viewed in sample poses only.
-- Godot import, Android and Realme C21Y are untested.
+- Natural ground speed is about 1.0 m/s for walk, 3.0 for run and 4.8 for sprint. The game moves at 3.6, 6.6 and 9.2, so clip speed or movement speed must be matched when wiring these in.
+- Eyes are painted, so eye and brow bones have no visible effect. Eyelids close and the jaw opens.
+- Coat clipping was viewed on sample frames only.
+- Short tails, Android and Realme C21Y are untested.

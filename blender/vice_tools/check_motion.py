@@ -1,0 +1,54 @@
+"""Play every clip on its hero and measure contact, grip and clearance.
+blender -b blender/hero_rig/HeroRig_Male.blend --python-exit-code 1 -P blender/vice_tools/check_motion.py"""
+import bpy, math
+from pathlib import Path
+from mathutils import Vector as V
+from mathutils.bvhtree import BVHTree as T
+root = Path.cwd(); size = Path(bpy.data.filepath).stem.split('_')[1]; hero = {'Male': 'TigerLite', 'Female': 'TigressLite'}[size]; sc = bpy.context.scene; rig = bpy.data.objects['HeroRig']; bad = []
+old = set(sc.objects); bpy.ops.import_scene.gltf(filepath=str(root/f'assets/vice_hero_proto/{hero}.glb'), disable_bone_shape=True); new = set(sc.objects)-old
+h = next(o for o in new if o.type == 'MESH' and o.find_armature()); src = h.find_armature()
+for b in rig.data.bones:
+    o = src.data.bones[b.name]; assert (o.parent.name if o.parent else None) == (b.parent.name if b.parent else None) and (o.head_local-b.head_local).length < 1e-4, b.name
+assert len(src.data.bones) == len(rig.data.bones) == 77; mw = h.matrix_world.copy(); h.parent = rig; h.matrix_world = mw
+for m in h.modifiers:
+    if m.type == 'ARMATURE': m.object = rig
+gn = {g.index: g.name for g in h.vertex_groups}; own = [gn[max(v.groups, key=lambda g: g.weight).group] for v in h.data.vertices]; idx = lambda *k: [i for i, n in enumerate(own) if n.startswith(k)]
+tail = [p.vertices[:] for p in h.data.polygons if all(own[v].startswith('Tail') for v in p.vertices)]; sole = {s: idx('Foot'+s, 'Toes'+s) for s in 'LR'}
+def pts():
+    e = h.evaluated_get(bpy.context.evaluated_depsgraph_get()); return [e.matrix_world @ v.co for v in e.data.vertices]
+rest = None
+for act in sorted(bpy.data.actions, key=lambda a: a.name):
+    if act.name not in 'idle walk run sprint jump_start jump_air jump_land drive_bike drive_auto enter_exit sit_passenger emote_roar emote_wave talk punch pickup'.split(): continue
+    rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]; obs = []; trees = []; grips = []; clip = act.name; N = int(act.frame_range[1])
+    veh = {'drive_bike': 'motorcycle', 'drive_auto': 'auto_rickshaw'}.get(clip)
+    if veh:
+        b = set(sc.objects); bpy.ops.import_scene.gltf(filepath=str(root/f'assets/veh_{veh}/veh_{veh}.glb'), disable_bone_shape=True); obs = list(set(sc.objects)-b); off = V((0, 0, .625))-next(o for o in obs if o.name.startswith('Socket_Seat_Driver')).matrix_world.translation
+        for o in obs:
+            if not o.parent: o.location += off
+        bpy.context.view_layer.update(); solid = [o for o in obs if o.type == 'MESH' and 'Col' not in o.name and ('LOD' not in o.name or 'LOD0' in o.name)]
+        trees = [(o.name, T.FromPolygons([o.matrix_world @ q.co for q in o.data.vertices], [q.vertices[:] for q in o.data.polygons])) for o in solid]
+    low = (9, 0); hit = {}; vel = []; prev = None; first = None; step = 0; grip = 0
+    for f in range(1, N+1):
+        sc.frame_set(f); p = pts(); z = min((q.z, own[i]) for i, q in enumerate(p)); low = min(low, z)
+        if first is None: first = p
+        if prev:
+            step = max(step, max((a-b).length for a, b in zip(p, prev)))
+            for s in 'LR':
+                c = [i for i in sole[s] if p[i].z < .012 and prev[i].z < .012]
+                if c: vel += [(p[i].y-prev[i].y)*24 for i in c]
+        for n, t in trees:
+            if t.overlap(T.FromPolygons(p, tail)): hit[n] = hit.get(n, 0)+1
+        if trees:
+            for s in 'LR':
+                c = rig.matrix_world @ rig.pose.bones['Middle2'+s].head; grip = max(grip, min((t.find_nearest(c)[3] or 9) for _, t in trees))
+        prev = p
+    loop = max((a-b).length for a, b in zip(first, prev)); msg = f'{clip:14} frames {N:3} lowest {low[0]*1000:6.1f} mm {low[1]:7} max step {step:.3f} end gap {loop:.4f}'
+    if clip in ('walk', 'run', 'sprint'):
+        vel.sort(); m = vel[len(vel)//2]; msg += f' ground speed {m:.2f} m/s, slide p10-p90 {vel[len(vel)//10]:.2f}..{vel[len(vel)*9//10]:.2f}'
+    if trees: msg += f' finger to surface {grip*1000:.0f} mm tail hits {hit}'
+    if act.use_cyclic and loop > .002: bad.append((clip, 'loop'))
+    if low[0] < -.015 and not veh: bad.append((clip, 'ground', low))
+    if hit: bad.append((clip, 'tail', hit))
+    print('MOTION', size, msg)
+    for o in obs: bpy.data.objects.remove(o, do_unlink=True)
+print('MOTION', size, 'ISSUES' if bad else 'PASSED', bad)

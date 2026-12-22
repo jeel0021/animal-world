@@ -2,15 +2,17 @@
   "heroes": {
     "TigerLite": {
       "material": "TigerLite",
+      "motion": "../hero_rig/HeroMotion_Male.glb",
       "albedo": "textures/TigerLite.webp",
       "linear_RMA": "textures/TigerLiteRMA.webp",
-      "triangles": 4946
+      "triangles": 5010
     },
     "TigressLite": {
       "material": "TigressLite",
+      "motion": "../hero_rig/HeroMotion_Female.glb",
       "albedo": "textures/TigressLite.webp",
       "linear_RMA": "textures/TigressLiteRMA.webp",
-      "triangles": 4950
+      "triangles": 5014
     }
   },
   "master_layout": "R roughness, G metallic, B ambient occlusion",

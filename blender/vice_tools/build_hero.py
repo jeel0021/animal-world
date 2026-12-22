@@ -1,5 +1,5 @@
-"""Build one single-mesh, single-atlas hero from painted views on JungleRig.
-blender -b blender/species_tiger/Tiger.blend -P blender/vice_tools/build_hero.py -- tiger
+"""Build one single-mesh, single-atlas hero from painted views on HeroRig.
+blender -b --factory-startup -P blender/vice_tools/build_hero.py -- tiger
 Every face corner stores an atlas position and weighted source-image positions.
 The atlas is then rasterised from the paintings, so paint and mesh always agree."""
 import bpy, bmesh, sys, math
@@ -8,13 +8,12 @@ from pathlib import Path
 from mathutils import Vector as V
 root = Path.cwd(); sys.path.insert(0, str(root/'blender/vice_tools'))
 from specs import SPECS
+from rig import build, hand_frame, FINGERS
 key = sys.argv[-1]; S = SPECS[key]
 pi, cos, sin = math.pi, math.cos, math.sin
 A = 1024
-rig = bpy.data.objects['JungleRig']; rig.animation_data_clear(); rig.data.pose_position = 'REST'
-for o in list(bpy.data.objects):
-    if o != rig: bpy.data.objects.remove(o, do_unlink=True)
-rig.hide_set(False); rig.hide_viewport = rig.hide_render = False
+for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
+rig = build(S); rig.data.pose_position = 'REST'
 bone = lambda n: rig.data.bones[n].head_local.copy()
 
 # ---------- sources: remove background and extend paint past the outline
@@ -61,37 +60,40 @@ def planar(r, img, box, x, y):
     return (at(r, (x-box[0])/(box[2]-box[0]), (y-box[1])/(box[3]-box[1])), [(img, x, y, 1)])
 
 # ---------- shared scales
-s = .0019; yb = S['sole']; yc = S['crotch']; zc = (yb-yc)*s
-zt = S['shoulder_z']; ky = (zt-zc)/(yc-S['shoulder_y'])
-def Z(y): return (yb-y)*s if y > yc else zc+(yc-y)*ky
-cf, cb = S['front_cx'], S['back_cx']; sd = .00289
+s = S['s']; yb = S['sole']; sd = 1.5195*s
+def Z(y): return (yb-y)*s
+cf, cb = S['front_cx'], S['back_cx']
 fbox = (cf-S['front_hw'], S['front_y'][0], cf+S['front_hw'], S['front_y'][1])
 bbox = (cb, S['front_y'][0]-22, cb+S['front_hw'], S['front_y'][1])
-def spread(c):                       # share edge stretch between planar and arc spacing
+def spread(c, k=.45):                       # share edge stretch between planar and arc spacing
     a = 1-math.acos(max(-1, min(1, abs(c))))/(pi/2)
-    return math.copysign(.55*abs(c)+.45*a, c)
+    return math.copysign((1-k)*abs(c)+k*a, c)
 def cloth(c, front, hw, y):
-    x = spread(c)*hw*.97
+    x = spread(c, .12+.33*max(0, min(1, (y-S['wide'][0])/60)))*hw*.97     # chest keeps the painting's own spacing
     if front: return planar('front', 'body', fbox, cf+x, y)
-    return planar('back', 'body', bbox, cb+abs(x), y)
+    return planar('back', 'body', bbox, cb+abs(x), max(y, S['wide'][1]))
 def spinew(z):
-    return mix('Spine', 'Chest', (z-.97)/.17) if z >= .97 else mix('Hips', 'Spine', (z-.84)/.13)
+    a, b, c = (bone(n).z for n in ('Hips', 'Spine', 'Chest'))
+    return mix('Spine', 'Chest', (z-b)/(c-b)) if z >= b else mix('Hips', 'Spine', (z-a)/(b-a))
 
 # ---------- torso: closed loft. columns run from character right, across the front, round the back
-def ring_loft(rows, n, corner, weight, caps=(0, 0)):
+def ring_loft(rows, n, corner, weight, caps=(0, 0), hole=lambda k, i: False, first=None, ang=None):
+    ang = ang or (lambda i: 2*pi*i/n)
     ids = []
     for k, row in enumerate(rows):
-        ids.append([vert(row['p'](2*pi*i/n), weight(k, 2*pi*i/n)) for i in range(n)])
+        if k == 0 and first: ids.append(first); continue
+        ids.append([vert(row['p'](ang(i)), weight(k, ang(i))) for i in range(n)])
     for k in range(len(rows)-1):
         for i in range(n):
+            if hole(k, i): continue
             j = i+1; front = i < n//2
             q = [(k, i), (k+1, i), (k+1, j), (k, j)]
-            face([ids[a][b % n] for a, b in q], [corner(a, 2*pi*b/n, front) for a, b in q])
+            face([ids[a][b % n] for a, b in q], [corner(a, ang(b), front) for a, b in q])
     for e, c in zip((0, -1), caps):
         if c:
             r = ids[e]; mid = vert(sum((verts[i] for i in r), V())/n, wts[r[0]]); k = 0 if e == 0 else len(rows)-1
             for i in range(n):
-                f = i < n//2; cs = [corner(k, 2*pi*i/n, f), corner(k, 2*pi*(i+1)/n, f), c if c != 1 else corner(k, pi/2 if f else 1.5*pi, f)]
+                f = i < n//2; cs = [corner(k, ang(i), f), corner(k, ang(i+1), f), c if c != 1 else corner(k, pi/2 if f else 1.5*pi, f)]
                 t = [r[i], r[(i+1) % n], mid]
                 face(t if e == 0 else t[::-1], cs if e == 0 else cs[::-1])
     return ids
@@ -102,25 +104,40 @@ def oval(cx, z, rx, fy, by, pw=.86):
         c, q = -cos(a), -sin(a)
         return V((cx+rx*math.copysign(abs(c)**pw, c), cy+ry*math.copysign(abs(q)**pw, q), z))
     return p
-tors = [dict(y=y, hw=hw, p=oval(0, Z(y), hw*s, -(f-S['side_cx'])*sd, -(b-S['side_cx'])*sd)) for y, hw, b, f in S['torso']]
-ring_loft(tors, 20, lambda k, a, f: cloth(-cos(a), f, tors[k]['hw'], tors[k]['y']), lambda k, a: spinew(Z(tors[k]['y'])), (0, 1))
+def dip(a, dy): return dy*max(0, sin(a))
+def trow(y, hw, b, f, dy=0):
+    q = oval(0, 0, hw*s, -(f-S['side_cx'])*sd, -(b-S['side_cx'])*sd)
+    return dict(y=y, hw=hw, dy=dy, p=lambda a: q(a)+V((0, 0, Z(y+dip(a, dy)))))
+tors = [trow(*t) for t in S['torso']]; AH = S['armhole']
+torso_ids = ring_loft(tors, 20, lambda k, a, f: cloth(-cos(a), f, tors[k]['hw'], tors[k]['y']+dip(a, tors[k]['dy'])), lambda k, a: spinew(Z(tors[k]['y'])), (0, 1),
+    ang=lambda i: math.radians(([0, 14]+[28+20.667*q for q in range(7)]+[166, 180, 194]+[208+20.667*q for q in range(7)]+[346])[i % 20]+360*(i//20)),
+    hole=lambda k, i: AH <= k < AH+2 and i in (0, 1, 8, 9, 10, 11, 18, 19))
+# armhole loops: armpit, front, top, back. The sleeve grows from these same vertices
+def armhole(sg):
+    col = lambda i: (i if sg > 0 else 10-i) % 20; a, b, c = AH, AH+1, AH+2
+    loop = [torso_ids[k][col(i)] for k, i in ((c, 10), (c, 9), (c, 8), (b, 8), (a, 8), (a, 9), (a, 10), (a, 11), (a, 12), (b, 12), (c, 12), (c, 11))]
+    for v, q in zip(loop, (.3, .3, .3, .5, .45, .5, .5, .5, .45, .5, .3, .3)): wts[v] = mix('Chest', 'ShoulderL' if sg > 0 else 'ShoulderR', q)
+    return loop
+skirt_top = []
 
 # ---------- jacket skirt: two closed flaps, open in front, vented behind for the tail
 def skirt():
     rows = S['skirt']; m = 9; L = len(rows)
     for sg in (1, -1):
         lay = []
-        for off in (0, -.007):
+        for lay_off in (0, -.007):
             g = []
             for k, (y, hw, inner, b, f, gap) in enumerate(rows):
+                off = lay_off-.004*(k == 0)   # top edge tucks under the torso
                 rx = hw*s+off; fy = -(f-S['side_cx'])*sd-off; by = -(b-S['side_cx'])*sd+off; cy = (fy+by)/2; ry = (by-fy)/2; line = []
                 t0 = -math.acos(min(1, inner*s/rx)**1.25); t1 = math.acos(min(1, gap/rx)**1.25)
                 for i in range(m):
                     t = t0+(t1-t0)*i/(m-1); v = k/(L-1); d = (1-t/(pi/2))/2       # d 1 at front, 0 at back
-                    leg = .95*v**.8*max(0, min(1, (d-.12)/.45)); w = {'Hips': 1-leg, 'UpperLeg'+('L' if sg > 0 else 'R'): leg}
+                    q = min(1, 1.5*v); fr = max(0, min(1, (d-.22)/.5)); fr = fr*fr*(3-2*fr); sf_ = 'L' if sg > 0 else 'R'; w = {'Hips': 1-q, 'CoatF'+sf_: q*fr, 'CoatB'+sf_: q*(1-fr)}
                     if k == 0: w = spinew(Z(y))
                     line.append((vert((sg*rx*max(0, cos(t))**(.86 if k == 0 else .8), cy+ry*math.copysign(abs(sin(t))**(.86 if k == 0 else .72), t), Z(y)), w), t, y, hw))
                 g.append(line)
+                if k == 0 and lay_off == 0: skirt_top.extend(e[0] for e in line)
             lay.append(g)
         def c(e, front):
             _, t, y, hw = e
@@ -132,7 +149,8 @@ def skirt():
             for i in range(m-1):
                 q = [(k, i), (k, i+1), (k+1, i+1), (k+1, i)]; f = i < mid
                 o = [lay[0][a][b] for a, b in q]; n = [lay[1][a][b] for a, b in q]
-                face([e[0] for e in o], [c(e, f) for e in o]); face([e[0] for e in n][::-1], [flat('lining', b/8, a/8) for a, b in q][::-1])
+                face([e[0] for e in o], [c(e, f) for e in o]); # the lining starts one row down, where it can be seen, and splits on the same diagonal as the cloth so a twist cannot push it through
+                if k: r = (2, 1, 0, 3); face([n[z][0] for z in r], [flat('lining', q[z][1]/8, q[z][0]/8) for z in r])
         def rim(p, q, f):
             es = [lay[0][p[0]][p[1]], lay[0][q[0]][q[1]], lay[1][q[0]][q[1]], lay[1][p[0]][p[1]]]
             cs = [c(es[0], f), c(es[1], f)]; face([e[0] for e in es], cs+cs[::-1])
@@ -149,12 +167,10 @@ def band(rows, r, img, box, n=16, open_=0.0, wt=lambda k: mix('Chest', 'Neck', .
     for k in range(len(rows)-1):
         for i in range(n):
             q = [(k, i), (k, i+1), (k+1, i+1), (k+1, i)]
-            face([ids[a][b % N] for a, b in q], [planar(r, img, box, box[0]+(box[2]-box[0])*abs(1-2*b/n), box[3]-(box[3]-box[1])*min(1, a/(len(rows)-1))) for a, b in q])
-for b in S['bands']: band(**b)
+            face([ids[a][b % N] for a, b in q], [planar(r, img, box, box[0]+(box[2]-box[0])*abs(1-2*b/n)*.96, box[3]-(box[3]-box[1])*min(1, a/(len(rows)-1))) for a, b in q])
+for b in S['bands']: band(**{**b, 'rows': [(Z(y), *q) for y, *q in b['rows']]})
 
 # ---------- legs
-def limb_corner(rF, rB, cen, hw, v, c, front, imgF, imgB):
-    pass
 SIDES = (('L', 1), ('R', -1))
 def runs_at(img, y, x):
     m = MASK[img][int(y)]; a = b = int(x)
@@ -170,13 +186,13 @@ for sd_, sg in SIDES:
     rows = []
     for y, a, b, a2, b2 in lg:
         z = Z(y); c = kn.lerp(hip, (z-kn.z)/(hip.z-kn.z)) if z > kn.z else kn.lerp(an, (kn.z-z)/(kn.z-an.z))
-        q = 1-.20*max(0, min(1, (S['hem_y']+22-y)/45)); r = (b-a)/2*s*q; d = interp(S['leg_d'], y)*sd/2*q; cy = -(interp(S['leg_cy'], y)-S['side_cx'])*sd*.45+c.y*.55
-        rows.append(dict(z=z, v=(y-legy[0])/(legy[-1]-legy[0]), s=(y, a, b, a2, b2), p=oval(c.x, z, r, cy-d, cy+d, .93)))
+        q = 1-.10*max(0, min(1, (S['hem_y']+12-y)/45)); r = (b-a)/2*s*q; d = interp(S['leg_d'], y)*sd/2*q; cx_ = sg*((a+b)/2-cf)*s; cy = -(interp(S['leg_cy'], y)-S['side_cx'])*sd*.3+c.y*.7
+        rows.append(dict(z=z, v=(y-legy[0])/(legy[-1]-legy[0]), s=(y, a, b, a2, b2), p=oval(cx_, z, r, cy-d, cy+d, .93)))
     def corner(k, a, f, sg=sg, rows=rows):
         c = spread(-cos(a))*sg; y, x0, x1, x2, x3 = rows[k]['s']; lo, hi = (x0, x1) if f else (x2, x3)
         return (at('legF' if f else 'legB', .5+.5*c, rows[k]['v']), [('body', (lo+hi)/2+c*(hi-lo)/2*.95, max(y, S['hem_y']+(S['hem_y']-y)*.6 if y < S['hem_y'] else y), 1)])
-    def w(k, a, rows=rows):
-        z = rows[k]['z']; return mix('Hips', U, (.90-z)/.13) if z > .74 else mix(U, Lw, (.545-z)/.15)
+    def w(k, a, rows=rows, hz=hip.z, kz=kn.z, U=U, Lw=Lw):
+        z = rows[k]['z']; return mix('Hips', U, (hz+.05-z)/.12) if z > hz-.09 else mix(U, Lw, (kz+.075-z)/.15)
     ring_loft(rows, 12, corner, w, (1, 0))
 
 # ---------- sleeves, scanned across the painted arm
@@ -190,35 +206,34 @@ def scan(img, P, Q, seam, ts):
             e.append(max(r, 12))
         out.append((c+n*e[0], c-n*e[1]))
     return out
-ts = [-.09, -.02, .05, .13, .22, .33, .44, .52, .57, .63, .74, .85, .92, 1]
+ts = [-.02, .045, .12, .22, .33, .44, .52, .57, .63, .74, .85, .92, 1]
 sF = scan('body', *S['armF'], ts); sB = scan('body', *S['armB'], ts)
 for sd_, sg in SIDES:
     sh, a, e, m = ['Shoulder'+sd_, 'UpperArm'+sd_, 'LowerArm'+sd_, 'Hand'+sd_]; PA, PE, PM = bone(a), bone(e), bone(m)
-    PA = PA+V((sg*S['arm_out'], 0, S['arm_up'])); l1, l2 = (PE-PA).length, (PM-PE).length; fe = l1/(l1+l2); rows = []
+    l1, l2 = (PE-PA).length, (PM-PE).length; fe = l1/(l1+l2); rows = []
     for k, t in enumerate(ts):
         c = PA.lerp(PE, t/fe) if t < fe else PE.lerp(PM, (t-fe)/(1-fe)*1.03)
         d = ((PE-PA).normalized()*(1-min(1, max(0, (t-fe+.1)/.2)))+(PM-PE).normalized()*min(1, max(0, (t-fe+.1)/.2))).normalized()
-        n = V((sg*-d.z, 0, sg*d.x)).normalized(); r = (sF[k][0]-sF[k][1]).length/2*s*S['arm_k']
-        if t < 0: r *= .80 if t < -.05 else .95
+        n = V((sg*-d.z, 0, sg*d.x)).normalized(); r = (sF[k][0]-sF[k][1]).length/2*s*S.get('arm_k', 1)
+        P_, Q_ = V(S['armF'][0]), V(S['armF'][1]); ax = P_+(Q_-P_)*max(0, min(.985, t)); off = (sF[k][0]+sF[k][1])/2-ax; c = c+V((sg*off.x*s, 0, -off.y*s))*max(0, 1-max(0, t-.75)*4)
         def p(q, c=c, n=n, r=r): return c+n*(-cos(q)*r)*1.0+V((0, -sin(q)*r*1.02, 0))
         rows.append(dict(t=t, p=p))
     def corner(k, q, f, rows=rows):
+        if k == 0:   # start from the jacket's own paint so the seam has no tone step
+            i = round(q/(2*pi/12)) % 12; y = S['torso'][AH+(0 if i in (4, 5, 6, 7, 8) else 1 if i in (3, 9) else 2)][0]; hw = np.interp(y, *zip(*[(t[0], t[1]) for t in S['torso']]))
+            return (at('armF' if f else 'armB', .5-.5*spread(cos(q)), 0), [('body', (cf if f else cb)+hw*(.97 if i in (0, 5, 6, 7, 1, 11) else .88), y+8, 1)])
         c = spread(-cos(q)); s0 = (sF if f else sB)[k]; mid = (s0[0]+s0[1])/2; h = (s0[0]-s0[1])/2; x = mid+h*c*.94
-        return (at('armF' if f else 'armB', .5+.5*c, (rows[k]['t']+.09)/1.09), [('body', x.x, x.y, 1)])
-    def w(k, q, rows=rows):
+        return (at('armF' if f else 'armB', .5+.5*c, (rows[k]['t']+.02)/1.02), [('body', x.x, x.y, 1)])
+    def w(k, q, rows=rows, a=a, e=e, sh=sh, sd_=sd_, fe=fe):
         t = rows[k]['t']
-        if t < .2: return mix('Chest', a, .25+(t+.09)/.24)
-        return mix(a, e, (t-fe+.09)/.18)
-    ring_loft(rows, 10, corner, w, (1, 0))
+        if t < .2: return mix(sh, a, .35+(t-.045)/.16)
+        return mix(a, e, (t-fe+.09)/.18) if t < .7 else mix(e, 'LowerArmTwist'+sd_, (t-.66)/.24)
+    ring_loft(rows, 12, corner, w, (0, 0), first=armhole(sg))
 
 # ---------- hands: painted back and palm share one outline
-H = S['hand']
+H = S['hand']; hs_ = H['scale']
 def hand(sd_, sg):
-    M = bone('Hand'+sd_); d = (bone('Middle'+sd_)-M); d = (rig.data.bones['Hand'+sd_].tail_local-M).normalized()
-    wd = bone('Index'+sd_)-bone('Ring'+sd_); wd = (wd-d*wd.dot(d)).normalized(); nr = d.cross(wd)
-    if nr.x*sg < 0: nr = -nr
-    hs = H['scale']
-    def P(x, y, o): return M+d*((y-H['wrist'])*hs-.012)+wd*((x-H['cx'])*hs)+nr*o
+    M = bone('Hand'+sd_); P = hand_frame(S, M, (M-bone('LowerArm'+sd_)).normalized(), sg)
     def C(x, y, back):
         bx = H['back']; u, v = (x-bx[0])/(bx[2]-bx[0]), (y-bx[1])/(bx[3]-bx[1])
         if back: return (at('handB', u, v), [('parts', x, y, 1)])
@@ -237,9 +252,11 @@ def hand(sd_, sg):
     HN = 'Hand'+sd_
     tube([(x, y, hw, th, 0) for x, y, hw, th in H['palm']], 10, lambda k: {HN: 1}, (H['cx'], H['palm'][-1][1]+14, 0))
     for nm, x0, y0, x1, y1, hw, cl in H['fingers']:
-        B = nm+sd_; L = y1-y0; th = hw*hs*.95; curl = lambda q: -.030*q*q
+        B = nm+sd_; L = y1-y0; th = hw*hs_*.95; curl = lambda q: -.030*q*q
         rows = [(x0+(x1-x0)*q, y0+L*q, hw*k, th*k, curl(q)) for q, k in ((0, .95), (.38, 1.02), (.75, .95), (.97, .62))]
-        tube(rows, 6, lambda k, B=B: mix(HN, B, [.35, 1, 1, 1][k]), (x1+cl[0], y1+cl[1], curl(1)-.010))
+        J_ = [nm+q+sd_ for q in ('', '2', '3')[:dict(FINGERS)[nm]]]
+        W_ = [mix(HN, J_[0], .45), mix(J_[0], J_[1], .5), mix(J_[1], J_[-1], .5), {J_[-1]: 1}]
+        tube(rows, 6, lambda k, W_=W_: W_[k], (x1+cl[0], y1+cl[1], curl(1)-.008))
 for sd_, sg in SIDES: hand(sd_, sg)
 
 # ---------- feet: top painting, real toes and claws
@@ -248,7 +265,7 @@ def foot(sd_, sg):
     F, TO = 'Foot'+sd_, 'Toes'+sd_; ax = bone(F).x; fs = T['scale']; bx = T['box']
     def C(x, y): return (at('foot', (x-bx[0])/(bx[2]-bx[0]), (y-bx[1])/(bx[3]-bx[1])), [('parts', x, y, 1)])
     def yy(iy): return T['heel']-(iy-T['y0'])*fs
-    fw = lambda y: mix(F, TO, (-y-.10)/.06)
+    fw = lambda y, ty=bone(TO).y: mix(F, TO, (ty+.025-y)/.05)
     n = 12; g = []
     # ankle rings then instep rings, all swept from vertical to forward
     rows = T['rows']
@@ -263,8 +280,8 @@ def foot(sd_, sg):
     for k in (0, len(rows)-1): face(g[k] if k else g[k][::-1], [C(T['cx']+rows[k][3]*.8*cos(2*pi*i/n), rows[k][0]) for i in (range(n) if k else range(n-1, -1, -1))])
     # ankle shaft disappears into the trouser hem
     sh = []
-    for z, r, iy in ((.185, .052, T['box'][1]+6), (.13, .056, T['box'][1]+40), (.075, .064, T['box'][1]+85)):
-        sh.append((iy, r, [vert((ax+sg*r*T['shaft']*cos(2*pi*i/10), .008+r*T['shaft']*1.12*sin(2*pi*i/10), z), mix(F, F, 1)) for i in range(10)]))
+    for z, r, iy in ((bone(F).z+.075, .052, T['box'][1]+6), (bone(F).z+.018, .056, T['box'][1]+40), (.07, .064, T['box'][1]+85)):
+        sh.append((iy, r, [vert((ax+sg*r*T['shaft']*cos(2*pi*i/10), bone(F).y-.006+r*T['shaft']*1.12*sin(2*pi*i/10), z), {F: 1}) for i in range(10)]))
     for k in range(2):
         for i in range(10):
             q = [(k, i), (k, i+1), (k+1, i+1), (k+1, i)]
@@ -344,7 +361,8 @@ def views(k, i):
     if ((dep-ex[0])/ex[2])**2+((ys-ex[1])/ex[3])**2 < 1: ws = 0
     if i >= len(D['cols'])+1: wf = 0
     if wf+wb+ws < 1e-3: wf = 1
-    return [('head', hc+dx, y, wf), ('head', D['back_cx']+dx, y, wb), ('head', dep, ys, ws)]
+    by = yb-HZ(y)/s; bk = max(0, min(1, (y-chin-6)/40)) if i < len(D['cols']) else 0
+    return [('head', hc+dx, y, wf*(1-bk)), ('head', D['back_cx']+dx, y, wb*(1-bk)), ('head', dep, ys, ws*(1-bk)), ('body', cf+min(dx*hs/s, S['neck_hw']), max(by, S['neck_y']), bk)]
 hd = {1: [], -1: []}
 for sg in (1, -1):
     for k, (y, sf, tag) in enumerate(J):
@@ -370,6 +388,31 @@ for sg in (1, -1):
     for i in range(K-1):
         cs = [(at('head', arc[i], 0), views(0, i)), (at('head', arc[i+1], 0), views(0, i+1)), (at('head', (arc[i]+arc[i+1])/2, 0), views(0, i))]
         ids = [hd[sg][0][i], hd[sg][0][i+1], crown]; face(ids if sg > 0 else ids[::-1], cs if sg > 0 else cs[::-1])
+
+# ---------- eyelids: patches hidden under the brow that roll down over the painted eye
+def skin(x, y):          # depth of the faceted head mesh, not the smooth formula
+    rs = D['rows']; k = max(0, min(len(rs)-2, sum(q <= y for q in rs)-1)); v = []
+    for q in rs[k:k+2]: f = surf(q)[:len(D['cols'])]; v.append(float(np.interp(x, [e[0] for e in f], [e[1] for e in f])))
+    return v[0]+(v[1]-v[0])*(y-rs[k])/(rs[k+1]-rs[k])
+def lids():
+    ex, ey = D['eye']; ed = S['rig']['eye_dep']; hw, up, lo = S['rig']['lid']; N = 7; c, q = cos(LID_OPEN*pi/180), sin(LID_OPEN*pi/180)
+    for sd_, sg in SIDES:
+        g = []
+        for v in (0, .13, .55, 1):
+            line = []
+            for i in range(N):
+                u = 2*i/(N-1)-1; a = 1-abs(u)**2.2; x = ex+hw*u; dy = lo*a+(-up-lo)*a*v+2*(1-a); d = skin(x, ey+dy)+7-ed
+                y_, d_ = -dy*c+d*q, d*c+dy*q     # closed shape rolled up and back into the skull
+                line.append(vert((sg*x*hs, -(ed+d_-DC)*hs+D['off_y'], HZ(ey)+y_*hs), {'Lid'+sd_: 1}))
+            g.append(line)
+        sf = surf(ey+60)[:len(D['cols'])]; xs = [e[0] for e in sf]
+        def C(a, b):
+            x, y = 22+40*b/(N-1), ey+74-13*a; return (at('head', float(np.interp(x, xs, arc[:len(xs)])), (y-y0)/(y1-y0)), None)
+        for a in range(3):
+            for b in range(N-1):
+                t = [(a, b), (a, b+1), (a+1, b+1), (a+1, b)]; face([g[i][j] for i, j in t], [flat('dark') if a == 0 else C(i, j) for i, j in t])
+LID_OPEN = 80
+lids()
 
 # ---------- ears
 E_ = D['ear']
@@ -415,12 +458,6 @@ for cs in corners:
             if mark: hit[Y[sel], X[sel]] = True
 alb = grow(alb, hit, 12)
 alb[alb.sum(2) == 0] = S['fill']
-# chin shadow on the painted neck hides the join with the head mesh
-x, y, w, h = R['front']; ny_ = S.get('neck_shade')
-if ny_:
-    px = np.arange(w)/w*2-1; py = np.arange(h)/h*(fbox[3]-fbox[1])+fbox[1]
-    k = np.clip((ny_[1]-py)/(ny_[1]-ny_[0]), 0, 1)[:, None]*np.clip((ny_[2]/S['front_hw']-abs(px))*8, 0, 1)[None]
-    alb[y:y+h, x:x+w] *= (1-.62*k**.8)[..., None]
 # masks: R ambient occlusion, G roughness, B metallic
 orm = np.zeros_like(alb); orm[..., 0] = 1; orm[..., 1] = .91
 mx, mn = alb.max(2), alb.min(2); sat = (mx-mn)/np.maximum(mx, .01)
@@ -429,6 +466,8 @@ def rect(r): x, y, w, h = R[r]; return np.s_[max(0, y-4):y+h+4, max(0, x-4):x+w+
 for r in ('front', 'back', 'legF', 'legB', 'armF', 'armB', 'collar', 'scarf', 'lining'):
     k = rect(r); g = (sat[k] > .52) & (hue[k] > .42) & (alb[k][..., 0] > .35) & (alb[k][..., 0] > alb[k][..., 1])
     if r in ('legF', 'legB', 'scarf', 'lining'): g[:] = False
+    if r == 'front':      # throat fur is not gold
+        h, w = g.shape; yy = np.arange(h)[:, None]/h*(fbox[3]-fbox[1])+fbox[1]; xx = abs(np.arange(w)[None]/w*2-1)*S['front_hw']; g &= ~((yy < 205) & (xx < S['neck_hw']+8-(yy-150)*.6))
     orm[k][..., 1] = np.where(g, .34, .86); orm[k][..., 2] = np.where(g, .80, 0)
 for r in ('handB', 'handP', 'foot'):
     k = rect(r); g = mx[k] < .27; orm[k][..., 1] = np.where(g, .55, .91)
@@ -460,6 +499,17 @@ for b in rig.data.bones: ob.vertex_groups.new(name=b.name)
 for i, w in enumerate(wts):
     for b, x in w.items(): ob.vertex_groups[b].add([i], x, 'REPLACE')
 bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); bm.to_mesh(me); bm.free()
+# matching normals across hidden joins stop the light from drawing a line there
+me.update(); nr = [v.normal.copy() for v in me.vertices]; out = [n.copy() for n in nr]
+near = lambda v, pool: min(pool, key=lambda i: (verts[i]-verts[v]).length)
+tp = [i for r_ in torso_ids for i in r_]; neck = [hd[g][k][i] for g in (1, -1) for k in range(len(J)-3, len(J)) for i in range(len(D['cols']))]
+for v in skirt_top: out[v] = nr[near(v, tp)]
+for i in range(1, 10): out[torso_ids[0][i]] = nr[near(torso_ids[0][i], neck)]
+ku = next(k for k, q in enumerate(J) if q[2] == 'in')-1
+for g in (1, -1):
+    for i in range(K):
+        n = (nr[hd[g][ku-1][i]]+nr[hd[g][ku+3][i]]).normalized(); out[hd[g][ku][i]] = out[hd[g][ku+2][i]] = n
+me.normals_split_custom_set_from_vertices(out)
 m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.nodes['Principled BSDF']; m.use_backface_culling = False
 t = nt.nodes.new('ShaderNodeTexImage'); t.image = ia; nt.links.new(t.outputs[0], bs.inputs['Base Color'])
 t = nt.nodes.new('ShaderNodeTexImage'); t.image = io; sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(t.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs[1], bs.inputs['Roughness']); nt.links.new(sp.outputs[2], bs.inputs['Metallic'])
