@@ -1,9 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3]
-
-[ext_resource type="Texture2D" path="res://assets/env_garage_jugaad/textures/Town1024.webp" id="1_v0qr5"]
-
-[resource]
-resource_name = "Town1024_Timber"
-cull_mode = 0
-albedo_texture = ExtResource("1_v0qr5")
-roughness = 0.56

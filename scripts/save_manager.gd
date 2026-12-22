@@ -5,9 +5,6 @@ const SAVE_PATH := "user://save.json"
 
 var data: Dictionary = {
 	"character": "Tiger",
-	"palette": "default",
-	"eyes": "default",
-	"show_antlers": true,
 	"vehicle": "motorcycle",
 	"rocket_booster": false,
 	"monster_tyres": false,

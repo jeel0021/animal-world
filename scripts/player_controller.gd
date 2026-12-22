@@ -1,30 +1,18 @@
 extends CharacterBody3D
-## Playable character controller sharing JungleRig + single JungleMotion library.
+## Playable character on HeroRig. Clip speed follows ground speed so the feet do not slide.
 
 signal character_changed(char_name: String)
 
-const WALK_SPEED := 3.6
-const RUN_SPEED := 6.6
-const SPRINT_SPEED := 9.2
+const Heroes := preload("res://scripts/heroes.gd")
+const WALK_SPEED := 1.8
+const RUN_SPEED := 4.5
+const SPRINT_SPEED := 7.2
 const JUMP_VEL := 6.4
 const GRAVITY := 18.0
 const SEAT_Y_OFFSET := -0.625
 
-const CHAR_LIST := ["Tiger", "Tigress", "Bear", "SheBear", "Stag", "Doe"]
-const CHAR_SCENES := {
-	"Tiger": "res://assets/baked_chars/Tiger.tscn",
-	"Tigress": "res://assets/baked_chars/Tigress.tscn",
-	"Bear": "res://assets/baked_chars/Bear.tscn",
-	"SheBear": "res://assets/baked_chars/SheBear.tscn",
-	"Stag": "res://assets/baked_chars/Stag.tscn",
-	"Doe": "res://assets/baked_chars/Doe.tscn",
-}
-const SHARED_ANIM_PATH := "res://assets/char_anims/jungle_motion.res"
 
 var current_char := "Tiger"
-var current_palette := "default"
-var current_eyes := "default"
-var show_antlers := true
 
 var visual_root: Node3D
 var char_instance: Node3D
@@ -36,11 +24,10 @@ var camera_ref: Camera3D
 var move_input := Vector2.ZERO
 var sprint_held := false
 var in_vehicle: Node3D = null
-var _emote_timer := 0.0
+var _emote_timer := 0.0  # holds a one-shot clip until it ends or the player moves
 var _step_timer := 0.0
 var _was_on_floor := true
 var _current_anim := ""
-var _shared_lib: AnimationLibrary
 var _col: CollisionShape3D
 
 
@@ -61,103 +48,22 @@ func _ready() -> void:
 	visual_root.rotation.y = PI
 	add_child(visual_root)
 
-	_shared_lib = load(SHARED_ANIM_PATH) as AnimationLibrary
 	set_character(current_char)
 
 
-func set_character(cname: String, palette: String = "default", eyes: String = "default", antlers: bool = true) -> void:
-	if not CHAR_SCENES.has(cname):
-		cname = "Tiger"
-	current_char = cname
-	current_palette = palette
-	current_eyes = eyes
-	show_antlers = antlers
-
+func set_character(hero: String) -> void:
+	if not Heroes.HEROES.has(hero):
+		hero = "Tiger"
+	current_char = hero
 	if char_instance != null:
-		char_instance.get_parent().remove_child(char_instance)
+		visual_root.remove_child(char_instance)
 		char_instance.queue_free()
-		char_instance = null
-		anim_player = null
-
-	var packed: PackedScene = load(CHAR_SCENES[cname]) as PackedScene
-	if packed == null:
-		printerr("Failed to load character scene: ", CHAR_SCENES[cname])
-		return
-	char_instance = packed.instantiate() as Node3D
+	char_instance = Heroes.create(hero)
 	visual_root.add_child(char_instance)
-
-	anim_player = AnimationPlayer.new()
-	anim_player.name = "SharedAnimPlayer"
-	char_instance.add_child(anim_player)
-	anim_player.root_node = NodePath("..")
-	if _shared_lib != null:
-		anim_player.add_animation_library("", _shared_lib)
-
-	_apply_customization(char_instance, cname, palette, eyes, antlers)
+	anim_player = char_instance.get_node("Motion")
 	_current_anim = ""
-	if in_vehicle != null:
-		_play_anim(in_vehicle.call("get_drive_anim"))
-	else:
-		_play_anim("idle")
-	character_changed.emit(cname)
-
-
-static func _apply_customization(root: Node, cname: String, palette: String, eyes: String, antlers: bool) -> void:
-	# Toggle Stag antlers cleanly.
-	var ant: Node = _find_named(root, "Antlers")
-	if ant is Node3D:
-		(ant as Node3D).visible = antlers
-
-	# Optional palette swap for Tiger/Tigress using baked shared materials.
-	if palette == "alt" and cname in ["Tiger", "Tigress"]:
-		var is_tiger := cname == "Tiger"
-		var prefix := "Bengal_Jade" if is_tiger else "Bengal_Workshop"
-		var swap_map := {
-			"Fur": load("res://assets/baked_shared/%s_Fur.tres" % prefix) as Material,
-			"Cloth": load("res://assets/baked_shared/%s_Cloth.tres" % prefix) as Material,
-			"Leather": load("res://assets/baked_shared/%s_Leather.tres" % prefix) as Material,
-			"Hardware": load("res://assets/baked_shared/%s_Hardware.tres" % prefix) as Material,
-		}
-		_swap_materials_by_suffix(root, swap_map)
-
-	if eyes in ["amber", "jade"]:
-		var eye_mat_path := "res://assets/baked_shared/%s_Iris.tres" % ("Amber" if eyes == "amber" else "Jade")
-		var eye_mat := load(eye_mat_path) as Material
-		if eye_mat != null:
-			_swap_eye_material(root, eye_mat)
-
-
-static func _swap_materials_by_suffix(node: Node, swap_map: Dictionary) -> void:
-	if node is MeshInstance3D:
-		var mi := node as MeshInstance3D
-		if mi.mesh != null:
-			for s in range(mi.mesh.get_surface_count()):
-				var mat := mi.get_active_material(s)
-				if mat == null:
-					continue
-				for suffix in swap_map.keys():
-					if mat.resource_name.ends_with("_" + suffix) and swap_map[suffix] != null:
-						mi.set_surface_override_material(s, swap_map[suffix])
-	for c in node.get_children():
-		_swap_materials_by_suffix(c, swap_map)
-
-
-static func _swap_eye_material(node: Node, eye_mat: Material) -> void:
-	if node is MeshInstance3D and (node.name == "EyeL" or node.name == "EyeR"):
-		var mi := node as MeshInstance3D
-		mi.set_surface_override_material(0, eye_mat)
-	for c in node.get_children():
-		_swap_eye_material(c, eye_mat)
-
-
-static func _find_named(node: Node, target_name: String) -> Node:
-	if node.name == target_name:
-		return node
-	for c in node.get_children():
-		var found := _find_named(c, target_name)
-		if found != null:
-			return found
-	return null
+	_play_anim(in_vehicle.call("get_drive_anim") if in_vehicle != null else "idle")
+	character_changed.emit(hero)
 
 
 func mount_vehicle(veh: Node3D, seat_socket: Node3D, drive_anim: String) -> void:
@@ -171,6 +77,7 @@ func mount_vehicle(veh: Node3D, seat_socket: Node3D, drive_anim: String) -> void
 	position = Vector3(0.0, SEAT_Y_OFFSET, 0.0)
 	rotation = Vector3.ZERO
 	visual_root.rotation.y = 0.0
+	anim_player.speed_scale = 1.0
 	_play_anim(drive_anim, 0.12)
 
 
@@ -239,7 +146,10 @@ func _physics_process(delta: float) -> void:
 
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
-	elif _was_on_floor == false:
+	elif not _was_on_floor:
+		if input_vec.length_squared() < 0.01:
+			_emote_timer = 0.4
+			_play_anim("jump_land", 0.06)
 		if audio_mgr != null:
 			audio_mgr.call("play_sfx", "land", -8.0)
 
@@ -254,14 +164,16 @@ func _physics_process(delta: float) -> void:
 			_play_anim("jump_air", 0.12)
 	elif _emote_timer > 0.0:
 		_emote_timer -= delta
-	elif h_speed > 7.5:
+	elif h_speed > 5.6:
 		_play_anim("sprint", 0.12)
-	elif h_speed > 4.2:
+	elif h_speed > 2.6:
 		_play_anim("run", 0.12)
 	elif h_speed > 0.3:
 		_play_anim("walk", 0.12)
 	else:
 		_play_anim("idle", 0.16)
+	var stride := Heroes.stride(current_char, _current_anim)
+	anim_player.speed_scale = h_speed / stride if stride > 0.0 else 1.0
 
 	if is_on_floor() and h_speed > 0.8:
 		_step_timer -= delta * (h_speed / 4.2)

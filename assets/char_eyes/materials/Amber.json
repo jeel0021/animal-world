@@ -1,9 +1,0 @@
-{
-  "baseColor": "../textures/Amber.webp",
-  "colourSpace": "sRGB",
-  "manifest": "../materials.json",
-  "model": "AmberEyes",
-  "slots": [
-    "Amber_Iris"
-  ]
-}

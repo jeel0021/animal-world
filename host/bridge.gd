@@ -35,8 +35,7 @@ func _screen(next: String) -> void:
 			studio = CanvasLayer.new()
 			add_child(studio)
 			ui.build_turntable(studio)
-		var p: Node = world.player
-		ui.preview_hero(p.current_char, p.current_palette, p.current_eyes, p.show_antlers)
+		ui.preview_hero(world.player.current_char)
 		ui.rotate_preview(0.0)
 	elif studio != null:
 		studio.queue_free()
@@ -75,15 +74,13 @@ func _command(cmd: Dictionary) -> void:
 		"preview", "apply":
 			if studio == null or not value is Dictionary:
 				return
-			if value.get("hero") not in ui.PORTRAITS or value.get("palette") not in ["default", "alt"]:
-				return
-			if value.get("eyes") not in ["default", "amber", "jade"] or not value.get("antlers") is bool:
+			if value.get("hero") not in ui.Heroes.HEROES:
 				return
 			if cmd.action == "apply":
-				ui.character_selected.emit(value.hero, value.palette, value.eyes, value.antlers)
+				ui.character_selected.emit(value.hero)
 				_screen("play")
 			else:
-				ui.preview_hero(value.hero, value.palette, value.eyes, value.antlers)
+				ui.preview_hero(value.hero)
 		_: return
 	world.audio_mgr.play_sfx("ui_tap", -10.0)
 	_publish()
@@ -140,6 +137,5 @@ func _publish() -> void:
 		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.boost_heat if driving else 0,
 		"weather": world.weather_mgr.current_mood, "quality": world.weather_mgr.current_quality,
 		"fps": Engine.get_frames_per_second(), "hero": p.current_char,
-		"palette": p.current_palette, "eyes": p.current_eyes, "antlers": p.show_antlers,
 	}
 	host.call("publish", "state", JSON.stringify(state))

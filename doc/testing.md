@@ -1,45 +1,25 @@
 # Testing
 
-Run from Monsoon with Godot 4.7.2 and gl_compatibility.
-
-## Mac
-
-Open the project and press F5 for a visual check. Visit cameras 1–5, walk and fly, cross the gate, swim and change moods with M. F1–F3 select quality. For automated checks use the following commands.
+Run from the project folder with Godot 4.7.2.
 
 ```sh
-godot --headless --fixed-fps 60 --quit-after 1800 -s Sources/test_cycle.gd
-godot --headless --fixed-fps 60 --quit-after 1800 -s Sources/test_flight.gd
+godot --headless --import                              # after adding or changing assets
+godot --headless -s tests/test_smoke.gd                # must end in ALL PASS
+godot --rendering-method gl_compatibility --fixed-fps 60 -s tests/test_capture.gd   # screenshots in tmp/, look at them
+godot --rendering-method gl_compatibility --always-on-top -s tests/test_perf.gd     # only when speed matters
 ```
 
-Require PASS in each run. Inspect the logs for missing resources and script errors even if the exit code is zero.
+The smoke test may print a few "resources still in use at exit" lines. Any other error is a failure.
+
+For heroes and clips also run the checks in [hero](hero.md).
+
+Keys on Mac: WASD move, Shift sprint, Space jump, E enter or leave a vehicle, R roar, H horn, M weather, C choose hero, F1 to F3 quality.
 
 ## Android
 
-Use the Pixel_8_Pro AVD on emulator-5554 with adb on PATH. Verify the retained build with `(cd build && shasum -a 256 -c Monsoon.apk.sha256)`. Use a separate name for test exports.
-
 ```sh
-bash Tools/mobile/export.sh bench probe
-bash Tools/mobile/check.sh probe
-bash Tools/mobile/export.sh game playable
-bash Tools/mobile/play.sh playable
+sh scripts/tools/disk_check.sh
+cd app && npm run android:apk
 ```
 
-The probe replaces the installed game temporarily. Finish with the playable build. Check fullscreen edges, movement, look, jumping, flight, presets and moods. The FPS panel measures touch delivery to Godot’s next post-draw signal. It excludes screen response.
-
-Realme C21Y performance remains unverified until measured on that phone.
-
-## Rebuild note
-
-After the rebuild, keep automated tests under `tests/`. Gemini Helium owns optimization → Godot → Android testing. Do not launch benchmarks while files are being cleared, and do not write or send agent prompts until the author asks.
-
-## Waterwheel handoff for Gemini
-
-Run from Monsoon on Mac. Keep the test window visible until PASS.
-
-```sh
-godot --rendering-method gl_compatibility --fixed-fps 60 --always-on-top -s Sources/test_waterwheel.gd
-```
-
-The script creates one isolated instance of `res://Assets/Waterwheel/Waterwheel.tscn`. Check the log for atlas, draw, mesh, rotation and collision results. Compare `build/gd_*.png` with the local Blender references `build/bl_*.png` and inspect the paired `build/switch_*.png` frames. Rain uses overcast lighting only.
-
-For interactive QA use a temporary test scene. Place the pivot 1.35 m above water. Try 0, 6 and −6 rpm. Check player capsule contact at both supports, the feet and the paddle guard. At 75° vertical FOV move out past 26.4 and 49.5 m, then back through 40.5 and 21.6 m. Watch for chatter, highlight changes and shadow jumps. Repeat on Pixel 8 Pro before sign-off. Leave the live world and Phase 3 untouched.
+This builds `build/JungleCity.apk` with Node, JDK 17, Android SDK 37 and NDK 28.2. It stages several gigabytes in `build/hybrid/`, so run `sh scripts/tools/clean.sh --builds` when you no longer need them. Use the Pixel_8_Pro emulator for layout and touch checks. Emulator FPS says nothing about real phones. Realme C21Y is the low-end target and stays untested until someone measures it.

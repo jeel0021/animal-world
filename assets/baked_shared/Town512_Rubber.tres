@@ -1,9 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3]
-
-[ext_resource type="Texture2D" path="res://assets/env_street_props/textures/Town512.webp" id="1_dbwd6"]
-
-[resource]
-resource_name = "Town512_Rubber"
-cull_mode = 0
-albedo_texture = ExtResource("1_dbwd6")
-roughness = 0.89

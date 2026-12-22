@@ -1,9 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3]
-
-[ext_resource type="Texture2D" path="res://assets/env_garage_jugaad/textures/Town1024.webp" id="1_qn1ui"]
-
-[resource]
-resource_name = "Town1024_Masonry"
-cull_mode = 0
-albedo_texture = ExtResource("1_qn1ui")
-roughness = 0.91

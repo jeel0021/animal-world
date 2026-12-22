@@ -17,6 +17,6 @@ module.exports = function Phone({state:s}) {
         line(item('Sun','sun','weather','sunny',s.weather==='sunny'),
           item('Rain','monsoon','weather','monsoon',s.weather==='monsoon'),
           item('Night','night','weather','night',s.weather==='night')),
-        line(item('Garage','garage','garage'),item('Stunt road','pin','stunt')),
+        line(item('Start','garage','garage'),item('Stunt road','pin','stunt')),
         line(...['Low','Medium','High'].map((name,i)=>item(name,null,'quality',i,s.quality===i))))));
 };

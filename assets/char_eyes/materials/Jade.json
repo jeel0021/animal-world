@@ -1,9 +1,0 @@
-{
-  "baseColor": "../textures/Jade.webp",
-  "colourSpace": "sRGB",
-  "manifest": "../materials.json",
-  "model": "AmberEyesF",
-  "slots": [
-    "Jade_Iris"
-  ]
-}

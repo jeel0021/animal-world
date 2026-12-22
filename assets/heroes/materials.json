@@ -1,0 +1,33 @@
+{
+  "heroes": {
+    "Tiger": {
+      "material": "Tiger",
+      "motion": "motion/HeroMotion_Male.glb",
+      "albedo": "textures/Tiger.webp",
+      "linear_RMA": "textures/Tiger_RMA.webp",
+      "triangles": 5010
+    },
+    "Tigress": {
+      "material": "Tigress",
+      "motion": "motion/HeroMotion_Female.glb",
+      "albedo": "textures/Tigress.webp",
+      "linear_RMA": "textures/Tigress_RMA.webp",
+      "triangles": 5014
+    }
+  },
+  "master_layout": "R roughness, G metallic, B ambient occlusion",
+  "embedded": "PNG sRGB base color 1024 and PNG linear glTF ORM 512",
+  "roughness": {
+    "fur": 0.91,
+    "cloth": 0.86,
+    "gold": 0.34,
+    "claw": 0.55,
+    "nose": 0.42,
+    "eye": 0.1
+  },
+  "metallic": {
+    "gold": 0.8,
+    "other": 0
+  },
+  "ambient_occlusion": "constant 1.0, not baked"
+}

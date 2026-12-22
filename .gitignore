@@ -1,11 +1,16 @@
-.godot/
-
-/addons/godot_ai/
-/.codex/
-
-/override.cfg
-
-/build/
-
 .DS_Store
-/Kit/assets.json
+/.godot/
+/.codex/
+/override.cfg
+__pycache__/
+
+# exports only
+/build/*
+!/build/.gdignore
+
+# scratch: renders, logs, one-off scripts
+/tmp/*
+!/tmp/.gdignore
+
+# author reference pictures, never pushed
+/concept/reference/

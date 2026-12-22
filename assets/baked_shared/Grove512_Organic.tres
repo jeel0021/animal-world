@@ -1,9 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3]
-
-[ext_resource type="Texture2D" path="res://assets/nat_trees_palm/textures/Grove512.webp" id="1_q3a6v"]
-
-[resource]
-resource_name = "Grove512_Organic"
-cull_mode = 2
-albedo_texture = ExtResource("1_q3a6v")
-roughness = 0.92

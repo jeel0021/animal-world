@@ -1,9 +1,0 @@
-[gd_resource type="StandardMaterial3D" format=3]
-
-[ext_resource type="Texture2D" path="res://assets/nat_trees_banyan/textures/Grove1024.webp" id="1_ewhbn"]
-
-[resource]
-resource_name = "Grove1024_Organic"
-cull_mode = 2
-albedo_texture = ExtResource("1_ewhbn")
-roughness = 0.92

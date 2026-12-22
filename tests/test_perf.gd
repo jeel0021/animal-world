@@ -57,15 +57,9 @@ func _run() -> void:
 		wmgr.call("apply_quality", lvl)
 		if pacing != null:
 			pacing.call("set_quality", lvl)
-		wmgr.call("apply_weather", "sunny")
-		await _bench_view(pname + "/Sunny/Spawn", cam, Vector3(-72, 2.8, 96.5), Vector3(-72, 1.4, 112), 40)
-		await _bench_view(pname + "/Sunny/Garage", cam, Vector3(-78, 4.2, 114), Vector3(-68, 1.5, 99), 40)
-		await _bench_view(pname + "/Sunny/Market", cam, Vector3(31, 3.0, -64.5), Vector3(52, 1.8, -86), 40)
-		await _bench_view(pname + "/Sunny/Stunt", cam, Vector3(119, 5.2, 78), Vector3(110, 1.6, 44), 40)
-		wmgr.call("apply_weather", "monsoon")
-		await _bench_view(pname + "/Monsoon/Garage", cam, Vector3(-78, 4.2, 114), Vector3(-68, 1.5, 99), 40)
-		wmgr.call("apply_weather", "night")
-		await _bench_view(pname + "/Night/Garage", cam, Vector3(-78, 4.2, 114), Vector3(-68, 1.5, 99), 40)
+		for mood in ["sunny", "monsoon", "night"]:
+			wmgr.call("apply_weather", mood)
+			await _bench_view("%s/%s/Spawn" % [pname, mood], cam, Vector3(1.6, 1.7, 11.0), Vector3(0.0, 1.0, 0.0), 40)
 
 	print("=== PERF BENCH COMPLETE ===")
 	quit(0)

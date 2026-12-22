@@ -1,0 +1,68 @@
+# Heroes, HeroRig and animation
+
+| | Tiger | Tigress |
+|---|---:|---:|
+| Height | 1.80 m | 1.68 m |
+| Triangles | 5,010 | 5,014 |
+| Surfaces and materials | 1 | 1 |
+| Rig size | Male | Female |
+
+## HeroRig
+
+`scripts/hero/rig.py` holds one bone layout for every hero, 77 bones: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each hero's spec.
+
+`animate.py` bakes one library per body size, `HeroMotion_Male` and `HeroMotion_Female`, with the same 16 clip names. Heroes with the same joint positions share a library. A new body size, such as a heavy bear, needs its own bake.
+
+The tail rests on the centre line. `tail_k` in the spec sets its length, so the same motion is meant to serve short tails too.
+
+| Use | Clips |
+|---|---|
+| Moving | idle, walk, run, sprint, jump_start, jump_air, jump_land |
+| Vehicles | enter_exit, drive_bike, drive_auto, sit_passenger |
+| Acting | emote_roar, emote_wave, talk, punch, pickup |
+
+Playback speed follows ground speed. `STRIDE` in `scripts/heroes.gd` holds the speed each clip covers. Update it from `check_motion.py` whenever a walk, run or sprint clip changes.
+
+## Build and check
+
+```sh
+sh scripts/hero/build.sh tiger Male            # or: tigress Female
+sh scripts/hero/build.sh tiger Male --motion   # also rebakes that size's clips
+python3 scripts/hero/check_hero.py
+blender -b blender/heroes/HeroRig_Male.blend -P scripts/hero/preview.py -- "walk:side:0,6,12 drive_bike:back:0"
+```
+
+The builder fits the mesh to the source pictures and paints the atlas from them. Do not edit the atlas or the .blend by hand, since a rebuild replaces both.
+
+## Next: reaction system
+
+Not built yet. Plan:
+
+- One script, `scripts/reactions.gd`, on every hero and NPC. Anything can call `react(kind, from_direction, strength)`. It picks the clip, and nothing else plays reaction clips.
+- Priority: knocked down, then hit, then vehicle, then action, then face, then movement. A higher one interrupts a lower one.
+- Upper body and legs play separately, so a hero can flinch or wave while walking. The head turns to look at whoever is talking or honking.
+- Face uses `Jaw`, `Lid`, `Ear` and `Tail` bones, so mood shows without new textures.
+
+| Clips still to bake | When |
+|---|---|
+| hit_front, hit_back, hit_left, hit_right | punched or bumped |
+| stumble, fall_front, fall_back, get_up | hit by a vehicle, bad landing |
+| dodge, block, kick, punch_2 | fighting |
+| scared, run_scared, hands_up | gunshot, police, reckless driving |
+| angry, laugh, dance | talking and emotes |
+| bike_lean_L, bike_lean_R, bike_fall, look_back | riding |
+| swim, climb_low, push | world |
+
+## Verified
+
+- Each hero's 77 joints match its motion library. Weights sum to one and the WebP masters are lossless.
+- Lowest ground contact is 13 mm below ground, in walk. Looping clips close exactly.
+- The tail misses both stand-in vehicles on every drive frame. Middle finger joints stay within 14 mm of a vehicle surface.
+- Godot loads each hero as one surface and every clip track finds its bone.
+
+## Limits
+
+- Eyes are painted, so eye and brow bones have no visible effect. Eyelids close and the jaw opens.
+- Coat clipping was viewed on sample frames only.
+- The game does not use enter_exit, sit_passenger, wave, talk, punch or pickup yet.
+- Short tails, Android and Realme C21Y are untested.

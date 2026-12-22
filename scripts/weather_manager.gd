@@ -13,7 +13,6 @@ var world_env: WorldEnvironment
 var sun: DirectionalLight3D
 var rain_particles: CPUParticles3D
 var splash_particles: CPUParticles3D
-var lamp_mat: StandardMaterial3D
 var headlight_mat: StandardMaterial3D
 var night_lights: Array[OmniLight3D] = []
 var grass_batches: Array[MultiMeshInstance3D] = []
@@ -35,13 +34,12 @@ func setup(env_node: WorldEnvironment, sun_node: DirectionalLight3D, cam: Camera
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = sky
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	_env.ambient_light_sky_contribution = 0.35  # a full blue sky fill turns ivory cloth and fur cold
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env.tonemap_exposure = 0.82
 	_env.fog_enabled = true
 	world_env.environment = _env
 
-	if ResourceLoader.exists("res://assets/baked_shared/LampGlass.tres"):
-		lamp_mat = load("res://assets/baked_shared/LampGlass.tres") as StandardMaterial3D
 	if ResourceLoader.exists("res://assets/baked_shared/Headlight.tres"):
 		headlight_mat = load("res://assets/baked_shared/Headlight.tres") as StandardMaterial3D
 
@@ -125,9 +123,9 @@ func apply_weather(mood: String) -> void:
 			_sky_mat.ground_bottom_color = Color(0.24, 0.28, 0.18)
 			sun.rotation_degrees = Vector3(-46.0, 34.0, 0.0)
 			sun.light_color = Color(1.0, 0.94, 0.82)
-			sun.light_energy = 0.92
-			_env.ambient_light_color = Color(0.66, 0.76, 0.88)
-			_env.ambient_light_energy = 0.32
+			sun.light_energy = 1.25
+			_env.ambient_light_color = Color(0.88, 0.85, 0.80)
+			_env.ambient_light_energy = 0.62
 			_env.fog_light_color = Color(0.70, 0.80, 0.88)
 			_env.fog_density = 0.0012
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 0.0)
@@ -181,8 +179,6 @@ func _set_rain(enabled: bool) -> void:
 
 
 func _set_night_lights(enabled: bool) -> void:
-	if lamp_mat != null:
-		lamp_mat.emission_energy_multiplier = 3.2 if enabled else 0.0
 	if headlight_mat != null:
 		headlight_mat.emission_energy_multiplier = 3.5 if enabled else 1.2
 	var max_lights := 3 if current_quality == 0 else (5 if current_quality == 1 else 6)

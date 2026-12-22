@@ -1,9 +1,11 @@
 # Optimization
 
-Measure first. Compare the same device, resolution, preset, mood and route. Record frame time, average FPS, 1% low, draw calls and memory. Budget 16.67 ms for 60 FPS and 33.33 ms for 30 FPS.
+Measure first. Compare the same device, resolution, quality, weather and view. Record frame time, average FPS, 1% low, draw calls and memory. The budget is 33 ms a frame on a low-end phone and 16.7 ms on a mid-range one.
 
-Separate main, shadow and reflection passes. Object-group counts overlap those passes. Use projected size for LOD, spatial MultiMesh batches for repeated meshes and pooling for frequent spawns when profiling shows allocation cost. Check for popping and lost shadows.
-
-Compare Low, Medium and High separately. Low skips planar reflection and sun shadows and limits grass to 12 m. Check the visual cost before accepting a faster preset.
-
-Gemini Helium owns optimization → Godot → Android testing under the rebuild plan in [AGENTS.md](../AGENTS.md).
+- Fewer materials beat fewer triangles. Share one atlas per district.
+- Batch repeated props with MultiMesh, grouped by area so hidden groups are skipped.
+- Use LODs and visibility ranges. Check for popping.
+- Import 3D textures as VRAM compressed with mipmaps. Embedded GLB images are discarded, and materials point to the WebP masters.
+- Cull back faces on closed meshes.
+- Low quality has no sun shadow, three night lights and short grass range. Keep those limits.
+- `host/frame_pacing.gd` lowers 3D resolution when FPS drops. Fix the scene before lowering its limits.

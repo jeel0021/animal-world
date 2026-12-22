@@ -15,18 +15,10 @@ signal camera_reset_requested
 signal emote_requested
 signal horn_requested
 signal quality_requested(level: int)
-signal character_selected(cname: String, palette: String, eyes: String, antlers: bool)
+signal character_selected(cname: String)
 
 const UITheme := preload("res://assets/ui_fonts/ui_theme.gd")
-
-const PORTRAITS := {
-	"Tiger": "res://assets/ui_icons/textures/Tiger.webp",
-	"Tigress": "res://assets/ui_icons/textures/Tigress.webp",
-	"Bear": "res://assets/ui_icons/textures/Bear.webp",
-	"SheBear": "res://assets/ui_icons/textures/SheBear.webp",
-	"Stag": "res://assets/ui_icons/textures/Stag.webp",
-	"Doe": "res://assets/ui_icons/textures/Doe.webp",
-}
+const Heroes := preload("res://scripts/heroes.gd")
 
 var hud_root: Control
 var phone_panel: PanelContainer
@@ -61,9 +53,6 @@ var _preview_vp: SubViewport
 var _preview_holder: Node3D
 var _preview_char: Node3D
 var _selected_char := "Tiger"
-var _selected_palette := "default"
-var _selected_eyes := "default"
-var _selected_antlers := true
 var _char_buttons: Dictionary = {}
 
 
@@ -405,7 +394,7 @@ func _build_phone() -> void:
 	vb.add_child(_section_label("WORLD & AVATAR"))
 	var trow := HBoxContainer.new()
 	trow.add_theme_constant_override("separation", 8)
-	trow.add_child(_phone_btn("garage", "Garage", func():
+	trow.add_child(_phone_btn("garage", "Start", func():
 		phone_panel.visible = false
 		teleport_garage_requested.emit()
 	))
@@ -487,7 +476,7 @@ func _build_creator() -> void:
 
 	var title_row := HBoxContainer.new()
 	var t := Label.new()
-	t.text = "CHOOSE CHARACTER (Equal Abilities)"
+	t.text = "CHOOSE CHARACTER"
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	t.add_theme_font_size_override("font_size", 19)
 	t.add_theme_color_override("font_color", UITheme.GOLD)
@@ -506,11 +495,11 @@ func _build_creator() -> void:
 	grid.add_theme_constant_override("v_separation", 10)
 	right.add_child(grid)
 
-	for cname in ["Tiger", "Tigress", "Bear", "SheBear", "Stag", "Doe"]:
+	for cname in Heroes.HEROES:
 		var b := Button.new()
 		b.custom_minimum_size = Vector2(150, 120)
 		b.text = cname
-		b.icon = load(PORTRAITS[cname]) as Texture2D
+		b.icon = Heroes.portrait(cname)
 		b.expand_icon = true
 		b.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		b.vertical_icon_alignment = VERTICAL_ALIGNMENT_TOP
@@ -523,40 +512,6 @@ func _build_creator() -> void:
 		grid.add_child(b)
 		_char_buttons[cname] = b
 
-	# Palette / Eyes / Antlers toggles
-	var opt_row := HBoxContainer.new()
-	opt_row.add_theme_constant_override("separation", 8)
-	var pal_btn := Button.new()
-	pal_btn.text = "Outfit: Default / Swap"
-	pal_btn.custom_minimum_size = Vector2(160, 48)
-	pal_btn.pressed.connect(func():
-		_tap()
-		_selected_palette = "alt" if _selected_palette == "default" else "default"
-		_refresh_preview()
-	)
-	opt_row.add_child(pal_btn)
-
-	var eye_btn := Button.new()
-	eye_btn.text = "Eyes: Amber / Jade"
-	eye_btn.custom_minimum_size = Vector2(150, 48)
-	eye_btn.pressed.connect(func():
-		_tap()
-		_selected_eyes = "jade" if _selected_eyes == "amber" else "amber"
-		_refresh_preview()
-	)
-	opt_row.add_child(eye_btn)
-
-	var ant_btn := Button.new()
-	ant_btn.text = "Antlers"
-	ant_btn.custom_minimum_size = Vector2(100, 48)
-	ant_btn.pressed.connect(func():
-		_tap()
-		_selected_antlers = not _selected_antlers
-		_refresh_preview()
-	)
-	opt_row.add_child(ant_btn)
-	right.add_child(opt_row)
-
 	var apply_btn := Button.new()
 	apply_btn.text = "PLAY AS SELECTED HERO"
 	apply_btn.custom_minimum_size = Vector2(0, 56)
@@ -564,7 +519,7 @@ func _build_creator() -> void:
 	apply_btn.add_theme_font_size_override("font_size", 18)
 	apply_btn.pressed.connect(func():
 		_tap()
-		character_selected.emit(_selected_char, _selected_palette, _selected_eyes, _selected_antlers)
+		character_selected.emit(_selected_char)
 		creator_panel.visible = false
 	)
 	right.add_child(apply_btn)
@@ -577,15 +532,9 @@ func _refresh_preview() -> void:
 		_preview_holder.remove_child(_preview_char)
 		_preview_char.queue_free()
 		_preview_char = null
-	var path := "res://assets/baked_chars/%s.tscn" % _selected_char
-	var packed := load(path) as PackedScene
-	if packed == null:
-		return
-	_preview_char = packed.instantiate() as Node3D
+	_preview_char = Heroes.create(_selected_char)
 	_preview_holder.add_child(_preview_char)
-	var PlayerScript := load("res://scripts/player_controller.gd")
-	if PlayerScript != null:
-		PlayerScript._apply_customization(_preview_char, _selected_char, _selected_palette, _selected_eyes, _selected_antlers)
+	(_preview_char.get_node("Motion") as AnimationPlayer).play("idle")
 
 
 func _build_splash() -> void:
@@ -665,11 +614,8 @@ func build_turntable(parent: Node) -> void:
 	_preview_vp.add_child(_preview_holder)
 
 
-func preview_hero(hero: String, palette: String, eyes: String, antlers: bool) -> void:
+func preview_hero(hero: String) -> void:
 	_selected_char = hero
-	_selected_palette = palette
-	_selected_eyes = eyes
-	_selected_antlers = antlers
 	_refresh_preview()
 
 
