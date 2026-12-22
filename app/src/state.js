@@ -1,0 +1,34 @@
+const React = require('react');
+const {AppState, BackHandler} = require('react-native');
+const {command, subscribe, clear} = require('./bridge');
+
+function useGame() {
+  const [state, setState] = React.useState({screen:'splash'});
+  const [insets, setInsets] = React.useState([0,0,0,0]);
+  const [notice, setNotice] = React.useState('');
+  React.useEffect(() => {
+    let timer;
+    const unsubscribe = subscribe({
+      state: setState, insets: setInsets,
+      notice: ({message, duration}) => {
+        clearTimeout(timer);
+        setNotice(message);
+        timer = setTimeout(() => setNotice(''), duration * 1000);
+      },
+    });
+    const inactive = AppState.addEventListener('change', mode => {
+      if (mode !== 'active') clear();
+    });
+    return () => { clearTimeout(timer); inactive.remove(); unsubscribe(); clear(); };
+  }, []);
+  React.useEffect(() => {
+    clear();
+    const back = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (state.screen !== 'splash') command('screen', state.screen === 'play' ? 'pause' : 'play');
+      return true;
+    });
+    return () => back.remove();
+  }, [state.screen, state.driving]);
+  return {state, insets, notice};
+}
+module.exports = useGame;

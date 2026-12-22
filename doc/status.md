@@ -1,6 +1,26 @@
 # Monsoon status — Animal World: Jungle City
 
-## Summary (Phase 1 Godot integration complete — 3-wheel Monster Auto integrated)
+## Hybrid Android handoff · 2026-12-22
+
+Run `cd app && npm run android:apk` with Node 24, JDK 17, Android SDK 37, NDK 28.2.13676358 and Godot 4.7.2. The script stages dependencies and the Gradle project in ignored `build/hybrid/` and invokes `:app:exportJungleCityApk`. It uses the React Native Gradle plugin's wrapper. Run the npm script directly so dependencies stay out of `app/`. First use requires dependency resolution.
+
+- `build/JungleCity.apk` is a local debug-signed build with bundled Hermes JS, version 0.4 (3), application ID `org.monsoon.world`, namespace `org.monsoon.host`. Verified APK v2 signature, 86,152,048 bytes, SHA-256 `1ba10a80a2d3a28beae6bde1087247f8faf4af260e7ceec958d34eee130e7d3a`.
+- The ZIP contained 531 entries, including Godot and Hermes for arm64-v8a and armeabi-v7a. Inspected all 348 entries of `assets/jungle.pck`. Zero GLBs in either directory. No source keystore or signing secrets shipped in Git.
+- `app/App.js` owns the transparent full-DPI React Native overlay. All JS uses createElement. A recursive find under `app/` returned zero .ts, .tsx and .jsx files. No TypeScript or @types dependencies are declared. Third-party tooling can fetch transitive declarations in the ignored build area.
+- The single activity hosts GodotFragment and the overlay. JungleCityHost exposes a FIFO for commands, cached snapshots at about 8 Hz plus immediate events, and a synchronous AtomicLong control slot polled before player and vehicle physics. Godot owns the live 3D hero preview. Desktop and headless retain GameUI.
+- Godot targets 60 FPS during play and 30 in menus. Low, Medium and High cap the 3D budget at 265k, 520k and 700k pixels. The adaptive controller reduces the budget to as little as half and restores it after sustained recovery. New or invalid quality settings default to Low. High uses two shadow splits at 90 m and up to 240 rain particles. Night lights are capped at 4/6/6. Actual GPU buffer sizes remain unverified.
+
+### Verification
+
+Headless `tests/test_smoke.gd` reported ALL PASS across 46 checks with zero script errors. The existing two ObjectDB instances and one resource cleanup warning remain at shutdown.
+
+On Pixel_8_Pro (Android 17 ARM64, 2992 × 1344 landscape), software SwiftShader took about 37 s from engine startup to OpenGL initialization and another 32 s to the main loop. The splash persisted through the observation window. With host graphics on Apple M2 and the same initial hybrid APK, the interval from React start to JC playable was 16.24 s. After correcting HUD placement, the final APK took 14.50 s from React start to JC playable on relaunch. These are individual log intervals, not launcher-to-interaction benchmarks. Logcat recorded a cached GLES shader recompile and Android surface sync timeouts. No fatal exceptions or script errors appeared in the captured final run.
+
+The accelerated emulator showed 58–60 FPS in the stationary Low scene. Confirmed state events, input press and release, phone, weather, Android Back, pause/resume, Stag preview and rotation, auto spawn, Monster attachment, entry, acceleration and steering. The auto reached 36 km/h in the steering capture. Exact input latency, simultaneous physical touches, all UI combinations, sustained FPS and High performance remain unverified. Local captures are `build/hybrid-hud.png`, `hybrid-phone.png`, `hybrid-turn.png`, `hybrid-rain.png`, `hybrid-pause.png` and `hybrid-steering.png`.
+
+The author reported approximately 45 FPS Low and 20 FPS High on the earlier standalone phone build. Device model was unspecified. No controlled comparison against standalone Godot on the same hardware was run. Hybrid real-device FPS, startup, thermal behaviour and Realme C21Y remain unverified.
+
+## Historical standalone Godot baseline
 
 Phase 1 assets from Astra (`0878dad`..`943b9bb` plus the 3-wheel Monster Auto update `1a70e56`) are imported, deduplicated, compressed, and integrated into a playable Godot 4.7.2 (`gl_compatibility`) build on local `main`. Headless smoke test passed all checks, Mac M2 visual captures (including the level 3-wheel Monster Auto) were inspected, and the updated debug Android APK (`build/JungleCity.apk`, `71.11 MiB`, ARMv7 + ARM64) exported cleanly with `0` leaked GLBs.
 
@@ -62,25 +82,6 @@ Phase 1 assets from Astra (`0878dad`..`943b9bb` plus the 3-wheel Monster Auto up
 
 ## Known issues & unverified items
 
-- **Hardware GPU / Realme C21Y:** Performance, memory, thermal stability, touch ergonomics, adaptive launcher icon mask, and cold launch on physical Android hardware (**Realme C21Y**) remain **unverified**. Rebuilt `71.11 MiB` APK has not yet been re-installed on the emulator.
+- **Hardware GPU / Realme C21Y:** Performance, memory, thermal stability, touch ergonomics, adaptive launcher icon mask, and cold launch on physical Android hardware (**Realme C21Y**) remain **unverified**. These figures describe the earlier standalone build.
 - **Gameplay depth:** Breakable crates use physics impulses rather than shattering into debris; NPCs, traffic, and missions belong to Phase 2+.
 - **Night draw calls (Med/High):** `515 DC` on Mac M2 Medium due to multiple `OmniLight3D` passes; keep Night lights capped on Low (`4` max).
-
-## Hardware report & delivery architecture (2026-12-22)
-
-- **Physical phone test (user-reported rough estimate, exact model not logged):** **~45 FPS on Low**, **~20 FPS on High** (`"45 fps on low and 20fps on high i guess"` — unmeasured on device; Realme C21Y remains unverified by log/capture).
-- **Root cause candidates for `~20 FPS` High (not yet fixed):**
-  1. Full 100% native 3D resolution (no adaptive `scaling_3d_scale` pixel budget yet).
-  2. `SHADOW_PARALLEL_2_SPLITS` (`135 m` distance) + `360` rain particles + up to `8` active Night `OmniLight3D`s on High.
-- **Required APK delivery architecture (locked by author, reference: `/Users/jilkumar/Desktop/projects/slipstream-rush/game-app/`):**
-  - **Hybrid React Native CLI (`app/`) + Godot 4.7 (`GodotFragment`)** in a single Android `ReactActivity` and single process (`app/android/app/src/main/java/.../MainActivity.java`).
-  - **Godot** owns 3D simulation (`60 Hz` physics), rendering (`gl_compatibility`), audio, saves, `frame_pacing.gd` (adaptive 3D `scaling_3d_scale` pixel budgets capped by selected quality preset; HUD stays full native DPI), and a thin `bridge.gd` endpoint (ordered JSON commands + `~8 Hz` state snapshots + low-latency native input slot for steering/controls).
-  - **React Native (`app/App.tsx`, `app/src/game/`, `app/src/ui/`, `app/src/utils/`)** owns the transparent full-screen overlay: splash/loading, menus, HUD, phone overlay, character creator chrome, safe-area insets, and future AdMob integration.
-  - **Packaging:** `app/.gdignore` keeps Godot out of React Native; `export_presets.cfg` excludes `app/*`; one Gradle task exports a single signed APK (`arm64-v8a` + `armeabi-v7a`) containing both the React Native UI and the Godot pack.
-
-## Next step
-
-1. Wait for author go-ahead to:
-   - Port **adaptive 3D resolution scaling** (`frame_pacing.gd` style from Slipstream Rush) and tighten High shadows/lights to lift Low → 60 FPS and High significantly above 20 FPS.
-   - Scaffold the **`app/` React Native CLI + `GodotFragment` hybrid host** (matching `/Users/jilkumar/Desktop/projects/slipstream-rush/game-app/app`) and `bridge.gd` so future APKs ship with the exact Slipstream architecture.
-2. Verify on physical phone (including exact device model / **Realme C21Y**) after porting.
