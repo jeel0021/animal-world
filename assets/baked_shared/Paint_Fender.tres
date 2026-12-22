@@ -1,0 +1,11 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/veh_motorcycle/textures/Workshop.webp" id="1_kxlvg"]
+
+[resource]
+resource_name = "Paint_Fender"
+cull_mode = 2
+albedo_color = Color(0.92607486, 0.21209751, 0.15594886, 1)
+albedo_texture = ExtResource("1_kxlvg")
+metallic = 0.19
+roughness = 0.3

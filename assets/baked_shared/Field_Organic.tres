@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/nat_sky_weather/terrain_detail.gdshader" id="1_xtx3d"]
+[ext_resource type="Texture2D" path="res://assets/nat_terrain/textures/Field.webp" id="2_lmsvb"]
+
+[resource]
+resource_name = "Field_Organic"
+render_priority = 0
+shader = ExtResource("1_xtx3d")
+shader_parameter/albedo_tex = ExtResource("2_lmsvb")
+shader_parameter/detail_strength = null

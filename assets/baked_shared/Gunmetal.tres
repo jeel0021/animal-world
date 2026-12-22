@@ -1,0 +1,8 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[resource]
+resource_name = "Gunmetal"
+cull_mode = 2
+albedo_color = Color(0.2784093, 0.25766784, 0.24780053, 1)
+metallic = 0.77
+roughness = 0.39

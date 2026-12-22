@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/env_garage_jugaad/textures/Town1024.webp" id="1_j7wnt"]
+
+[resource]
+resource_name = "Town1024_Rubber"
+cull_mode = 2
+albedo_texture = ExtResource("1_j7wnt")
+roughness = 0.89

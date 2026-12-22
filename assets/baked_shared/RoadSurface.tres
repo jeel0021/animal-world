@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/nat_sky_weather/wet_road.gdshader" id="1_fp1b6"]
+[ext_resource type="Texture2D" path="res://assets/env_garage_jugaad/textures/Town1024.webp" id="2_4fvcp"]
+
+[resource]
+resource_name = "RoadSurface"
+render_priority = 0
+shader = ExtResource("1_fp1b6")
+shader_parameter/albedo_tex = ExtResource("2_4fvcp")
+shader_parameter/albedo_tint = Color(1, 1, 1, 1)

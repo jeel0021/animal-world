@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/char_eyes/textures/Jade.webp" id="1_aueak"]
+
+[resource]
+resource_name = "Jade_Iris"
+cull_mode = 2
+albedo_texture = ExtResource("1_aueak")
+roughness = 0.09

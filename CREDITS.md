@@ -48,3 +48,7 @@ OpenAI image generation supplied the original shading layer, asphalt swatch and 
 ## Animal World · Jungle City — Batch 5
 
 OpenAI image generation produced the title lettering, tiger launcher art, palm background, splash and UI glyphs using the project's Sheet 09 and polished tiger design. The six portraits are Blender Cycles renders of the project's Batch 1 and 3 characters after the material pass. No external icon packs or font files were added.
+
+## Animal World · Jungle City — Phase 1 Godot integration
+
+All 20 sound effects and ambience loops under `assets/audio_vehicles/`, `assets/audio_ambience/`, and `assets/audio_ui_sfx/` were synthesized procedurally via `scripts/tools/generate_audio.py` (original waveforms, zero third-party audio). UI uses Godot 4.7's built-in default font (no third-party font files added).

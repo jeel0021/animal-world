@@ -10,33 +10,46 @@ config_version=5
 
 [application]
 
-config/name="Monsoon"
-config/icon="res://Assets/monsoon.svg"
+config/name="Animal World: Jungle City"
+config/icon="res://assets/ui_branding/textures/app_icon.webp"
 run/max_fps=60
-run/main_scene="res://World/Monsoon.tscn"
+run/main_scene="res://world/main.tscn"
 config/features=PackedStringArray("4.7")
 
 [rendering]
 
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-anti_aliasing/quality/msaa_3d=1
+anti_aliasing/quality/msaa_3d=0
+textures/vram_compression/import_etc2_astc=true
 
 [display]
+
 window/size/viewport_width=1280
 window/size/viewport_height=720
 window/size/window_width_override=1280
 window/size/window_height_override=720
-window/stretch/mode="viewport"
-window/stretch/aspect="keep"
-window/stretch/aspect.android="expand"
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
 window/size/mode.android=3
 window/handheld/orientation=0
 window/vsync/vsync_mode=0
+
+[input_devices]
+
+pointing/emulate_touch_from_mouse=false
 
 [shader_globals]
 
 monsoon_wind={
 "type": "vec2",
 "value": Vector2(0.5, 0.2)
+}
+monsoon_wetness={
+"type": "float",
+"value": 0.0
+}
+monsoon_night={
+"type": "float",
+"value": 0.0
 }

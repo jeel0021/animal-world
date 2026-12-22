@@ -1,0 +1,9 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/species_tiger/textures/Bengal_Workshop.webp" id="1_atwlt"]
+
+[resource]
+resource_name = "Bengal_Workshop_Leather"
+cull_mode = 2
+albedo_texture = ExtResource("1_atwlt")
+roughness = 0.58
