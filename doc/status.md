@@ -66,7 +66,21 @@ Phase 1 assets from Astra (`0878dad`..`943b9bb` plus the 3-wheel Monster Auto up
 - **Gameplay depth:** Breakable crates use physics impulses rather than shattering into debris; NPCs, traffic, and missions belong to Phase 2+.
 - **Night draw calls (Med/High):** `515 DC` on Mac M2 Medium due to multiple `OmniLight3D` passes; keep Night lights capped on Low (`4` max).
 
+## Hardware report & delivery architecture (2026-12-22)
+
+- **Physical phone test (user-reported rough estimate, exact model not logged):** **~45 FPS on Low**, **~20 FPS on High** (`"45 fps on low and 20fps on high i guess"` — unmeasured on device; Realme C21Y remains unverified by log/capture).
+- **Root cause candidates for `~20 FPS` High (not yet fixed):**
+  1. Full 100% native 3D resolution (no adaptive `scaling_3d_scale` pixel budget yet).
+  2. `SHADOW_PARALLEL_2_SPLITS` (`135 m` distance) + `360` rain particles + up to `8` active Night `OmniLight3D`s on High.
+- **Required APK delivery architecture (locked by author, reference: `/Users/jilkumar/Desktop/projects/slipstream-rush/game-app/`):**
+  - **Hybrid React Native CLI (`app/`) + Godot 4.7 (`GodotFragment`)** in a single Android `ReactActivity` and single process (`app/android/app/src/main/java/.../MainActivity.java`).
+  - **Godot** owns 3D simulation (`60 Hz` physics), rendering (`gl_compatibility`), audio, saves, `frame_pacing.gd` (adaptive 3D `scaling_3d_scale` pixel budgets capped by selected quality preset; HUD stays full native DPI), and a thin `bridge.gd` endpoint (ordered JSON commands + `~8 Hz` state snapshots + low-latency native input slot for steering/controls).
+  - **React Native (`app/App.tsx`, `app/src/game/`, `app/src/ui/`, `app/src/utils/`)** owns the transparent full-screen overlay: splash/loading, menus, HUD, phone overlay, character creator chrome, safe-area insets, and future AdMob integration.
+  - **Packaging:** `app/.gdignore` keeps Godot out of React Native; `export_presets.cfg` excludes `app/*`; one Gradle task exports a single signed APK (`arm64-v8a` + `armeabi-v7a`) containing both the React Native UI and the Godot pack.
+
 ## Next step
 
-1. Install and test `build/JungleCity.apk` (`71.11 MiB`) on physical Android hardware (including **Realme C21Y**) to measure real GPU FPS, touch ergonomics, and cold launch.
-2. Begin Phase 2 planning (more species, traffic/NPCs, Jugaad parts, and expanded map) once hardware verification completes.
+1. Wait for author go-ahead to:
+   - Port **adaptive 3D resolution scaling** (`frame_pacing.gd` style from Slipstream Rush) and tighten High shadows/lights to lift Low → 60 FPS and High significantly above 20 FPS.
+   - Scaffold the **`app/` React Native CLI + `GodotFragment` hybrid host** (matching `/Users/jilkumar/Desktop/projects/slipstream-rush/game-app/app`) and `bridge.gd` so future APKs ship with the exact Slipstream architecture.
+2. Verify on physical phone (including exact device model / **Realme C21Y**) after porting.
