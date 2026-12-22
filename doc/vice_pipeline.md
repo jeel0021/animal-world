@@ -1,5 +1,7 @@
 # Shared character shells · Loop 0
 
+The Tiger pair now uses its own atlas layout and builder. See [vice_comparison](vice_comparison.md). The map below applies to BaseM and BaseF only.
+
 Review [the Tiger pair](../concept/images/stylized_tiger_pair.webp) against the latest riding and formalwear references. The 1536 × 1024 concept keeps Bengal faces, bare paws and tails. Both wear ivory tailoring with gold embroidery. Tiger has broader shoulders and a crimson pocket square. Tigress has a narrower waist, jade scarf and green piping. The referenced warrior sheet was unavailable. Sheet 01 and the author's written notes informed the design.
 
 ## Source and exports

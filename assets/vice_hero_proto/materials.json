@@ -1,0 +1,31 @@
+{
+  "heroes": {
+    "TigerLite": {
+      "material": "TigerLite",
+      "albedo": "textures/TigerLite.webp",
+      "linear_RMA": "textures/TigerLiteRMA.webp",
+      "triangles": 4946
+    },
+    "TigressLite": {
+      "material": "TigressLite",
+      "albedo": "textures/TigressLite.webp",
+      "linear_RMA": "textures/TigressLiteRMA.webp",
+      "triangles": 4950
+    }
+  },
+  "master_layout": "R roughness, G metallic, B ambient occlusion",
+  "embedded": "PNG sRGB base color 1024 and PNG linear glTF ORM 512",
+  "roughness": {
+    "fur": 0.91,
+    "cloth": 0.86,
+    "gold": 0.34,
+    "claw": 0.55,
+    "nose": 0.42,
+    "eye": 0.1
+  },
+  "metallic": {
+    "gold": 0.8,
+    "other": 0
+  },
+  "ambient_occlusion": "constant 1.0, not baked"
+}
