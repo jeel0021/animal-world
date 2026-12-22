@@ -55,7 +55,7 @@ func build_turntable(parent: Node) -> void:
 	var camera := Camera3D.new()
 	camera.fov = 42.0
 	view.add_child(camera)
-	camera.look_at_from_position(Vector3(0.0, 1.05, 3.0), Vector3(0.0, 0.95, 0.0))
+	camera.look_at_from_position(Vector3(0.0, 1.13, 3.35), Vector3(0.0, 1.03, 0.0))
 
 	_holder = Node3D.new()
 	view.add_child(_holder)

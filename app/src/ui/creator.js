@@ -19,10 +19,10 @@ module.exports = function Creator({state}) {
     angle.current += step * Math.PI / 6;
     command('turn', angle.current);
   }
-  const portrait = name => pill(name,null,()=>change({hero:name}),{
+  const portrait = name => h(View,{key:name,style:{width:'48.5%',flexDirection:'row'}},pill(name,null,()=>change({hero:name}),{
     wide:true, active:choice.hero === name,
     art:h(Image,{source:portraits[name],style:{width:44,height:44},fadeDuration:0}),
-  });
+  }));
   const names = Object.keys(portraits);
   return h(View,{style:{...fill,flexDirection:'row'}},
     h(View,{style:{...row,width:'46%',alignItems:'flex-end',justifyContent:'space-around'}},

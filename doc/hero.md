@@ -64,11 +64,11 @@ Not built yet. Plan:
 - Each hero's 77 joints match its motion library. Weights sum to one and the WebP masters are lossless.
 - Lowest ground contact is within 15 mm of the ground for all six. Looping clips close exactly.
 - The tail misses both stand-in vehicles on every drive frame. Middle finger joints stay within 19 mm of a vehicle surface.
-- Godot loads Tiger and Tigress as one surface and every clip track finds its bone.
+- Godot loads every hero as one surface and every clip track finds its bone.
 
 ## Limits
 
 - Eyes are painted, so eye and brow bones have no visible effect. Eyelids close and the jaw opens.
 - Coat clipping was viewed on sample frames only.
 - The game does not use enter_exit, sit_passenger, wave, talk, punch or pickup yet.
-- Bear, SheBear, Stag and Doe have not been run in the app. Realme C21Y is untested.
+- Bear, SheBear, Stag and Doe were seen standing and in the picker on the emulator. Their walk, run and motorcycle poses were only viewed in Blender. Realme C21Y is untested.
