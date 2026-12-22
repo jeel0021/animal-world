@@ -24,8 +24,7 @@ var pacing := preload("res://host/frame_pacing.gd").new()
 var vehicles: Array[CharacterBody3D] = []
 var active_vehicle: CharacterBody3D = null
 
-var _splash_timer := 0.65
-var _splash_done := false
+var loading := 0.0  ## 0 to 1, the game can be played at 1
 
 
 func _ready() -> void:
@@ -68,10 +67,28 @@ func _ready() -> void:
 	_build_player_and_vehicles()
 	_connect_commands()
 
-	cam_rig.set_target(player, 4.8, 1.45, true)
+	cam_rig.set_target(player, 4.8, 1.45, false)
 	cam_rig.reset_behind_target()
 	if Engine.has_singleton("JungleCityHost"):
 		add_child(preload("res://host/bridge.gd").new())
+	_warm_up([ground, player] + vehicles)
+
+
+## Shows the world piece by piece. The phone prepares each new material the first time it is drawn, which takes
+## time, so doing it in steps lets the app show real progress.
+func _warm_up(parts: Array) -> void:
+	for part: Node3D in parts:
+		part.visible = false
+	for i in parts.size():
+		for frame in 2:
+			await get_tree().process_frame
+		loading = (i + 1.0) / (parts.size() + 1.0)
+		parts[i].visible = true
+	for frame in 2:
+		await get_tree().process_frame
+	loading = 1.0
+	pacing.set_playing(true)
+	print("JC playable")
 
 
 func _build_player_and_vehicles() -> void:
@@ -131,6 +148,7 @@ func _connect_commands() -> void:
 	)
 	commands.enter_exit_requested.connect(_on_enter_exit)
 	commands.camera_reset_requested.connect(func(): cam_rig.reset_behind_target())
+	commands.attack_requested.connect(func(): player.trigger_attack())
 	commands.emote_requested.connect(func(): player.trigger_emote("emote_roar"))
 	commands.horn_requested.connect(func():
 		if active_vehicle != null:
@@ -165,6 +183,7 @@ func _on_spawn_vehicle(kind: String) -> void:
 			_on_enter_exit()
 		target_veh.global_position = spawn_at
 		target_veh.global_rotation = Vector3(0.0, ref_node.global_rotation.y, 0.0)
+		target_veh.reset_physics_interpolation()
 	audio_mgr.play_sfx("wrench", -8.0)
 	save_mgr.set_value("vehicle", kind)
 	commands.say("Spawned %s" % ("Motorcycle" if kind == "motorcycle" else "Auto-Rickshaw"))
@@ -212,7 +231,7 @@ func _on_enter_exit() -> void:
 		active_vehicle.set_driver_active(false)
 		player.dismount_vehicle(self, exit_pos, yaw)
 		active_vehicle = null
-		cam_rig.set_target(player, 4.8, 1.45, true)
+		cam_rig.set_target(player, 4.8, 1.45, false)
 		return
 	var near := _nearest_vehicle(ENTER_REACH)
 	if near == null:
@@ -227,14 +246,11 @@ func _on_enter_exit() -> void:
 
 
 func _teleport_actor(pos: Vector3, yaw: float) -> void:
-	if active_vehicle != null:
-		active_vehicle.global_position = pos + Vector3(0.0, 0.15, 0.0)
-		active_vehicle.global_rotation = Vector3(0.0, yaw, 0.0)
-		active_vehicle.velocity = Vector3.ZERO
-	else:
-		player.global_position = pos
-		player.global_rotation = Vector3(0.0, yaw, 0.0)
-		player.velocity = Vector3.ZERO
+	var actor := active_vehicle if active_vehicle != null else player
+	actor.global_position = pos + Vector3(0.0, 0.15, 0.0)
+	actor.global_rotation = Vector3(0.0, yaw, 0.0)
+	actor.velocity = Vector3.ZERO
+	actor.reset_physics_interpolation()
 	cam_rig.reset_behind_target()
 
 
@@ -266,12 +282,3 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif k == KEY_C:
 			var heroes: Array = Heroes.HEROES.keys()
 			commands.character_selected.emit(heroes[(heroes.find(player.current_char) + 1) % heroes.size()])
-
-
-func _process(delta: float) -> void:
-	_splash_timer -= delta
-	if _splash_timer <= 0.0:
-		_splash_done = true
-		pacing.set_playing(true)
-		print("JC playable")
-		set_process(false)

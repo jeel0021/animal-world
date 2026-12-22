@@ -14,6 +14,7 @@ signal teleport_stunt_requested
 signal enter_exit_requested
 signal camera_reset_requested
 signal emote_requested
+signal attack_requested
 signal horn_requested
 signal quality_requested(level: int)
 signal character_selected(hero: String)
@@ -32,6 +33,7 @@ func build_turntable(parent: Node) -> void:
 	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	container.anchor_right = 0.46
 	container.stretch = true
+	container.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # the app turns the hero, not physics
 	parent.add_child(container)
 	var view := SubViewport.new()
 	view.own_world_3d = true

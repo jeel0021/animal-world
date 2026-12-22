@@ -43,6 +43,7 @@ func setup(env_node: WorldEnvironment, sun_node: DirectionalLight3D, cam: Camera
 	if ResourceLoader.exists("res://assets/baked_shared/Headlight.tres"):
 		headlight_mat = load("res://assets/baked_shared/Headlight.tres") as StandardMaterial3D
 
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # rain follows the camera every frame
 	_build_rain_vfx()
 	apply_quality(current_quality)
 	apply_weather(current_mood)

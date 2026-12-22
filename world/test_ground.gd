@@ -40,6 +40,9 @@ func _material(color: Color) -> StandardMaterial3D:
 	var material := StandardMaterial3D.new()
 	material.albedo_color = color
 	material.roughness = 0.9
+	# Same options as the heroes, so both use one shader and loading is shorter.
+	material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
+	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_RED
 	return material
 
 

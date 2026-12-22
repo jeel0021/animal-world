@@ -4,8 +4,9 @@
 
 [resource]
 resource_name = "Paint_Bracket"
-cull_mode = 2
+cull_mode = 0
 albedo_color = Color(1, 0.77970624, 0.09320181, 1)
 albedo_texture = ExtResource("1_n3j8w")
 metallic = 0.27
 roughness = 0.37
+emission_enabled = true

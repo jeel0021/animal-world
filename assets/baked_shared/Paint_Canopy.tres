@@ -4,8 +4,9 @@
 
 [resource]
 resource_name = "Paint_Canopy"
-cull_mode = 2
+cull_mode = 0
 albedo_color = Color(1, 0.76737565, 0.086104214, 1)
 albedo_texture = ExtResource("1_ql2mr")
 metallic = 0.06
 roughness = 0.41
+emission_enabled = true

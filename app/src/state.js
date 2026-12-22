@@ -1,6 +1,12 @@
 const React = require('react');
 const {AppState, BackHandler} = require('react-native');
-const {command, subscribe, clear} = require('./bridge');
+const {command, subscribe, setSprint} = require('./bridge');
+const {liftAll} = require('./touch');
+
+function clear() {
+  liftAll();
+  setSprint(false);
+}
 
 function useGame() {
   const [state, setState] = React.useState({screen:'splash'});

@@ -12,43 +12,43 @@ function subscribe(handlers) {
   return () => listeners.forEach(listener => listener.remove());
 }
 
-// Keep independent fingers active when another pedal or arrow is released.
-const held = new Map();
-let stick = null;  // {id, x, y, moved}, x right and y down, -1 to 1
+// What the player holds right now. Every change sends the whole picture, so nothing can stay stuck.
+const held = new Set();
+let stick = null;     // {x, y}, x right and y down, -1 to 1
+let sprint = false;   // stays on after a tap until the stick is let go
+let onSprint = () => {};
 function flush() {
-  if (stick) return native.controls(0, 0, stick.x, stick.y, false, false);
-  const down = new Set(held.values());
-  const steer = Number(down.has('left')) - Number(down.has('right'));
-  const throttle = Number(down.has('accel')) - Number(down.has('brake'));
-  native.controls(steer, throttle, -steer, -throttle, throttle < 0, down.has('boost'));
+  if (stick) return native.controls(0, 0, stick.x, stick.y, false, sprint);
+  const steer = Number(held.has('left')) - Number(held.has('right'));
+  const throttle = Number(held.has('accel')) - Number(held.has('brake'));
+  native.controls(steer, throttle, 0, 0, throttle < 0, held.has('boost'));
 }
-function hold(id, action) {
-  held.set(id, action);
+/** Returns the function that lets go. */
+function hold(action) {
+  held.add(action);
+  flush();
+  return () => { held.delete(action); flush(); };
+}
+function moveStick(place) {
+  stick = place;
+  if (!stick) setSprint(false);
   flush();
 }
-function steerStick(id, x, y, moved) {
-  if (stick && stick.id !== id) return;
-  stick = {id, x, y, moved};
-  moved(x, y);
+function setSprint(on) {
+  sprint = on;
+  onSprint(on);
   flush();
 }
-function dropStick() {
-  if (!stick) return;
-  const {moved} = stick;
-  stick = null;
-  moved(0, 0);
+function toggleSprint() {
+  setSprint(!sprint);
 }
-function release(event) {
-  let changed = false;
-  for (const touch of event.nativeEvent.changedTouches) {
-    if (stick && stick.id === touch.identifier) { dropStick(); changed = true; }
-    if (held.delete(touch.identifier)) changed = true;
-  }
-  if (changed) flush();
+function watchSprint(listener) {
+  onSprint = listener;
+  listener(sprint);
+  return () => { onSprint = () => {}; };
 }
-function clear() {
-  dropStick();
-  held.clear();
-  flush();
+/** Turns the camera by finger travel in dp. */
+function look(x, y) {
+  native.look(x, y);
 }
-module.exports = {command, subscribe, hold, steerStick, release, clear};
+module.exports = {command, subscribe, hold, moveStick, setSprint, toggleSprint, watchSprint, look};

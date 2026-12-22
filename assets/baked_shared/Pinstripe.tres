@@ -8,3 +8,4 @@ cull_mode = 0
 albedo_color = Color(1, 0.859696, 0.57487106, 1)
 albedo_texture = ExtResource("1_sin8o")
 roughness = 0.4
+emission_enabled = true

@@ -4,6 +4,8 @@ module.exports = {
   play: require('../../assets/icons/play.xml'),
   phone: require('../../assets/icons/phone.xml'),
   camera: require('../../assets/icons/camera.xml'),
+  attack: require('../../assets/icons/attack.xml'),
+  sprint: require('../../assets/icons/sprint.xml'),
   jump: require('../../assets/icons/jump.xml'),
   roar: require('../../assets/icons/roar.xml'),
   enter: require('../../assets/icons/enter.xml'),

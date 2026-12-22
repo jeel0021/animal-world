@@ -7,3 +7,4 @@ resource_name = "Rubber"
 cull_mode = 0
 albedo_texture = ExtResource("1_6tvrg")
 roughness = 0.89
+emission_enabled = true

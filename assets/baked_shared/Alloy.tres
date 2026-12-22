@@ -8,3 +8,4 @@ cull_mode = 0
 albedo_texture = ExtResource("1_spql1")
 metallic = 0.83
 roughness = 0.31
+emission_enabled = true

@@ -1,6 +1,7 @@
-const {View, StatusBar} = require('react-native');
+const {Dimensions, View, StatusBar} = require('react-native');
 const useGame = require('./src/state');
-const {command} = require('./src/bridge');
+const {command, look} = require('./src/bridge');
+const {screenTouch} = require('./src/touch');
 const {h, fill, color, label, round} = require('./src/ui/theme');
 const Splash = require('./src/ui/splash');
 const Hud = require('./src/ui/hud');
@@ -16,12 +17,23 @@ function Pause() {
 }
 const screens = {play:Hud, phone:Phone, creator:Creator, pause:Pause};
 
+// A finger that lands on no control turns the camera, on the right side of the screen.
+const playTouch = screenTouch(first => {
+  if (first.pageX < Dimensions.get('window').width * .4) return;
+  let {pageX:x, pageY:y} = first;
+  return {move:touch => {
+    look(touch.pageX - x, touch.pageY - y);
+    x = touch.pageX;
+    y = touch.pageY;
+  }};
+});
+
 module.exports = function App() {
   const {state, insets:[left,top,right,bottom], notice} = useGame();
   const Page = screens[state.screen];
-  if (!Page) return h(Splash);
+  if (!Page) return h(Splash, {loading:state.loading || 0});
   const menu = state.screen === 'phone' || state.screen === 'pause';
-  return h(View,{style:{flex:1},pointerEvents:'box-none'},
+  return h(View,{style:{flex:1},collapsable:false,...(state.screen === 'play' ? playTouch : {pointerEvents:'box-none'})},
     menu && h(View,{style:{...fill,backgroundColor:'#0D101199'}}),
     h(View,{style:{flex:1,marginLeft:left+10,marginRight:right+10,marginTop:top+8,marginBottom:bottom+8},
     pointerEvents:'box-none'},

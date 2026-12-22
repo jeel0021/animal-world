@@ -63,6 +63,7 @@ func _command(cmd: Dictionary) -> void:
 			_apply(0)
 			host.call("clearControls")
 			commands.enter_exit_requested.emit()
+		"attack": commands.attack_requested.emit()
 		"jump": world.player.trigger_jump()
 		"roar": commands.emote_requested.emit()
 		"horn": commands.horn_requested.emit()
@@ -99,9 +100,17 @@ func _apply(bits: int) -> void:
 		vehicle.boost_held = bool(bits & (1 << 41))
 	else:
 		world.player.move_input = Vector2(_axis(bits >> 20), _axis(bits >> 30))
+		world.player.sprint_held = bool(bits & (1 << 41))
 	if bits != last_controls:
 		last_controls = bits
 		host.call("publish", "input", str(bits))
+
+
+## Finger travel since the last call: two signed 16-bit counts of 1/16 dp.
+func _look() -> void:
+	var bits: int = host.call("takeLook")
+	if bits != 0:
+		world.cam_rig.look(Vector2(((bits & 65535) ^ 32768) - 32768, ((bits >> 16) ^ 32768) - 32768) / 16.0)
 
 
 func _physics_process(_delta: float) -> void:
@@ -110,7 +119,9 @@ func _physics_process(_delta: float) -> void:
 
 
 func _process(delta: float) -> void:
-	if screen == "splash" and world._splash_done:
+	if screen == "play":
+		_look()
+	if screen == "splash" and world.loading == 1.0:
 		_screen("play")
 		_publish()
 	if screen != "splash":
@@ -137,6 +148,7 @@ func _publish() -> void:
 		"rocket": v != null and v.rocket_enabled, "monster": v != null and v.monster_enabled,
 		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.boost_heat if driving else 0,
 		"weather": world.weather_mgr.current_mood, "quality": world.weather_mgr.current_quality,
-		"fps": Engine.get_frames_per_second(), "hero": p.current_char,
+		"fps": Engine.get_frames_per_second(), "hero": p.current_char, "loading": world.loading,
+		"clip": p._current_anim, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),
 	}
 	host.call("publish", "state", JSON.stringify(state))

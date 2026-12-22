@@ -1,78 +1,118 @@
 extends Node3D
-## Smooth third-person orbit camera with vehicle & on-foot presets.
+## Third-person camera. The player turns it by dragging. It goes back behind the target by itself after a rest,
+## moves in front of walls, and pulls back at speed.
 
-var target: Node3D
+const WALLS := 1  ## collision layer that blocks the view
+const RADIUS := 0.3
+const PITCH_MIN := -1.0
+const PITCH_MAX := 0.25
+const PITCH_HOME := -0.24
+const SWIPE := Vector2(0.0075, 0.005)  ## radians for each dp of finger travel
+const REST := 1.6  ## seconds without a drag before the camera moves by itself
+
+var target: CharacterBody3D
 var camera: Camera3D
 var yaw := 0.0
-var pitch := -0.26
-var distance := 4.8
-var height_offset := 1.45
-var auto_align := true
-var _dragging := false
-var _last_pointer := Vector2.ZERO
-var _orbit_touch_id := -1
+var pitch := PITCH_HOME
+var arm := 4.8  ## metres from focus to camera now
+var _distance := 4.8
+var _height := 1.45
+var _driving := false
+var _yaw_goal := 0.0
+var _pitch_goal := PITCH_HOME
+var _zoom := 4.8  ## wanted arm length with no wall in the way
+var _room := 100.0  ## free length found by the last wall check
+var _rest := 0.0
+var _focus := Vector3.ZERO
+var _inside := false  ## a wall pushed the camera so close that the target is hidden
+var _probe := PhysicsShapeQueryParameters3D.new()
 
 
 func _ready() -> void:
+	# This rig moves every drawn frame, so the engine must not smooth it a second time.
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	camera = Camera3D.new()
-	camera.fov = 66.0
-	camera.near = 0.2
+	camera.near = 0.15
 	camera.far = 260.0
 	add_child(camera)
 	camera.make_current()
+	var ball := SphereShape3D.new()
+	ball.radius = RADIUS
+	_probe.shape = ball
+	_probe.collision_mask = WALLS
 
 
-func set_target(node: Node3D, dist: float = 4.8, h_off: float = 1.45, align: bool = true) -> void:
+func set_target(node: CharacterBody3D, distance: float, height: float, driving: bool) -> void:
+	_hide_target(false)
 	target = node
-	distance = dist
-	height_offset = h_off
-	auto_align = align
+	_distance = distance
+	_height = height
+	_driving = driving
 
 
 func reset_behind_target() -> void:
-	if target != null:
-		yaw = target.global_rotation.y
-	pitch = -0.24
+	_yaw_goal = target.global_rotation.y
+	_pitch_goal = PITCH_HOME
+	_rest = 0.0
 
 
-func _unhandled_input(event: InputEvent) -> void:
-	if event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_RIGHT or mb.button_index == MOUSE_BUTTON_MIDDLE:
-			_dragging = mb.pressed
-			_last_pointer = mb.position
-	elif event is InputEventMouseMotion and _dragging:
-		var mm := event as InputEventMouseMotion
-		yaw -= mm.relative.x * 0.006
-		pitch = clampf(pitch - mm.relative.y * 0.005, -0.78, 0.22)
-	elif event is InputEventScreenTouch:
-		var st := event as InputEventScreenTouch
-		var vp_w := get_viewport().get_visible_rect().size.x
-		if st.pressed and st.position.x > vp_w * 0.35 and _orbit_touch_id == -1:
-			_orbit_touch_id = st.index
-			_last_pointer = st.position
-		elif not st.pressed and st.index == _orbit_touch_id:
-			_orbit_touch_id = -1
-	elif event is InputEventScreenDrag:
-		var sd := event as InputEventScreenDrag
-		if sd.index == _orbit_touch_id:
-			yaw -= sd.relative.x * 0.0065
-			pitch = clampf(pitch - sd.relative.y * 0.005, -0.78, 0.22)
+## Turns the view by a finger movement in dp.
+func look(swipe: Vector2) -> void:
+	_yaw_goal -= swipe.x * SWIPE.x
+	_pitch_goal = clampf(_pitch_goal - swipe.y * SWIPE.y, PITCH_MIN, PITCH_MAX)
+	_rest = REST
 
 
-func _physics_process(delta: float) -> void:
+func _back() -> Vector3:
+	return Vector3(sin(yaw) * cos(pitch), -sin(pitch), cos(yaw) * cos(pitch))
+
+
+func _physics_process(_delta: float) -> void:
 	if target == null:
 		return
-	if auto_align and not _dragging and _orbit_touch_id == -1:
-		yaw = lerp_angle(yaw, target.global_rotation.y, minf(1.0, delta * 3.0))
+	_probe.transform = Transform3D(Basis.IDENTITY, target.global_position + Vector3.UP * _height)
+	_probe.motion = _back() * _zoom
+	_room = _zoom * get_world_3d().direct_space_state.cast_motion(_probe)[0]
 
-	var focus := target.global_position + Vector3(0.0, height_offset, 0.0)
-	var offset := Vector3(
-		sin(yaw) * cos(pitch) * distance,
-		-sin(pitch) * distance,
-		cos(yaw) * cos(pitch) * distance
-	)
-	var desired := focus + offset
-	desired.y = maxf(desired.y, 0.65)
-	global_position = global_position.lerp(desired, minf(1.0, delta * 10.0))
-	look_at(focus, Vector3.UP)
+
+func _process(delta: float) -> void:
+	if target == null:
+		return
+	var place := target.get_global_transform_interpolated()
+	var heading := place.basis.get_euler().y
+	var speed := Vector2(target.velocity.x, target.velocity.z).length()
+
+	_rest -= delta
+	if _rest <= 0.0:
+		if not _driving:
+			# Drift towards where the hero walks. Walking straight at the camera does not turn it.
+			_yaw_goal += sin(heading - _yaw_goal) * speed * 0.12 * delta
+		elif speed > 1.0:
+			_yaw_goal = lerp_angle(_yaw_goal, heading, _ease(3.0, delta))
+			_pitch_goal = lerpf(_pitch_goal, PITCH_HOME, _ease(1.5, delta))
+	yaw = lerp_angle(yaw, _yaw_goal, _ease(22.0, delta))
+	pitch = lerpf(pitch, _pitch_goal, _ease(22.0, delta))
+
+	_zoom = lerpf(_zoom, _distance + minf(speed * 0.07, 2.4), _ease(3.0, delta))
+	camera.fov = 66.0 + (_zoom - _distance) * 4.0
+	# Step in quickly in front of a wall, step back out slowly.
+	arm = lerpf(arm, minf(_zoom, _room), _ease(30.0 if _room < arm else 4.0, delta))
+
+	var focus := place.origin + Vector3.UP * _height
+	if absf(focus.y - _focus.y) < 2.0:
+		focus.y = lerpf(_focus.y, focus.y, _ease(12.0, delta))  # stairs and landings without a jolt
+	_focus = focus
+	global_position = focus + _back() * arm
+	global_rotation = Vector3(pitch, yaw, 0.0)
+	_hide_target(arm < 0.9)
+
+
+func _hide_target(inside: bool) -> void:
+	if inside != _inside:
+		_inside = inside
+		target.visible = not inside
+
+
+## How far to move towards a goal this frame. The same at any frame rate.
+func _ease(rate: float, delta: float) -> float:
+	return 1.0 - exp(-rate * delta)

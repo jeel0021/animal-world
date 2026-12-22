@@ -21,6 +21,11 @@ public final class JungleCityModule extends ReactContextBaseJavaModule {
         return true;
     }
 
+    @ReactMethod public void look(double x, double y) {
+        MainActivity game = MainActivity.active;
+        if (game != null) game.slot.look(x, y);
+    }
+
     @ReactMethod public void subscribe() {
         MainActivity game = MainActivity.active;
         if (game != null) game.runOnUiThread(game::replay);

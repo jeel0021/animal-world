@@ -1,7 +1,9 @@
 // The whole look of the interface lives here. Rules: doc/interface.md
-const h = require('react').createElement;
+const React = require('react');
+const h = React.createElement;
 const {Image, View, Text, Pressable, StyleSheet} = require('react-native');
 const icons = require('./icons');
+const {useTouch} = require('../touch');
 const color = {glass:'#0D1011A8', solid:'#0D1011F2', line:'#FFF3E026', cream:'#FFF3E0',
   dim:'#FFF3E099', marigold:'#FFB020', press:'#FFB02040'};
 const size = {small:44, normal:58, large:80};
@@ -19,21 +21,28 @@ function surface(active, pressed) {
     alignItems:'center', justifyContent:'center'};
 }
 
-/** Round game button. Give onPress for a tap, or onHold for a control that acts while held. */
-function Round({title, glyph, onPress, onHold, big = 'normal'}) {
-  const [down, setDown] = require('react').useState(false);
-  const px = size[big];
-  const style = {...surface(false, down), width:px, height:px, borderRadius:px / 2};
-  const base = {accessible:true, accessibilityRole:'button', accessibilityLabel:title, hitSlop:4};
-  const art = icon(glyph, Math.round(px * .46));
-  if (onHold) {
-    return h(View, {...base, style, onTouchStart:event => { setDown(true); onHold(event.nativeEvent.identifier); },
-      onTouchEnd:() => setDown(false), onTouchCancel:() => setDown(false)}, art);
-  }
-  return h(Pressable, {...base, style, onPress, onPressIn:() => setDown(true), onPressOut:() => setDown(false)}, art);
+const disc = big => ({width:size[big], height:size[big], borderRadius:size[big] / 2});
+const button = title => ({accessible:true, accessibilityRole:'button', accessibilityLabel:title});
+const art = (glyph, big) => icon(glyph, Math.round(size[big] * .46));
+
+/** Round menu button. */
+function round(title, glyph, onPress, big = 'normal') {
+  return h(Pressable, {key:title, ...button(title), hitSlop:4, onPress,
+    style:({pressed}) => ({...surface(false, pressed), ...disc(big)})}, art(glyph, big));
 }
-const round = (title, glyph, onPress, big) => h(Round, {key:title, title, glyph, onPress, big});
-const pedal = (title, glyph, onHold, big) => h(Round, {key:title, title, glyph, onHold, big});
+
+/** Round button for play. It acts when the finger lands and works beside other fingers.
+ * onDown may return a function to run when the finger lifts. */
+function Control({title, glyph, onDown, active, big}) {
+  const [down, setDown] = React.useState(false);
+  const ref = useTouch(() => {
+    setDown(true);
+    const lift = onDown();
+    return {end:() => { setDown(false); if (lift) lift(); }};
+  });
+  return h(View, {ref, ...button(title), style:{...surface(active, down), ...disc(big)}}, art(glyph, big));
+}
+const control = (title, glyph, onDown, big = 'normal', active) => h(Control, {key:title, title, glyph, onDown, big, active});
 
 /** Pill for menus. */
 function pill(title, glyph, onPress, {active, wide, art} = {}) {
@@ -42,4 +51,4 @@ function pill(title, glyph, onPress, {active, wide, art} = {}) {
       flex:wide ? 1 : undefined, flexDirection:'row', gap:8})},
     art || (glyph && icon(glyph, 20)), label(title));
 }
-module.exports = {h, color, size, row, fill, label, round, pedal, pill};
+module.exports = {h, color, size, row, fill, label, round, control, pill};

@@ -43,15 +43,31 @@ def expect(name, wait=4, **want):
             return check(name, False, f"wanted {want}, got {now}")
         time.sleep(.2)
 
-def stick():
-    """Push the joystick up from its middle, then lift the finger."""
-    out = run(DEVICE, "get", "attrs", 'label="Move"', "--json").stdout
-    box = re.search(r'"rect":\s*(\{[^}]*\})', out)
-    if not box:
-        return check("joystick found", False, out[:200])
-    r = json.loads(box.group(1))
-    x, y = round(r["x"] + r["width"] / 2), round(r["y"] + r["height"] / 2)
-    run(DEVICE, "gesture", "pan", str(x), str(y), "0", str(-round(r["height"] * .4)), "1200")
+def box(name):
+    out = run(DEVICE, "get", "attrs", f'label="{name}"', "--json").stdout
+    found = re.search(r'"rect":\s*(\{[^}]*\})', out)
+    if not found:
+        check(f"{name} found", False, out[:200])
+        return {"x": 0, "y": 0, "width": 0, "height": 0}
+    return json.loads(found.group(1))
+
+def spot(name, up=0.0):
+    """Middle of a control. up=0.4 is near its top edge."""
+    r = box(name)
+    return [str(round(r["x"] + r["width"] / 2)), str(round(r["y"] + r["height"] * (.5 - up)))]
+
+def during(*gesture):
+    """Do a gesture and return every state the game reported meanwhile."""
+    before = len(re.findall(r"JungleCity: state ", log("JungleCity")))
+    out = run(DEVICE, "gesture", *gesture)
+    if out.returncode:
+        check("gesture " + gesture[0], False, (out.stdout + out.stderr).strip()[:200])
+    time.sleep(.4)
+    return [json.loads(x) for x in re.findall(r"JungleCity: state (\{.*\})", log("JungleCity"))[before:]]
+
+def let_go(name):
+    moves = re.findall(r"input (\d+)", log("JungleCity"))
+    check(name, len(moves) >= 2 and moves[-2] != "0" and moves[-1] == "0", str(moves[-3:]))
 
 def shot(name):
     run(DEVICE, "screenshot", os.path.join(ROOT, f"tmp/test_{name}.png"), "--scale", "0.4")
@@ -66,18 +82,39 @@ def launch(name, **want):
     print(f"     playable after {time.time() - start:.0f} s")
 
 launch("app opens")
+free = [spot("Reset camera")[0], str(round(float(spot("Move")[1]) - box("Move")["height"]))]   # empty screen on the right
 for step in ("Phone", "Low", "Sun", "Hero", "Tiger", "Play as Tiger"):
     tap(step)
 expect("hero Tiger", hero="Tiger", screen="play", quality=0, weather="sunny")
 tap("Phone"); tap("Start"); tap("Close")
 expect("back to start", screen="play"); shot("start")
-stick()
-moves = re.findall(r"input (\d+)", log("JungleCity"))
-check("joystick moves and lets go", len(moves) >= 2 and moves[-2] != "0" and moves[-1] == "0", str(moves[-3:]))
+x, y = spot("Move")
+seen = during("pan", x, y, "0", str(-round(box("Move")["height"] * .4)), "1200")
+check("joystick runs", "run" in {q["clip"] for q in seen}); let_go("joystick lets go")
+stick = spot("Move", .4)   # two fingers from here on: one keeps running, one presses
+seen = during("tap", *stick, *spot("Sprint"), "--hold-ms", "1500")
+check("run and sprint together", "sprint" in {q["clip"] for q in seen}, str({q["clip"] for q in seen})); let_go("both fingers let go")
+seen = during("tap", *stick, *spot("Jump"), "--hold-ms", "1200")
+check("run and jump together", {"run", "jump_start"} <= {q["clip"] for q in seen}, str({q["clip"] for q in seen})); let_go("nothing sticks after jump")
+seen = during("tap", *spot("Attack"), *free, "--hold-ms", "300")
+check("attack", "punch" in {q["clip"] for q in seen}); expect("attack ends", clip="idle")
+tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)
+yaw = state()["yaw"]; x, y = free
+during("pan", x, y, "-600", "0", "500")
+check("drag turns the camera", abs(state()["yaw"] - yaw) > 30, f"{yaw} to {state()['yaw']}"); shot("look")
+yaw = state()["yaw"]; time.sleep(1); check("camera stays where it was put", state()["yaw"] == yaw)
+tap("Reset camera"); time.sleep(.5); check("camera button goes back behind", abs(state()["yaw"]) < 5, str(state()["yaw"]))
 tap("Roar"); time.sleep(.5); shot("roar")
 tap("Jump"); shot("jump"); time.sleep(1)
+m = box("Move"); side = [str(round(m["x"] + m["width"] * .9)), str(round(m["y"] + m["height"] / 2))]
+tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # run round behind the test wall
+during("tap", *stick, *free, "--hold-ms", "4300"); tap("Reset camera"); time.sleep(.4)
+seen = during("tap", *side, *free, "--hold-ms", "2600")
+check("camera steps in front of a wall", min(q["arm"] for q in seen) < 2.5, str(seen[-1]["arm"])); shot("wall")
 tap("Phone"); tap("Rain"); expect("monsoon", weather="monsoon"); tap("Start"); tap("Close"); expect("vehicle in reach", near=True)
 tap("Enter"); expect("enter vehicle", driving=True); shot("ride")
+seen = during("tap", *spot("Accelerate"), *spot("Left"), "--hold-ms", "1500")
+check("drive and steer together", max(q["speed"] for q in seen) > 15 and abs(seen[-1]["yaw"]) > 5, str(seen[-1])); let_go("pedals let go")
 tap("Accelerate", 2000); fast = state().get("speed", 0)
 check("vehicle drives", fast > 20, f"{fast} km/h"); shot("drive")
 tap("Horn"); tap("Brake", 2000); tap("Exit"); expect("leave vehicle", driving=False)

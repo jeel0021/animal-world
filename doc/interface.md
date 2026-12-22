@@ -11,11 +11,13 @@ Our own minimal look, chosen by the author on 2026-12-22. It is made only in the
 - **Few words.** Game controls have an icon and no text. Menus have an icon and one or two words. No capital-letter headings.
 - No gradients, shadows, bevels, borders thicker than 1, or decorative pictures.
 
-Colours and sizes live in `theme.js`. Use `round`, `pedal`, `pill` and `label` from there. Do not style a button anywhere else.
+Colours and sizes live in `theme.js`. Use `round`, `control`, `pill` and `label` from there. Do not style a button anywhere else.
 
 ## Layout
 
 - Left thumb moves: joystick on foot, two steering buttons in a vehicle.
+- Sprint is a tap. It stays on, shown in marigold, until the stick is let go.
+- Dragging on empty screen in the right 60% turns the camera.
 - Right thumb acts: the main action is the large circle in the corner, the others sit around it.
 - Top corners hold only pause, camera and phone. The middle of the screen stays empty.
 - Show a control only when it does something. Enter appears near a vehicle, Boost only with a rocket. Everything else goes in the phone.
@@ -24,4 +26,4 @@ Colours and sizes live in `theme.js`. Use `round`, `pedal`, `pill` and `label` f
 
 - Smallest control 44, with space between. Keep inside the safe area.
 - Every control has an `accessibilityLabel`. The emulator test finds controls by it.
-- Fingers are independent: moving, looking and pressing work together, and lifting one never drops another.
+- Fingers are independent: moving, looking and pressing work together, and lifting one never drops another. Android gives all fingers to the view the first one touched, so game controls never use React's own touch events. Make them with `control` from `theme.js`, and `app/src/touch.js` finds what is under each finger. `round` and `pill` are for menus only.

@@ -7,3 +7,4 @@ resource_name = "Saddle"
 cull_mode = 0
 albedo_texture = ExtResource("1_1wgrt")
 roughness = 0.62
+emission_enabled = true

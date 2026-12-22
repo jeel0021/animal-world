@@ -25,6 +25,7 @@ var move_input := Vector2.ZERO
 var sprint_held := false
 var in_vehicle: Node3D = null
 var _emote_timer := 0.0  # holds a one-shot clip until it ends or the player moves
+var _attack_timer := 0.0  # the hero stands still until a punch ends
 var _step_timer := 0.0
 var _was_on_floor := true
 var _current_anim := ""
@@ -71,11 +72,13 @@ func mount_vehicle(veh: Node3D, seat_socket: Node3D, drive_anim: String) -> void
 	_col.disabled = true
 	velocity = Vector3.ZERO
 	_emote_timer = 0.0
+	_attack_timer = 0.0
 	if get_parent() != null:
 		get_parent().remove_child(self)
 	seat_socket.add_child(self)
 	position = Vector3(0.0, SEAT_Y_OFFSET, 0.0)
 	rotation = Vector3.ZERO
+	reset_physics_interpolation()
 	visual_root.rotation.y = 0.0
 	anim_player.speed_scale = 1.0
 	_play_anim(drive_anim, 0.12)
@@ -88,6 +91,7 @@ func dismount_vehicle(world_parent: Node3D, exit_pos: Vector3, exit_yaw: float) 
 	global_position = exit_pos
 	global_rotation = Vector3(0.0, exit_yaw, 0.0)
 	visual_root.rotation.y = PI
+	reset_physics_interpolation()
 	_col.disabled = false
 	in_vehicle = null
 	velocity = Vector3.ZERO
@@ -100,6 +104,7 @@ func trigger_jump() -> void:
 	if is_on_floor():
 		velocity.y = JUMP_VEL
 		_emote_timer = 0.0
+		_attack_timer = 0.0
 		_play_anim("jump_start", 0.08)
 		if audio_mgr != null:
 			audio_mgr.call("play_sfx", "jump", -8.0, randf_range(0.95, 1.08))
@@ -112,6 +117,14 @@ func trigger_emote(clip: String = "emote_roar") -> void:
 	_play_anim(clip, 0.1)
 	if clip == "emote_roar" and audio_mgr != null:
 		audio_mgr.call("play_sfx", "roar", -6.0, randf_range(0.92, 1.08))
+
+
+func trigger_attack() -> void:
+	if in_vehicle != null or _attack_timer > 0.0 or not is_on_floor():
+		return
+	_attack_timer = anim_player.get_animation("punch").length
+	_emote_timer = _attack_timer
+	_play_anim("punch", 0.08)
 
 
 func _physics_process(delta: float) -> void:
@@ -134,8 +147,9 @@ func _physics_process(delta: float) -> void:
 	if move_dir.length_squared() > 0.001:
 		move_dir = move_dir.normalized()
 
+	_attack_timer -= delta
 	var target_speed := 0.0
-	if move_dir.length_squared() > 0.001:
+	if move_dir.length_squared() > 0.001 and _attack_timer <= 0.0:
 		target_speed = SPRINT_SPEED if is_sprinting else (RUN_SPEED if input_vec.length() > 0.6 else WALK_SPEED)
 		_emote_timer = 0.0
 		var target_yaw := atan2(-move_dir.x, -move_dir.z)

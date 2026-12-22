@@ -15,6 +15,7 @@ public final class JungleCityPlugin extends GodotPlugin {
     @Override public String getPluginName() { return "JungleCityHost"; }
 
     @UsedByGodot public long readControls() { return activity.slot.read(); }
+    @UsedByGodot public long takeLook() { return activity.slot.takeLook(); }
     @UsedByGodot public void clearControls() { activity.slot.clear(); }
     @UsedByGodot public String pollCommand() {
         String value = activity.commands.poll();
