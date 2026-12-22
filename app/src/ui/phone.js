@@ -1,22 +1,23 @@
 const {View, ScrollView} = require('react-native');
-const {h, fill, color, row, label, button} = require('./theme');
+const {h, fill, color, row, label, round, pill} = require('./theme');
 const {command} = require('../bridge');
 
 module.exports = function Phone({state:s}) {
-  const item = (name, glyph, type, value, active) =>
-    button(name, glyph, () => command(type,value), {wide:true,active});
-  const line = (...items) => h(View,{style:row},...items);
-  return h(View,{style:{...fill,backgroundColor:'#06262b88',alignItems:'center',justifyContent:'center'}},
-    h(View,{style:{backgroundColor:color.ink,borderRadius:22,padding:12,width:'93%',maxWidth:620,maxHeight:'100%',gap:8}},
-      line(label('JUNGLE CITY',{color:color.gold,flex:1,fontSize:20}),
-        item('Hero','character','screen','creator'),
-        button('Close','close',()=>command('screen','play'),{compact:true})),
-      h(ScrollView,{contentContainerStyle:{gap:8}},
-        line(item('Bike','motorcycle','spawn','motorcycle'),item('Auto','auto_rickshaw','spawn','auto_rickshaw'),
-          item('Rocket','rocket_booster','rocket',null,s.rocket),item('Monster','monster_tyres','monster',null,s.monster)),
-        line(item('Sun','sun','weather','sunny',s.weather==='sunny'),
-          item('Rain','monsoon','weather','monsoon',s.weather==='monsoon'),
-          item('Night','night','weather','night',s.weather==='night')),
-        line(item('Start','garage','garage'),item('Stunt road','pin','stunt')),
-        line(...['Low','Medium','High'].map((name,i)=>item(name,null,'quality',i,s.quality===i))))));
+  const item = (name, glyph, action, value, active) =>
+    pill(name, glyph, () => command(action, value), {wide:true, active});
+  const line = (...items) => h(View, {style:row}, ...items);
+  return h(View, {style:{...fill, alignItems:'center', justifyContent:'center'}},
+    h(View, {style:{backgroundColor:color.solid, borderWidth:1, borderColor:color.line, borderRadius:28, padding:14,
+        width:'93%', maxWidth:600, maxHeight:'100%', gap:10}},
+      line(label('Phone', {flex:1, fontSize:18, marginLeft:8}),
+        pill('Hero', 'hero', () => command('screen', 'creator')),
+        round('Close', 'close', () => command('screen', 'play'), 'small')),
+      h(ScrollView, {contentContainerStyle:{gap:8}},
+        line(item('Bike', 'bike', 'spawn', 'motorcycle'), item('Auto', 'auto', 'spawn', 'auto_rickshaw'),
+          item('Rocket', 'boost', 'rocket', null, s.rocket), item('Monster', 'wheel', 'monster', null, s.monster)),
+        line(item('Sun', 'sun', 'weather', 'sunny', s.weather === 'sunny'),
+          item('Rain', 'rain', 'weather', 'monsoon', s.weather === 'monsoon'),
+          item('Night', 'night', 'weather', 'night', s.weather === 'night')),
+        line(item('Start', 'home', 'garage'), item('Stunt road', 'ramp', 'stunt')),
+        line(...['Low', 'Medium', 'High'].map((name, i) => item(name, null, 'quality', i, s.quality === i))))));
 };

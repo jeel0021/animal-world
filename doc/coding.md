@@ -13,12 +13,12 @@
 
 ## Interface
 
-All interface lives in the app (`app/src/ui/`, plain JavaScript). Godot has no buttons, menus, labels or icons.
+All interface lives in the app (`app/src/ui/`, plain JavaScript). Godot has no buttons, menus, labels or icons. The look and layout rules are in [interface](interface.md).
 
 1. Draw the control in `app/src/ui/`. It calls `command(action, value)`.
 2. `host/bridge.gd` checks the value and emits the matching signal in `scripts/commands.gd`.
 3. The game acts on the signal. Text for the player goes back with `commands.say()`, and live values go in the bridge's state message.
 
-Change all sides in the same commit. On the Mac there is no app, so use the keyboard.
+Change all sides in the same commit.
 
-Finish with the [tests](testing.md). An error in the log is a failure even when the exit code is zero.
+Finish with the emulator [test](testing.md). An error in the log is a failure even when the exit code is zero.

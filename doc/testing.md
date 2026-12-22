@@ -1,26 +1,25 @@
 # Testing
 
-Run from the project folder with Godot 4.7.2.
+We test the real app on the Android emulator, by touch. Do not open Godot or run the game on the Mac to test. The build uses Godot by itself in the background to pack the game.
 
-```sh
-godot --headless --import                              # after adding or changing assets
-godot --headless -s tests/test_smoke.gd                # must end in ALL PASS
-godot --headless -s tests/test_app_link.gd             # app buttons to game, must end in ALL PASS
-godot --rendering-method gl_compatibility --fixed-fps 60 -s tests/test_capture.gd   # screenshots in tmp/, look at them
-godot --rendering-method gl_compatibility --always-on-top -s tests/test_perf.gd     # only when speed matters
-```
+## Every change
 
-The tests may print a few "leaked" or "resources still in use at exit" lines. Any other error is a failure.
+1. Close the emulator. Building beside it fills the Mac's memory, and that eats disk space.
+2. `python3 scripts/tools/build_app.py`. It takes about a minute, and stops itself below 15 GB free. Look in `tmp/build.log` for script errors.
+3. `rm -rf build/hybrid`, then `sh scripts/tools/emulator.sh`. This starts Pixel_8_Pro with the Mac graphics chip and installs the app. Started any other way, it may draw on the CPU and take minutes to load.
+4. Open the device in T3 Code with `device_open`, so the author can watch.
+5. `python3 scripts/tools/app_test.py <agent-device path>`. It taps through the whole app, checks the game's live state after each step, and must end in ALL PASS.
+6. Look at `tmp/test_*.png`. The script cannot see a broken pose or an ugly screen.
+7. Try the new thing yourself by touch, and add a step for it to `app_test.py`.
 
-For heroes and clips also run the checks in [hero](hero.md).
+For heroes and clips, also run the Blender checks in [hero](hero.md).
 
-The Mac window shows only the 3D world, because all interface is in the app. Keys on Mac: WASD move, Shift sprint, Space jump, E enter or leave a vehicle, R roar, H horn, M weather, C next hero, B rocket, T monster tyres, F1 to F3 quality.
+## Reading the game
 
-## Android
+`app_test.py` launches the app with `jc_probe` on. The app then writes its state, messages and input to the Android log under the tag `JungleCity`. To check something new, add it to the state in `host/bridge.gd`.
 
-```sh
-sh scripts/tools/disk_check.sh
-cd app && npm run android:apk
-```
+Launch, tap and take screenshots only with `agent-device`. Use `adb` only to install and to read logs.
 
-This builds `build/JungleCity.apk` with Node, JDK 17, Android SDK 37 and NDK 28.2. It stages several gigabytes in `build/hybrid/`, so run `sh scripts/tools/clean.sh --builds` when you no longer need them. Use the Pixel_8_Pro emulator for layout and touch checks. Emulator FPS says nothing about real phones. Realme C21Y is the low-end target and stays untested until someone measures it.
+## What the emulator cannot tell
+
+Its FPS and loading time are not a phone's. At the end of a phase, build with `--phone` and give the author `build/JungleCity.apk` to try. Realme C21Y is the low-end target.

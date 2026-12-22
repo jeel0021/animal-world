@@ -14,7 +14,7 @@ Low-end phones are the target, so detail lives in the painted texture and the me
 | 4. Material | Paint from the source views into one atlas plus one mask | No seams, smears or stray colours up close |
 | 5. Movement | Rig, pivots and sockets | Every moving part tested at its limits |
 | 6. Look | Render front, side, back, close-up and in motion, then fix | You have looked at every image yourself |
-| 7. Game | Import, set up collision, run the tests | Smoke test passes, screenshot checked |
+| 7. Game | Import, set up collision, build the app | Emulator test passes, screenshots checked |
 | 8. Clean up | Remove what it replaced, update status, clear `tmp/`, commit | `git status` is clean |
 
 Do not skip ahead. A problem in step 2 costs one new picture. The same problem in step 7 costs the whole asset.
@@ -80,4 +80,4 @@ See the reaction plan in [hero](hero.md). Add clips in `scripts/hero/animate.py`
 
 ## Interface
 
-Screens, buttons and icons belong to the app only. See the interface section in [coding](coding.md).
+Screens, buttons and icons belong to the app only. See [interface](interface.md).

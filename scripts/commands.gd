@@ -39,7 +39,7 @@ func build_turntable(parent: Node) -> void:
 
 	var environment := Environment.new()
 	environment.background_mode = Environment.BG_COLOR
-	environment.background_color = Color(0.08, 0.28, 0.32)
+	environment.background_color = Color(0.09, 0.1, 0.105)
 	environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	environment.ambient_light_color = Color(0.82, 0.86, 0.90)
 	environment.ambient_light_energy = 0.85

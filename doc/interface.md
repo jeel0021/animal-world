@@ -1,0 +1,27 @@
+# Interface
+
+Our own minimal look, chosen by the author on 2026-12-22. It is made only in the app, in `app/src/ui/`. Kits and other games are for ideas only: never copy their layout, icons or art.
+
+## Look
+
+- **Smoked glass.** Every control is a near-black, see-through shape with a hairline cream edge. The game world stays the hero of the screen.
+- **Two shapes.** Circles for game controls, pills for menu choices. Nothing else.
+- **One accent.** Marigold appears only on something pressed, chosen or running out. If nothing is active, no colour shows.
+- **Line icons.** Cream, 24 × 24, line width 1.8, round ends, one XML vector each in `app/assets/icons/`, listed in `icons.js`. No filled, shiny or coloured icons.
+- **Few words.** Game controls have an icon and no text. Menus have an icon and one or two words. No capital-letter headings.
+- No gradients, shadows, bevels, borders thicker than 1, or decorative pictures.
+
+Colours and sizes live in `theme.js`. Use `round`, `pedal`, `pill` and `label` from there. Do not style a button anywhere else.
+
+## Layout
+
+- Left thumb moves: joystick on foot, two steering buttons in a vehicle.
+- Right thumb acts: the main action is the large circle in the corner, the others sit around it.
+- Top corners hold only pause, camera and phone. The middle of the screen stays empty.
+- Show a control only when it does something. Enter appears near a vehicle, Boost only with a rocket. Everything else goes in the phone.
+
+## Rules
+
+- Smallest control 44, with space between. Keep inside the safe area.
+- Every control has an `accessibilityLabel`. The emulator test finds controls by it.
+- Fingers are independent: moving, looking and pressing work together, and lifting one never drops another.

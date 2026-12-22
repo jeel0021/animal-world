@@ -11,6 +11,8 @@ const Commands := preload("res://scripts/commands.gd")
 const Heroes := preload("res://scripts/heroes.gd")
 const Ground := preload("res://world/test_ground.gd")
 
+const ENTER_REACH := 6.8  ## metres
+
 var save_mgr: Node
 var audio_mgr: Node
 var weather_mgr: Node
@@ -212,7 +214,7 @@ func _on_enter_exit() -> void:
 		active_vehicle = null
 		cam_rig.set_target(player, 4.8, 1.45, true)
 		return
-	var near := _nearest_vehicle(6.8)
+	var near := _nearest_vehicle(ENTER_REACH)
 	if near == null:
 		commands.say("No vehicle nearby")
 		return

@@ -4,7 +4,7 @@ An Indian open-world action game for phones, in the spirit of GTA, with many pla
 
 ## Before you start
 
-1. Read [status](doc/status.md), then the doc for your job: [workflow](doc/workflow.md) for any asset, [hero](doc/hero.md) for characters, rig and animation, [map](concept/map.md) for the world, [coding](doc/coding.md) for scripts, [testing](doc/testing.md) before calling anything done.
+1. Read [status](doc/status.md) and the [plan](doc/plan.md), then the doc for your job: [workflow](doc/workflow.md) for any asset, [hero](doc/hero.md) for characters, rig and animation, [map](concept/map.md) for the world, [coding](doc/coding.md) for scripts, [interface](doc/interface.md) for anything on screen, [testing](doc/testing.md) before calling anything done.
 2. Run `git status`. If someone else's changes are there, stop and ask. One agent edits at a time.
 3. Run `sh scripts/tools/disk_check.sh`. If it says DISK STOP, stop.
 
@@ -22,7 +22,6 @@ An Indian open-world action game for phones, in the spirit of GTA, with many pla
 | `world/` | ground, map tiles and world scenes |
 | `scripts/` | game code |
 | `scripts/hero/`, `scripts/tools/` | reusable build and check tools |
-| `tests/` | automated checks |
 | `app/` | the app: all interface code and interface art |
 | `host/` | the Godot side of the link between app and game |
 | `tmp/` | your one-off scripts, renders and logs. Ignored by git, can be wiped any time |
@@ -30,9 +29,13 @@ An Indian open-world action game for phones, in the spirit of GTA, with many pla
 
 A script that will be used again goes in `scripts/`. Everything else goes in `tmp/`. No backup, review, old or v2 folders, because git keeps history.
 
-**Interface.** Every button, menu, HUD, label, icon and splash is made in the app, in `app/src/ui/`, with its art in `app/assets/`. Never build interface in Godot. Godot draws only the 3D world and the 3D hero turntable. This is the author's final decision.
+**Interface.** Every button, menu, HUD, label, icon and splash is made in the app, in `app/src/ui/`, with its art in `app/assets/`. Never build interface in Godot. Godot draws only the 3D world and the 3D hero turntable. This is the author's final decision. The look is our own minimal style: smoked-glass circles and pills, thin cream line icons, one marigold accent. Follow [interface](doc/interface.md), and never copy another game or kit.
 
-**Images.** The image agent only makes pictures, from a prompt the author passes on. Mesh, UV, rig, materials, animation and code are built in this project. Do not write or send image prompts until the author asks.
+**Images.** The image agent only makes pictures, from a prompt the author passes on. Mesh, UV, rig, materials, animation and code are built in this project. Prompts wait in [prompts](concept/prompts.md), and the author decides when to send one.
+
+**Testing.** Test only the real app on the Android emulator, by touch, as in [testing](doc/testing.md). Do not open Godot or run the game on the Mac to test. This is the author's decision.
+
+**Phases.** Work on one phase of the [plan](doc/plan.md) at a time. Finish it, show the author, and wait for a yes.
 
 **Git.** Small commits on `main`, with a plain message saying what changed. Never put an agent or AI name in commits, code or docs credits lines. Push only when the author asks.
 

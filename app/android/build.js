@@ -28,7 +28,8 @@ run('npm', ['install','--prefer-offline','--legacy-peer-deps','--ignore-scripts'
 // The CLI may bring optional declaration packages. They are unused by Metro.
 fs.rmSync(path.join(stage, 'node_modules/@types'), {recursive:true, force:true});
 const wrapper = path.join(stage, 'node_modules/@react-native/gradle-plugin/gradlew');
-run('sh', [wrapper, ':app:exportJungleCityApk'], path.join(stage, 'android'));
+const abis = env.JUNGLE_ABIS || 'arm64-v8a,armeabi-v7a';
+run('sh', [wrapper, '--no-daemon', '-PreactNativeArchitectures='+abis, ':app:exportJungleCityApk'], path.join(stage, 'android'));
 const apk = path.join(root, 'build/JungleCity.apk');
 const bytes = fs.readFileSync(apk);
 const digest = crypto.createHash('sha256').update(bytes).digest('hex');

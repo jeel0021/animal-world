@@ -1,37 +1,45 @@
+// The whole look of the interface lives here. Rules: doc/interface.md
 const h = require('react').createElement;
 const {Image, View, Text, Pressable, StyleSheet} = require('react-native');
-const atlas = require('../../assets/atlas.json');
-const sheet = require('../../assets/atlas.webp');
-const color = {ink:'#082F39', teal:'#105361', orange:'#FF7021', gold:'#FFB92C', cream:'#FFF1D8'};
+const icons = require('./icons');
+const color = {glass:'#0D1011A8', solid:'#0D1011F2', line:'#FFF3E026', cream:'#FFF3E0',
+  dim:'#FFF3E099', marigold:'#FFB020', press:'#FFB02040'};
+const size = {small:44, normal:58, large:80};
 const row = {flexDirection:'row', alignItems:'center', gap:8};
 const fill = StyleSheet.absoluteFill;
 
-function icon(name, size = 32) {
-  const rect = atlas.sprites[name];
-  const scale = size / rect.w;
-  return h(View, {pointerEvents:'none', style:{width:size,height:size,overflow:'hidden'}},
-    h(Image, {source:sheet, resizeMode:'stretch', fadeDuration:0, style:{
-      position:'absolute', width:atlas.width*scale, height:atlas.height*scale,
-      left:-rect.x*scale, top:-rect.y*scale,
-    }}));
+const icon = (name, px) => h(Image, {source:icons[name], fadeDuration:0, style:{width:px, height:px}});
+
+const label = (text, style) => h(Text, {style:[{fontWeight:'600', fontSize:14, color:color.cream}, style],
+  numberOfLines:1}, text);
+
+function surface(active, pressed) {
+  return {backgroundColor:pressed || active ? color.press : color.glass, borderWidth:1,
+    borderColor:pressed || active ? color.marigold : color.line,
+    alignItems:'center', justifyContent:'center'};
 }
 
-function label(text, style) {
-  return h(Text, {style:[{fontWeight:'800',fontSize:15,color:color.cream},style],
-    numberOfLines:1, adjustsFontSizeToFit:true}, text);
+/** Round game button. Give onPress for a tap, or onHold for a control that acts while held. */
+function Round({title, glyph, onPress, onHold, big = 'normal'}) {
+  const [down, setDown] = require('react').useState(false);
+  const px = size[big];
+  const style = {...surface(false, down), width:px, height:px, borderRadius:px / 2};
+  const base = {accessible:true, accessibilityRole:'button', accessibilityLabel:title, hitSlop:4};
+  const art = icon(glyph, Math.round(px * .46));
+  if (onHold) {
+    return h(View, {...base, style, onTouchStart:event => { setDown(true); onHold(event.nativeEvent.identifier); },
+      onTouchEnd:() => setDown(false), onTouchCancel:() => setDown(false)}, art);
+  }
+  return h(Pressable, {...base, style, onPress, onPressIn:() => setDown(true), onPressOut:() => setDown(false)}, art);
 }
+const round = (title, glyph, onPress, big) => h(Round, {key:title, title, glyph, onPress, big});
+const pedal = (title, glyph, onHold, big) => h(Round, {key:title, title, glyph, onHold, big});
 
-function button(title, glyph, onPress, options = {}) {
-  const {active, compact, wide, art, touch} = options;
-  const component = touch ? View : Pressable;
-  const style = {...row, minHeight:50, minWidth:50, justifyContent:'center', padding:6,
-    borderRadius:15, borderWidth:1.5, borderColor:active ? color.cream : '#ffffff55',
-    backgroundColor:active ? color.gold : color.teal, flex:wide ? 1 : undefined,
-    flexDirection:art ? 'column' : 'row', gap:art ? 1 : 4};
-  return h(component, {key:title, accessible:true, accessibilityRole:'button',
-    accessibilityLabel:title, ...(touch || {onPress}),
-    style:touch ? style : ({pressed}) => [style, pressed && {backgroundColor:color.orange}]},
-    art || (glyph && icon(glyph,compact ? 37 : 30)),
-    !compact && label(title,{color:active ? color.ink : color.cream}));
+/** Pill for menus. */
+function pill(title, glyph, onPress, {active, wide, art} = {}) {
+  return h(Pressable, {key:title, accessible:true, accessibilityRole:'button', accessibilityLabel:title, onPress,
+    style:({pressed}) => ({...surface(active, pressed), minHeight:48, borderRadius:24, paddingHorizontal:16,
+      flex:wide ? 1 : undefined, flexDirection:'row', gap:8})},
+    art || (glyph && icon(glyph, 20)), label(title));
 }
-module.exports = {h, color, row, fill, label, icon, button};
+module.exports = {h, color, size, row, fill, label, round, pedal, pill};

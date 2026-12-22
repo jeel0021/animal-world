@@ -133,6 +133,7 @@ func _publish() -> void:
 	var v: Node = world.active_vehicle if driving else world._nearest_vehicle(12.0)
 	var state := {
 		"screen": screen, "driving": driving,
+		"near": not driving and world._nearest_vehicle(world.ENTER_REACH) != null,
 		"rocket": v != null and v.rocket_enabled, "monster": v != null and v.monster_enabled,
 		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.boost_heat if driving else 0,
 		"weather": world.weather_mgr.current_mood, "quality": world.weather_mgr.current_quality,
