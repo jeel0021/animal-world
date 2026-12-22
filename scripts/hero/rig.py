@@ -32,7 +32,9 @@ def joints(S):
         leg = [V((sg*x*s, y, Z(z))) for x, z, y in r['leg']]; F = S['foot']; ty = F['heel']-(1045-F['y0'])*F['scale']
         add('UpperLeg'+sd, 'Hips', leg[0], leg[1]); add('LowerLeg'+sd, 'UpperLeg'+sd, leg[1], leg[2]); toe = V((leg[2].x, ty, .035)); add('Foot'+sd, 'LowerLeg'+sd, leg[2], toe); add('Toes'+sd, 'Foot'+sd, toe, toe+V((0, -.09, -.015)))
         for k, y in (('F', -.075), ('B', .085)): add('Coat'+k+sd, 'Hips', (sg*.09, y, Z(S['skirt'][1][0])), (sg*.10, y*1.2, Z(S['skirt'][-1][0])))
-    t0 = hip+V((0, .085, -.020)); pr = 'Hips'; h = t0
+    t0 = hip+V((0, .085, -.020))
+    if r.get('tail_root'): y, _, _, b, _, _ = S['skirt'][3]; t0 = V((0, -(b-S['side_cx'])*S['side_k']*s-.045, Z(y)-.01))   # a short tail starts at the coat vent
+    pr = 'Hips'; h = t0
     for i in range(8): e = math.radians(tail_curve(TAIL_REST, i)); t = h+V((0, math.cos(e), math.sin(e)))*TAIL_BONE*r['tail_k']; add(f'Tail{i}', pr, h, t); pr = f'Tail{i}'; h = t
     up = V((0, 0, .05)); wr = B['HandR'][1].lerp(B['HandR'][2], .75)
     for n, p, h in (('Socket_HandR', 'HandR', wr), ('Socket_Head', 'Head', top), ('Socket_Back', 'Chest', V((0, r['back_y'], (ch.z+nk.z)/2))), ('Socket_Hip', 'Hips', V((r['hip_w'], 0, hip.z+.045)))): add(n, p, h, h+up)

@@ -1,10 +1,11 @@
 """Play every clip on its hero and measure contact, grip and clearance.
 blender -b blender/heroes/HeroRig_Male.blend --python-exit-code 1 -P scripts/hero/check_motion.py"""
-import bpy, math
+import bpy, math, sys
 from pathlib import Path
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree as T
-root = Path.cwd(); size = Path(bpy.data.filepath).stem.split('_')[1]; hero = {'Male': 'Tiger', 'Female': 'Tigress'}[size]; sc = bpy.context.scene; rig = bpy.data.objects['HeroRig']; bad = []
+root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero')); from specs import SIZES
+size = Path(bpy.data.filepath).stem.split('_')[1]; hero = SIZES[size]; sc = bpy.context.scene; rig = bpy.data.objects['HeroRig']; bad = []
 old = set(sc.objects); bpy.ops.import_scene.gltf(filepath=str(root/f'assets/heroes/{hero}.glb'), disable_bone_shape=True); new = set(sc.objects)-old
 h = next(o for o in new if o.type == 'MESH' and o.find_armature()); src = h.find_armature()
 for b in rig.data.bones:

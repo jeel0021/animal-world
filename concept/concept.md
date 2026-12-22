@@ -15,8 +15,8 @@ Every species has a male and a female with equal abilities and clearly different
 | Order | Species | Male | Female | State |
 |---:|---|---|---|---|
 | 1 | Bengal tiger, face of the game | Tiger | Tigress | done |
-| 2 | Bear | Bear | SheBear | needs pictures |
-| 3 | Deer | Stag | Doe | needs pictures |
+| 2 | Bear | Bear | SheBear | built, app test pending |
+| 3 | Deer | Stag | Doe | built, app test pending |
 | 4 | Lion, wolf, fox, langur | later | later | |
 | 5 | Elephant, peafowl, cobra | later | later | need rig additions |
 

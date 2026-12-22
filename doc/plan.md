@@ -7,10 +7,10 @@ One phase at a time. A phase starts when the one before it passes on the emulato
 | Phase | Player can now | Pictures needed | State |
 |---:|---|---|---|
 | 0 | Open the app, walk, ride, change hero and weather | none | done |
-| 1 | Move, look around and act with proper mobile controls | Batch 6 | next |
+| 1 | Move, look around and act with proper mobile controls | Batch 6, done | |
 | 2 | Fight, get hit, fall, get up, get scared | none | |
-| 3 | Play as Bear, SheBear, Stag or Doe | Batch 1 | |
-| 4 | Drive across the whole island in plain grey shapes | Batch 2 | |
+| 3 | Play as Bear, SheBear, Stag or Doe | Batch 1, done | built, app test pending |
+| 4 | Drive across the whole island in plain grey shapes | Batch 2, done | |
 | 5 | Drive the new bike, auto, car and jeep | Batch 3 | |
 | 6 | Explore one finished Old City block | Batch 4 | |
 | 7 | Meet townspeople, traffic and police | Batch 5 | |

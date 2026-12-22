@@ -6,14 +6,14 @@ import bpy, sys, math
 from pathlib import Path
 from mathutils import Vector as V, Quaternion as Q, Matrix as M
 root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero'))
-from specs import SPECS
+from specs import SPECS, SLIM
 from rig import build, hand_frame, FINGERS, TAIL_REST, tail_curve
 key, size = sys.argv[-2:]; S = SPECS[key]; FPS = 24
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
 rig = build(S); sc = bpy.context.scene; sc.render.fps = FPS
 B = {b.name: b for b in rig.data.bones}; ORDER = [b.name for b in rig.data.bones]; PAR = {n: B[n].parent.name if B[n].parent else None for n in ORDER}
 H0 = {n: B[n].head_local.copy() for n in ORDER}; T0 = {n: B[n].tail_local.copy() for n in ORDER}; RQ = {n: B[n].matrix_local.to_quaternion() for n in ORDER}
-FEM = size == 'Female'; K = H0['Hips'].z/.906; sin, cos, pi = math.sin, math.cos, math.pi
+FEM = size in SLIM; K = H0['Hips'].z/.906; sin, cos, pi = math.sin, math.cos, math.pi
 SD = (('L', 1), ('R', -1)); I = Q()
 def E(p=0, y=0, r=0): return Q((0, 0, 1), math.radians(y)) @ Q((0, 1, 0), math.radians(r)) @ Q((1, 0, 0), math.radians(p))
 def frame(a, h):
@@ -34,7 +34,7 @@ def pose(over):
     put('Root', I); put('Hips', E(*p['hipsR'])); put('Spine', E(*p['spine'])); put('Chest', E(p['chest'][0]-p['breath'], *p['chest'][1:])); put('Neck', E(*p['neck'])); put('Head', E(*p['head']))
     put('Jaw', E(p['jaw']))
     for sd, sg in SD:
-        put('Lid'+sd, E(80*p['lid'])); put('Ear'+sd, E(p['ear'], 0, 0)); put('Eye'+sd, I); put('Brow'+sd, E(p['brow']))
+        put('Lid'+sd, E(S.get('lid_open', 80)*p['lid'])); put('Ear'+sd, E(p['ear'], 0, 0)); put('Eye'+sd, I); put('Brow'+sd, E(p['brow']))
         # leg: pivot on the ball or heel, then solve hip and knee
         fx, fy, lift, pit, yaw = p['foot'+sd]; an, ball = H0['Foot'+sd], V((H0['Toes'+sd].x, H0['Toes'+sd].y, 0)); heel = V((an.x, S['foot']['heel'], 0)); piv = ball if pit > 0 else heel
         Df = E(0, sg*yaw) @ E(pit); tgt = piv+Df @ (an-piv)+V((sg*fx, -fy, lift))*K if not p.get('pegs') else V((sg*p['pegs'][0], p['pegs'][1], p['pegs'][2]+an.z))
@@ -137,7 +137,7 @@ def rb(**k): return k
 def world_arms(keys):
     k = keyed(keys); return lambda f: {**k(f), 'armspace': 0}
 CLIPS = {
- 'idle': (72, idle, 1), 'walk': (24, gait(24, .58, .31, .085, 4, 27, 16, (.014, .10), .062, .016, (50, 1), .035, .03, (-24, -40, -14, 38)), 1),
+ 'idle': (72, idle, 1), 'walk': (24, gait(24, .58, .31, .085+S.get('step_up', 0), 4, 27, 16, (.014, .10), .062, .016, (50, 1), .035, .03, (-24, -40, -14, 38)), 1),
  'run': (16, gait(16, .34, .34, .26, 13, 48, 80, (.026, .02), .085, .010, (64, .4), .055, .08, (-6, -18, -2, 30)), 1), 'sprint': (14, gait(14, .28, .40, .36, 23, 62, 88, (.030, .02), .105, .008, (72, .2), .065, .11, (-4, -16, 8, 42)), 1),
  'jump_start': (10, keyed([(0, {}), (6, cr), (10, launch)]), 0), 'jump_air': (16, keyed([(0, launch), (7, fly), (16, {**fly, 'footL': (0, .10, .10, 8, 5), 'footR': (0, -.04, .08, 14, 5), 'armL': (24, 44, 30, 0), 'armR': (24, 44, 30, 0)})]), 0),
  'jump_land': (10, keyed([(0, {**fly, 'hips': (0, 0, -.02), 'footL': (0, .06, .0, 8, 5), 'footR': (0, -.02, .0, 8, 5), 'armL': (24, 44, 30, 0), 'armR': (24, 44, 30, 0)}), (4, {**cr, 'armL': (12, 30, 34, 0), 'armR': (12, 30, 34, 0)}), (10, {})]), 0),

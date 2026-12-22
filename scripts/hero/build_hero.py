@@ -9,6 +9,7 @@ from mathutils import Vector as V
 root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero'))
 from specs import SPECS
 from rig import build, hand_frame, FINGERS
+from outline import figure
 key = sys.argv[-1]; S = SPECS[key]
 pi, cos, sin = math.pi, math.cos, math.sin
 A = 1024
@@ -20,7 +21,7 @@ bone = lambda n: rig.data.bones[n].head_local.copy()
 def load(n):
     im = bpy.data.images.load(str(root/f'concept/heroes/{key}_{n}.webp')); w, h = im.size
     p = np.array(im.pixels[:], np.float32).reshape(h, w, 4)[::-1, :, :3].copy()
-    bg = np.median(p[:8].reshape(-1, 3), 0); m = np.abs(p-bg).max(2) > .07
+    m = figure(p)
     e = m.copy()
     for _ in range(3): e[1:-1, 1:-1] &= e[:-2, 1:-1] & e[2:, 1:-1] & e[1:-1, :-2] & e[1:-1, 2:]
     return grow(p*e[..., None], e, 60), m
@@ -33,7 +34,10 @@ def grow(p, m, n):
         t = ~m & (k > 0); p[t] = c[t]/k[t][:, None]; m |= t
     return p
 IMG, MASK = {}, {}
-for n in ('body', 'head', 'parts'): IMG[n], MASK[n] = load(n)
+for n in ('body', 'head', 'parts')+(('antlers',) if S.get('antlers') else ()): IMG[n], MASK[n] = load(n)
+if S['head'].get('side'):   # paint fur over the ear in the side view, because the ear is its own mesh
+    ex, ey, rx, ry = S['head']['ear_side']; p = IMG['head']; h, w = p.shape[:2]; Y, X = np.mgrid[:h, :w]; q = ((X-ex)/rx)**2+((Y-ey)/ry)**2; a = np.clip((1.12-q)/.3, 0, 1)[..., None]; a[:, 1470:] = 0
+    dy = int(ry*1.75); IMG['head'] = p*(1-a)+np.roll(p, -dy, 0)*a
 def interp(t, x):
     a = sorted(t); return float(np.interp(x, [q[0] for q in a], [q[1] for q in a]))
 
@@ -60,16 +64,30 @@ def planar(r, img, box, x, y):
     return (at(r, (x-box[0])/(box[2]-box[0]), (y-box[1])/(box[3]-box[1])), [(img, x, y, 1)])
 
 # ---------- shared scales
-s = S['s']; yb = S['sole']; sd = 1.5195*s
+s = S['s']; yb = S['sole']; sd = S.get('side_k', 1.5195)*s
 def Z(y): return (yb-y)*s
 cf, cb = S['front_cx'], S['back_cx']
 fbox = (cf-S['front_hw'], S['front_y'][0], cf+S['front_hw'], S['front_y'][1])
-bbox = (cb, S['front_y'][0]-22, cb+S['front_hw'], S['front_y'][1])
+bbox = (cb, S.get('back_box', S['front_y'][0]-22), cb+S['front_hw'], S['front_y'][1])
 def spread(c, k=.45):                       # share edge stretch between planar and arc spacing
     a = 1-math.acos(max(-1, min(1, abs(c))))/(pi/2)
     return math.copysign((1-k)*abs(c)+k*a, c)
+PLAIN = {}
+if 'wing' in S:          # the plainest patch of coat near each shoulder, as (distance from centre, row)
+    P_ = IMG['body']; y_ = S['torso'][5][0]; x_ = cb+S['torso'][5][1]*.55; ref_ = np.median(P_[int(y_)-12:int(y_)+12, int(x_)-12:int(x_)+12], (0, 1))
+    for front in (True, False):
+        best = 9
+        for dy in range(10, 28, 4) if front else range(14, 74, 4):   # in front, stay above the pocket square
+            for q in np.arange(.60, 1.02, .04):
+                dx = q*S['plain']; e = 0
+                for sg in (1, -1): b = P_[int(S['wing']+dy)-7:int(S['wing']+dy)+7, int((cf if front else cb)+sg*dx)-7:int((cf if front else cb)+sg*dx)+7]; e += float(np.abs(b-ref_).max(2).mean())
+                if e < best: best = e; PLAIN[front] = (float(dx), float(S['wing']+dy))
+    print('PLAIN', S['name'], PLAIN)
 def cloth(c, front, hw, y):
     x = spread(c, .12+.33*max(0, min(1, (y-S['wide'][0])/60)))*hw*.97     # chest keeps the painting's own spacing
+    if 'wing' in S:   # the shoulder top faces up, so its outer end takes plain cloth instead of stretched embroidery
+        px, py = PLAIN[front]; t = max(0, min(1, (abs(c)-(.86 if front else .70))/(.08 if front else .16)))*max(0, min(1, (S['wing']+26-y)/20))
+        x += (math.copysign(px, c)+(x-math.copysign(hw, c))*.2-x)*t; y += (py+(y-S['wing'])*.2-y)*t
     if front: return planar('front', 'body', fbox, cf+x, y)
     return planar('back', 'body', bbox, cb+abs(x), max(y, S['wide'][1]))
 def spinew(z):
@@ -159,7 +177,7 @@ def skirt():
 skirt()
 
 # ---------- raised collar and scarf
-def band(rows, r, img, box, n=16, open_=0.0, wt=lambda k: mix('Chest', 'Neck', .4*k)):
+def band(rows, r, img, box, n=16, open_=0.0, rep=1, wt=lambda k: mix('Chest', 'Neck', .4*k)):
     ids = []; st = -pi/2+open_; sp = 2*pi-2*open_
     for k, (z, rx, ry, cy) in enumerate(rows):
         ids.append([vert((rx*cos(st+sp*i/n), cy+ry*sin(st+sp*i/n), z), wt(k)) for i in range(n+(open_ > 0))])
@@ -167,7 +185,7 @@ def band(rows, r, img, box, n=16, open_=0.0, wt=lambda k: mix('Chest', 'Neck', .
     for k in range(len(rows)-1):
         for i in range(n):
             q = [(k, i), (k, i+1), (k+1, i+1), (k+1, i)]
-            face([ids[a][b % N] for a, b in q], [planar(r, img, box, box[0]+(box[2]-box[0])*abs(1-2*b/n)*.96, box[3]-(box[3]-box[1])*min(1, a/(len(rows)-1))) for a, b in q])
+            face([ids[a][b % N] for a, b in q], [planar(r, img, box, box[0]+(box[2]-box[0])*(1-abs(1-(abs(1-2*b/n)*rep) % 2) if rep > 1 else abs(1-2*b/n))*.96, box[3]-(box[3]-box[1])*min(1, a/(len(rows)-1))) for a, b in q])
 for b in S['bands']: band(**{**b, 'rows': [(Z(y), *q) for y, *q in b['rows']]})
 
 # ---------- legs
@@ -186,7 +204,7 @@ for sd_, sg in SIDES:
     rows = []
     for y, a, b, a2, b2 in lg:
         z = Z(y); c = kn.lerp(hip, (z-kn.z)/(hip.z-kn.z)) if z > kn.z else kn.lerp(an, (kn.z-z)/(kn.z-an.z))
-        q = 1-.10*max(0, min(1, (S['hem_y']+12-y)/45)); r = (b-a)/2*s*q; d = interp(S['leg_d'], y)*sd/2*q; cx_ = sg*((a+b)/2-cf)*s; cy = -(interp(S['leg_cy'], y)-S['side_cx'])*sd*.3+c.y*.7
+        q = 1-S.get('tuck', .10)*max(0, min(1, (S['hem_y']+12-y)/(45 if 'tuck' not in S else 20))); r = (b-a)/2*s*q; d = interp(S['leg_d'], y)*sd/2*q; cx_ = sg*((a+b)/2-cf)*s; cy = -(interp(S['leg_cy'], y)-S['side_cx'])*sd*.3+c.y*.7
         rows.append(dict(z=z, v=(y-legy[0])/(legy[-1]-legy[0]), s=(y, a, b, a2, b2), p=oval(cx_, z, r, cy-d, cy+d, .93)))
     def corner(k, a, f, sg=sg, rows=rows):
         c = spread(-cos(a))*sg; y, x0, x1, x2, x3 = rows[k]['s']; lo, hi = (x0, x1) if f else (x2, x3)
@@ -221,6 +239,7 @@ for sd_, sg in SIDES:
     def corner(k, q, f, rows=rows):
         if k == 0:   # start from the jacket's own paint so the seam has no tone step
             i = round(q/(2*pi/12)) % 12; y = S['torso'][AH+(0 if i in (4, 5, 6, 7, 8) else 1 if i in (3, 9) else 2)][0]; hw = np.interp(y, *zip(*[(t[0], t[1]) for t in S['torso']]))
+            if 'wing' in S and i in (4, 5, 6, 7, 8): return (at('armF' if f else 'armB', .5-.5*spread(cos(q)), 0), [('body', (cf if f else cb)+PLAIN[f][0]+(i-6)*2, PLAIN[f][1]+3, 1)])
             return (at('armF' if f else 'armB', .5-.5*spread(cos(q)), 0), [('body', (cf if f else cb)+hw*(.97 if i in (0, 5, 6, 7, 1, 11) else .88), y+8, 1)])
         c = spread(-cos(q)); s0 = (sF if f else sB)[k]; mid = (s0[0]+s0[1])/2; h = (s0[0]-s0[1])/2; x = mid+h*c*.94
         return (at('armF' if f else 'armB', .5+.5*c, (rows[k]['t']+.02)/1.02), [('body', x.x, x.y, 1)])
@@ -286,6 +305,17 @@ def foot(sd_, sg):
         for i in range(10):
             q = [(k, i), (k, i+1), (k+1, i+1), (k+1, i)]
             face([sh[a][2][b % 10] for a, b in q], [C(T['cx']+T['ankle']*spread(cos(2*pi*b/10))*.95, sh[a][0]) for a, b in q])
+    if T.get('hoof'):   # two flat-soled halves with a real gap between them
+        for x, tip, hw, top_ in T['toes']:
+            tx = ax+sg*(x-T['cx'])*fs; lean = 1 if x < T['cx'] else -1; g = []; N = 8; prof = [(top_-55, .86, .062, 0), (top_, 1, .058, 0), (top_+(tip-top_)*.55, .84, .046, .12), (tip, .34, .022, .42)]
+            for iy, k, zt, inn in prof: g.append([vert((tx+sg*hw*fs*(k*cos(2*pi*i/N)+lean*inn), yy(iy), max(0, zt*(.5+.6*sin(2*pi*i/N)))), {TO: 1}) for i in range(N)])
+            col = lambda a, b: C(x+hw*(.9*prof[a][1]*spread(cos(2*pi*b/N))+lean*prof[a][3]), max(prof[a][0], top_+8) if a else prof[a][0])
+            for k in range(3):
+                for i in range(N):
+                    q = [(k, i), (k, i+1), (k+1, i+1), (k+1, i)]
+                    face([g[a][b % N] for a, b in q], [col(a, b) for a, b in q])
+            face(g[3], [col(3, i) for i in range(N)])
+        return
     for x, tip, hw, claw in T['toes']:
         tx = ax+sg*(x-T['cx'])*fs; rr = hw*fs; base = tip-78; g = []; N = 6
         prof = [(base, .55, .040), (base+26, 1.0, .037), (tip-16, .96, .030), (tip, .5, .024)]
@@ -339,6 +369,8 @@ for y, sf, _ in rows:
     if y == lip:
         J.append((y, [(dx, d-(95 if dx < D['mouth'] else 0)) if i < len(D['cols']) else (dx, d) for i, (dx, d) in enumerate(sf)], 'in')); J.append((y, sf, 'l'))
 K = len(J[0][1]); chin = D['chin']
+def hz_(y, dx, w):   # under a long jaw the throat starts higher than the chin
+    return HZ(y-D.get('throat', 0)*max(0, 1-dx/w)*(chin < y < chin+20))
 def hw_(y, tag, dx, dep):
     if y >= chin+6: return mix('Head', 'Neck', (y-chin)/70)
     if (tag == 'l' or y > lip): 
@@ -355,18 +387,21 @@ def views(k, i):
     if i == 0: nx, nd = 0, 1
     if i == K-1: nx, nd = 0, -1
     wf = max(0, nd)**1.5*1.6; wb = max(0, -nd)**1.5*1.3; ws = max(0, nx)**3
-    if i <= len(D['cols'])-2: wf, wb, ws = 1, 0, 0     # face stays one painting
+    if D.get('side') and i <= len(D['cols']):           # long muzzles are painted from the side view where they turn away
+        wb = 0; ws = max(0, min(1, (nx-.50)/.30), min(1, (dx/interp(D['w'], y)-.70)/.12) if D.get('throat') else 0) if i and (y <= chin+4 or D.get('throat')) else 0; wf = 1-ws
+    elif i <= len(D['cols'])-2: wf, wb, ws = 1, 0, 0     # face stays one painting
     elif i <= len(D['cols']): wf = 0; ws = max(ws, .3)
     ex = D['ear_side']; ys = y+interp(D['side_dy'], y)
-    if ((dep-ex[0])/ex[2])**2+((ys-ex[1])/ex[3])**2 < 1: ws = 0
+    if not D.get('side') and ((dep-ex[0])/ex[2])**2+((ys-ex[1])/ex[3])**2 < 1: ws = 0
     if i >= len(D['cols'])+1: wf = 0
-    if wf+wb+ws < 1e-3: wf = 1
+    if wf+wb+ws < 1e-3: wf, wb = (1, 0) if i <= len(D['cols']) else (0, 1)
     by = yb-HZ(y)/s; bk = max(0, min(1, (y-chin-6)/40)) if i < len(D['cols']) else 0
+    if D.get('throat'): bk = 0 if len(S['bands']) > 1 else bk*(1-ws)      # a scarf hides the join, and the side view already shows the neck
     return [('head', hc+dx, y, wf*(1-bk)), ('head', D['back_cx']+dx, y, wb*(1-bk)), ('head', dep, ys, ws*(1-bk)), ('body', cf+min(dx*hs/s, S['neck_hw']), max(by, S['neck_y']), bk)]
 hd = {1: [], -1: []}
 for sg in (1, -1):
     for k, (y, sf, tag) in enumerate(J):
-        hd[sg].append([hd[1][k][i] if sg < 0 and i in (0, K-1) else hd[sg][k-1][i] if tag in ('in', 'l') and (dx >= D['mouth'] or i >= len(D['cols'])) else vert((sg*dx*hs, -(dep-DC)*hs+D['off_y'], HZ(y)), hw_(y, tag, dx, dep)) for i, (dx, dep) in enumerate(sf)])
+        hd[sg].append([hd[1][k][i] if sg < 0 and i in (0, K-1) else hd[sg][k-1][i] if tag in ('in', 'l') and (dx >= D['mouth'] or i >= len(D['cols'])) else vert((sg*dx*hs, -(dep-DC)*hs+D['off_y'], hz_(y, dx, sf[len(D['cols'])][0])), hw_(y, tag, dx, dep)) for i, (dx, dep) in enumerate(sf)])
     for k in range(len(J)-1):
         for i in range(K-1):
             q = [(k, i), (k+1, i), (k+1, i+1), (k, i+1)]; inner = 'in' in (J[k][2], J[k+1][2])
@@ -405,13 +440,13 @@ def lids():
                 y_, d_ = -dy*c+d*q, d*c+dy*q     # closed shape rolled up and back into the skull
                 line.append(vert((sg*x*hs, -(ed+d_-DC)*hs+D['off_y'], HZ(ey)+y_*hs), {'Lid'+sd_: 1}))
             g.append(line)
-        sf = surf(ey+60)[:len(D['cols'])]; xs = [e[0] for e in sf]
+        lx, ly = S.get('lid_skin', (22, 74)); sf = surf(ey+ly-14)[:len(D['cols'])]; xs = [e[0] for e in sf]
         def C(a, b):
-            x, y = 22+40*b/(N-1), ey+74-13*a; return (at('head', float(np.interp(x, xs, arc[:len(xs)])), (y-y0)/(y1-y0)), None)
+            x, y = lx+40*b/(N-1), ey+ly-13*a; return (at('head', float(np.interp(x, xs, arc[:len(xs)])), (y-y0)/(y1-y0)), None)
         for a in range(3):
             for b in range(N-1):
                 t = [(a, b), (a, b+1), (a+1, b+1), (a+1, b)]; face([g[i][j] for i, j in t], [flat('dark') if a == 0 else C(i, j) for i, j in t])
-LID_OPEN = 80
+LID_OPEN = S.get('lid_open', 80)
 lids()
 
 # ---------- ears
@@ -430,6 +465,21 @@ for sd_, sg in SIDES:
         for i in range(N):
             j = (i+1) % N; a = [rim[i], rim[j], md[j], md[i]]; c = [C(pt(.97, i), f), C(pt(.97, j), f), C(pt(.66, j), f), C(pt(.66, i), f)]
             face(a, c); face([md[i], md[j], ct], [c[3], c[2], C((cx, cy), f)])
+
+# ---------- antlers: each beam follows its front and side picture, row by row
+ANTLER = [([(900, 468, 942, 42), (870, 474, 942, 38), (780, 505, 935, 35), (690, 545, 908, 33), (610, 597, 895, 30), (550, 642, 891, 26), (460, 662, 896, 20), (370, 650, 935, 13), (287, 598, 1000, 2)], 6),
+          ([(800, 500, 945, 24), (780, 575, 1040, 19), (752, 632, 1118, 13), (706, 664, 1168, 2)], 5), ([(612, 592, 895, 24), (580, 680, 958, 19), (540, 718, 1008, 13), (489, 735, 1037, 2)], 5)]
+if S.get('antlers'):
+    for sg in (1, -1):
+        for t, (beam, N) in enumerate(ANTLER):
+            pts = [V((sg*(fx-411)*hs, -(sx-942+1062-DC)*hs+D['off_y'], HZ(y-742))) for y, fx, sx, r in beam]; g = []; L = len(pts); v0 = (0, .56, .78)[t]; vh = (.54, .2, .2)[t]
+            for k, p in enumerate(pts):
+                d = (pts[min(k+1, L-1)]-pts[max(k-1, 0)]).normalized(); a = d.cross(V((0, 1, 0))).normalized(); b = a.cross(d); r = beam[k][3]*hs
+                g.append([vert(p+a*r*cos(2*pi*i/N)+b*r*sin(2*pi*i/N), {'Head': 1}) for i in range(N)])
+            C = lambda k, i: (at('scarf', k/(L-1), v0+vh*abs(1-2*i/N)), [('antlers', beam[k][1]+beam[k][3]*.8*(1-2*abs(1-2*i/N)), beam[k][0], 1)])
+            for k in range(L-1):
+                for i in range(N):
+                    q = [(k, i), (k, i+1), (k+1, i+1), (k+1, i)]; face([g[a][b % N] for a, b in q], [C(a, b) for a, b in q])
 
 # ---------- atlas raster
 alb = np.zeros((A, A, 3), np.float32); hit = np.zeros((A, A), bool)
@@ -465,12 +515,14 @@ hue = (alb[..., 1]-alb[..., 2])/np.maximum(alb[..., 0]-alb[..., 2], .01)
 def rect(r): x, y, w, h = R[r]; return np.s_[max(0, y-4):y+h+4, max(0, x-4):x+w+4]
 for r in ('front', 'back', 'legF', 'legB', 'armF', 'armB', 'collar', 'scarf', 'lining'):
     k = rect(r); g = (sat[k] > .52) & (hue[k] > .42) & (alb[k][..., 0] > .35) & (alb[k][..., 0] > alb[k][..., 1])
+    if S.get('metal') == 'silver': g = (sat[k] < .26) & (mx[k] > .30) & (mx[k] < .86)
+    if S.get('metal') == 'copper': g = (sat[k] > .34) & (hue[k] > .20) & (alb[k][..., 0] > .50)
     if r in ('legF', 'legB', 'scarf', 'lining'): g[:] = False
     if r == 'front':      # throat fur is not gold
-        h, w = g.shape; yy = np.arange(h)[:, None]/h*(fbox[3]-fbox[1])+fbox[1]; xx = abs(np.arange(w)[None]/w*2-1)*S['front_hw']; g &= ~((yy < 205) & (xx < S['neck_hw']+8-(yy-150)*.6))
+        h, w = g.shape; yy = np.arange(h)[:, None]/h*(fbox[3]-fbox[1])+fbox[1]; xx = abs(np.arange(w)[None]/w*2-1)*S['front_hw']; ny_ = S['torso'][0][0]; g &= ~((yy < ny_+(125 if S.get('metal') == 'silver' else 76)) & (xx < S['neck_hw']+8-(yy-ny_-21)*(.35 if S.get('metal') == 'silver' else .6)))
     orm[k][..., 1] = np.where(g, .34, .86); orm[k][..., 2] = np.where(g, .80, 0)
 for r in ('handB', 'handP', 'foot'):
-    k = rect(r); g = mx[k] < .27; orm[k][..., 1] = np.where(g, .55, .91)
+    k = rect(r); g = mx[k] < S.get('claw', .27); orm[k][..., 1] = np.where(g, .55, .91)
 def headpx(dx, y):
     sf = surf(y); xs = [q[0] for q in sf[:len(D['cols'])]]; return R['head'][0]+np.interp(dx, xs, arc[:len(xs)])*R['head'][2], R['head'][1]+(y-y0)/(y1-y0)*R['head'][3]
 yy_, xx_ = np.mgrid[:A, :A]

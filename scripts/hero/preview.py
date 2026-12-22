@@ -4,7 +4,8 @@ Views: front, side, quarter, back, waist, portrait. Portrait writes a 256 px tra
 import bpy, sys
 from pathlib import Path
 from mathutils import Vector as V
-root = Path.cwd(); size = Path(bpy.data.filepath).stem.split('_')[1]; hero = {'Male': 'Tiger', 'Female': 'Tigress'}[size]; sc = bpy.context.scene; rig = bpy.data.objects['HeroRig']
+root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero')); from specs import SIZES
+size = Path(bpy.data.filepath).stem.split('_')[1]; hero = SIZES[size]; sc = bpy.context.scene; rig = bpy.data.objects['HeroRig']
 rig.hide_render = bpy.data.objects['RigProxy'].hide_render = True
 with bpy.data.libraries.load(str(root/f'blender/heroes/{hero}.blend')) as (s, d): d.objects = [hero]
 h = d.objects[0]; sc.collection.objects.link(h); h.parent = rig
@@ -32,4 +33,5 @@ for job in sys.argv[-1].split():
     port = view == 'portrait'; floor.hide_render = port or bool(veh); r.film_transparent = port; r.resolution_x = r.resolution_y = 256 if port else 480
     r.image_settings.file_format = 'WEBP' if port else 'PNG'; r.image_settings.color_mode = 'RGBA'; r.image_settings.quality = 100
     p, t, s = VIEW[view]; cam.location = p; look(cam, t); cam.data.ortho_scale = s
+    if port and hero == 'Stag': cam.location.z += .1; cam.data.ortho_scale = .68   # room for the antlers
     for f in frames.split(','): sc.frame_set(int(f)+1); r.filepath = str(root/f'tmp/{hero}_{clip}_{view}_{int(f):02d}'); bpy.ops.render.render(write_still=True)

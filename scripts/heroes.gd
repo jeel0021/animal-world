@@ -4,12 +4,20 @@ extends RefCounted
 const HEROES := {
 	"Tiger": "Male",
 	"Tigress": "Female",
+	"Bear": "Bear",
+	"SheBear": "SheBear",
+	"Stag": "Stag",
+	"Doe": "Doe",
 }
 const LOOPS := ["idle", "walk", "run", "sprint", "drive_bike", "drive_auto", "sit_passenger", "talk"]
 ## Ground speed in m/s that each clip covers at normal playback, from scripts/hero/check_motion.py.
 const STRIDE := {
 	"Male": {"walk": 1.06, "run": 3.00, "sprint": 4.89},
 	"Female": {"walk": 1.03, "run": 2.89, "sprint": 4.71},
+	"Bear": {"walk": 1.06, "run": 2.97, "sprint": 4.85},
+	"SheBear": {"walk": 1.05, "run": 2.97, "sprint": 4.83},
+	"Stag": {"walk": 1.07, "run": 3.00, "sprint": 4.90},
+	"Doe": {"walk": 1.02, "run": 2.85, "sprint": 4.66},
 }
 
 static var _motion: Dictionary = {}

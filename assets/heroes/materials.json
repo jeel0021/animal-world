@@ -1,5 +1,33 @@
 {
   "heroes": {
+    "Bear": {
+      "material": "Bear",
+      "motion": "motion/HeroMotion_Bear.glb",
+      "albedo": "textures/Bear.webp",
+      "linear_RMA": "textures/Bear_RMA.webp",
+      "triangles": 5016
+    },
+    "Doe": {
+      "material": "Doe",
+      "motion": "motion/HeroMotion_Doe.glb",
+      "albedo": "textures/Doe.webp",
+      "linear_RMA": "textures/Doe_RMA.webp",
+      "triangles": 4860
+    },
+    "SheBear": {
+      "material": "SheBear",
+      "motion": "motion/HeroMotion_SheBear.glb",
+      "albedo": "textures/SheBear.webp",
+      "linear_RMA": "textures/SheBear_RMA.webp",
+      "triangles": 5024
+    },
+    "Stag": {
+      "material": "Stag",
+      "motion": "motion/HeroMotion_Stag.glb",
+      "albedo": "textures/Stag.webp",
+      "linear_RMA": "textures/Stag_RMA.webp",
+      "triangles": 5068
+    },
     "Tiger": {
       "material": "Tiger",
       "motion": "motion/HeroMotion_Male.glb",

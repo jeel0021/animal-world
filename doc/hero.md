@@ -1,19 +1,25 @@
 # Heroes, HeroRig and animation
 
-| | Tiger | Tigress |
-|---|---:|---:|
-| Height | 1.80 m | 1.68 m |
-| Triangles | 5,010 | 5,014 |
-| Surfaces and materials | 1 | 1 |
-| Rig size | Male | Female |
+| Hero | Triangles | Body size |
+|---|---:|---|
+| Tiger, 1.80 m | 5,010 | Male |
+| Tigress, 1.68 m | 5,014 | Female |
+| Bear | 5,016 | Bear |
+| SheBear | 5,024 | SheBear |
+| Stag | 5,068 | Stag |
+| Doe | 4,860 | Doe |
+
+Each hero is one surface with one material.
 
 ## HeroRig
 
 `scripts/hero/rig.py` holds one bone layout for every hero, 77 bones: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each hero's spec.
 
-`animate.py` bakes one library per body size, `HeroMotion_Male` and `HeroMotion_Female`, with the same 16 clip names. Heroes with the same joint positions share a library. A new body size, such as a heavy bear, needs its own bake.
+`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 16 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
 
-The tail rests on the centre line. `tail_k` in the spec sets its length, so the same motion is meant to serve short tails too.
+`fit.py` measures a new hero from its pictures, with Tiger or Tigress as the template. You give a few landmark rows and widths, as in `bear()` in `specs.py`.
+
+The tail rests on the centre line. `tail_k` in the spec sets its length, so the same motion serves short tails too. `tail_root` starts a short tail at the coat vent.
 
 | Use | Clips |
 |---|---|
@@ -26,7 +32,7 @@ Playback speed follows ground speed. `STRIDE` in `scripts/heroes.gd` holds the s
 ## Build and check
 
 ```sh
-sh scripts/hero/build.sh tiger Male            # or: tigress Female
+sh scripts/hero/build.sh tiger Male            # or: tigress Female, bear Bear, stag Stag
 sh scripts/hero/build.sh tiger Male --motion   # also rebakes that size's clips
 python3 scripts/hero/check_hero.py
 blender -b blender/heroes/HeroRig_Male.blend -P scripts/hero/preview.py -- "walk:side:0,6,12 drive_bike:back:0"
@@ -56,13 +62,13 @@ Not built yet. Plan:
 ## Verified
 
 - Each hero's 77 joints match its motion library. Weights sum to one and the WebP masters are lossless.
-- Lowest ground contact is 13 mm below ground, in walk. Looping clips close exactly.
-- The tail misses both stand-in vehicles on every drive frame. Middle finger joints stay within 14 mm of a vehicle surface.
-- Godot loads each hero as one surface and every clip track finds its bone.
+- Lowest ground contact is within 15 mm of the ground for all six. Looping clips close exactly.
+- The tail misses both stand-in vehicles on every drive frame. Middle finger joints stay within 19 mm of a vehicle surface.
+- Godot loads Tiger and Tigress as one surface and every clip track finds its bone.
 
 ## Limits
 
 - Eyes are painted, so eye and brow bones have no visible effect. Eyelids close and the jaw opens.
 - Coat clipping was viewed on sample frames only.
 - The game does not use enter_exit, sit_passenger, wave, talk, punch or pickup yet.
-- Short tails, Android and Realme C21Y are untested.
+- Bear, SheBear, Stag and Doe have not been run in the app. Realme C21Y is untested.

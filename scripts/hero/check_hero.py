@@ -1,7 +1,7 @@
 """Verify exports and lossless masters after build_hero.py. Run from Monsoon with python3."""
 import json, struct, subprocess as sp, sys
 from pathlib import Path
-out = Path('assets/heroes'); SIZE = dict(Tiger='Male', Tigress='Female')
+out = Path('assets/heroes'); SIZE = dict(Tiger='Male', Tigress='Female', Bear='Bear', SheBear='SheBear', Stag='Stag', Doe='Doe')   # hero -> body size, same as scripts/heroes.gd
 def read(p):
     b = Path(p).read_bytes(); n = struct.unpack_from('<I', b, 12)[0]; return json.loads(b[20:20+n]), b[28+n:]
 def raw(d, b, i, size):
@@ -12,11 +12,11 @@ def rig(d, b):
     return {N[i]['name']: (par[i], N[i].get('translation', [0]*3)+N[i].get('rotation', [0, 0, 0, 1]), m[k]) for k, i in enumerate(sk['joints'])}
 def same(a, b): return a.keys() == b.keys() and all(a[k][0] == b[k][0] and max(abs(x-y) for x, y in zip(a[k][2], b[k][2])) < 2e-4 for k in a)
 motion = {}
-for z in ('Male', 'Female'):
+for z in dict.fromkeys(SIZE.values()):
     d, b = read(f'assets/heroes/motion/HeroMotion_{z}.glb'); r = motion[z] = rig(d, b); assert len(r) == 77
     clips = {a['name']: {d['nodes'][c['target']['node']]['name'] for c in a['channels']} for a in d['animations']}; assert len(clips) == 16 and all(v <= r.keys() for v in clips.values())
     print('HeroMotion', z, 'joints', len(r), 'clips', len(clips)); motion[z+'c'] = clips.keys()
-assert motion['Malec'] == motion['Femalec'] and {k: v[0] for k, v in motion['Male'].items()} == {k: v[0] for k, v in motion['Female'].items()}
+for z in dict.fromkeys(SIZE.values()): assert motion[z+'c'] == motion['Malec'] and {k: v[0] for k, v in motion[z].items()} == {k: v[0] for k, v in motion['Male'].items()}, z
 heroes = {}
 for p in map(str, sorted(out.glob('*.glb'))):
     d, b = read(p); n = Path(p).stem; pr = [q for m in d['meshes'] for q in m['primitives']]; tris = sum(d['accessors'][q['indices']]['count']//3 for q in pr)

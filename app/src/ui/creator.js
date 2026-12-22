@@ -4,6 +4,8 @@ const {h, color, fill, row, label, round, pill} = require('./theme');
 const {command} = require('../bridge');
 const portraits = {
   Tiger:require('../../assets/Tiger.webp'), Tigress:require('../../assets/Tigress.webp'),
+  Bear:require('../../assets/Bear.webp'), SheBear:require('../../assets/SheBear.webp'),
+  Stag:require('../../assets/Stag.webp'), Doe:require('../../assets/Doe.webp'),
 };
 
 module.exports = function Creator({state}) {
