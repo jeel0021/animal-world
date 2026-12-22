@@ -1,0 +1,68 @@
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+    id "com.facebook.react"
+}
+react {
+    debuggableVariants = []
+    autolinkLibrariesWithApp()
+}
+def game = file(providers.environmentVariable("JUNGLE_ROOT").getOrElse("../../.."))
+def pack = layout.buildDirectory.dir("generated/assets/jungle")
+def exportGame = tasks.register("exportGame", Exec) {
+    inputs.files(fileTree(game) { include "world/**", "scripts/**", "host/**", "assets/**", "project.godot", "export_presets.cfg" })
+    outputs.file(pack.map { it.file("jungle.pck") })
+    doFirst { pack.get().asFile.mkdirs() }
+    commandLine providers.environmentVariable("GODOT_BIN").getOrElse("godot"), "--headless",
+        "--path", game, "--export-pack", "Android", pack.get().file("jungle.pck").asFile
+}
+android {
+    namespace "org.monsoon.host"
+    compileSdk rootProject.ext.compileSdkVersion
+    ndkVersion rootProject.ext.ndkVersion
+    defaultConfig {
+        applicationId "org.monsoon.world"
+        minSdk 24
+        targetSdk 37
+        versionCode 3
+        versionName "0.4"
+        ndk { abiFilters "arm64-v8a", "armeabi-v7a" }
+    }
+    signingConfigs {
+        debug {
+            def key = new File(System.getProperty("user.home"), "Library/Application Support/Godot/keystores/debug.keystore")
+            if (key.isFile()) storeFile = key
+        }
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.debug
+        }
+    }
+    sourceSets.main.assets.srcDir(pack.get().asFile)
+    androidResources { noCompress += "pck" }
+    packaging.jniLibs {
+        pickFirsts += ["**/libc++_shared.so"]
+        useLegacyPackaging = true
+    }
+}
+dependencies {
+    implementation("org.godotengine:godot:4.7.2.stable")
+    implementation("com.facebook.react:react-android")
+    implementation("com.facebook.react:hermes-android")
+}
+tasks.named("preBuild").configure { dependsOn(exportGame) }
+tasks.register("exportJungleCityApk") {
+    dependsOn("assembleRelease")
+    def source = layout.buildDirectory.file("outputs/apk/release/app-release.apk")
+    def target = new File(game, "build/JungleCity.apk")
+    inputs.file(source)
+    outputs.file(target)
+    doLast {
+        java.nio.file.Files.copy(source.get().asFile.toPath(), target.toPath(),
+            java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+        // An older standalone Godot export may have left a detached v4 signature.
+        java.nio.file.Files.deleteIfExists(new File(target.path + ".idsig").toPath())
+    }
+}
