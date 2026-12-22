@@ -40,6 +40,14 @@ blender -b blender/heroes/HeroRig_Male.blend -P scripts/hero/preview.py -- "walk
 
 The builder fits the mesh to the source pictures and paints the atlas from them. Do not edit the atlas or the .blend by hand, since a rebuild replaces both.
 
+## Changing clothes
+
+Not built yet. Clothes are part of each hero's single mesh, so an outfit is a whole second model of that hero, and the player swaps complete outfits. This keeps one mesh and one material on screen.
+
+- **New colours** of the same suit need only a new texture.
+- **New clothes** need two pictures and a spec. Joints stay the same, so all clips work without a new bake. `build_hero.py` only knows an open coat today. A closed kurta and a short jacket need new functions.
+- Load only the outfit being worn. The chosen outfit is saved with the hero.
+
 ## Next: reaction system
 
 Not built yet. Plan:

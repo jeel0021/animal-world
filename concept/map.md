@@ -2,7 +2,7 @@
 
 The author's reference is a GTA-style island state with several counties. It is kept locally in `concept/reference/map_reference.png` and is not pushed. We take the idea from it: one large island, clear regions, a big city, a lake, a highway ring and small islands. The coastline, names and layout must be our own. Never trace it or reuse its names or logos.
 
-Names and sizes below are proposals until the author approves them.
+The author approved the look and layout on 2026-12-22. Names can still change.
 
 ## Layout
 

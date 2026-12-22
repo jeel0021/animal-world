@@ -9,10 +9,10 @@ One phase at a time. A phase starts when the one before it passes on the emulato
 | 0 | Open the app, walk, ride, change hero and weather | none | done |
 | 1 | Move, look around and act with proper mobile controls | Batch 6, done | |
 | 2 | Fight, get hit, fall, get up, get scared | none | |
-| 3 | Play as Bear, SheBear, Stag or Doe | Batch 1, done | built, waiting for the author's yes and phase 2 fighting clips |
-| 4 | Drive across the whole island in plain grey shapes | Batch 2, done | |
+| 3 | Play as Bear, SheBear, Stag or Doe | Batch 1, done | heroes approved, fighting waits for phase 2 |
+| 4 | Drive across the whole island in plain grey shapes | Batch 2, done | map approved |
 | 5 | Drive the new bike, auto, car and jeep | Batch 3 | |
-| 6 | Explore one finished Old City block | Batch 4 | |
+| 6 | Explore one finished Old City block | Batches 4 and 7 | |
 | 7 | Meet townspeople, traffic and police | Batch 5 | |
 | 8 | Earn money, do missions, own a garage | none yet | |
 | 9 | Explore every region finished | one batch per region | |
@@ -59,6 +59,7 @@ One phase at a time. A phase starts when the one before it passes on the emulato
 
 ## Phase 8 · Game
 
+- Outfits for every hero, bought and changed in a clothes shop and in the hero picker. Two test outfits come earlier, from Batch 8.
 - Money, shops, garage with jugaad upgrades, save points and the first ten missions with a short story.
 - Pass: a new player goes from the first screen to the end of mission three without help.
 

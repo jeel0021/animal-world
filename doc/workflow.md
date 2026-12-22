@@ -41,6 +41,8 @@ Save as lossless WebP. Plain light grey background, soft even light, no shadows 
 - **Hero, 3 pictures** in `concept/heroes/`: `<name>_body` (front and back, arms slightly out, no tail), `<name>_head` (front, side, back, mouth closed), `<name>_parts` (hand back and palm, foot top, tail, ear, eye, cloth swatch).
 - **Vehicle, 2 pictures** in `concept/vehicles/`: `<name>_body` (side, front, back, top at one scale) and `<name>_parts` (wheel, handlebar or steering wheel, seat, lights, inside).
 - **Building, 1 picture** in `concept/buildings/`: front, side and roof at one scale, with a door for size.
+- **Small prop, 1 sheet for 4 props** in `concept/props/`: front view above, side view below, real size written in the prompt.
+- **Outfit, 2 pictures** in `concept/heroes/`: `<name>_<outfit>_body` and `<name>_<outfit>_side`. The body must match the hero's first pictures exactly.
 - **Map district, 1 picture** in `concept/map/`: mood image, plus a list of the buildings and props it needs.
 
 ## Material values

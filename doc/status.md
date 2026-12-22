@@ -13,7 +13,7 @@ Updated 2026-12-22.
 
 ## Next
 
-Phase 1 of the [plan](plan.md). The author has not yet said yes to the four new heroes or to the map in `concept/map/`.
+Phase 1 of the [plan](plan.md). The author approved the four new heroes and the world look on 2026-12-22. Pictures to make next are in [prompts](../concept/prompts.md).
 
 ## Tested
 

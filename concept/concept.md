@@ -29,6 +29,7 @@ Every species has a male and a female with equal abilities and clearly different
 | Reactions and more clips | next, plan in [hero](../doc/hero.md) |
 | Island map | planned in [map](map.md) |
 | New vehicles, buildings, props | waiting for concept pictures |
+| Changing clothes | planned, test outfits for Tiger and Tigress in Batch 8 |
 | Townspeople, traffic, police, missions, money | after the first district |
 
 ## Townspeople
