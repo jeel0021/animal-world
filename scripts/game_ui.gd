@@ -1,6 +1,9 @@
 extends CanvasLayer
 ## Mobile-ready Sheet 09 UI: Splash, HUD, In-game Phone & Live 3D Character Creator.
 
+signal notice(message: String, duration: float)
+var external_hud := false
+
 signal spawn_vehicle_requested(kind: String)
 signal toggle_booster_requested
 signal toggle_monster_requested
@@ -66,6 +69,10 @@ var _char_buttons: Dictionary = {}
 
 func _ready() -> void:
 	layer = 10
+	if external_hud:
+		hide()
+		set_process(false)
+		return
 	UITheme.ensure_loaded()
 	_build_hud()
 	_build_phone()
@@ -83,6 +90,9 @@ func _tap() -> void:
 
 
 func show_toast(msg: String, duration: float = 2.4) -> void:
+	if external_hud:
+		notice.emit(msg, duration)
+		return
 	if toast_label == null:
 		return
 	toast_label.text = msg
@@ -467,40 +477,7 @@ func _build_creator() -> void:
 	hbox.add_theme_constant_override("separation", 18)
 	creator_panel.add_child(hbox)
 
-	# Left: live 3D turntable preview
-	var pvc := SubViewportContainer.new()
-	pvc.custom_minimum_size = Vector2(280, 440)
-	pvc.stretch = true
-	hbox.add_child(pvc)
-
-	_preview_vp = SubViewport.new()
-	_preview_vp.size = Vector2i(280, 440)
-	_preview_vp.own_world_3d = true
-	_preview_vp.transparent_bg = false
-	pvc.add_child(_preview_vp)
-
-	var env_node := WorldEnvironment.new()
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.08, 0.28, 0.32)
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.82, 0.86, 0.90)
-	env.ambient_light_energy = 0.85
-	env_node.environment = env
-	_preview_vp.add_child(env_node)
-
-	var light := DirectionalLight3D.new()
-	light.rotation_degrees = Vector3(-32, 38, 0)
-	light.light_energy = 1.4
-	_preview_vp.add_child(light)
-
-	var cam := Camera3D.new()
-	cam.fov = 42.0
-	_preview_vp.add_child(cam)
-	cam.look_at_from_position(Vector3(0.0, 1.05, 3.0), Vector3(0.0, 0.95, 0.0), Vector3.UP)
-
-	_preview_holder = Node3D.new()
-	_preview_vp.add_child(_preview_holder)
+	build_turntable(hbox)
 
 	# Right: portrait grid + customization options
 	var right := VBoxContainer.new()
@@ -645,3 +622,56 @@ func _build_splash() -> void:
 	splash_bar.add_theme_stylebox_override("background", UITheme.make_panel_style(Color(0.05, 0.18, 0.22, 0.90), UITheme.GOLD, 12, 2))
 	splash_bar.add_theme_stylebox_override("fill", UITheme.make_panel_style(UITheme.ORANGE, UITheme.GOLD, 10, 0))
 	splash_root.add_child(splash_bar)
+
+
+func build_turntable(parent: Node) -> void:
+	# Left: live 3D turntable preview
+	var pvc := SubViewportContainer.new()
+	if external_hud:
+		pvc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		pvc.anchor_right = 0.46
+	else:
+		pvc.custom_minimum_size = Vector2(280, 440)
+	pvc.stretch = true
+	parent.add_child(pvc)
+
+	_preview_vp = SubViewport.new()
+	_preview_vp.size = Vector2i(280, 440)
+	_preview_vp.own_world_3d = true
+	_preview_vp.transparent_bg = false
+	pvc.add_child(_preview_vp)
+
+	var env_node := WorldEnvironment.new()
+	var env := Environment.new()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color(0.08, 0.28, 0.32)
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.82, 0.86, 0.90)
+	env.ambient_light_energy = 0.85
+	env_node.environment = env
+	_preview_vp.add_child(env_node)
+
+	var light := DirectionalLight3D.new()
+	light.rotation_degrees = Vector3(-32, 38, 0)
+	light.light_energy = 1.4
+	_preview_vp.add_child(light)
+
+	var cam := Camera3D.new()
+	cam.fov = 42.0
+	_preview_vp.add_child(cam)
+	cam.look_at_from_position(Vector3(0.0, 1.05, 3.0), Vector3(0.0, 0.95, 0.0), Vector3.UP)
+
+	_preview_holder = Node3D.new()
+	_preview_vp.add_child(_preview_holder)
+
+
+func preview_hero(hero: String, palette: String, eyes: String, antlers: bool) -> void:
+	_selected_char = hero
+	_selected_palette = palette
+	_selected_eyes = eyes
+	_selected_antlers = antlers
+	_refresh_preview()
+
+
+func rotate_preview(angle: float) -> void:
+	_preview_holder.rotation.y = angle

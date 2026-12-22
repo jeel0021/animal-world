@@ -17,6 +17,8 @@ var weather_mgr: Node
 var cam_rig: Node3D
 var player: CharacterBody3D
 var ui: CanvasLayer
+var external_hud := false
+var pacing := preload("res://host/frame_pacing.gd").new()
 
 var vehicles: Array[CharacterBody3D] = []
 var active_vehicle: CharacterBody3D = null
@@ -58,7 +60,12 @@ func _ready() -> void:
 	weather_mgr = WeatherMgrScript.new()
 	weather_mgr.name = "WeatherManager"
 	weather_mgr.current_mood = str(save_mgr.get_value("weather", "sunny"))
-	weather_mgr.current_quality = int(save_mgr.get_value("quality", 0))
+	var saved: Variant = save_mgr.get_value("quality", 0)
+	weather_mgr.current_quality = int(saved) if saved in [0, 1, 2] else 0
+	external_hud = Engine.has_singleton("JungleCityHost")
+	add_child(pacing)
+	pacing.set_quality(weather_mgr.current_quality)
+	weather_mgr.quality_changed.connect(pacing.set_quality)
 	add_child(weather_mgr)
 	weather_mgr.setup(env_node, sun, cam_rig.camera)
 	audio_mgr.set_weather(weather_mgr.current_mood)
@@ -73,6 +80,8 @@ func _ready() -> void:
 
 	cam_rig.set_target(player, 4.8, 1.45, true)
 	cam_rig.reset_behind_target()
+	if external_hud:
+		add_child(preload("res://host/bridge.gd").new())
 
 
 func _load_env_mesh(kit: String, part: String) -> Mesh:
@@ -512,8 +521,12 @@ func _create_vehicle(kind: String, pos: Vector3, yaw: float) -> CharacterBody3D:
 func _build_ui() -> void:
 	ui = GameUIScript.new()
 	ui.name = "GameUI"
+	ui.external_hud = external_hud
 	add_child(ui)
 	ui.set_audio(audio_mgr)
+	if not external_hud:
+		ui.phone_panel.visibility_changed.connect(_menu_pacing)
+		ui.creator_panel.visibility_changed.connect(_menu_pacing)
 
 	ui.spawn_vehicle_requested.connect(_on_spawn_vehicle)
 	ui.toggle_booster_requested.connect(_on_toggle_booster)
@@ -551,6 +564,10 @@ func _build_ui() -> void:
 		save_mgr.set_value("show_antlers", ant)
 		ui.show_toast("Hero: %s" % cname)
 	)
+
+
+func _menu_pacing() -> void:
+	pacing.set_playing(_splash_done and not ui.phone_panel.visible and not ui.creator_panel.visible)
 
 
 func _on_spawn_vehicle(kind: String) -> void:
@@ -668,7 +685,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			_on_toggle_booster()
 		elif k == KEY_T:
 			_on_toggle_monster()
-		elif k == KEY_C:
+		elif k == KEY_C and not external_hud:
 			ui.creator_panel.visible = not ui.creator_panel.visible
 			if ui.creator_panel.visible:
 				ui._refresh_preview()
@@ -680,8 +697,11 @@ func _process(delta: float) -> void:
 		if _splash_timer <= 0.0:
 			_splash_done = true
 			ui.hide_splash()
+			pacing.set_playing(true)
 			print("JC playable")
 
+	if external_hud:
+		return
 	# Feed touch controls into player or active vehicle.
 	if active_vehicle != null:
 		active_vehicle.steer_input = float(ui.steer_left_down) - float(ui.steer_right_down)

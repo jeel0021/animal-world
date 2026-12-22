@@ -185,7 +185,7 @@ func _set_night_lights(enabled: bool) -> void:
 		lamp_mat.emission_energy_multiplier = 3.2 if enabled else 0.0
 	if headlight_mat != null:
 		headlight_mat.emission_energy_multiplier = 3.5 if enabled else 1.2
-	var max_lights := 4 if current_quality == 0 else (6 if current_quality == 1 else 8)
+	var max_lights := 4 if current_quality == 0 else 6
 	for i in range(night_lights.size()):
 		var l := night_lights[i]
 		if is_instance_valid(l):
@@ -193,7 +193,7 @@ func _set_night_lights(enabled: bool) -> void:
 
 
 func apply_quality(level: int) -> void:
-	current_quality = clampi(level, 0, 2)
+	current_quality = level if level in [0, 1, 2] else 0
 	if sun != null:
 		sun.shadow_enabled = current_quality >= 1
 		if current_quality == 1:
@@ -201,9 +201,9 @@ func apply_quality(level: int) -> void:
 			sun.directional_shadow_max_distance = 75.0
 		elif current_quality == 2:
 			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-			sun.directional_shadow_max_distance = 135.0
+			sun.directional_shadow_max_distance = 90.0
 	if rain_particles != null:
-		rain_particles.amount = 140 if current_quality == 0 else (240 if current_quality == 1 else 360)
+		rain_particles.amount = 140 if current_quality == 0 else 240
 	if splash_particles != null:
 		splash_particles.emitting = (current_mood == "monsoon" and current_quality >= 1)
 	if camera_ref != null:
