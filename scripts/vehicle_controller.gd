@@ -55,6 +55,8 @@ var _lod1_nodes: Array[Node3D] = []
 var _stock_wheel_nodes: Array[Node3D] = []
 var _monster_nodes: Array[Node3D] = []
 var _drag_spacers: Array[Node3D] = []
+var _monster_only_nodes: Array[Node3D] = []
+var _stock_only_nodes: Array[Node3D] = []
 
 
 func _ready() -> void:
@@ -105,6 +107,15 @@ func _ready() -> void:
 		if n != null:
 			_drag_spacers.append(n)
 			n.visible = false
+	for mn in ["FrontFork_Monster_LOD0", "FrontFork_Monster_LOD1", "FrontGuard_Monster_LOD0", "FrontGuard_Monster_LOD1"]:
+		var n := _find_node(model_root, mn) as Node3D
+		if n != null:
+			_monster_only_nodes.append(n)
+			n.visible = false
+	for stn in ["Fork_LOD0", "Fork_LOD1", "FrontGuard_LOD0", "FrontGuard_LOD1"]:
+		var n := _find_node(model_root, stn) as Node3D
+		if n != null:
+			_stock_only_nodes.append(n)
 
 	_build_dust_vfx()
 	_set_lod(0)
@@ -139,18 +150,24 @@ func _find_node(root: Node, target_name: String) -> Node:
 func _set_lod(level: int) -> void:
 	_lod_level = level
 	for n in _lod0_nodes:
-		if not (monster_enabled and _is_replaced_wheel(n)):
-			n.visible = (level == 0)
+		n.visible = (level == 0) and _visible_for_mode(n)
 	for n in _lod1_nodes:
-		if not (monster_enabled and _is_replaced_wheel(n)):
-			n.visible = (level == 1)
+		n.visible = (level == 1) and _visible_for_mode(n)
+
+
+func _visible_for_mode(n: Node3D) -> bool:
+	if n in _monster_only_nodes:
+		return monster_enabled and vehicle_kind == "auto_rickshaw"
+	if n in _stock_only_nodes:
+		return not (monster_enabled and vehicle_kind == "auto_rickshaw")
+	if monster_enabled and _is_replaced_wheel(n):
+		return false
+	return true
 
 
 func _is_replaced_wheel(n: Node3D) -> bool:
 	var nm := String(n.name)
-	if vehicle_kind == "motorcycle":
-		return nm.begins_with("Wheel_") or nm.begins_with("Spindle_")
-	return nm.begins_with("Wheel_RL") or nm.begins_with("Wheel_RR")
+	return nm.begins_with("Wheel_") or nm.begins_with("Spindle_")
 
 
 func get_drive_anim() -> String:
@@ -282,19 +299,24 @@ func set_monster_tyres(enabled: bool) -> void:
 			model_root.rotation = Vector3(0.0, PI, 0.0)
 			_wheel_radius = 0.40
 		else:
-			for pair in [["Socket_Wheel_RL", 0.370], ["Socket_Wheel_RR", -0.370]]:
-				var sock := _find_node(model_root, pair[0]) as Node3D
+			# Level 3-wheel Monster auto fit (Astra 1a70e56, 0 deg pitch, +0.311 m lift).
+			var auto_mounts := [
+				["Socket_Wheel_F", Vector3(0.0, -0.166, 0.320)],
+				["Socket_Wheel_RL", Vector3(0.370, -0.166, 0.028)],
+				["Socket_Wheel_RR", Vector3(-0.370, -0.166, 0.028)],
+			]
+			for entry in auto_mounts:
+				var sock := _find_node(model_root, str(entry[0])) as Node3D
 				if sock != null:
 					var m := packed.instantiate() as Node3D
-					m.position = Vector3(float(pair[1]), -0.166, 0.028)
+					m.position = entry[1]
 					sock.add_child(m)
 					_monster_nodes.append(m)
 					var sp := _find_node(m, "Spin") as Node3D
 					if sp != null:
 						monster_spin_nodes.append(sp)
-			model_root.position = Vector3(0.0, 0.17617, 0.0)
-			# Batch 4 measured rake pitch: +9.295 deg around local X in glTF (+Z forward).
-			model_root.rotation = Vector3(deg_to_rad(9.295), PI, 0.0)
+			model_root.position = Vector3(0.0, 0.311, 0.0)
+			model_root.rotation = Vector3(0.0, PI, 0.0)
 			_wheel_radius = 0.40
 	else:
 		model_root.position = Vector3.ZERO

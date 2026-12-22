@@ -12,7 +12,8 @@ func _wait_frames(n: int) -> void:
 
 
 func _shot(fname: String) -> void:
-	await _wait_frames(6)
+	await _wait_frames(8)
+	await RenderingServer.frame_post_draw
 	var img := root.get_texture().get_image()
 	var out := ProjectSettings.globalize_path("res://build/" + fname)
 	img.save_png(out)

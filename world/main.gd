@@ -619,7 +619,7 @@ func _on_enter_exit() -> void:
 		active_vehicle = null
 		cam_rig.set_target(player, 4.8, 1.45, true)
 		return
-	var near := _nearest_vehicle(4.5)
+	var near := _nearest_vehicle(6.8)
 	if near == null:
 		ui.show_toast("No vehicle nearby")
 		return

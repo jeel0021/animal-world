@@ -55,7 +55,12 @@ func _run() -> void:
 		v.call("set_monster_tyres", true)
 		await process_frame
 		_check(v.get("booster_node") != null, "%s RocketBooster attached" % vn)
-		_check(v.get("monster_spin_nodes").size() >= 2, "%s MonsterTyres attached (%d)" % [vn, v.get("monster_spin_nodes").size()])
+		var expected_tyres := 2 if vn == "motorcycle" else 3
+		_check(v.get("monster_spin_nodes").size() == expected_tyres, "%s MonsterTyres attached (%d/%d)" % [vn, v.get("monster_spin_nodes").size(), expected_tyres])
+		if vn == "auto_rickshaw":
+			var mr := v.get("model_root") as Node3D
+			_check(absf(mr.position.y - 0.311) < 0.001, "auto_rickshaw level lift y=%.3f (expected 0.311)" % mr.position.y)
+			_check(absf(mr.rotation.x) < 0.001, "auto_rickshaw pitch=%.4f (expected 0.0)" % mr.rotation.x)
 		v.call("set_monster_tyres", false)
 
 	# 3. Raycast checks on garage, road datum, stunt runway, mega ramp, dirt jump, hills.
