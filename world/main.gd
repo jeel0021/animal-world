@@ -145,6 +145,39 @@ func _place_lod_group(parent: Node3D, kit: String, prefix: String, pos: Vector3,
 		grp.add_child(mi)
 
 
+func _place_multimesh_group(parent: Node3D, kit: String, part: String, transforms: Array[Transform3D], cast_shadow: bool = false, add_box_col: bool = false) -> MultiMeshInstance3D:
+	if transforms.is_empty():
+		return null
+	var m := _load_env_mesh(kit, part)
+	if m == null:
+		return null
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = m
+	mm.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		mm.set_instance_transform(i, transforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.name = part + "_MM"
+	mmi.multimesh = mm
+	mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast_shadow else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mmi)
+	if add_box_col:
+		var aabb := m.get_aabb()
+		for xf in transforms:
+			var sb := StaticBody3D.new()
+			sb.collision_layer = 1
+			sb.transform = xf
+			var cs := CollisionShape3D.new()
+			var box := BoxShape3D.new()
+			box.size = aabb.size
+			cs.shape = box
+			cs.position = aabb.position + aabb.size * 0.5
+			sb.add_child(cs)
+			parent.add_child(sb)
+	return mmi
+
+
 func _build_world() -> void:
 	var layout: Dictionary = {}
 	if FileAccess.file_exists(LAYOUT_PATH):
@@ -198,14 +231,19 @@ func _build_world() -> void:
 	roads_root.add_child(road_floor)
 
 	if layout.has("road_placements_xy_yaw_deg"):
+		var road_batches: Dictionary = {}
 		for entry in layout["road_placements_xy_yaw_deg"]:
 			var part: String = str(entry[0])
 			var bx := float(entry[1])
 			var by := float(entry[2])
 			var yaw_deg := float(entry[3])
-			var mi := _place_mesh(roads_root, "env_road_kit", part, Vector3(bx, 0.0, -by), yaw_deg)
-			if mi != null:
-				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var xf := Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(yaw_deg), 0.0)), Vector3(bx, 0.0, -by))
+			if not road_batches.has(part):
+				var arr: Array[Transform3D] = []
+				road_batches[part] = arr
+			road_batches[part].append(xf)
+		for part in road_batches.keys():
+			_place_multimesh_group(roads_root, "env_road_kit", str(part), road_batches[part], false, false)
 
 	# 3. Jugaad Garage at anchor (-70, 0, 97) facing +Z (south) toward road loop
 	var garage_packed := load("res://assets/baked_env/env_garage_jugaad/env_garage_jugaad.tscn") as PackedScene
@@ -299,11 +337,16 @@ func _build_world() -> void:
 	var dj := _place_mesh(stunt, "env_stunt_kit", "DirtJump", Vector3(110.0, 0.0, -14.0), 0.0)
 	if dj != null:
 		_add_wedge_collider(dj, 4.0, 6.0, 1.1)
+	var rail_xfs: Array[Transform3D] = []
 	for gz in [64.0, 58.0, 30.0, 12.0, -6.0, -32.0, -52.0]:
-		_place_mesh(stunt, "env_stunt_kit", "Guardrail", Vector3(105.0, 0.0, gz), 0.0, Vector3.ONE, true)
-		_place_mesh(stunt, "env_stunt_kit", "Guardrail", Vector3(115.0, 0.0, gz), 0.0, Vector3.ONE, true)
-	_place_mesh(stunt, "env_stunt_kit", "TyreBarrier", Vector3(105.2, 0.0, 44.0), 90.0, Vector3.ONE, true)
-	_place_mesh(stunt, "env_stunt_kit", "TyreBarrier", Vector3(114.8, 0.0, 44.0), 90.0, Vector3.ONE, true)
+		rail_xfs.append(Transform3D(Basis.IDENTITY, Vector3(105.0, 0.0, gz)))
+		rail_xfs.append(Transform3D(Basis.IDENTITY, Vector3(115.0, 0.0, gz)))
+	_place_multimesh_group(stunt, "env_stunt_kit", "Guardrail", rail_xfs, true, true)
+	var tyre_xfs: Array[Transform3D] = [
+		Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(90.0), 0.0)), Vector3(105.2, 0.0, 44.0)),
+		Transform3D(Basis.from_euler(Vector3(0.0, deg_to_rad(90.0), 0.0)), Vector3(114.8, 0.0, 44.0)),
+	]
+	_place_multimesh_group(stunt, "env_stunt_kit", "TyreBarrier", tyre_xfs, true, true)
 	# Breakable loose crates & barrels downrange
 	for cx in [108.4, 110.0, 111.6]:
 		_spawn_breakable(stunt, "LooseCrate", Vector3(cx, 0.45, -36.0))
@@ -318,9 +361,10 @@ func _build_world() -> void:
 		Vector3(56, 0, -82), Vector3(74, 0, -82), Vector3(-68, 0, -76),
 		Vector3(8, 0, -8), Vector3(-10, 0, 12), Vector3(-103, 0, 10),
 	]
+	var lamp_xfs: Array[Transform3D] = []
 	for idx in range(lamp_spots.size()):
 		var lp: Vector3 = lamp_spots[idx]
-		_place_mesh(_world_props, "env_street_props", "StreetLamp", lp, 0.0)
+		lamp_xfs.append(Transform3D(Basis.IDENTITY, lp))
 		var omni := OmniLight3D.new()
 		omni.position = lp + Vector3(0.0, 5.2, 0.0)
 		omni.light_color = Color(1.0, 0.80, 0.44)
@@ -330,14 +374,22 @@ func _build_world() -> void:
 		omni.visible = false
 		_world_props.add_child(omni)
 		weather_mgr.night_lights.append(omni)
+	_place_multimesh_group(_world_props, "env_street_props", "StreetLamp", lamp_xfs, false, false)
 
+	var pole_xfs: Array[Transform3D] = []
+	var wire_xfs: Array[Transform3D] = []
 	for pz in [-80.0, -40.0, 0.0, 40.0, 80.0]:
-		_place_mesh(_world_props, "env_street_props", "UtilityPole", Vector3(-104.2, 0, pz), 0.0)
+		pole_xfs.append(Transform3D(Basis.IDENTITY, Vector3(-104.2, 0, pz)))
 		if pz < 80.0:
-			_place_mesh(_world_props, "env_street_props", "WireSpan", Vector3(-104.2, 6.4, pz), 0.0)
+			wire_xfs.append(Transform3D(Basis.IDENTITY, Vector3(-104.2, 6.4, pz)))
+	_place_multimesh_group(_world_props, "env_street_props", "UtilityPole", pole_xfs, false, false)
+	_place_multimesh_group(_world_props, "env_street_props", "WireSpan", wire_xfs, false, false)
 	_place_mesh(_world_props, "env_street_props", "Bin", Vector3(-60, 0, 96), 0.0)
-	_place_mesh(_world_props, "env_street_props", "Bollard", Vector3(-76, 0, 104.8), 0.0)
-	_place_mesh(_world_props, "env_street_props", "Bollard", Vector3(-68, 0, 104.8), 0.0)
+	var bollard_xfs: Array[Transform3D] = [
+		Transform3D(Basis.IDENTITY, Vector3(-76, 0, 104.8)),
+		Transform3D(Basis.IDENTITY, Vector3(-68, 0, 104.8)),
+	]
+	_place_multimesh_group(_world_props, "env_street_props", "Bollard", bollard_xfs, false, false)
 
 	# 9. Palms, Rocks (half-buried organically around outer hills) & MultiMesh Grass/Shrubs
 	var rng := RandomNumberGenerator.new()

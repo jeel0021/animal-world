@@ -4,7 +4,7 @@
 
 [resource]
 resource_name = "Paint_Body"
-cull_mode = 2
+cull_mode = 0
 albedo_color = Color(0.12835404, 0.60124344, 0.37342674, 1)
 albedo_texture = ExtResource("1_5nt6r")
 metallic = 0.13

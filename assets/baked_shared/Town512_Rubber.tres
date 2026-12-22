@@ -4,6 +4,6 @@
 
 [resource]
 resource_name = "Town512_Rubber"
-cull_mode = 2
+cull_mode = 0
 albedo_texture = ExtResource("1_dbwd6")
 roughness = 0.89

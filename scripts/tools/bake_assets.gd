@@ -126,7 +126,11 @@ func _get_shared_material(mat_name: String, orig: Material) -> Material:
 		std.albedo_color = b.albedo_color
 		std.roughness = b.roughness
 		std.metallic = b.metallic
-		std.cull_mode = b.cull_mode
+		# Back-face cull closed solid meshes for mobile GPU speed; keep thin cards/canopy/guards double-sided.
+		if mat_name in ["Tint", "Grove1024_Organic", "Grove512_Organic", "Town1024_Enamel", "Town512_Enamel", "LampGlass", "Paint_Canopy", "Paint_Fender", "Paint_Bracket", "Gunmetal"]:
+			std.cull_mode = BaseMaterial3D.CULL_DISABLED
+		else:
+			std.cull_mode = BaseMaterial3D.CULL_BACK
 		std.transparency = b.transparency
 		std.emission_enabled = b.emission_enabled
 		std.emission = b.emission

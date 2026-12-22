@@ -4,6 +4,6 @@
 
 [resource]
 resource_name = "Jade_Iris"
-cull_mode = 2
+cull_mode = 0
 albedo_texture = ExtResource("1_aueak")
 roughness = 0.09

@@ -4,6 +4,6 @@
 
 [resource]
 resource_name = "Bengal_Workshop_Leather"
-cull_mode = 2
+cull_mode = 0
 albedo_texture = ExtResource("1_atwlt")
 roughness = 0.58

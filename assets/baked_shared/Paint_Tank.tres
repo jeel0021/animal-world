@@ -4,7 +4,7 @@
 
 [resource]
 resource_name = "Paint_Tank"
-cull_mode = 2
+cull_mode = 0
 albedo_color = Color(0.91627353, 0.20285092, 0.14733289, 1)
 albedo_texture = ExtResource("1_pvbf7")
 metallic = 0.19

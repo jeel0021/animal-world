@@ -4,6 +4,6 @@
 
 [resource]
 resource_name = "Town512_Masonry"
-cull_mode = 2
+cull_mode = 0
 albedo_texture = ExtResource("1_7rjj1")
 roughness = 0.91

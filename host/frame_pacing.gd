@@ -1,6 +1,9 @@
 extends Node
+## Adaptive 3D pixel budget + crisp anti-aliasing (keeps edges smooth without tanking GPU).
 
-const PIXELS := [265000.0, 520000.0, 700000.0]
+# Low ~960x540 (520k px), Med ~1160x653 (760k px), High ~1280x720 (921.6k px).
+const PIXELS := [520000.0, 760000.0, 921600.0]
+const MIN_SCALE := [0.64, 0.72, 0.80]
 var _level := 0
 var _factor := 1.0
 var _stable := 0
@@ -11,6 +14,7 @@ var _start := 0
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
 	get_viewport().size_changed.connect(_resize)
+	get_viewport().msaa_3d = Viewport.MSAA_2X
 	set_playing(false)
 
 
@@ -38,7 +42,8 @@ func _reset() -> void:
 func _resize() -> void:
 	var size := DisplayServer.window_get_size()
 	var pixels := maxf(1.0, size.x * size.y)
-	get_viewport().scaling_3d_scale = minf(1.0, sqrt(PIXELS[_level] * _factor / pixels))
+	var target_scale := sqrt(PIXELS[_level] * _factor / pixels)
+	get_viewport().scaling_3d_scale = clampf(target_scale, MIN_SCALE[_level], 1.0)
 
 
 func _process(_delta: float) -> void:
@@ -51,11 +56,11 @@ func _process(_delta: float) -> void:
 	_start = now
 	_frames = 0
 	var previous := _factor
-	_stable = _stable + 1 if fps >= 58.2 else 0
-	if fps < 51.6:
-		_factor = maxf(0.5, _factor - 0.125)
-	elif _stable >= 5:
-		_factor = minf(1.0, _factor + 0.125)
+	_stable = _stable + 1 if fps >= 56.0 else 0
+	if fps < 48.0:
+		_factor = maxf(0.72, _factor - 0.1)
+	elif _stable >= 4:
+		_factor = minf(1.0, _factor + 0.1)
 		_stable = 0
 	if previous != _factor:
 		_resize()

@@ -185,7 +185,7 @@ func _set_night_lights(enabled: bool) -> void:
 		lamp_mat.emission_energy_multiplier = 3.2 if enabled else 0.0
 	if headlight_mat != null:
 		headlight_mat.emission_energy_multiplier = 3.5 if enabled else 1.2
-	var max_lights := 4 if current_quality == 0 else 6
+	var max_lights := 3 if current_quality == 0 else (5 if current_quality == 1 else 6)
 	for i in range(night_lights.size()):
 		var l := night_lights[i]
 		if is_instance_valid(l):
@@ -198,19 +198,19 @@ func apply_quality(level: int) -> void:
 		sun.shadow_enabled = current_quality >= 1
 		if current_quality == 1:
 			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-			sun.directional_shadow_max_distance = 75.0
+			sun.directional_shadow_max_distance = 62.0
 		elif current_quality == 2:
 			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-			sun.directional_shadow_max_distance = 90.0
+			sun.directional_shadow_max_distance = 75.0
 	if rain_particles != null:
-		rain_particles.amount = 140 if current_quality == 0 else 240
+		rain_particles.amount = 100 if current_quality == 0 else 200
 	if splash_particles != null:
 		splash_particles.emitting = (current_mood == "monsoon" and current_quality >= 1)
 	if camera_ref != null:
-		camera_ref.far = 220.0 if current_quality == 0 else (300.0 if current_quality == 1 else 420.0)
+		camera_ref.far = 195.0 if current_quality == 0 else (260.0 if current_quality == 1 else 360.0)
 	for g in grass_batches:
 		if is_instance_valid(g) and g.multimesh != null:
 			g.multimesh.visible_instance_count = -1
-			g.visibility_range_end = 18.0 if current_quality == 0 else (40.0 if current_quality == 1 else 80.0)
+			g.visibility_range_end = 16.0 if current_quality == 0 else (34.0 if current_quality == 1 else 64.0)
 	_set_night_lights(current_mood == "night")
 	quality_changed.emit(current_quality)

@@ -4,7 +4,7 @@
 
 [resource]
 resource_name = "Bengal_Jade_Hardware"
-cull_mode = 2
+cull_mode = 0
 albedo_texture = ExtResource("1_8ydli")
 metallic = 0.84
 roughness = 0.32

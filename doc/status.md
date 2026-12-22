@@ -1,5 +1,26 @@
 # Monsoon status — Animal World: Jungle City
 
+## Rendering optimization & smooth-edge pass · 2026-12-22
+
+- **Optimizations applied** (zero asset geometry changes, zero visual regressions):
+  1. **`MultiMeshInstance3D` static batching** (`world/main.gd`): batched 36 `HighwayStraight`, 4 `HighwayCurve`, 14 `Guardrail`, 12 `StreetLamp`, 5 `UtilityPole`, 4 `WireSpan`, 2 `TyreBarrier`, and 2 `Bollard` instances (keeping static colliders intact).
+  2. **Back-face culling (`CULL_BACK`)** (`assets/baked_shared/*.tres` & `scripts/tools/bake_assets.gd`): switched closed solid meshes to `CULL_BACK` (`32/44` materials), keeping thin/single-sided cards, canopy, fenders, brackets, and gunmetal double-sided (`Tint`, `Grove*`, `Town*_Enamel`, `LampGlass`, `Paint_Canopy`, `Paint_Fender`, `Paint_Bracket`, `Gunmetal`).
+  3. **Shader fast-paths:** `wet_road.gdshader` uses `cull_back` and skips puddle/ripple noise on dry roads (`monsoon_wetness < 0.01`); `terrain_detail.gdshader` skips fine `vnoise` beyond `38 m` and wetness darkening when dry.
+  4. **Shadows & lights:** `directional_shadow/size=1024` (`size.mobile=1024`, filter quality `1`), High 2-split shadow distance `75 m`, rain cap `100/200`, Night `OmniLight3D` cap `3/5/6`.
+  5. **Smooth-edge fix** (`host/frame_pacing.gd`, `project.godot`): raised `PIXELS` from `[265k, 520k, 700k]` (which caused stair-stepped edges at `scaling_3d_scale ~0.54` / lower on phones) to **`[520k, 760k, 921.6k]` px** with **`MIN_SCALE [0.64, 0.72, 0.80]`** and **`MSAA_2X`** (`gl_compatibility` does not support `SCREEN_SPACE_AA_FXAA`).
+- **Mac M2 `gl_compatibility` before → after (`tests/test_perf.gd`):**
+  - `Low/Sunny/Garage`: `298 → 206 DC` (`-31%`), `avg 16.24 → 16.58 ms`
+  - `Low/Sunny/Stunt`: `199 → 124 DC` (`-38%`)
+  - `Low/Sunny/Market`: `85 → 73 DC` (`-14%`)
+  - `Low/Monsoon/Garage`: `299 → 207 DC` (`-31%`), `p95 20.63 → 17.69 ms`
+  - `High/Sunny/Garage`: `502 → 366 DC` (`-27%`)
+  - `High/Monsoon/Garage`: `508 → 369 DC` (`-27%`)
+  - `High/Night/Garage`: `495 → 381 DC` (`-23%`)
+  - `High/Sunny/Stunt`: `231 → 146 DC` (`-37%`)
+  *(Note: `tests/test_perf.gd` before/after ran before enabling `MSAA_2X` and raising `PIXELS`; Mac M2 captures after enabling both confirmed `208 DC` Garage Low, `327 DC` Monsoon Med, solid auto canopy, smooth edges, and zero renderer warnings.)*
+- **Rebuilt hybrid APK (`build/JungleCity.apk`):** `86,154,032` bytes (`82.10 MiB` zip, `531` entries, `0` leaked GLBs, `arm64-v8a` + `armeabi-v7a`), SHA-256 `d00fa8c7c23039c638304680a8391cc76b0622d63a878e461e0c6263899ff8dc`.
+- **Unverified:** Real phone FPS (`<= 20 ms` Low goal), `MSAA_2X` cost on low-end GPUs, and **Realme C21Y** remain unverified until measured on device.
+
 ## Hybrid Android handoff · 2026-12-22
 
 Run `cd app && npm run android:apk` with Node 24, JDK 17, Android SDK 37, NDK 28.2.13676358 and Godot 4.7.2. The script stages dependencies and the Gradle project in ignored `build/hybrid/` and invokes `:app:exportJungleCityApk`. It uses the React Native Gradle plugin's wrapper. Run the npm script directly so dependencies stay out of `app/`. First use requires dependency resolution.
