@@ -167,29 +167,54 @@ def place_floor(h, view, x0, d0):
     b = h.A.solid[view].shape[0]; return lambda pts, n=None: [h.A.uv(view, h.cx+p.x/h.s-x0, max(1, b-(p.y/h.s-d0))) for p in pts]
 
 def garage():
-    h = Old('Garage', 'garage', 'buildings/garage.webp', .0105, (18, 262, 840, 802), (876, 262, 1516, 802), 430, 799, 942, (1180, 420, 1300, 500), (560, 560), (42, 820, 548), reach=(22, 836, -63, 572)); g = h.g; P = h.at
+    h = Old('Garage', 'garage', 'buildings/garage.webp', .0105, (18, 262, 840, 802), (876, 262, 1516, 802), 430, 799, 942, (1180, 420, 1300, 500), (560, 560), (42, 820, 548), detail=.88, reach=(22, 836, -63, 572)); g = h.g; P = h.at
     # Paint: room without lamp and corner boards, tyres kept apart, wall and plinth without them.
     room = art(h, 217, 518, 653, 795); dirt = evened(art(h, 320, 556, 415, 582)); room[:52, 200:252] = art(h, 470, 518, 522, 570); room[:62, :54] = tiled(stacked(dirt, 62), 54); room[:62, -54:] = tiled(stacked(dirt, 62), 54); room[:32] = room[32:64][::-1]
     spare(h, 'room', room, .8); spare(h, 'dirt', stacked(tiled(dirt, 420), 277), .35); spare(h, 'floor', stacked(tiled(evened(fit(art(h, 240, 770, 640, 794), 24, 130), .15), 440), 200), .4); spare(h, 'stack', art(h, 113, 699, 189, 799)); spare(h, 'tyre', art(h, 63, 720, 121, 800))
     for a in (62, 682): stamp(h, art(h, 976, 693, 1104, 757)[:, ::1 if a == 62 else -1], a, 693, a+128, 757); stamp(h, tiled(art(h, 980, 757, 1100, 799), 128), a, 757, a+128, 799)
     for a in (164, 692): stamp(h, art(h, *((150, 484, 164, 526) if a == 164 else (706, 484, 720, 526)))[:, ::-1], a, 484, a+14, 526)
     plaster, stone, beam = h.swatch(1180, 420, 1290, 490, 'side'), h.swatch(980, 764, 1480, 794, 'side'), h.swatch(200, 492, 680, 502); strips = [(974, 1488), (1488, 1224)]
+    far = picture('buildings/garage_back.webp')
+    spare(h, 'entry', far[560:800, 358:506], .81)
+    spare(h, 'support', far[405:465, 291:311], .95)
+    spare(h, 'sill', far[655:668, 144:253], .88)
+    stamp(h, far[553:800, 1115:1222], 355, 553, 509, 800, 'back')
+    # The wall views end at the corners, short of the projecting fascia and tyres.
+    def side(q, n):
+        if n.x > 0: return h.side(q, n)
+        return wear(h, 904, 405, 1453, 757, 'left')(q, n)
+    def entry(l, t, r, b, depth):
+        slab(h, 859-r, 859-l, t, b, 547.7, depth, iron, back=wear(h, l-358, t-560, r-358, b-560, 'entry'), skip='f')
+    iron = h.swatch(11, 24, 21, 216, 'entry')
+    entry(358, 560, 506, 575, 562)
+    entry(382, 575, 482, g, 554)
+    for x in (367, 482): entry(x, 575, x+15, g, 558)
+    for x in (198, 660):
+        stamp(h, far[686:700, x-56:x+56], x-56, 656, x+56, 669, 'back')
+        slab(h, 859-x-54, 859-x+54, 655, 667, 547.7, 559, stone, back=wear(h, 0, 0, 109, 13, 'sill'), skip='f')
+    for x in (1044, 1290):
+        stamp(h, far[683:697, x-52:x+52], x-52, 656, x+52, 669, 'left')
+        slab(h, 36, 42.3, 655, 667, 1453-x-51, 1453-x+51, stone, side=wear(h, 0, 0, 109, 13, 'sill'), skip='r')
+    for x in (61, 301, 559, 798):
+        src = x+28 if x < 700 else x-53
+        stamp(h, far[405:470, src:src+26], x-13, 405, x+13, 470, 'back')
+        h.section(859-x-9, 859-x+9, [(547.7, 401.7), (570, 401.7), (568, 416), (557, 440), (555, 464), (547.7, 464)],
+                  lambda q, n: [h.A.uv('support', 10-(h.cx+p.x/h.s-(859-x)), min(58, max(2, g-p.z/h.s-405))) for p in q] if n.y > .4 else iron(q, n), iron)
     for a, b in ((42, 215), (655, 820)):
-        slab(h, a, b, 401.8, 757.3, 0, 548, plaster, h.front, lambda q, n, a=a: h.side(q, n) if (n.x < 0) == (a == 42) else wear(h, 2, 2, 418, 275, 'dirt')(q, n), skip='tbu'); slab(h, a-4 if a == 42 else a, b if a == 42 else b+3, 757, g, -5, 552, stone, h.front, lambda q, n, a=a: h.side(q, n) if (n.x < 0) == (a == 42) else wear(h, 2, 230, 418, 275, 'dirt')(q, n), skip='b')
-    slab(h, 215, 655, 757, g, 420, 552, stone, skip='lrbf'); slab(h, 215, 655, 401.8, 518, 0, 420, wear(h, 2, 2, 418, 275, 'dirt'), h.front, skip='lrbt'); rear(h, 42, 820, 401.8, 757.3, 548, strips); rear(h, 38, 823, 757, g, 552, strips)
+        slab(h, a, b, 401.8, 757.3, 0, 548, plaster, h.front, lambda q, n, a=a: side(q, n) if (n.x < 0) == (a == 42) else wear(h, 2, 2, 418, 275, 'dirt')(q, n), skip='tbu'); slab(h, a-4 if a == 42 else a, b if a == 42 else b+3, 757, g, -5, 552, stone, h.front, lambda q, n, a=a: h.side(q, n) if (n.x < 0) == (a == 42) else wear(h, 2, 230, 418, 275, 'dirt')(q, n), skip='b')
+    slab(h, 215, 655, 757, g, 420, 552, stone, skip='lrbf'); slab(h, 215, 655, 401.8, 518, 0, 420, wear(h, 2, 2, 418, 275, 'dirt'), h.front, skip='lrbt'); h.m.face([P(x, y, 548) for x, y in ((820, 757.3), (42, 757.3), (42, 401.8), (820, 401.8))], wear(h, 42, 406, 817, 757, 'back'), True); rear(h, 38, 823, 757, g, 552, strips)
     h.m.face([P(215, 795, 420), P(655, 795, 420), P(655, 518, 420), P(215, 518, 420)], place(h, 'room', 216, 518, 'x'), True); slab(h, 215, 655, 795, g, -5, 420, stone, stone, skip='lrb', top=lambda q, n: [h.A.uv('floor', h.cx+p.x/h.s-215, 199-(p.y/h.s+5)*.46) for p in q])
     # Door frame with corner boards, sign, window sills, lamp.
-    for a, b in ((190, 217), (653, 682)): slab(h, a, b, 504.7, 795.3, -9, .3, beam, h.front, wear(h, a, 520, b, 790), skip='tub')
+    for a, b in ((190, 217), (653, 682)): slab(h, a, b, 504.7, 795.3, -9, .3, beam, h.front, wear(h, a, 520, b, 790))
     slab(h, 178, 692, 490, 518.3, -12, .3, beam, h.front, skip='b'); slab(h, 265, 613, 412, 481, -7, .3, beam, h.front, skip='b')
     for s in (1, -1): o = [(217, 518), (272, 518), (262, 530), (240, 540), (230, 556), (226, 577), (217, 577)]; o = [(x if s > 0 else 870-x, y) for x, y in o]; both(h, [P(x, y, -2) for x, y in o][::-s], h.front)
     for a, b in ((78, 167), (702, 789)): slab(h, a, b, 655, 666, -8, .3, stone, h.front, skip='b')
-    for x, y in ((36, 42.3), (819.7, 826)):
-        for a, b in ((121, 223), (362, 463)): slab(h, x, y, 655, 666, a, b, stone, stone, h.side, stone, skip='r' if x < 400 else 'l')
-    h.round(441, 60, [(566, 25), (552, 20), (540, 7), (533, 4)], 8); flatbar(h, (441, 518, 60), (441, 535, 60), 3, h.dark, (1, 0, 0))
+    for a, b in ((121, 223), (362, 463)): slab(h, 819.7, 826, 655, 666, a, b, stone, stone, h.side, stone, skip='l')
+    h.m.lathe(P(441, g, 60), (0, 0, 1), [((g-y)*h.s, r*h.s) for y, r in ((566, 25), (552, 20), (540, 7), (533, 4))], 8, lambda q, n: beam(q, n) if abs(n.z) > .95 else h.front(q), caps=True); flatbar(h, (441, 518, 60), (441, 535, 60), 3, h.dark, (1, 0, 0))
     # Roof: sheet falling to the back, narrower at its high front edge as in the front view, board under the eaves.
     a, b, c, d = (62, 266, -60), (802, 266, -60), (836, 392, 572), (22, 392, 572); e, f = (22, 392, -60), (836, 392, -60); q = lambda *k: [P(*v) for v in k]
-    h.m.face(q(a, b, c, d), wear(h, 97, 556, 671, 990, 'top'), True); h.m.face(q(e, f, b, a), h.front, True); h.m.face(q(d, e, a), h.side, True); h.m.face(q(f, c, b), h.side, True); slab(h, 22, 836, 391.7, 402, -60, 572, beam, h.front, h.side, beam, skip='t')
-    for x in (52, 224, 636, 794): h.section(x, x+15, [(.3, 401.7), (-48, 401.7), (-40, 414), (-14, 434), (-6, 458), (.3, 458)], h.swatch(228, 405, 234, 450), lambda q, n: [h.A.uv('front', 230+p.y/h.s*.1, h.g-p.z/h.s) for p in q])
+    h.m.face(q(a, b, c, d), wear(h, 97, 556, 671, 990, 'top'), True); h.m.face(q(e, f, b, a), h.front, True); h.m.face(q(d, e, a), h.side, True); h.m.face(q(f, c, b), h.side, True); slab(h, 22, 836, 391.7, 402, -60, 572, beam, h.front, h.side, wear(h, 23, 392, 836, 405, 'back'), skip='t')
+    for x in (52, 224, 636, 794): h.section(x, x+15, [(.3, 401.7), (-48, 401.7), (-40, 414), (-14, 434), (-6, 458), (.3, 458)], h.swatch(228, 405, 234, 450), h.swatch(225, 404, 235, 454))
     # Tyres: a stack and one leaning on each side.
     for x, lean in ((151, 92), (722, 780)):
         prof = [(g, 34)]
@@ -200,7 +225,11 @@ def garage():
         h.m.face(r2, flat, True)
         t = lambda r, z, i: P(lean+r*.72*math.cos(math.tau*i/10), g-40-r*math.sin(math.tau*i/10)+0, -14+z+(r*math.sin(math.tau*i/10))*.18); face = lambda pts, n=None, l=lean: [h.A.uv('tyre', 29+.74*v.x*(26+(v.length-23)*.62)/v.length, 40-v.y*(26+(v.length-23)*.62)/v.length) for v in (V(((h.cx+p.x/h.s-l)*(1 if l < 400 else -1)/.72, p.z/h.s-40)) for p in pts)]
         for i in range(10):
-            j = i+1; h.m.face([t(39, -9, j), t(39, -9, i), t(23, -9, i), t(23, -9, j)], face, True); h.m.face([t(39, 9, j), t(39, 9, i), t(39, -9, i), t(39, -9, j)], flat, True); h.m.face([t(23, -9, j), t(23, -9, i), t(23, 9, i), t(23, 9, j)], flat, True)
+            j = i+1
+            for r, z, R, Z, paint in ((39, -9, 23, -9, face), (23, -9, 23, 9, flat),
+                                      (23, 9, 39, 9, flat), (39, 9, 39, -9, flat)):
+                h.m.face([t(r, z, i), t(r, z, j), t(R, Z, j), t(R, Z, i)], paint, True)
+        h.m.face([P(x+34*math.cos(i*math.tau/8), g, -46+34*math.sin(i*math.tau/8)) for i in reversed(range(8))], flat, True)
     h.solid(38, 215, 266, -5, 552); h.solid(655, 823, 266, -5, 552); h.solid(215, 655, 266, 420, 552); h.solid(215, 655, 266, -60, 420, 518)
     for x in (150, 722): h.solid(x-38, x+38, 697, -84, -5)
     h.save()
