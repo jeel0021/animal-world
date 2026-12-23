@@ -29,7 +29,7 @@ const PATROL: Array[Vector3] = [
 	Vector3(40.0, 0.1, -106.0), Vector3(44.0, 0.1, -100.0), Vector3(44.3, 0.1, -60.0), Vector3(44.3, 0.1, -26.0), Vector3(43.6, 0.1, -20.0), Vector3(36.0, 0.1, -17.2)]
 const HALF := 150.0  ## the block ends here
 const CELL := 40.0
-const FAR := 330.0  ## metres from which the houses and trees are drawn
+const FAR := 330.0  ## metres from which the trees are drawn
 const TALL := 150.0  ## poles, lamps and signs
 const SMALL := 65.0  ## things lower than a person are smaller than a few points further away
 const TILE := 2.0  ## ground squares
@@ -49,7 +49,7 @@ var lamps: Array[OmniLight3D] = []
 
 var _body := StaticBody3D.new()
 var _cells := {}
-var _hiding := []  ## buildings that hide what stands behind them
+var houses := []  ## kind, place and look of every building, for the skyline and for hiding what stands behind them
 var _patches := SurfaceTool.new()  # ground shadows
 var _wires := PackedVector3Array()
 var _rnd := RandomNumberGenerator.new()
@@ -68,7 +68,7 @@ func _ready() -> void:
 	_loose()
 	_commit()
 	var cover := Cover.new()
-	cover.build_few(_hiding)
+	cover.build_few(houses)
 	add_child(cover)
 
 
@@ -216,8 +216,8 @@ func _loose() -> void:
 
 # ---------- tools
 
-func _row(at: Vector3, along: Vector3, yaw: float, houses: Array) -> void:
-	for house: String in houses:
+func _row(at: Vector3, along: Vector3, yaw: float, kinds: Array) -> void:
+	for house: String in kinds:
 		var width: float = HOUSES[house]
 		_house(house, at + along * width / 2.0, yaw)
 		at += along * (width + 0.12)
@@ -232,9 +232,9 @@ func _house(house: String, at: Vector3, yaw: float) -> void:
 	part.mesh = visual.mesh
 	part.material_override = load(path + ".tres") as Material
 	part.transform = place
-	part.visibility_range_end = FAR
+	part.visibility_range_end = FAR  # a house with a light copy ends sooner, see main.gd
 	add_child(part)
-	_hiding.append([house.get_slice("/", 0), place])
+	houses.append([house.get_slice("/", 0), place, part])
 	for solid: CollisionShape3D in scene.find_children("*", "CollisionShape3D", true, false):
 		var shape := CollisionShape3D.new()
 		shape.shape = solid.shape

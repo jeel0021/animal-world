@@ -4,9 +4,10 @@ shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
 
 uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
+uniform float share = 1.0;  // of that distance at this quality, see island.gd
 
 void vertex() {
-	if (distance(UV2, CAMERA_POSITION_WORLD.xz) < COLOR.a * 1000.0) VERTEX = vec3(0.0);
+	if (distance(UV2, CAMERA_POSITION_WORLD.xz) < COLOR.a * 1000.0 * share) VERTEX = vec3(0.0);
 }
 
 void fragment() {

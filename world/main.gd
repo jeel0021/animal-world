@@ -85,6 +85,10 @@ func _ready() -> void:
 	island.follow(Ground.SPAWN, true)
 	var ground := Ground.new()
 	add_child(ground)
+	var houses: Array = ground.houses.filter(func(house: Array) -> bool: return house[0] in Island.MODELS)
+	island.join_far(houses)
+	for house: Array in houses:
+		island.near_house(house[2], house[0])
 	weather_mgr.night_lights = ground.lamps
 	weather_mgr.apply_weather(weather_mgr.current_mood)
 	var clock := Timer.new()

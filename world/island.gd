@@ -29,6 +29,7 @@ const COLORS := {"shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c9
 const SETS := ["nature", "wild"]  ## trees far away are pictures from these
 const REACH := [55.0, 85.0, 120.0]  ## metres to which trees are real, for Low, Medium and High
 const HOUSE_REACH := 150.0  ## metres to which small buildings are full models
+const HOUSE_SHARE := [0.65, 0.85, 1.0]  ## of that distance, for Low, Medium and High
 const ROCKS := ["CliffTall", "CliffWide", "SeaRock"]  ## seen from everywhere
 ## size of the solid trunk
 const TRUNK := {"Banyan": 1.6, "Neem": 0.6, "Palm": 0.5, "Gulmohar": 0.6, "JungleTree": 1.6, "Pine": 0.6, "Mangrove": 1.0, "Coconut": 0.5}
@@ -67,6 +68,9 @@ var _leaf := {}  # set -> how its near trees are painted
 var _reach: float = REACH[0]
 var _bodies := {}  # tile -> solid groups
 var _used := {}  # tile -> the building models it needs
+var _far_looks := {}  # kind of building -> its light copy
+var _far_paint: ShaderMaterial
+var _share: float = HOUSE_SHARE[0]
 var _asked := {}  # models being read on another thread
 
 
@@ -240,32 +244,42 @@ func _sort() -> void:
 
 ## Light copies of all buildings, joined into one mesh per 500 m, so the whole skyline is a few draws.
 func _far_things() -> void:
-	var paint := ShaderMaterial.new()
-	paint.shader = load(PATH + "FarHouse.gdshader")
-	paint.set_shader_parameter("paint", (load("res://assets/far_houses/FarHouses.tres") as StandardMaterial3D).albedo_texture)
-	var looks := {}
+	_far_paint = ShaderMaterial.new()
+	_far_paint.shader = load(PATH + "FarHouse.gdshader")
+	_far_paint.set_shader_parameter("paint", (load("res://assets/far_houses/FarHouses.tres") as StandardMaterial3D).albedo_texture)
 	var scene := (load("res://assets/far_houses/FarHouses.glb") as PackedScene).instantiate()
 	for part: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		looks[str(part.name)] = part.mesh.surface_get_arrays(0)
+		_far_looks[str(part.name)] = part.mesh.surface_get_arrays(0)
 	scene.free()
-	var cells := {}
+	var list := []
 	for i in int(data.houses):
 		var kind: String = data.kinds[int(_built[i * 5])]
-		if kind in ["fort_wall", "fort_wall_broken", "jet_bridge"]:
-			continue
+		if not kind in ["fort_wall", "fort_wall_broken", "jet_bridge"]:
+			list.append([kind, Transform3D(Basis(Vector3.UP, _built[i * 5 + 4]), Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3]))])
+	join_far(list)
+	_far_trees()
+	_far_rocks()
+
+
+## Adds light copies to the skyline. list: kind and place of each building.
+func join_far(list: Array) -> void:
+	var looks := _far_looks
+	var cells := {}
+	for i in list.size():
+		var kind: String = list[i][0]
 		if not looks.has(kind):
 			looks[kind] = _plain_box(Vector3(data.sizes[kind][0], data.sizes[kind][2], data.sizes[kind][1]))
-		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
+		var place_: Transform3D = list[i][1]
+		var at := place_.origin
 		var key := Vector2i(floori(at.x / 500.0), floori(at.z / 500.0))
 		if not cells.has(key):
 			cells[key] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
 		var cell: Array = cells[key]
 		var look: Array = looks[kind]
-		var turn := Basis(Vector3.UP, _built[i * 5 + 4])
 		var start: int = cell[0].size()
 		var count: int = look[Mesh.ARRAY_VERTEX].size()
-		cell[0].append_array(Transform3D(turn, at) * (look[Mesh.ARRAY_VERTEX] as PackedVector3Array))
-		cell[1].append_array(Transform3D(turn, Vector3.ZERO) * (look[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+		cell[0].append_array(place_ * (look[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+		cell[1].append_array(Transform3D(place_.basis, Vector3.ZERO) * (look[Mesh.ARRAY_NORMAL] as PackedVector3Array))
 		cell[2].append_array(look[Mesh.ARRAY_TEX_UV])
 		var middle := PackedVector2Array()
 		middle.resize(count)
@@ -274,7 +288,7 @@ func _far_things() -> void:
 		var tint := PackedColorArray()
 		tint.resize(count)
 		var shade := (Color.WHITE if look[Mesh.ARRAY_TEX_UV][0].x >= 0.0 else Color(COLORS.get(kind, "#c9a27a"))).darkened((i * 7 % 10) * 0.016)
-		shade.a = _real_reach(kind) / 1000.0 if _made(kind) else 0.0
+		shade.a = real_reach(kind) / 1000.0 if _made(kind) else 0.0
 		tint.fill(shade)
 		cell[4].append_array(tint)
 		for corner: int in look[Mesh.ARRAY_INDEX]:
@@ -288,11 +302,9 @@ func _far_things() -> void:
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
 		var part := MeshInstance3D.new()
 		part.mesh = mesh
-		part.material_override = paint
+		part.material_override = _far_paint
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(part)
-	_far_trees()
-	_far_rocks()
 
 
 ## A box in the size of a building that has no light copy yet. UV -1 tells the shader to use the plain colour.
@@ -401,6 +413,17 @@ func set_quality(level: int) -> void:
 		paint.set_shader_parameter("reach", _reach)
 	for part: GeometryInstance3D in get_tree().get_nodes_in_group("near_plants"):
 		part.visibility_range_end = _reach + CELL
+	_share = HOUSE_SHARE[clampi(level, 0, 2)]
+	_far_paint.set_shader_parameter("share", _share)
+	for part: GeometryInstance3D in get_tree().get_nodes_in_group("near_houses"):
+		part.visibility_range_end = float(part.get_meta("reach")) * _share + 70.0
+
+
+## A real house. It is drawn a little longer than its light copy is hidden, so there is never a gap.
+func near_house(part: GeometryInstance3D, kind: String) -> void:
+	part.set_meta("reach", real_reach(kind))
+	part.visibility_range_end = real_reach(kind) * _share + 70.0
+	part.add_to_group("near_houses")
 
 
 func _group(mesh: Mesh, paint: Material, items: Array, colors := true) -> MultiMeshInstance3D:
@@ -780,6 +803,8 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
 	if TRUNK.has(what):
 		part.visibility_range_end = _reach + CELL
 		part.add_to_group("near_plants")
+	elif data.sizes.has(what) and what != "fort_wall":
+		near_house(part, what)
 	body.add_child(part)
 	return true
 
@@ -796,7 +821,7 @@ func _read(what: String) -> bool:
 		return false
 	_asked.erase(what)
 	var scene := (_take(path + ".glb") as PackedScene).instantiate()
-	_meshes[what] = [(scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, _take(path + ".tres"), _real_reach(what) + 70.0]
+	_meshes[what] = [(scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, _take(path + ".tres"), real_reach(what) + 70.0]
 	var solids := []
 	for solid: CollisionShape3D in scene.find_children("*", "CollisionShape3D", true, false):
 		var spot := Transform3D.IDENTITY
@@ -819,7 +844,7 @@ static func _take(path: String) -> Resource:
 
 
 ## Metres to which a building is drawn as its full model.
-func _real_reach(kind: String) -> float:
+func real_reach(kind: String) -> float:
 	return HOUSE_REACH if float(data.sizes[kind][2]) < 15.0 else 300.0
 
 
