@@ -6,6 +6,7 @@ sys.path.insert(0, str(Path.cwd()/'scripts/models'))
 from prop_kit import *
 from airport_props import AIRPORT
 from water_boats import BOATS
+from hill_props import HILL
 
 # --- small geometry helpers (callable shapes for prop_kit) ---
 def cyl(u, v0, v1, w, r, segs=8, pick_uv=None):
@@ -522,37 +523,6 @@ VILLAGE_TOPS = dict(
 # =============================================================================
 # SET 3: IslandWild (jungle_props, hill_props) -> 8 props
 # =============================================================================
-def telescope(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
-    brass = pick((.25,.092))
-    # Lens, flared bezel, barrel, eyepiece. The wide end faces -Y.
-    profile = [(.012,.053),(0,.083),(.04,.083),(.05,.071),(.24,.059),
-               (.49,.054),(.89,.047),(.92,.047),(.93,.032),(1,.032)]
-    def barrel(pts,q):
-        if q.y<-.65: return front(pts)
-        if q.y>.7: return brass(pts)
-        # Avoid projecting the mounting bracket onto the underside of the tube.
-        return side([V((p.x,p.y,.916*H+abs(p.z-.916*H)*.9+.014*H)) for p in pts])
-    m.lathe(at(.5,.084,0),(0,1,0),[(w*D,r*H) for w,r in profile],12,barrel,caps=True)
-    def shaft(pts,q):
-        if q.y<-.70: return front(pts)
-        return side([V((p.x,.124*D+(p.y if abs(q.x)>.7 else p.x)*.6,p.z)) for p in pts])
-    round_body(m,at,W,[(1,.43),(.946,.43),(.938,.29),(.84,.21),(.28,.21),
-                       (.24,.25),(.20,.18),(.132,.18)],
-               [brass,radial(front),brass,radial(front),shaft,radial(front),
-                brass,radial(front),brass],8)
-    m.tube([at(.01,.106,.5),at(.99,.106,.5)],.029*H,8,lambda pts,q: front(pts) if abs(q.x)<.7 else brass(pts))
-
-def tea(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
-    weave = radial(front)
-    leaf = pick((.51,.13))
-    round_body(m,at,W,[(1,.218),(.954,.253),(.32,.37),(.29,.392),(.19,.382),
-                       (.17,.336),(.108,.285),(.044,.16),(.009,.047)],
-               [pick((.5,.93)),weave,weave,weave,weave,weave,weave,weave,weave,leaf],14)
-    for sign in (-1,1):
-        path = [at(.5+sign*x,v,w) for x,v,w in ((.36,.26,.48),(.411,.36,.45),
-                (.464,.63,.40),(.477,.765,.38),(.462,.843,.37),(.419,.884,.37),(.35,.875,.38),(.254,.79,.42))]
-        m.tube(path,.015,5,front)
-
 WILD_SHEETS = {
  'jungle_props': [
   ('RuinedPillar', 3.0, [
@@ -581,27 +551,11 @@ WILD_SHEETS = {
    box(.92, 1, .92, 1, .88, .98),
   ]),
  ],
- 'hill_props': [
-  ('ViewBench', ('W', 1.5), [
-   box(.02, .98, .50, .58, .10, .70),
-   box(.02, .98, .08, .50, .68, .92),
-   box(0, .10, .58, 1, .08, .76),
-   box(.90, 1, .58, 1, .08, .76),
-   box(0, .08, .38, .52, .14, .70),
-   box(.92, 1, .38, .52, .14, .70),
-  ]),
-  ('Telescope', 1.5, [telescope]),
-  ('StoneWall', ('W', 2.0), [
-   box(0, 1, .08, 1, .28, .96),
-   box(0, 1, 0, .08, .22, 1),
-   fcard_alpha(0, 1, .45, 1, .16),
-  ]),
-  ('TeaBasket', .6, [tea]),
- ],
+ 'hill_props': [(n,None,[]) for n in HILL],
 }
 
 WILD_OPEN = {'RuinedPillar', 'RopeBridge', 'CampTent', 'ViewBench', 'Telescope', 'StoneWall', 'TeaBasket'}
-WILD_ALPHA = {'RopeBridge', 'StoneWall'}
+WILD_ALPHA = {'RopeBridge'}
 WILD_TOPS = dict(
  RuinedPillar=(.25, .75, .35, .55), RopeBridge=(.15, .85, .81, .89),
  CampTent=(.20, .80, .35, .85),
@@ -612,7 +566,7 @@ WILD_TOPS = dict(
 SETS = {
  'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(drawings=AIRPORT, size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
  'IslandVillage': (VILLAGE_SHEETS, VILLAGE_OPEN, set(), VILLAGE_TOPS, dict(drawings=BOATS, size=2048, metal=.15, alpha=True, alpha_set=VILLAGE_ALPHA, show_cols=5)),
- 'IslandWild': (WILD_SHEETS, WILD_OPEN, set(), WILD_TOPS, dict(size=1024, metal=.10, alpha=True, alpha_set=WILD_ALPHA, show_cols=4)),
+ 'IslandWild': (WILD_SHEETS, WILD_OPEN, set(), WILD_TOPS, dict(drawings=HILL, size=1024, metal=.10, alpha=True, alpha_set=WILD_ALPHA, show_cols=4)),
 }
 
 args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
