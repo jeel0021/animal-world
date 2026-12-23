@@ -45,7 +45,7 @@
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "ChaiTapri": {
-  "mark": "4e2d598e8943463b",
+  "mark": "a67199402d7f79d8",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
@@ -110,7 +110,7 @@
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m"
  },
  "Garage": {
-  "mark": "1dbad494564a3e6d",
+  "mark": "d23e918b1c6a7476",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
@@ -328,6 +328,11 @@
   "mark": "332bcd1828d8cf68",
   "passed": true,
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TowerSlant": {
+  "mark": "9f83de08de34489b",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "VillageHouse": {
   "mark": "c8685844ffd7c09a",
