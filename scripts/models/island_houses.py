@@ -4108,9 +4108,7 @@ def pipe_yard():
                     silver=(tiles(rgb,492,329,517,376,64,180),1),
                     band=(rgb[413:561,251:279],1),
                     flange=(rgb[383:394,479:530],1.2))
-    def roof(rgb):
-        heal(rgb,(711,275,825,752),142)
-    h = Works('PipeYard','pipe_yard','pipe_yard',6,wall=1017,ready=ready,roof=roof)
+    h = Works('PipeYard','pipe_yard','pipe_yard',6,wall=1017,ready=ready)
     h.cx = 500
     iron,brass,red,silver,band,flange = [h.grain(k) for k in ('iron','brass','red','silver','band','flange')]
     def face(q,n):
@@ -4136,12 +4134,14 @@ def pipe_yard():
             x = 500+sum(p.x for p in q)/len(q)/h.s
             if 246<x<284 or 720<x<758: return band(q,n)
             if abs(n.x) > .63: return side(q,n)
-            if n.z > .64:
-                return [h.A.uv('top',float(np.interp(500+p.x/h.s,(48,124,246,284,720,758,875,951),(76,198,413,476,1059,1123,1338,1459))),
-                               (688 if d==113 else 336)-(p.y/h.s-d)*1.46) for p in q]
-            if n.z < -.84:
-                return [h.A.uv('front',min(870,max(130,500+p.x/h.s)),584+(p.y/h.s-d)*.41) for p in q]
-            return face(q,n)
+            # Wrap the same brushed sheet from crown to belly on both halves.
+            # Use arc length so the last facet never picks up the silhouette shadow.
+            def skin(p):
+                u = 500+p.x/h.s
+                v = 509-h.g+p.z/h.s
+                angle = math.atan2(v,abs(p.y/h.s-d))
+                return h.A.uv('front',u,509-angle*60)
+            return [skin(p) for p in q]
         h.m.lathe(h.at(0,509,d),(1,0,0),[(x*h.s,r*h.s) for x,r in profile],16,tank,True)
         h.solid(95,905,399,d-108,d+108,619)
         for x in (265,739):
