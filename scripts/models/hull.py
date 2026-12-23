@@ -88,6 +88,19 @@ class Hull(House):
             return [self.A.uv(view, l+x*k, t+y*k) for x, y in xy]
         return paint
 
+    def swatch(self, l, t, r, b, view='front'):
+        """Lay a clean sample on a face in its own plane, with uniform texel scale."""
+        def paint(pts, n=None):
+            u = max((p-pts[i-1] for i, p in enumerate(pts)), key=lambda e: e.length).normalized()
+            normal = (pts[1]-pts[0]).cross(pts[-1]-pts[0]).normalized()
+            v = normal.cross(u)
+            if b-t > r-l: u, v = v, u
+            xy = np.array([(p.dot(u), p.dot(v)) for p in pts])
+            xy -= xy.min(0)
+            k = min(np.array([r-l, b-t])/np.maximum(xy.max(0), .0001))
+            return [self.A.uv(view, l+x*k, t+y*k) for x, y in xy]
+        return paint
+
     def timber(self, a, b, width, paint, depth=None):
         """Square or rectangular beam between two measured centres, including ends."""
         a, b = self.at(*a), self.at(*b)

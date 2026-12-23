@@ -119,10 +119,68 @@ def blue_shed():
                     h.timber((x, 459, d), (x+sign*56, 403, d), 10, steel)
     return h
 
+def ladder(h, left, right, top, foot, start, end, width, count, wood):
+    for x in (left, right):
+        h.timber((x, top, start), (x, foot, end), width, wood)
+    for i in range(count):
+        t = (i+.7)/count
+        y, d = top+(foot-top)*t, start+(end-start)*t
+        h.timber((left, y, d), (right, y, d), width*.7, wood)
+
+def wall(h, a, b, top, foot, depth, posts, paint, side=None):
+    # Split the front where a post obscures it. Continue the nearby wall behind it.
+    h.box(a, b, top, foot, 0, depth, paint, paint, side or h.side, h.back)
+    last = a
+    for l, r in posts+[(b, b)]:
+        if l > last: h.cover(last, l, top, foot, h.front, -.4)
+        last = r
+    h.solid(a, b, top, 0, depth, foot)
+
 def lake_house():
-    h = Hull('LakeHouse', 'lake_house', 'lake_house', 7.4, wall=1170); w = h.w; h.bands(y1=642, d=(1042-w, None)); h.posts((99, 300, 577, 772), (1062-w, 1243-w, 1434-w), 13, 642); return h
+    h = Hull('LakeHouse', 'lake_house', 'lake_house', 7.4, wall=1140)
+    wood = h.swatch(87, 670, 110, 800)
+    boards = h.swatch(1340, 338, 1436, 392, 'side')
+    h.section(30, 845, [(-115, 365), (166, 189), (366, 336), (355, 363),
+        (165, 220), (-108, 390)], h.swatch(150, 239, 680, 328), h.swatch(150, 239, 680, 328))
+    h.section(75, 800, [(0, 349), (166, 219), (322, 336), (322, 375), (0, 375)], boards)
+    wall(h, 76, 799, 346, 621, 320, [(76, 95), (779, 799)], boards)
+    h.box(66, 808, 621, 647, -120, 332, wood, h.front, h.side)
+    h.solid(66, 808, 621, -120, 332, 647)
+    for x in (99, 300, 577, 772):
+        for d in (-85, 295):
+            h.box(x-16, x+16, 647, h.g, d-16, d+16, wood, h.front)
+            h.solid(x-16, x+16, 647, d-16, d+16)
+    for x in (86, 787):
+        h.box(x-10, x+10, 342, 621, -82, -62, wood, h.front)
+    for a, b in ((76, 383), (532, 800)):
+        h.box(a, b, 531, 621, -95, -82, wood, h.front, None, h.front)
+    ladder(h, 395, 484, 616, h.g, -120, -204, 15, 5, wood)
+    return h
+
 def watch_hut():
-    h = Hull('WatchHut', 'watch_hut', 'watch_hut', 8.5); w = h.w; h.bands(y1=538, d=(1055-w, None)); h.posts((296, 741), (1087-w, 1262-w), 19, 538); return h
+    h = Hull('WatchHut', 'watch_hut', 'watch_hut', 8.5, wall=1072)
+    wood = h.swatch(252, 274, 263, 474)
+    h.turret(517, 107, [(102, 19), (76, 22), (63, 10), (38, 3)], 6)
+    for a, b in [
+                 ((99, 350, 682, 36, 178), (205, 176, 857, -65, 287)),
+                 ((205, 176, 857, -65, 287), (226, 191, 840, -53, 275))]:
+        h.piece(a, b)
+    h.box(226, 808, 492, 539, -31, 244, wood, h.front, h.side)
+    h.solid(226, 808, 492, -31, 244, 539)
+    for x in (258, 777):
+        for d in (10, 209):
+            h.box(x-12, x+12, 213, 492, d-12, d+12, wood, h.front)
+            h.box(x-19, x+19, 539, 922, d-19, d+19, h.swatch(286, 678, 305, 874))
+            h.box(x-34, x+34, 920, h.g, d-34, d+34, h.swatch(247, 932, 307, 976))
+            h.solid(x-19, x+19, 539, d-19, d+19)
+        h.box(x-9, x+9, 365, 492, 10, 209, wood, None, h.side)
+    for x in (449, 591): h.box(x-10, x+10, 211, 492, 0, 20, wood, h.front)
+    for a, b in ((267, 439), (601, 767)):
+        h.box(a, b, 365, 492, 0, 20, wood, h.front, None, h.front)
+    h.box(267, 767, 365, 492, 198, 217, wood, h.front, None, h.front)
+    ladder(h, 471, 571, 486, h.g, -28, -125, 16, 9, wood)
+    return h
+
 def stadium():
     h = Hull('Stadium', 'stadium', 'stadium', 17, wall=919)
     stone = h.patch(93, 432, 253, 484)
@@ -152,7 +210,7 @@ def stadium():
     return h
 
 def build(n):
-    if n in PLAIN: h = Hull(PLAIN[n][0], n, n, PLAIN[n][1]); h.bands(eps=6 if n in ('village_house', 'village_hut', 'tower_flats') else 4.5)
+    if n in PLAIN and n not in globals(): h = Hull(PLAIN[n][0], n, n, PLAIN[n][1]); h.bands(eps=6 if n in ('village_house', 'village_hut', 'tower_flats') else 4.5)
     else: h = globals()[n]()
     h.save()
     o = bpy.data.objects['Body']; print('HOUSE', n, h.m.tris, 'triangles', tuple(round(v, 1) for v in o.dimensions), 'y from', round(min(v.co.y for v in o.data.vertices), 2), 'metres per pixel', round(h.s, 5))
