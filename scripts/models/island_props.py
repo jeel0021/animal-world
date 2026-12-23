@@ -368,27 +368,40 @@ ROAD_TOPS = dict(
 # SET 2: IslandVillage (village_farm, village_home, water_boats, water_props,
 #                       beach_fun) -> 20 props
 # =============================================================================
-def _hull(beam_u, z_pts, side_w, deck_uv=(.5, .85)):
-    """Simple symmetric boat hull lofted along Y (side_w are fractions of D)."""
-    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
-        rings = []
-        for w, bu, v_bot, v_top in zip(side_w, beam_u, z_pts[0], z_pts[1]):
-            u0, u1 = .5-bu/2, .5+bu/2
-            um = bu*.22
-            rings.append([
-                at(u0, v_top, w),
-                at(u0+um, v_bot, w),
-                at(u1-um, v_bot, w),
-                at(u1, v_top, w),
-            ])
-        for a, b in zip(rings, rings[1:]):
-            for i in range(3):
-                m.face([a[i], a[i+1], b[i+1], b[i]], side, False)
-        m.face(rings[0][::-1], front, True)
-        m.face(rings[-1], front, True)
-        for a, b in zip(rings, rings[1:]):
-            m.face([a[0], b[0], b[3], a[3]], pick(deck_uv), True)
-    return fn
+def boat(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+    fishing = n == 'FishingBoat'
+    # Stations from bow to stern. The keel returns inboard before the raised tips.
+    stations = [(0,.035,.53,.55), (.06,.19,.59,.83), (.16,.34,.63,.985),
+                (.32,.46,.66,1), (.5,.5,.67,1), (.68,.46,.66,1),
+                (.84,.34,.63,.99), (.94,.19,.59,.84), (1,.035,.54,.56)]
+    if not fishing:
+        stations = [(0,.035,.02,.10), (.055,.17,.17,.73), (.15,.33,.26,.98),
+                    (.32,.46,.29,1), (.5,.5,.30,1), (.68,.46,.29,1),
+                    (.85,.33,.26,.98), (.945,.17,.17,.73), (1,.035,.02,.10)]
+    def ring(depth, width, inset=0):
+        return [at(.5+sign*r*width, top+(bottom-top)*depth, w*(1-2*inset)+inset)
+                for sign in (1,-1) for w,r,top,bottom in (stations if sign==1 else stations[::-1])]
+    bottom, chine, lip = ring(1,.54), ring(.68,.81), ring(0,1)
+    inner, floor = ring(0,.89,.022), ring(.60,.72,.036)
+    # Split the curved keel and floor at each station so their ends rise together.
+    def planks(loop, uv, reverse=False):
+        for i in range(len(stations)-1):
+            quad = [loop[i],loop[i+1],loop[-2-i],loop[-1-i]]
+            m.face(quad[::-1] if reverse else quad, pick(uv))
+    planks(bottom, (.5,.95), True)
+    m.loft([bottom,chine,lip], side, caps=False)
+    m.loft([lip,inner], pick((.5,.58 if fishing else .29)), caps=False)
+    # The only exposed timber in the end view is the stem and gunwale.
+    wood = pick((.5,.044 if fishing else .24))
+    m.loft([inner,floor], wood, caps=False)
+    planks(floor, (.5,.075 if fishing else .30))
+    if fishing:
+        for a,b in ((0,.055),(.055,.65),(.65,.87)):
+            r = .075*W if a==0 else .052*W
+            def mast(pts,q):
+                if abs(q.z)>.7 or a==.65: return pick((.5,.04))(pts)
+                return [A.uv(n+'F', (.50+p.x/W*.65)*fm.shape[1], (1-p.z/H)*fm.shape[0]) for p in pts]
+            m.tube([at(.5,b,.57),at(.5,a,.57)],r,8,mast)
 
 def roof_y(pts_uv, w0, w1):
     """Gable prism along Y whose sloped roof faces take paint cleanly from the side view."""
@@ -443,17 +456,8 @@ VILLAGE_SHEETS = {
   ]),
  ],
  'water_boats': [
-  ('FishingBoat', ('D', 6.0), [
-   _hull([.18, .76, 1.0, .82, .22],
-         [[.88, .98, .98, .98, .88], [.58, .62, .65, .62, .56]],
-         [0, .20, .50, .80, 1.0], (.50, .74)),
-   cyl(.50, .0, .70, .48, .055, 6, (.50, .25)),
-  ]),
-  ('Canoe', ('D', 4.0), [
-   _hull([.12, .78, 1.0, .78, .12],
-         [[.65, .96, .98, .96, .65], [.22, .30, .35, .30, .22]],
-         [0, .22, .50, .78, 1.0], (.50, .62)),
-  ]),
+  ('FishingBoat', ('D', 6.0), [boat]),
+  ('Canoe', ('D', 4.0), [boat]),
   ('FishingNet', ('W', 2.0), [
    box(0, .08, 0, 1, .28, .72),
    box(.92, 1, 0, 1, .28, .72),
@@ -602,4 +606,4 @@ wanted = [a for a in args if a in SETS] or list(SETS)
 show = 'show' in args
 for name in wanted:
     sheets, op, dp, tp, kw = SETS[name]
-    build_set(name, 'island_props', sheets, op, dp, tp, show=show, **kw)
+    build_set(name, 'island_props', sheets, op, dp, tp, show=show, ground=True, **kw)

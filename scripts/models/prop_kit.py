@@ -57,7 +57,7 @@ def _apply_alpha(A, masks, alpha_items, size):
 
 def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=2048, metal=.4,
               alpha=False, alpha_set=(), fix_box=None, crop_detail=None, show=False, limit=.05,
-              edge=.3, show_cols=12, angle=40):
+              edge=.3, show_cols=12, angle=40, ground=False):
     """Build one prop set from a dict of sheet_name -> [(PropName, size, shapes), ...]."""
     start()
     tops = tops or {}
@@ -140,6 +140,9 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
                 m.face([at(u, v1, w0), at(u, v1, w1), at(u, v0, w1), at(u, v0, w0)],
                        lambda pts, _, w0=w0, w1=w1, v0=v0, v1=v1: [_alpha_px(A, n+'S', c, r) for c, r in ((w0, v1), (w1, v1), (w1, v0), (w0, v0))], True)
                 m.edge = saved
+        if ground:
+            base = min(p.z for p in m.v)
+            for p in m.v: p.z -= base
         ob = m.build(n, M, root, (0, 0, 0), angle=angle); total += m.tris
         print(f'PROP {n} {m.tris} triangles, {W:.2f} x {D:.2f} x {H:.2f} m')
     save(name, folder)
