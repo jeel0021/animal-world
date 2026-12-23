@@ -434,6 +434,120 @@ def stadium():
         h.timber((a, 305, 15), (b, 305, 15), 5, steel)
     return h
 
+
+def port_crane():
+    h = Hull('PortCrane', 'port_crane', 'port_crane', 30, wall=1040)
+    h.cx = 248
+    gold = h.swatch(1064, 609, 1082, 683, 'side')
+    cable = h.swatch(1249, 171, 1298, 226, 'side')
+    stone = h.swatch(83, 938, 141, 963)
+    for x, tx in ((119, 141), (375, 355)):
+        for d, td in ((11, 30), (310, 291)):
+            h.box(x-43, x+43, 931, h.g, d-44, d+44, stone, h.front, h.side)
+            h.box(x-34, x+34, 901, 932, d-34, d+34, gold, h.front, h.side)
+            h.piece((568, tx-20, tx+20, td-21, td+21),
+                    (903, x-21, x+21, d-22, d+22))
+            h.solid(x-27, x+27, 568, d-27, d+27)
+    for d in (22, 300):
+        h.timber((130, 697, d), (365, 697, d), 13, gold)
+        for y, z in ((706, 872), (872, 706)):
+            h.timber((136, y, d), (357, z, d), 8, gold)
+    for x in (130, 365):
+        h.timber((x, 697, 22), (x, 697, 300), 13, gold)
+        for y, z in ((706, 872), (872, 706)):
+            h.timber((x, y, 22), (x, z, 300), 8, gold)
+    h.box(115, 381, 530, 574, 5, 327, gold, side=h.side)
+    h.solid(115, 381, 530, 5, 327, 574)
+    h.m.lathe(h.at(248, 532, 161), (0, 0, 1), [(0, 95*h.s), (42*h.s, 95*h.s)],
+              12, h.swatch(1114, 496, 1294, 521, 'side'), True)
+    for d, y, radius in ((174, 81, 30), (-507, 239, 28)):
+        h.m.lathe(h.at(210, y, d), (1, 0, 0), [(0, radius*h.s), (76*h.s, radius*h.s)],
+                  12, lambda q, n: h.side(q) if abs(n.x) > .8 else gold(q, n), True)
+    h.box(106, 389, 438, 491, -38, 420, gold, h.front, h.side, h.front)
+    h.box(145, 348, 292, 438, 71, 364, gold, h.front, h.side, h.front)
+    h.box(137, 356, 279, 299, 62, 370, gold, h.front, h.side)
+    h.box(195, 302, 163, 280, 172, 288, gold, h.front, h.side)
+    h.box(148, 191, 188, 280, 295, 361, gold, side=h.side)
+    h.solid(106, 389, 279, -38, 420, 491)
+    # The paired lattice girders taper to the pulley at the hook end.
+    for x in (218, 278):
+        def beam(a, b, w=10, paint=gold):
+            h.timber((x, a[1], a[0]-1040), (x, b[1], b[0]-1040), w, paint)
+        beam((474, 264), (1102, 249), 14)
+        beam((474, 289), (1010, 344), 15)
+        beam((1010, 344), (1115, 250), 13)
+        beam((1010, 344), (1115, 422), 17)
+        for i in range(12):
+            a = 514+44*i
+            z = lambda j: 263-.023*(j-514) if ((j-514)//44)%2 else 294+.1*(j-514)
+            beam((a, z(a)), (a+44, z(a+44)))
+        beam((1020, 241), (1214, 80), 20)
+        beam((1214, 80), (1214, 286), 22)
+        beam((1214, 80), (515, 245), 5, cable)
+        beam((1214, 80), (1303, 245), 5, cable)
+        beam((505, 290), (505, 474), 5, cable)
+    h.box(218, 278, 263, 297, -568, -489, gold, h.front, h.side)
+    h.box(215, 281, 464, 520, -558, -511, gold, h.front, h.side)
+    h.m.tube([h.at(248, y, d-1040) for d, y in [(506, 519), (506, 539),
+        (519, 553), (513, 568), (494, 568), (489, 549)]], 6*h.s, 5, cable)
+    for d in (334, 355):
+        h.timber((334, 493, d), (334, 907, d), 4, gold)
+    for y in range(502, 905, 28): h.timber((334, y, 334), (334, y, 355), 4, gold)
+    return h
+
+def cargo_ship():
+    h = Hull('CargoShip', 'cargo_ship', 'cargo_ship', 80*479/1169, wall=336)
+    h.cx = 160
+    gold = h.swatch(718, 450, 737, 504, 'side')
+    white = h.swatch(1210, 497, 1249, 560, 'side')
+    deck = h.swatch(572, 633, 699, 668, 'side')
+    cable = h.swatch(1364, 424, 1394, 464, 'side')
+    # The bow rakes forward above the waterline. Each station gives the
+    # deck half-width, keel half-width, sheer and keel height.
+    stations = [(0, 6, 3, 578, 584), (21, 52, 10, 582, 617),
+                (44, 86, 23, 587, 741), (85, 113, 66, 594, 750),
+                (177, 127, 94, 618, 751), (861, 127, 94, 618, 751),
+                (898, 127, 94, 601, 751), (1118, 121, 89, 601, 751),
+                (1147, 102, 64, 601, 705), (1169, 61, 30, 601, 663)]
+    rings = []
+    for d, r, k, y, z in stations:
+        chine = min(676, y+(z-y)*.73)
+        rings.append([h.at(160+x, row, d) for x, row in
+                      [(-r, y), (r, y), (.91*r, chine), (k, z), (-k, z), (-.91*r, chine)]])
+    def hull_paint(q, n):
+        if abs(n.z) > .78: return deck(q, n) if n.z > 0 else h.swatch(546, 696, 781, 740, 'side')(q, n)
+        if n.y < -.65: return h.front(q)
+        return h.side(q) if abs(n.x) > .35 else deck(q, n)
+    h.m.loft(rings, hull_paint, flat=True)
+    for a, b, r in ((22, 86, 54), (86, 177, 101), (177, 1119, 119), (1119, 1169, 72)):
+        h.solid(160-r, 160+r, 611, a, b)
+    for a, b, y in [(1199, 1378, 476), (1378, 1461, 530), (1190, 1297, 428)]:
+        foot = 478 if y == 428 else 604
+        h.box(63, 257, y, foot, a-336, b-336, white, h.front, h.side, h.front)
+        h.solid(63, 257, y, a-336, b-336, foot)
+    h.box(45, 275, 451, 470, 850, 970, white, h.front, h.side)
+    h.box(89, 231, 418, 431, 845, 969, white, h.front, h.side)
+    h.section(120, 200, [(1008, 529), (1024, 382), (1073, 382), (1085, 529)],
+              cable, h.side)
+    for a, b, y in [(517, 613, 552), (619, 707, 561), (765, 852, 552),
+                    (860, 938, 561), (943, 1024, 552), (1082, 1136, 553), (1137, 1190, 552)]:
+        for x in (53, 164):
+            h.box(x, x+103, y, 619, a-336, b-336, h.swatch(a+4, y+5, b-4, 591, 'side'),
+                  side=h.side)
+    for d in (392, 714):
+        h.box(140, 180, 428, 618, d-14, d+14, gold, side=h.side)
+        h.box(151, 169, 452, 469, d-204, d, gold, side=h.side)
+        h.timber((160, 519, d), (160, 462, d-65), 8, gold)
+        h.timber((160, 468, d-204), (160, 526, d-204), 3, cable)
+        h.box(154, 166, 514, 535, d-210, d-198, gold)
+    for d, y, foot in ((87, 494, 599), (936, 273, 419)):
+        h.timber((160, y, d), (160, foot, d), 7, gold)
+        for row in (y+27, y+59): h.timber((131, row, d), (189, row, d), 4, gold)
+    for x in (38, 282):
+        for d in range(184, 880, 68): h.timber((x, 594, d), (x, 619, d), 3, gold)
+        h.timber((x, 594, 183), (x, 594, 875), 3, gold)
+    return h
+
 def build(n):
     if n in PLAIN: h = Hull(PLAIN[n][0], n, n, PLAIN[n][1]); h.bands(eps=6 if n == 'tower_flats' else 4.5)
     else: h = globals()[n]()
