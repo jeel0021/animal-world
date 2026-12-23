@@ -461,6 +461,7 @@ def lake_house():
     for a, b, y, z in ((355, 371, 390, 624), (512, 526, 390, 624)): h.box(a, b, y, z, -5, 1, wood, h.front)
     for x, o in ((104, -1), (775, 1)):
         for c, d, y, z in ((102, 222, 386, 397), (97, 227, 503, 514)): h.box(*sorted((x, x+7*o)), y, z, c, d, wood, None, h.side)
+    for a, b in ((183, 324), (552, 688)): h.box(a, b, 505, 517, 324, 333, wood, None, None, h.back); h.box(a+4, b-4, 387, 398, 324, 330, wood, None, None, h.back)
     # Deck on piles with braces both ways, each pile in its own paint.
     plinth(h, 66, 808, 622, 646, -117, 333, h.front, h.side, plank, 2, 5, (104, 775, 0, 325), 6)
     xs, ds = (100, 302, 579, 773), (-86, 105, 295)
@@ -942,19 +943,26 @@ def farm_barn():
             h.box(a, b, 374, 752, c, d, brick, h.front if c == 3 else brick, h.side, h.front)
             h.box(a-8, b+(13 if o < 0 else 9), 750, h.g, c-8, d+8, stone, base, above(h, 788, 'side'), stone)
         out, inn = (a+6, b-6) if o < 0 else (b-6, a+6)
-        put(h, [(out, 752, 43), (out, 752, 315), (out, 566, 315), (out, 566, 43)], h.side, (o, 0, 0)); put(h, [(out+3*o, h.g, 43), (out+3*o, h.g, 315), (out+3*o, 750, 315), (out+3*o, 750, 43)], above(h, 788, 'side'), (o, 0, 0))
-        put(h, [(out, 750, 43), (out, 750, 315), (out+3*o, 750, 315), (out+3*o, 750, 43)], stone, (0, 0, 1)); tiled(h, [(inn, h.g, 43), (inn, h.g, 326), (inn, 566, 326), (inn, 566, 43)], 3, 3, brick, (-o, 0, 0))
+        put(h, [(out, 752, 43), (out, 752, 315), (out, 566, 315), (out, 566, 43)], h.side, (o, 0, 0)); put(h, [(out+3*o, h.g, 51), (out+3*o, h.g, 307), (out+3*o, 750, 307), (out+3*o, 750, 51)], above(h, 788, 'side'), (o, 0, 0))
+        put(h, [(out, 750, 51), (out, 750, 307), (out+3*o, 750, 307), (out+3*o, 750, 51)], stone, (0, 0, 1)); tiled(h, [(inn, h.g, 43), (inn, h.g, 326), (inn, 566, 326), (inn, 566, 43)], 3, 3, brick, (-o, 0, 0))
         # Open gable: sill beam, king post, tie beam, braces and a slatted rail before the hay.
         l, m = sorted((out, out-16*o)); side = lambda q, n: h.side(q)
         h.box(l, m, 552, 570, 40, 318, wood, None, side); h.box(l, m, 365, 384, 40, 318, wood, None, side); h.box(l, m, 256, 554, 168, 188, wood, None, side)
         for c, d in ((41, 168), (188, 317)): h.box(l, m, 493, 503, c, d, wood, None, side)
         for c, d in ((44, 112), (314, 246)): h.bar(((l+m)/2, 450, c), ((l+m)/2, 376, d), 11, wood)
         slats(h, 'side', 48, 164, 5, 502, 553, out, o, deep=10); slats(h, 'side', 194, 313, 5, 502, 553, out, o, deep=10)
-    rear(h, 116, 908, 568, h.g, 352, 3, 51, 307); tiled(h, [(116, 568, 352), (908, 568, 352), (908, 374, 352), (116, 374, 352)], 3, 4, red, (0, 1, 0))
+    if h.far:   # brick panels between the timbers, which stand out in front of them: two posts on stone feet, a rail, braces and the wall plate
+        spot = lambda x: lambda q, n=None: h.back([p+V((x*h.s, 0, 0)) for p in q])
+        for a, b, m in ((116, 356, 0), (356, 382, 30), (382, 645, 0), (645, 672, -30), (672, 908, 0)):
+            for y, z, k in ((374, 402, 30), (402, 543, 0), (543, 567, 26), (567, 751, 0), (751, h.g, 0)): put(h, [(a, z, 346), (b, z, 346), (b, y, 346), (a, y, 346)], lambda q, n, m=m, k=k: h.back([p+V((m*h.s, 0, -k*h.s)) for p in q]), (0, 1, 0))
+        for x in (369, 660): h.box(x-11, x+11, 378, 752, 345, 358, wood, None, None, h.back); h.box(x-14, x+14, 734, 752, 345, 361, wood, None, None, h.back); h.box(x-23, x+23, 750, h.g, 345, 366, stone, None, None, h.back)
+        h.box(116, 908, 546, 563, 345, 354, wood, None, None, h.back); h.box(66, 958, 376, 402, 345, 360, wood, None, None, h.back)
+        for a, b in ((118, 173), (358, 298), (380, 434), (649, 592), (671, 725), (906, 852)): h.bar((a, 458, 350), (b, 398, 350), 12, wood)
+    else: rear(h, 116, 908, 568, h.g, 352, 3, 51, 307); tiled(h, [(116, 568, 352), (908, 568, 352), (908, 374, 352), (116, 374, 352)], 3, 4, red, (0, 1, 0))
     tiled(h, [(112, 746, 326), (912, 746, 326), (912, 577, 326), (112, 577, 326)], 7, 2, brick, (0, -1, 0)); tiled(h, [(112, h.g, 326), (912, h.g, 326), (912, 746, 326), (112, 746, 326)], 7, 1, h.swatch(540, 744, 638, 770), (0, -1, 0))
     for a, b in ((204, 314), (451, 580), (713, 826)): h.cover(a, b, 634, 669, h.front, 325)
     tiled(h, [(116, 507, 325), (908, 507, 325), (908, 355, 325), (116, 355, 325)], 5, 1, dark, (0, -1, 0))
-    tiled(h, [(72, h.g-2, 2), (952, h.g-2, 2), (952, h.g-2, 353), (72, h.g-2, 353)], 3, 6, stone, (0, 0, 1)); put(h, [(114, h.g, 2), (912, h.g, 2), (912, h.g-2, 2), (114, h.g-2, 2)], stone, (0, -1, 0))
+    tiled(h, [(72, h.g-2, 2), (952, h.g-2, 2), (952, h.g-2, 346), (72, h.g-2, 346)], 3, 6, stone, (0, 0, 1)); put(h, [(114, h.g, 2), (912, h.g, 2), (912, h.g-2, 2), (114, h.g-2, 2)], stone, (0, -1, 0))
     # Front frame.
     h.box(113, 911, 549, 577, 6, 328, dark, h.front); h.box(66, 958, 376, 403, 4, 24, wood, h.front, None, h.front)
     for x in (364, 657):
@@ -966,7 +974,7 @@ def farm_barn():
     # Hay in the loft: a bed that fills it behind the slats, and one heap in each bay.
     front_hay = [(113+794*i/12, 113+794*(i+1)/12) for i in range(12)]
     for a, b in front_hay: put(h, [(a, 549, 22), (b, 549, 22), (b, 506, 22), (a, 506, 22)], hay, (0, -1, 0))
-    for x, o in ((85, -1), (939, 1)): tiled(h, [(x, 553, 22), (x, 553, 325), (x, 506, 325), (x, 506, 22)], 4, 1, hay, (o, 0, 0))
+    for x, o in ((85, -1), (939, 1)): tiled(h, [(x, 553, 43), (x, 553, 315), (x, 506, 315), (x, 506, 43)], 4, 1, hay, (o, 0, 0))
     tiled(h, [(85, 506, 22), (939, 506, 22), (939, 506, 325), (85, 506, 325)], 10, 3, hay, (0, 0, 1))
     for a, b, y in ((160, 312, 462), (392, 634, 449), (733, 872, 467)):
         c, w = (a+b)/2, (b-a)/2; rings = [[h.at(c+w*k*math.cos(t), row, 186+e*math.sin(t)) for t in ((i+.5)*math.tau/10 for i in range(10))] for row, k, e in ((507, 1.25, 145), (490, 1, 116), (y+.32*(490-y), .78, 84), (y+1, .36, 40))]
@@ -1149,25 +1157,28 @@ def village_hut():
                ((143, 762, 22, 342, 361), (32, 872, -98, 449, 466), two((373, 436), (377, 456)), 444, 462)], 14, straw)
     crown = aim(h, 958, 194, 1349, 230, 260, 645, 165, 191); h.m.tube([h.at(x, 227, 178) for x in (260, 645)], 13*h.s, 8, lambda q, n: crown(q) if n.z > .5 else h.front(q))
     for x in (295, 607): h.m.tube([h.at(x+o, 228, 178) for o in (-10, 10)], 18*h.s, 8, aim(h, 1000, 190, 1030, 234, 285, 305, 160, 196) if x == 295 else aim(h, 1278, 190, 1308, 234, 597, 617, 160, 196))
-    for x0, x1, d0, d1, y in ((179, 734, 56, 308, 312), (106, 799, -12, 375, 376)):
-        ring = [(x0, y, d0), (x1, y, d0), (x1, y, d1), (x0, y, d1)]
-        for i in range(4): h.bar(ring[i-1], ring[i], 9, cane)
+    def rod(view, row, y): return lambda q, n: h.A.face(view, [(h.cx+p.x/h.s if view == 'front' else h.w+p.y/h.s, row+min(3.5, max(-3.5, h.g-p.z/h.s-y))) for p in q])
+    for a, b, d, e, y, row in ((262, 652, 56, 308, 311, 298), (144, 762, -12, 375, 374, 365)):   # bamboo rods tied over the fringes
+        for v in (d, e): h.timber((a, y, v), (b, y, v), 9, rod('front', row, y))
+    for x in (106, 799): h.timber((x, 374, 21), (x, 374, 336), 9, rod('side', 368, 374))
     # Walls. Clean plaster goes on where the posts cover them in the picture.
-    near = [(105, 802, 479, 484, plaster)]
+    near = [(105, 802, 479, 484, 0, 6)]
     for a, b in ((300, 362), (552, 610)): near += [(a, b, 479, 671, plaster), (a, b, 671, 753, ochre)]
     facade(h, 'front', 105, 802, 479, 754, 11, near)
-    for x in (105, 802): facade(h, 'side', 11, 388, 479, 754, x, [(11, 388, 479, 492, plaster)])
-    rear(h, 105, 802, 492, 754, 388, 2, 13, 386); put(h, [(105, 492, 388), (802, 492, 388), (802, 479, 388), (105, 479, 388)], plaster, (0, 1, 0))
+    for x in (105, 802): facade(h, 'side', 11, 388, 479, 754, x, [(11, 388, 479, 492, 0, 14)])
+    rear(h, 105, 802, 492, 754, 388, 2, 13, 386); put(h, [(105, 492, 388), (802, 492, 388), (802, 479, 388), (105, 479, 388)], lambda q, n: h.back([p-V((0, 0, 14*h.s)) for p in q]) if h.far else plaster(q, n), (0, 1, 0))
     for a, b in ((164, 287), (624, 747)): h.box(a, b, 630, 644, -2, 12, lime, h.front)
     h.box(375, 536, 497, 512, 3, 12, lime, h.front)
     for a, b in ((375, 390), (521, 536)): h.box(a, b, 512, 754, 4, 12, h.swatch(378, 520, 387, 650), h.front)
-    for x, o in ((105, -1), (802, 1)): h.box(min(x, x+12*o), max(x, x+12*o), 631, 645, 139, 265, lime, None, h.side)
+    for x, o, a, b in ((105, -1, 133, 260), (802, 1, 139, 265)): h.box(min(x, x+12*o), max(x, x+12*o), 631, 645, a, b, lime, None, h.side)
+    for a, b in ((227, 361), (535, 670)): h.box(a, b, 631, 645, 387, 399, lime, None, None, h.back)
     h.box(120, 790, 452, 472, -36, -11, wood)
     for x in (329, 580):
         column(h, x, -23, [(468, 23), (486, 22), (490, 16), (704, 14), (709, 20), (720, 22), (754, 23)], sample=x if x == 329 else 579)
         h.box(x-6, x+6, 456, 474, -14, 14, wood)
     # Base with the porch between two blocks, then one step.
     plinth(h, 93, 814, 753, h.g, 2, 396, above(h, 806), h.side, stone, 4, 1, (105, 802, 11, 388))
+    if h.far: put(h, [(93, h.g, 397), (814, h.g, 397), (814, 753, 397), (93, 753, 397)], h.back, (0, 1, 0)); put(h, [(93, 753, 397), (814, 753, 397), (814, 753, 396), (93, 753, 396)], stone, (0, 0, 1))
     h.box(303, 607, 752, h.g, -51, 4, stone, above(h, 806), h.side)
     h.box(358, 552, 779, h.g, -83, -50, stone, above(h, 806), h.side)
     h.solid(105, 802, 465, 0, 390)
