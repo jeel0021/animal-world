@@ -1218,24 +1218,49 @@ def port_crane():
     """Group 3. Portal, turntable, engine house and a lattice jib, every bar on its own; the drum lies across as the front and the top picture show it."""
     def ready(rgb):
         raw = rgb.copy(); heal(rgb, (226, 519, 250, 590), -20, raw); heal(rgb, (248, 519, 273, 590), 23, raw); heal(rgb, (229, 434, 265, 494), -60, raw, None, 2)
-        p = raw[312:363, 1307:1342]; p = np.concatenate([p, p[:, ::-1]]*4, 1); return dict(steel=(raw[247:259, 640:760], 1.3), plaster=(np.concatenate([p, p[::-1]]*2), .5), stone=(raw[938:965, 85:140], 1), hook=(raw[529:583, 231:268], 1), rope=(straight(raw, [(600, 208), (1100, 85)], 4), 1.6), coil=(raw[166:234, 1242:1306], 1.2), gear=(raw[495:530, 1112:1302], 1), blue=(raw[204:260, 1340:1346], 1), grate=(raw[204:264, 1348:1392], 1))
+        # Keep a full-detail repeat of the narrow diamond grating outside the machinery.
+        plan = picture('buildings/port_crane_top.webp')
+        mesh = tiles(plan, 337, 331, 365, 431, 112, 200)
+        far = picture('buildings/port_crane_back.webp')
+        # Only the narrow plaster strips between the two vents are clear of ladder and louvres.
+        far[311:442, 225:268] = tiles(far, 212, 311, 225, 442, 43, 131)
+        far[442:474, 144:349] = far[440:408:-1, 144:349]
+        p = raw[312:363, 1307:1342]; p = np.concatenate([p, p[:, ::-1]]*4, 1); return dict(steel=(raw[247:259, 640:760], 1.3), plaster=(np.concatenate([p, p[::-1]]*2), .5), stone=(raw[938:965, 85:140], 1), hook=(raw[529:583, 231:268], 1), rope=(straight(raw, [(600, 208), (1100, 85)], 4), 1.6), coil=(raw[166:234, 1242:1306], 1.2), rearwall=(far[311:474, 144:349], 1.72), hood=(plan[146:218, 465:558], 1.8), grate=(mesh, 1.9))
     def roof(rgb):
         a = rgb[235:340, 373:403].copy(); a = np.concatenate([a, a[:, ::-1]], 1); a = np.concatenate([a, a[::-1]], 0); heal(rgb, (405, 234, 620, 436), 0, np.tile(a, (9, 18, 1))[:rgb.shape[0], :rgb.shape[1]])
-        b = rgb[332:432, 337:366].copy(); b = np.concatenate([b, b[:, ::-1]], 1); b = np.concatenate([b, b[::-1]], 0); c = np.tile(b, (9, 18, 1))[:rgb.shape[0], :rgb.shape[1]]
-        for q in ((292, 84, 336, 510), (688, 84, 732, 510), (292, 84, 732, 127), (292, 440, 732, 510)): rgb[q[1]:q[3], q[0]:q[2]] = c[q[1]:q[3], q[0]:q[2]]
-    h = Works('PortCrane', 'port_crane', 'port_crane', 30, wall=1040, ready=ready, roof=roof); h.cx = 248; s, m = h.s, h.m; gold, wall, stone, cable, coil, gear = [h.grain(k) for k in ('steel', 'plaster', 'stone', 'rope', 'coil', 'gear')]; back = h.back if h.far else wall
-    rear = h.back if h.far else h.front
+    def behind(rgb):
+        # Continue the cornice, balustrade and ties behind the real ladder.
+        raw = rgb.copy()
+        for t, b, dx in ((293, 311, 54), (442, 493, 46), (532, 579, 48), (687, 705, 48)):
+            heal(rgb, (226, t, 266, b), dx, raw, soft=1)
+    h = Works('PortCrane', 'port_crane', 'port_crane', 30, wall=1040, ready=ready, roof=roof, rear=behind, over=.58, behind=1.06)
+    h.cx = 248; s, m = h.s, h.m
+    gold, wall, stone, cable, coil = [h.grain(k) for k in ('steel', 'plaster', 'stone', 'rope', 'coil')]
+    def rear(q, n):
+        # Register the different cornice, vent and railing heights on the rear drawing.
+        rows = (51, 282, 299, 307, 353, 421, 435, 473, 493, 532, 576, h.g)
+        paint = (52, 294, 307, 313, 358, 410, 442, 480, 499, 535, 578, 973)
+        return h.A.face('back', [(494-(p.x/s+h.cx), float(np.interp(h.g-p.z/s, rows, paint))) for p in q])
+    def wall_back(q, n):
+        if min(h.g-p.z/s for p in q) < 307.4: return rear(q, n)
+        return h.A.face('rearwall', [(350-(p.x/s+h.cx), 2+160*(h.g-p.z/s-307.5)/165.5) for p in q])
+    def elevation(q, n):
+        if n.x >= 0: return h.side(q, n)
+        # Register the left view at the jib tip, cab, window centres, drum and hood.
+        cols = (468, 532, 608, 694, 785, 867, 938, 1015, 1065, 1122, 1168, 1223.5, 1279, 1337, 1406, 1462)
+        paint = (1461, 1397, 1321, 1236, 1145, 1063, 993, 915, 866, 808, 753, 698, 643, 594, 524, 468)
+        return h.A.face('left', [(float(np.interp(h.w+p.y/s, cols, paint)), h.g-p.z/s) for p in q])
     X, Y = V((1, 0, 0)), V((0, 1, 0))
     def cube(x0, x1, y0, y1, d0, d1, paint, front=None, side=None, back=None, no='u'):   # a box without its hidden faces: u under, t top, f front, b back, l left, r right
         a, b, c, d, e, f = x0, x1, y0, y1, d0, d1; F = dict(f=(((a, d, e), (b, d, e), (b, c, e), (a, c, e)), front), b=(((b, d, f), (a, d, f), (a, c, f), (b, c, f)), back), r=(((b, d, e), (b, d, f), (b, c, f), (b, c, e)), side), l=(((a, d, f), (a, d, e), (a, c, e), (a, c, f)), side), t=(((a, c, e), (b, c, e), (b, c, f), (a, c, f)), None), u=(((a, d, f), (b, d, f), (b, d, e), (a, d, e)), None))
         for k, (q, p) in F.items(): k in no or m.face([h.at(*e) for e in q], p or paint, True)
     def plate(q, paint):   # sheet iron, seen from both sides
         q = [h.at(*e) for e in q]; m.face(q, paint, True); k = (q[1]-q[0]).cross(q[3]-q[0]).normalized()*-.006; m.face([p+k for p in q[::-1]], paint, True)
-    def look(q, n): return h.side(q, n) if abs(n.x) > .8 else h.front(q) if n.y < -.8 else gold(q, n)
-    def side(q, n): return h.side(q, n) if abs(n.x) > .8 else gold(q, n)
-    def skin(q, n): return h.side(q, n) if abs(n.x) > .6 else h.front(q) if n.y < -.4 else rear(q, n) if n.y > .4 else gold(q, n)
+    def look(q, n): return elevation(q, n) if abs(n.x) > .8 else h.front(q) if n.y < -.8 else gold(q, n)
+    def side(q, n): return elevation(q, n) if abs(n.x) > .8 else gold(q, n)
+    def skin(q, n): return elevation(q, n) if abs(n.x) > .6 else h.front(q) if n.y < -.4 else rear(q, n) if n.y > .4 else gold(q, n)
     def over(xs, us, ds, vs): return lambda q, n=None: [h.A.uv('top', float(np.interp(p.x/s+h.cx, xs, us)), float(np.interp(p.y/s, ds, vs))) for p in q]
-    top = over((106, 389), (296, 728), (-38, 421), (505, 88)); deck = over((139, 354), (369, 655), (68, 369), (437, 128)); lane = over((213, 228, 279, 294), (461, 479, 546, 564), (-572, -38, 100), (1494, 505, 376))
+    deck = over((139, 354), (369, 655), (68, 369), (437, 128)); lane = over((213, 228, 279, 294), (461, 479, 546, 564), (-572, -38, 100), (1494, 505, 376))
     def bar(a, b, w, t, paint, o=X, ends=False):
         a, b = h.at(*a), h.at(*b); v = o.cross((b-a).normalized()).normalized()*s*w/2; k = o*s*t/2; m.loft([[p-v-k, p+v-k, p+v+k, p-v+k] for p in (a, b)], paint, ends, flat=True)
     def rings(rows, paint, cap=None, foot=None):   # rows from the top: (y, left, right, front, back)
@@ -1251,70 +1276,114 @@ def port_crane():
             rings(rows, skin); rings([(931, x-39.5, x+39.5, d-41, d+41), (h.g, x-39.5, x+39.5, d-41, d+41)], skin, stone, stone)
     for x in (119, 375):
         for d in (11, 310): h.solid(x-27, x+27, 568, d-27, d+27)
+    # The diagonal faces need the same scale across and along the worn steel strip.
+    strap = h.swatch(1, 1, 119, 11, 'steel')
     # ties, crossed braces and their plates on the four sides of the portal
-    for d, o, p in ((14, -1, look), (315, 1, lambda q, n: h.back(q, n) if n.y > .8 else gold(q, n))):
+    for d, o, p in ((14, -1, look), (315, 1, lambda q, n: rear(q, n) if n.y > .8 else gold(q, n))):
         g = lambda q, n, p=p: p(q, n) if abs(n.y) > .8 else gold(q, n)
-        bar((140, 696, d), (357, 696, d), 15, 8, g, Y); bar((148, 703, d), (350, 872, d), 8, 5, g, Y); bar((350, 703, d), (148, 872, d), 8, 5, g, Y)
+        bar((138, 696, d), (356, 696, d), 15, 8, g, Y, True); bar((148, 703, d), (350, 872, d), 8, 5, strap, Y); bar((350, 703, d), (148, 872, d), 8, 5, strap, Y)
         for a, b, u, v in ((230, 266, 768, 799), (147, 173, 692, 718), (322, 348, 692, 718), (137, 166, 855, 881), (330, 358, 855, 881)):
-            if a == 230: cube(a, b, u, v, d-5, d+5, gold, h.front, None, h.back, '')
+            if a == 230: cube(a, b, u, v, d-5, d+5, gold, h.front, None, rear, '')
             else: plate([(a, v, d+4.6*o), (b, v, d+4.6*o), (b, u, d+4.6*o), (a, u, d+4.6*o)][::-o], p)
     for x in (128, 367):
-        bar((x, 696, 35), (x, 696, 312), 15, 8, side); bar((x, 702, 48), (x, 872, 284), 8, 5, side); bar((x, 702, 284), (x, 872, 48), 8, 5, side)
+        bar((x, 696, 30), (x, 696, 311), 15, 8, side, X, True); bar((x, 702, 48), (x, 872, 284), 8, 5, strap); bar((x, 702, 284), (x, 872, 48), 8, 5, strap)
         for a, b, u, v in ((146, 186, 770, 801), (38, 66, 690, 714), (264, 292, 690, 714), (24, 59, 856, 880), (265, 295, 856, 880)):
             z = x+(4.6 if x > 200 else -4.6)
-            if a == 146: cube(x-5, x+5, u, v, a, b, gold, None, h.side, None, '')
-            else: plate([(z, v, a), (z, v, b), (z, u, b), (z, u, a)][::1 if x > 200 else -1], h.side)
+            if a == 146: cube(x-5, x+5, u, v, a, b, gold, None, elevation, None, '')
+            else: plate([(z, v, a), (z, v, b), (z, u, b), (z, u, a)][::1 if x > 200 else -1], elevation)
     # the scalloped corners under the portal beam
     arch = [(575, 218), (590, 213), (593, 201), (608, 193), (611, 184), (630, 172), (650, 152)]
     for d in (8, 326):
         for turn in (0, 1):
             p = [(150, 575)]+[(150, 650)]+[(x, y) for y, x in arch[::-1]]; p = [(496-x, y) for x, y in p] if turn else p; p = p[:1]+p[2:]
-            h.push(p, d, d+9, 'front', top=gold, sides=gold, under=gold)
+            h.push(p, d, d+9, 'front' if d == 8 else True, top=gold, sides=gold, under=gold)
     for x in (120, 367):
         for turn in (0, 1):
             p = [(1085, 575), (1085, 644), (1099, 632), (1104, 612), (1123, 604), (1127, 593), (1148, 587), (1160, 575)]; p = [((2415-c if turn else c)-1040, y) for c, y in p]
-            h.section(x, x+9, p, gold, h.side)
+            h.section(x, x+9, p, gold, elevation)
     rings([(532, 124, 371, 15, 316), (540, 117, 377, 9, 323), (566, 118, 376, 11, 321), (567, 114, 380, 4, 326), (576, 114, 380, 4, 326)], skin, wall, wall); h.solid(115, 381, 530, 5, 327, 574)
     # turntable
     def turn(q, n): return [h.A.uv('side', 1206+93*max(-1, min(1, math.atan2(p.x/s, abs(p.y/s-166)+.01)/1.5708)), h.g-p.z/s) for p in q]
     m.lathe(h.at(248, 532.4, 166), (0, 0, 1), [(a*s, b*s) for a, b in ((0, 88), (9, 88), (9.5, 97), (22, 97), (22.5, 92), (39.2, 92))], 12, turn, False)
+    # Lay the steel grating in panels around the house. Keep one texel scale along both axes.
+    def grating(q, n):
+        return [h.A.uv('grate', 2+(p.x/s+h.cx-x0)*.98, 2+(p.y/s-d0)*.98) for p in q]
+    for x0, x1, d0, d1 in ((106, 147, -38, 115), (106, 147, 115, 268), (106, 147, 268, 421),
+                           (348, 389, -38, 115), (348, 389, 115, 268), (348, 389, 268, 421),
+                           (147, 248, -38, 82), (248, 348, -38, 82), (147, 229, 365, 421), (229, 267, 365, 388), (267, 348, 365, 421)):
+        m.face([h.at(x, 473, d) for x, d in ((x0, d0), (x1, d0), (x1, d1), (x0, d1))], grating, True)
     # platform, lattice parapet and its balls
-    rings([(473, 106, 389, -38, 421), (485, 106, 389, -38, 421), (485.5, 110, 385, -33, 414), (493, 110, 385, -33, 414)], skin, top, h.dark)
+    # Recess the fascia at the rail opening so the continuous ladder clears the walk.
+    def platform(y, l, r, f, b):
+        outline = ((l, f), (r, f), (r, b), (267, b), (267, 388), (229, 388), (229, b), (l, b))
+        return [h.at(x, y, d) for x, d in outline]
+    decks = [platform(*row) for row in ((473, 106, 389, -38, 421), (485, 106, 389, -38, 421),
+                                       (485.5, 110, 385, -33, 414), (493, 110, 385, -33, 414))]
+    for a, b in zip(decks, decks[1:]):
+        for i in range(8):
+            j = (i+1) % 8
+            m.face([b[i], b[j], a[j], a[i]], gold if 3 <= i <= 5 else skin, True)
+    m.face(decks[-1][::-1], h.dark, True)
     R = [[h.at(x, y, d) for x, d in ((l, f), (r, f), (r, b), (l, b))] for y, l, r, f, b in ((473, 107, 388, -37, 420), (435, 107, 388, -37, 420), (435, 115, 380, -29, 412), (473, 115, 380, -29, 412))]
-    for a, b in zip(R, R[1:]): [m.face([a[i], a[(i+1) % 4], b[(i+1) % 4], b[i]], skin, True) for i in range(4)]
-    for x, d in [(x, d) for d in (-33, 416) for x in (111, 209, 291, 384)]+[(x, d) for x in (111, 384) for d in (67, 296)]: 
-        R = [[h.at(x+u*math.cos(t), y, d+u*math.sin(t)) for t in (2*math.pi*(i+.25)/5 for i in range(5))] for y, u in ((436, 3), (428.5, 5.6))]; p = h.front if d < 0 else h.side if d in (67, 296) else gold
+    for a, b in zip(R, R[1:]):
+        for i in (0, 1, 3):
+            j = (i+1) % 4
+            m.face([a[i], a[j], b[j], b[i]], skin, True)
+        for j, x in ((2, 267), (3, 229)):
+            u, v = a[j].copy(), b[j].copy()
+            u.x = v.x = (x-h.cx)*s
+            m.face([a[j], u, v, b[j]][::1 if j == 2 else -1], skin, True)
+    for x, turn in ((229, 1), (267, -1)):
+        m.face([h.at(x, y, d) for y, d in ((473, 412), (473, 420), (435, 420), (435, 412))][::turn], gold, True)
+    for x, d in [(x, d) for d in (-33, 416) for x in (111, 209, 291, 384)]+[(x, d) for x in (111, 384) for d in (67, 296)]:
+        R = [[h.at(x+u*math.cos(t), y, d+u*math.sin(t)) for t in (2*math.pi*(i+.25)/5 for i in range(5))] for y, u in ((436, 3), (428.5, 5.6))]; p = h.front if d < 0 else elevation if d in (67, 296) else gold
         for i in range(5): e = (i+1) % 5; m.face([R[0][i], R[0][e], R[1][e], R[1][i]], p); m.face([R[1][i], R[1][e], h.at(x, 421.5, d)], p)
     h.solid(106, 389, 279, -38, 420, 491)
     # engine house with two glazed bays, raised window arches and sills
-    rings([(299, 145, 350, 78, 367), (307, 145, 350, 78, 367), (307.5, 147, 348, 82, 365), (473, 147, 348, 82, 365)], lambda q, n: wall(q, n) if n.y < -.5 else back(q, n) if n.y > .5 else h.side(q, n)); rings([(282, 139, 354, 68, 369), (299, 139, 354, 68, 369)], lambda q, n: skin(q, n) if n.y < .5 else back(q, n), deck, h.dark)
+    def cabin(q, n):
+        if n.y < -.5: return wall(q, n)
+        if n.y > .5: return wall_back(q, n)
+        # The bottom course is hidden in the drawing by the freestanding parapet.
+        if min(h.g-p.z/s for p in q) > 428:
+            return h.A.face('rearwall', [(4+(p.y/s-82)*.69, 6+(h.g-p.z/s-429)*.8) for p in q])
+        return elevation(q, n)
+    rings([(299, 145, 350, 78, 367), (307, 145, 350, 78, 367), (307.5, 147, 348, 82, 365),
+           (429, 147, 348, 82, 365), (473, 147, 348, 82, 365)], cabin)
+    rings([(282, 139, 354, 68, 369), (299, 139, 354, 68, 369)], skin, deck, h.dark)
     for a, b, u, v in ((147, 208, 163, 200), (293, 348, 298, 334)):
         h.pierced('front', 26, a, b, 341, 473, [(u, v, 353, 421, 4, h.front)], h.front, gold); o = a if a < 200 else b; i = b if a < 200 else a; z = 1 if a < 200 else -1
-        for x, p, w in ((o, h.side, -z), (i, wall, z)):
+        for x, p, w in ((o, elevation, -z), (i, wall, z)):
             q = [h.at(x, 473, 26), h.at(x, 473, 82), h.at(x, 308, 82), h.at(x, 341, 26)]; m.face(q if w > 0 else q[::-1], p, True)
         m.face([h.at(a, 341, 26), h.at(b, 341, 26), h.at(b, 308, 82), h.at(a, 308, 82)], h.front, True); cube(a-1, b+1, 340.6, 346, 22, 25.6, gold, h.front, None, None, 'b')
     for x, o in ((348, 1), (147, -1)):
         for c in (1168, 1223.5, 1279):
-            e = [(-23, 418), (23, 418), (23, 349), (13, 330), (0, 321), (-13, 330), (-23, 349)]; e = [(c+u-1040, y) for u, y in e][::o]; m.face([h.at(x+3*o, y, d) for d, y in e], h.side, True)
+            e = [(-23, 418), (23, 418), (23, 349), (13, 330), (0, 321), (-13, 330), (-23, 349)]; e = [(c+u-1040, y) for u, y in e][::o]; m.face([h.at(x+3*o, y, d) for d, y in e], elevation, True)
             for a, b in zip(e, e[1:]+e[:1]): m.face([h.at(x, a[1], a[0]), h.at(x, b[1], b[0]), h.at(x+3*o, b[1], b[0]), h.at(x+3*o, a[1], a[0])], gold, True)
-            cube(min(x, x+6*o), max(x, x+6*o), 415, 421, c-1065, c-1015, gold, None, h.side, None, 'l' if o > 0 else 'r')
-        cube(min(x, x+3*o), max(x, x+3*o), 322, 373, 312, 347, gold, None, h.side, None, 'l' if o > 0 else 'r')
+            cube(min(x, x+6*o), max(x, x+6*o), 415, 421, c-1065, c-1015, gold, None, elevation, None, 'l' if o > 0 else 'r')
+        cube(min(x, x+3*o), max(x, x+3*o), 322, 373, 312, 347, gold, None, elevation, None, 'l' if o > 0 else 'r')
     # things on the roof: motor, drum in its frame, engine hood, rails
     for x0, x1 in ((186, 214), (293, 321)):
-        m.lathe(h.at(x0, 215, 135), X, [(0, 26*s), ((x1-x0)*s, 26*s)], 10, side, True); cube(x0+3, x1-3, 228, 282.4, 107, 163, gold, None, h.side)
-    m.lathe(h.at(226, 199, 233), X, [(0, 37*s), (55*s, 37*s)], 14, lambda q, n: h.side(q, n) if abs(n.x) > .8 else [h.A.uv('coil', 2+60*(p.x/s+h.cx-226)/55, 2+64*(.5+.5*max(-1, min(1, (p.y/s-233)/37)))) for p in q], True)
-    for x in (222, 285): cube(x-4, x+4, 156, 282.4, 193, 201, side, None, h.side); cube(x-4, x+4, 147, 282.4, 272, 282, side, None, h.side); cube(x-4, x+4, 238, 282.4, 201, 272, gold, None, h.side)
-    hood = [(297, 283), (297, 203), (301, 193), (309, 189), (354, 189), (362, 193), (366, 203), (366, 283)]; h.section(206, 301, hood, lambda q, n: deck(q, n) if n.z > .9 else h.grain('blue')(q, n), h.side)
+        m.lathe(h.at(x0, 215, 135), X, [(0, 26*s), ((x1-x0)*s, 26*s)], 10, side, True); cube(x0+3, x1-3, 228, 282.4, 107, 163, gold, None, elevation)
+    m.lathe(h.at(226, 199, 233), X, [(0, 37*s), (55*s, 37*s)], 14, lambda q, n: elevation(q, n) if abs(n.x) > .8 else [h.A.uv('coil', 2+60*(p.x/s+h.cx-226)/55, 2+64*(.5+.5*max(-1, min(1, (p.y/s-233)/37)))) for p in q], True)
+    for x in (222, 285): cube(x-4, x+4, 156, 282.4, 193, 201, side, None, elevation); cube(x-4, x+4, 147, 282.4, 272, 282, side, None, elevation); cube(x-4, x+4, 238, 282.4, 201, 272, gold, None, elevation)
+    def hood_paint(q, n):
+        if n.z < -.98: return h.swatch(1, 1, 92, 71, 'hood')(q, n)
+        if n.z > .98: return h.A.face('hood', [(1+(p.x/s+h.cx-206)*.95, 1+(354-p.y/s)*1.52) for p in q])
+        if abs(n.y) > .98: return h.A.face('hood', [(1+(p.x/s+h.cx-206)*.95, 1+(h.g-p.z/s-203)*.86) for p in q])
+        return gold(q, n)
+    hood = [(297, 283), (297, 203), (301, 193), (309, 189), (354, 189), (362, 193), (366, 203), (366, 283)]
+    h.section(206, 301, hood, hood_paint, elevation)
     for x in (143, 350):
         for y in (240, 260): h.rod((x, y, 74), (x, y, 299), 3, gold, 3)
         for d in (74, 113, 157, 202, 246, 299): h.rod((x, 282.4, d), (x, 239, d), 3.2, gold, 3)
-        o = 191 if x < 200 else 305
-        for y in (252, 271): h.rod((x, y, 74), (o, y, 74), 3, gold, 3)
+        o = 195.5 if x < 200 else 310.5
+        for y in (252, 271):
+            h.pipe([(x, y, 74), (o, y, 74), (o, y, 91)], 1.5, 3, gold)
     # mast, slanting legs, pulleys
     for x, o in ((220.5, -1), (285.5, 1)):
-        bar((x, 92, 178), (x, 282.4, 178), 21, 14, look, X, True); cube(x-9, x+9, 183, 222, 165, 191, gold, h.front, h.side, None, ''); bar((x, 230, -14), (x, 86, 166), 19, 14, look, X, True); cube(x-8, x+8, 217, 244, -35, 2, gold, h.front, h.side); bar((x, 222, 20), (x, 246, 92), 8, 6, side); bar((x, 160, 96), (x, 282.4, 96), 10, 9, side)
-        y = x+o*25; cube(y-4.5, y+4.5, 209, 282.4, 91, 101, gold, h.front, h.side); m.lathe(h.at(x+(-15 if o < 0 else 8), 79.5, 174), X, [(0, 30*s), (7*s, 30*s)], 10, side, True); h.rod((x+o*11, 95, 178), (y, 212, 100), 3, cable, 3)
-        h.box(x-8, x+8, 63, 112, 161, 187, gold, h.front, h.side)
+        bar((x, 92, 178), (x, 282.4, 178), 21, 14, look, X, True); cube(x-9, x+9, 183, 222, 165, 191, gold, h.front, elevation, None, ''); bar((x, 230, -14), (x, 86, 166), 19, 14, look, X, True); cube(x-8, x+8, 217, 244, -35, 2, gold, h.front, elevation, None, ''); bar((x, 217, 1), (x, 246, 96), 8, 6, side); bar((x, 160, 96), (x, 282.4, 96), 10, 9, side)
+        y = x+o*25; cube(y-4.5, y+4.5, 209, 282.4, 91, 101, gold, h.front, elevation); m.lathe(h.at(x+(-15 if o < 0 else 8), 79.5, 174), X, [(0, 30*s), (7*s, 30*s)], 10, side, True); h.rod((x+o*11, 95, 178), (y, 212, 100), 3, cable, 3)
+        h.box(x-8, x+8, 63, 112, 161, 187, gold, h.front, elevation)
     m.lathe(h.at(226, 94, 174), X, [(0, 17*s), (54*s, 17*s)], 8, lambda q, n: [h.A.uv('coil', 2+60*(p.x/s+h.cx-226)/54, 2+64*(.5+.5*max(-1, min(1, (p.y/s-174)/17)))) for p in q])
     for y, w, d in ((65.5, 5, 174), (116, 6, 128), (140, 18, 96), (165, 24, 65)): bar((227, y, d), (279, y, d), w, 6, look, Y)
     h.box(228, 279, 232, 262, -33, -22, gold, h.front)
@@ -1323,34 +1392,49 @@ def port_crane():
         for path in ([(498, 262, 13), (590, 258, 15), (880, 251.5, 15), (1097, 250, 15), (1132, 279, 15)], [(526, 305, 13), (672, 320, 13), (866, 337, 15), (1012, 350, 16), (1070, 378, 24), (1124, 398, 24)]):
             R = [[h.at(x+a, y+b*w/2, c-1040) for a, b in ((-7.5, 1), (7.5, 1), (7.5, -1), (-7.5, -1))] for c, y, w in path]
             m.face(R[0], gold, True); m.face(R[-1][::-1], gold, True)
-            for a, b in zip(R, R[1:]): [m.face([b[i], b[(i+1) % 4], a[(i+1) % 4], a[i]], lambda q, n: h.side(q, n) if abs(n.x) > .8 else lane(q) if n.z > .7 else h.front(q) if n.y < -.4 else gold(q, n), True) for i in range(4)]
+            for a, b in zip(R, R[1:]): [m.face([b[i], b[(i+1) % 4], a[(i+1) % 4], a[i]], lambda q, n: elevation(q, n) if abs(n.x) > .8 else lane(q) if n.z > .7 else h.front(q) if n.y < -.4 else gold(q, n), True) for i in range(4)]
         bar((x, 356, -36), (x, 404, 30), 14, 10, side, X, True)
         for c, a, b in ((608, 264, 310), (694, 262, 314), (785, 260, 325), (867, 258, 331), (938, 257, 336), (1015, 256, 342)): bar((x, a, c-1040), (x, b, c-1040), 13, 7, side)
         for a, b, c, e in ((556, 304, 598, 264), (620, 264, 680, 312), (708, 312, 768, 264), (800, 264, 853, 326), (878, 326, 924, 262), (950, 262, 1002, 342), (1028, 342, 1084, 258)): bar((x, b, a-1040), (x, e, c-1040), 11, 6, side)
         for a, b, u, v in ((589, 629, 250, 269), (763, 809, 246, 271), (918, 956, 246, 267), (672, 716, 306, 330), (847, 884, 316, 344), (994, 1035, 330, 358)):
-            z, o = (x+8, 1) if x > 250 else (x-8, -1); plate([(z, v, a-1040), (z, v, b-1040), (z, u, b-1040), (z, u, a-1040)][::o], h.side)
-    D = [-540, -432, -346, -255, -173, -102, -25]
-    for d in D[1:]: bar((227, 258, d), (279, 258, d), 10, 5, gold, V((0, 0, 1)))
-    for i, (a, b) in enumerate(zip(D[1:], D[2:])):
-        for u, v in ((228, 278), (278, 228)): h.ribbon([(u, 255, a+5), (v, 255, b-5)], 5, gold, True, None)
-    rings([(260, 222, 284, -572, -502), (302, 222, 284, -572, -502)], lambda q, n: h.side(q, n) if abs(n.x) > .8 else [h.A.uv('front', p.x/s+h.cx, 234+24*(302-(h.g-p.z/s))/42) for p in q], lane, gold)
-    for x in (232, 266): h.section(x-3, x+3, [(-524, 262), (-524, 232), (-518, 222), (-500, 222), (-493, 232), (-493, 262)], gold, h.side)
-    m.lathe(h.at(238, 238, -509), X, [(0, 29*s), (22*s, 29*s)], 10, lambda q, n: h.side(q, n) if abs(n.x) > .8 else coil(q, n), True); m.lathe(h.at(238, 301, -536), X, [(0, 21*s), (22*s, 21*s)], 8, side, True)
+            z, o = (x+8, 1) if x > 250 else (x-8, -1); plate([(z, v, a-1040), (z, v, b-1040), (z, u, b-1040), (z, u, a-1040)][::o], elevation)
+    # Flat straps span the actual sloping chords on both faces of the jib.
+    stations = (-507, -432, -346, -255, -173, -102, -25)
+    for heights in ((260, 258, 256, 254, 252, 251, 251), (306, 314, 322, 330, 337, 343, 350)):
+        for d, y in zip(stations[1:], heights[1:]):
+            bar((227, y, d), (279, y, d), 10, 5, gold, V((0, 0, 1)))
+        for a, b, u, v in zip(stations, stations[1:], heights, heights[1:]):
+            for x0, x1 in ((226, 280), (280, 226)):
+                w = 3.5/math.hypot(b-a, x1-x0)
+                dx, dd = (b-a)*w, (x0-x1)*w
+                lift = -.4 if x0 < x1 else .4
+                plate([(x+o*dx, y+lift+o*dd*(v-u)/(b-a), d+o*dd)
+                       for x, y, d, o in ((x0, u, a, 1), (x1, v, b, 1), (x1, v, b, -1), (x0, u, a, -1))], gold)
+    # The tip block is wider than the pulley in the plan. Fit its riveted cheeks separately.
+    def tip(q, n):
+        if abs(n.x) > .8: return elevation(q, n)
+        return h.A.face('front', [(p.x/s+h.cx, 234+24*(302-(h.g-p.z/s))/42) for p in q])
+    rings([(260, 222, 284, -572, -502), (302, 222, 284, -572, -502)], tip,
+          over((222, 284), (469, 553), (-572, -502), (1440, 1352)), gold)
+    for x in (232, 266): h.section(x-3, x+3, [(-524, 262), (-524, 232), (-518, 222), (-500, 222), (-493, 232), (-493, 262)], gold, elevation)
+    m.lathe(h.at(238, 238, -509), X, [(0, 29*s), (22*s, 29*s)], 10, lambda q, n: elevation(q, n) if abs(n.x) > .8 else coil(q, n), True); m.lathe(h.at(238, 301, -536), X, [(0, 21*s), (22*s, 21*s)], 8, side, True)
     # ropes, hook block and hook
-    for x, a, b, c, e in ((241, 555, 218, 1190, 63), (253, 560, 227, 1187, 73), (265, 568, 242, 1185, 97), (253, 585, 241, 1180, 112)): h.rod((x, b, a-1040), (x, e, c-1040), 3.6, cable, 3)
-    for x, a, b in ((244, 1242, 1262), (262, 1230, 1250)): h.rod((x, 95, a-1040), (x, 166, b-1040), 3.6, cable, 3)
-    for x, c in ((238, 488), (248, 496), (248, 511), (258, 521)): h.rod((x, 306, c-1040), (x, 466, c-1040), 3.2, cable, 3)
-    block = [(482, 484), (492, 463), (518, 463), (530, 482), (520, 521), (490, 521)]; e = [(c-1040, y) for c, y in block]; m.face([h.at(267, y, d) for d, y in e[::-1]], h.side, True); m.face([h.at(231, y, d) for d, y in e], h.side, True)
+    for x, a, b, c, e in ((241, 545, 218, 1210, 80), (251, 551, 227, 1201, 87), (259, 557, 242, 1199, 97), (254, 553, 250, 1209, 106)): h.rod((x, b, a-1040), (x, e, c-1040), 3.6, cable, 3)
+    for x, a, b in ((244, 1229, 1262), (262, 1227, 1259)): h.rod((x, 95, a-1040), (x, 171, b-1040), 3.6, cable, 3)
+    for x, c in ((238, 488), (248, 496), (248, 511), (258, 521)): h.rod((x, 301, c-1040), (x, 474, c-1040), 3.2, cable, 3)
+    block = [(482, 484), (492, 463), (518, 463), (530, 482), (520, 521), (490, 521)]; e = [(c-1040, y) for c, y in block]; m.face([h.at(267, y, d) for d, y in e[::-1]], elevation, True); m.face([h.at(231, y, d) for d, y in e], elevation, True)
     for i, (a, b) in enumerate(zip(e, e[1:]+e[:1])): m.face([h.at(231, a[1], a[0]), h.at(231, b[1], b[0]), h.at(267, b[1], b[0]), h.at(267, a[1], a[0])][::-1], (lambda q, n: [h.A.uv('hook', p.x/s+h.cx-231, min(54, max(0, 54-(521-(h.g-p.z/s))*54/58))) for p in q]) if i in (0, 2, 3, 5) else gold, True)
-    h.pipe([(248, y, c-1040) for c, y in ((505, 519), (505, 532), (518, 543), (523, 557), (514, 570), (499, 571), (490, 559), (494, 547))], [4, 5, 5, 6, 6.5, 6, 5, 2], 4, lambda q, n: h.side(q), True)
-    # ladders: up to the engine house roof at the back, and beside the right back leg with two landings
-    for x in (231, 265): h.pipe([(x, 282.4, 366), (x, 235, 372), (x, 235, 399), (x, 473, 399)], 2.8, 3, gold); h.rod((x, 330, 365), (x, 330, 399), 3.6, gold, 3); h.rod((x, 400, 365), (x, 400, 399), 3.6, gold, 3)
-    for i in range(10): h.ribbon([(231, 250+22*i, 399), (265, 250+22*i, 399)], 4, gold, True, True)
-    for a, b, d in ((493, 712, 332), (712, h.g, 335)):
-        for e in (d, d+25): h.rod((352, a, e), (352, b, e), 5.5, gold, 3)
-        n = round((b-a)/24); [h.rod((352, a+(b-a)*(i+.5)/n, d), (352, a+(b-a)*(i+.5)/n, d+25), 4, gold, 3) for i in range(n)]
-    for y in (597, 755): 
-        h.box(340, 376, y-4, y+4, 318, 380, gold, None, h.side); h.solid(340, 376, y-4, 318, 380, y+4)
+    h.pipe([(248, y, c-1040) for c, y in ((505, 519), (505, 532), (518, 543), (523, 557), (514, 570), (499, 571), (490, 559), (494, 547))], [4, 5, 5, 6, 6.5, 6, 5, 2], 4, elevation, True)
+    # The ladder runs straight through the centre of the rear walk. Its rails return into the hood,
+    # and the lower brackets attach to the portal and the centre plate of the X.
+    for x in (234, 262):
+        h.pipe([(x, 282, 368), (x, 251, 368), (x, 251, 399), (x, 910, 399)], 2.8, 4, gold, True)
+        for y, d in ((280, 366), (336, 365), (404, 365), (481, 388), (569, 326), (696, 319), (783, 320)):
+            h.rod((x, y, d), (x, y, 399), 4, gold, 3)
+    for y in np.linspace(252, 906, 31):
+        h.rod((234, y, 399), (262, y, 399), 4.5, gold, 3)
+    for y in (597, 755):
+        h.box(340, 376, y-4, y+4, 318, 380, gold, None, elevation); h.solid(340, 376, y-4, 318, 380, y+4)
         for u in (0, 1): h.pipe([(375 if u else 341, y-4, 326), (375 if u else 341, y-43, 326), (375 if u else 341, y-43, 378), (375 if u else 341, y-4, 378)], 2.4, 3, gold)
         h.rod((341, y-43, 378), (375, y-43, 378), 3, gold, 3)
     return h
