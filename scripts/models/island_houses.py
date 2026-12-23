@@ -497,7 +497,21 @@ def control_tower():
     def behind(rgb):
         raw = rgb.copy()
         for b, m in (((384, 302, 434, 383), 48), ((544, 302, 612, 383), -66), ((544, 383, 568, 778), -22), ((536, 776, 577, 828), -30), ((998, 302, 1044, 383), 50), ((1164, 302, 1212, 383), -90), ((1000, 383, 1026, 778), 26), ((1000, 776, 1040, 828), 40), ((470, 390, 522, 405), -55), ((470, 511, 522, 525), -55), ((470, 630, 522, 645), -55), ((470, 749, 522, 763), -55)): heal(rgb, b, m, raw, None, 1)
-    def roof(rgb): [heal(rgb, b, m, None, None, 6) for b, m in (((1036, 244, 1268, 266), (0, 30)), ((960, 226, 1028, 286), (62, 0)), ((1280, 226, 1344, 286), (-62, 0)), ((1104, 180, 1200, 300), (0, 119)))]
+    def roof(rgb):
+        # Feather the patches past the shadows without copying the rail around the edge.
+        raw = rgb.copy()
+        y, x = np.mgrid[154:345, 965:1340]
+        roof = rgb[154:345, 965:1340]
+        def patch(cx, cy, w, d, dx, dy):
+            dist = np.hypot(np.maximum(0, abs(x-cx)-w), np.maximum(0, abs(y-cy)-d))
+            mix = np.clip(1-dist/18, 0, 1)[..., None]
+            roof[:] += mix*(raw[y+dy, x+dx]-roof)
+        patch(1152, 255, 103, 6, 0, -85)
+        # The mast shadow extends below the foot. Fold a clear strip above the mast
+        # over the entire footprint, staying inside the octagonal parapet.
+        patch(1152, 252, 32, 60, -5, 104+np.abs(y-247)-y)
+        for x0, dx in ((994, 76), (1310, -76)):
+            patch(x0, 259, 20, 22, dx, -61)
     h = Works('ControlTower', 'control_tower', 'control_tower', 30, wall=968, ready=ready, roof=roof, rear=behind); X, D = 499.5, 143; cement, soffit, red, gold, iron, rust = [h.grain(n) for n in ('cement', 'soffit', 'red', 'gold', 'iron', 'rust')]
     def ring(y, a, b): return [h.at(X+x, y, D+d) for x, d in ((-a[0], -b[2]), (a[0], -b[2]), (a[1], -b[1]), (a[2], -b[0]), (a[2], b[0]), (a[1], b[1]), (a[0], b[2]), (-a[0], b[2]), (-a[1], b[1]), (-a[2], b[0]), (-a[2], -b[0]), (-a[1], -b[1]))]
     def look(i, lean):
@@ -544,6 +558,12 @@ def control_tower():
     for u, v, half, reach, at in ((0, -1, 105, 157, 86), (0, 1, 102, 157, 86), (1, 0, 126.5, 173, 71), (-1, 0, 125.5, 173, 71)):
         for m in (-at, at):
             prof = [(half-.5, 299.6), (reach, 299.6), (reach-1, 306), (reach-9, 317), (half+4, 383), (half-.5, 383)]; C = [[h.at(X+u*k+(m+g if v else 0), y, D+v*k+(m+g if u else 0)) for k, y in prof] for g in (-11, 11)]; C = C if u-v > 0 else C[::-1]
+            # Seat each bracket against the sloping outer edge of the gallery.
+            if v:
+                for cheek in C:
+                    limit = 172-(abs(cheek[1].x/h.s+h.cx-X)-56)*50/78
+                    for vertex in cheek[1:3]:
+                        vertex.y = (D+v*min(abs(vertex.y/h.s-D), limit-.5))*h.s
             h.m.face(C[0][::-1], cement, True); h.m.face(C[1], cement, True)
             for i in range(1, 5): h.m.face([C[0][i], C[1][i], C[1][i+1], C[0][i+1]][::-1], cement, True)
     # The shaft with slanting corners, its ledges, hoods, pipes and vents
@@ -580,13 +600,13 @@ def control_tower():
     for x in (439, 556): h.pipe([(x, 873, -30), (x, 904, 2)], 4, 4, red)
     for x in (425, 570.5): h.box(x-6, x+6, 899, 931, -6, 1, iron, lambda q, n: [h.A.uv('light', 8.5+(p.x/h.s+h.cx-x)*1.2, 18-((p.z/h.s)-(h.g-915))) for p in q])
     h.box(385, 395, 344, 373, 32, 39, iron, h.front)
-    # On the roof: two red lamps, the mast and the frame of the aerial, which runs across the corner
+    # On the roof: two red lamps, the mast and the frame of the aerial, parallel to the front parapet
     cap = lambda name, x, y: lambda q, n: [h.A.uv(name, x+max(-x+1, min(x-1, (v.x/h.s+h.cx-c0) if abs(n.y) >= abs(n.x) else (v.y/h.s-d0))), h.g-v.z/h.s-y) for v in q]
-    for c0, d0 in ((X-128, D-104), (X+128, D+104)): h.m.lathe(h.at(c0, h.g, d0), (0, 0, 1), [((h.g-y)*h.s, k*h.s) for y, k in ((105, 5), (97, 6.5), (94, 4.5), (85, 4.5), (81, 1.5))], 6, cap('lamp', 8.5, 78))
-    c0, d0 = X, D; h.m.lathe(h.at(X, h.g, D), (0, 0, 1), [((h.g-y)*h.s, k*h.s) for y, k in ((105, 5), (99, 3.2), (65, 3.2), (62, 6.5), (57, 3), (50, 6.5), (45, 3), (38, 6), (34, 2), (6, 1.2))], 5, cap('mast', 8, 5))
-    A = lambda u, y: (X-37+101*u, y, D-52+122*u)
-    for u, y in ((0, 38), (1, 38), (.6, 83)): h.rod(A(u, 105), A(u, y), 2.6, iron, 3)
-    h.pipe([A(0, 83), A(1, 83)], 1.4, 3, iron)
+    for c0, d0 in ((X-132, D), (X+132, D)): h.m.lathe(h.at(c0, h.g, d0), (0, 0, 1), [((h.g-y)*h.s, k*h.s) for y, k in ((105, 5), (97, 6.5), (94, 4.5), (85, 4.5), (81, 1.5))], 8, cap('lamp', 8.5, 78), True)
+    c0, d0 = X, D; h.m.lathe(h.at(X, h.g, D), (0, 0, 1), [((h.g-y)*h.s, k*h.s) for y, k in ((105, 5), (99, 3.2), (65, 3.2), (62, 6.5), (57, 3), (50, 6.5), (45, 3), (38, 6), (34, 2), (6, 1.2))], 5, cap('mast', 8, 5), True)
+    A = lambda u, y: (X-37+101*u, y, D)
+    for u, y in ((0, 38), (1, 38), (.6, 83)): h.pipe([A(u, 105), A(u, y)], 1.3, 3, iron, True)
+    h.pipe([A(0, 83), A(1, 83)], 1.4, 3, iron, True)
     h.solid(311, 686, 834, 0, 248); h.solid(374, 626, 300, 38, 245, 834); h.solid(X-160, X+160, 104, D-150, D+150, 300); return h
 
 def warehouse():
