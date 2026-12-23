@@ -649,9 +649,13 @@ def merlon(h, x, d, angle, radius, thick, outline, centre, stone, back=None):
     s, c = math.sin(math.radians(angle)), math.cos(math.radians(angle)); at = lambda u, y, r: (x+s*r+c*u, y, d-c*r+s*u)
     def paint(q, n): return h.A.face('front', [(centre+((p.x/h.s+h.cx-x)*c+(p.y/h.s-d)*s), h.g-p.z/h.s) for p in q])
     near, far = [at(u-centre, y, radius) for u, y in outline], [at(u-centre, y, radius-thick) for u, y in outline]
-    put(h, near, paint, (s, -c, 0)); put(h, far, back or paint, (-s, c, 0)); mid = sum((h.at(*p) for p in near+far), V())/(2*len(near))
+    put(h, near, paint, (s, -c, 0)); put(h, far, back or paint, (-s, c, 0))
     for i in range(1, len(near)):
-        q = [near[i-1], near[i], far[i], far[i-1]]; put(h, q, stone, sum((h.at(*p) for p in q), V())/4-mid)
+        q = [near[i-1], near[i], far[i], far[i-1]]
+        # A recess in a broken stone can face towards its own centre. Follow
+        # the edge of the outline, reversing the winding for a closed arch.
+        du, dy = (a-b for a, b in zip(outline[i], outline[i-1]))
+        put(h, q, stone, V((c*dy, s*dy, du)) * (-1 if outline[0] == outline[-1] else 1))
 
 def fort_gate():
     h = Hull('FortGate', 'fort_gate', 'fort_gate', 24, wall=1210)
@@ -741,28 +745,85 @@ def fort_gate():
     return h
 
 def fort_tower():
-    h = Hull('FortTower', 'fort_tower', 'fort_tower', 17, wall=866)
+    h = Hull('FortTower', 'fort_tower', 'fort_tower', 17, wall=866, size=2048)
     X, D, M = 445, 248, 24
-    rock, moss, warm = h.swatch(400, 612, 545, 640), h.swatch(400, 551, 540, 562), h.swatch(420, 179, 480, 186); floor = aim(h, 175, 557, 597, 979, X-273, X+273, D-273, D+273); half = 245/264
-    def wall(q, n):
-        """Front quarter from the front view, the other quarters from the side view, mirrored where they meet at the back."""
-        if abs(n.z) > .8: return (floor if n.z > 0 else h.dark)(q, n)
-        a, b = (lambda p: p.x/h.s+h.cx-X), (lambda p: p.y/h.s-D)
-        if n.y < 0 and abs(n.y) >= abs(n.x): return h.front(q)
-        if h.far: return h.behind('back', q) if abs(n.y) >= abs(n.x) else h.side(q, n)
-        off = a if abs(n.y) >= abs(n.x) else (lambda p: b(p)*(1 if n.x > 0 else -1)); return h.A.face('side', [(1113+off(p)*half, h.g-p.z/h.s) for p in q])
+    rock, moss, warm = h.swatch(400, 612, 545, 640), h.swatch(400, 551, 540, 562), h.swatch(420, 179, 480, 186)
+    # Match each scar to just one elevation. The joints move between storeys,
+    # where the projecting courses hide the change of picture. Each column
+    # below is one vertex of the drum, starting 60 degrees left of the door.
+    upper = (('front', [196, 250, 309, 377, 445, 513, 577, 638]),
+             ('side', [939, 991, 1048, 1112, 1176, 1232, 1284, 1330]),
+             ('back', [364, 404, 447, 508, 570, 616, 649]),
+             ('left', [1030, 1066, 1102, 1140, 1172]))
+    middle = (('front', [193, 249, 309, 377, 445, 513, 577, 638, 697]),
+              ('side', [984, 1048, 1112, 1176, 1232, 1316]),
+              ('back', [260, 318, 379, 445, 511, 577, 647]),
+              ('left', [1029, 1079, 1130, 1181, 1233, 1284]))
+    lower = (('front', [197, 248, 309, 377, 445, 513, 577, 638, 697]),
+             ('side', [984, 1036, 1088, 1142]),
+             ('back', [209, 260, 312, 366, 421, 477, 531, 582, 636]),
+             ('left', [1002, 1061, 1115, 1169, 1226, 1290]))
+    def strip(views):
+        return [(view, a, b) for view, xs in views for a, b in zip(xs, xs[1:])]
+    # Centres and directions of the exposed capstones in the plan.
+    caps = [(390, 559, 0), (478, 581, 26), (544, 649, 58), (577, 741, 85),
+            (563, 834, 111), (506, 915, 142), (429, 957, 166), (346, 955, 192),
+            (204, 835, 249), (193, 740, 275), (228, 649, 303), (299, 581, 334)]
+    def capstone(i, coping=False):
+        x, y, angle = caps[i % len(caps)]
+        if coping:
+            x, y, angle = ((343, 571, -14), (511, 610, 39), (577, 789, 97), (259, 612, -42))[i % 4]
+        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+        def paint(q, n):
+            u = (q[1]-q[0]).normalized()
+            v = n.cross(u)
+            mid = sum(q, V())/len(q)
+            a, b = (37, 24) if coping else (45, 27)
+            w = min(.95/h.s, a/(q[1]-q[0]).length, b/(q[-1]-q[0]).length)
+            return [h.A.uv('top', x+w*(p-mid).dot(c*u-s*v), y+w*(p-mid).dot(s*u+c*v)) for p in q]
+        return paint
     # Wall with its three ledges. The two front pieces of the lowest floor are left open for the door.
     rows = [(h.g, 273), (912, 272), (905, 264), (748, 264), (742, 273), (734, 273), (728, 264), (570, 264), (564, 273), (554, 273), (548, 264), (407, 264), (400, 273), (377, 273), (373, 268), (341, 268)]
     rings = [ring(h, X, D, r, y, M) for y, r in rows]
     for k, (a, b) in enumerate(zip(rings, rings[1:])):
+        # Continue leaves across the bevel where they spill over it.
+        vines = {13: (15, 16, 19, 20, 22, 23, 7, 8), 9: (14, 19, 20, 2, 3, 6), 5: (15, 16, 21, 2, 3, 4, 12)}
+        spans = strip(lower if k < 5 else middle if k < 9 else upper)
         for i in range(M):
             if k < 3 and i in (17, 18): continue
+            view, l, r = spans[(i-14) % M]
+            def wall(q, n):
+                if n.z > .7 and i not in vines.get(k, ()): return capstone(i+k)(q, n)
+                if k == 14 and i == 14: return h.swatch(391, 344, 454, 372)(q, n)
+                return h.A.face(view, [(u, min(956, h.g-p.z/h.s)) for p, u in zip(q, (l, r, r, l))])
             h.m.face([a[i], a[(i+1) % M], b[(i+1) % M], b[i]], wall)
-    inner, foot, half_way, core = (ring(h, X, D, r, y, M) for r, y in ((226, 341), (226, 370), (150, 370), (88, 370)))
-    h.m.loft([rings[-1], inner, foot], lambda q, n: rock(q, n) if abs(n.z) < .8 else moss(q, n), caps=False, flat=True)
-    def shifted(q, n):   # the painted pavilion in the middle of the sheet stays out of sight: slabs from further out lie there
-        u, v = sum(p.x/h.s+h.cx-X for p in q)/len(q), sum(p.y/h.s-D for p in q)/len(q); r = math.hypot(u, v)/60; return floor([p+V((u/r*h.s, v/r*h.s, 0)) for p in q])
-    h.m.loft([foot, half_way], lambda q, n: floor(q), caps=False, flat=True); h.m.loft([half_way, core], shifted, caps=False, flat=True); h.m.face(rings[0][::-1], h.dark, True)
+    inner, foot = (ring(h, X, D, 226, y, M) for y in (341, 370))
+    for i in range(M):
+        j = (i+1) % M
+        h.m.face([rings[-1][i], rings[-1][j], inner[j], inner[i]], capstone(i, True), True)
+    h.m.loft([inner, foot], h.swatch(389, 449, 477, 507), caps=False, flat=True)
+    # Keep the paving square. Cut at the mortar joints around the pavilion
+    # and continue the courses across its footprint from the front of the plan.
+    plan = [(386+.765*(p.x/h.s+h.cx-X), 768-.785*(p.y/h.s-D)) for p in foot]
+    def cut(poly, axis, line, sign):
+        out = []
+        for p, q in zip(poly[-1:]+poly[:-1], poly):
+            a, b = sign*(p[axis]-line), sign*(q[axis]-line)
+            if a*b < 0: out.append(tuple(x+(y-x)*a/(a-b) for x, y in zip(p, q)))
+            if b >= 0: out.append(q)
+        return out
+    def pave(poly, dy=0):
+        pts = [h.at(X+(u-386)/.765, 370, D+(768-v)/.785) for u, v in poly]
+        h.m.face(pts, lambda q, n: h.A.face('top', [(u, v+dy) for u, v in poly]), True)
+    pave(cut(plan, 1, 657, -1))
+    pave(cut(plan, 1, 858, 1))
+    band = cut(cut(plan, 1, 657, 1), 1, 858, -1)
+    pave(cut(band, 0, 294, -1))
+    pave(cut(band, 0, 477, 1))
+    centre = cut(cut(band, 0, 294, 1), 0, 477, -1)
+    for a, b, start in ((657, 714, 856), (714, 765, 862), (765, 810, 865), (810, 858, 863)):
+        pave(cut(cut(centre, 1, a, 1), 1, b, -1), start-a)
+    h.m.face(rings[0][::-1], h.dark, True)
     # Door in its stone frame with a dark room behind it.
     room = h.swatch(410, 850, 485, 940)
     for a, o in ((-1, 1), (1, -1)): x, d = X+a*264*math.sin(math.radians(15)), D-264*math.cos(math.radians(15)); put(h, [(x, h.g, d), (x, h.g, 60), (x, 748, 60), (x, 748, d)], rock, (o, 0, 0)); put(h, [(x, 748, d), (X, 748, D-264), (X, 748, 60), (x, 748, 60)], rock, (0, 0, -1))
@@ -774,8 +835,14 @@ def fort_tower():
     # Broken battlements, each cut like one of the picture.
     kinds = ([(427, 342), (427, 314), (429, 286), (432, 275), (463, 275), (471, 287), (473, 314), (473, 342)], 450), ([(336, 342), (336, 318), (346, 315), (346, 294), (352, 290), (388, 288), (390, 300), (390, 342)], 363), ([(502, 342), (503, 281), (537, 283), (540, 300), (554, 306), (555, 342)], 528), \
         ([(578, 342), (582, 320), (583, 278), (625, 281), (636, 297), (643, 318), (648, 342)], 612), ([(222, 342), (226, 315), (238, 305), (240, 282), (255, 270), (284, 272), (294, 283), (296, 318), (312, 330), (330, 335), (330, 342)], 262)
-    for i, (turn, k) in enumerate(((-66, 2), (-43, 4), (-18.5, 1), (0, 0), (18, 2), (37.5, 3), (63, 1), (87, 0), (109, 3), (133, 2), (157, 0), (180, 1), (203, 3), (225, 2), (248, 0), (271, 1))):
-        merlon(h, X, D, turn, 266, 38, [(x, y-.6 if y == 342 else y) for x, y in kinds[k][0]], kinds[k][1], lambda q, n: moss(q, n) if n.z > .5 else rock(q, n))
+    # The broken end stones have lost their upper courses. Keep the lower
+    # blocks at their measured height and clip the profile at the fracture.
+    fallen = ([(427, 342), (427, 315), (437, 310), (451, 312), (452, 304), (472, 309), (473, 342)], 450)
+    chipped = ([(336, 342), (336, 319), (346, 315), (351, 302), (365, 294), (385, 299), (390, 310), (390, 342)], 363)
+    kinds += fallen, chipped
+    for i, (turn, k) in enumerate(((-66, 5), (-43, 4), (-18.5, 1), (0, 0), (18, 2), (37.5, 3), (63, 5), (87, 6), (109, 5), (133, 2), (157, 1), (180, 0), (203, 6), (225, 3), (248, 5), (271, 6))):
+        top = capstone(i)
+        merlon(h, X, D, turn, 266, 38, [(x, y-.6 if y == 342 else y) for x, y in kinds[k][0]], kinds[k][1], lambda q, n: top(q, n) if n.z > .5 else rock(q, n))
     # Pavilion: base, eight columns, eight scalloped arches, eave and dome.
     O = 22.5; low = lambda y0, y1, r, s: h.m.loft([ring(h, X, D, r, y, 8, O) for y in (y1, y0)], facet(h, X, D, s, warm, h.dark), flat=True)
     low(312, 371, 92, 487); low(288, 313, 86, 487)
