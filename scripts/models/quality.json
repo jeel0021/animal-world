@@ -1,4 +1,9 @@
 {
+ "Airliner": {
+  "mark": "2316df1b6767276c",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
  "Apartment": {
   "mark": "7461dd360e874d82",
   "passed": true,
@@ -9,18 +14,63 @@
   "passed": true,
   "note": "background 0.00%, pulled 1.5%, open edge 12.14 m"
  },
+ "BeachCafe": {
+  "mark": "1600d579f1aff914",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "BeachHouse": {
+  "mark": "5e290026dac0acb0",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
  "Bear": {
   "mark": "5ca4a87203560de7",
   "passed": true,
   "note": "background 0.00%, pulled 3.5%, open edge 0.72 m"
+ },
+ "BlueShed": {
+  "mark": "73292c016760d60a",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "Buffalo": {
   "mark": "fc0a6b07ff7fbcae",
   "passed": true,
   "note": "background 0.18%, pulled 0.5%, open edge 0.15 m"
  },
+ "CargoShip": {
+  "mark": "da19b8a61f2fde34",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
  "ChaiTapri": {
   "mark": "754000c68a733782",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Chimney": {
+  "mark": "1196d40a9b29aaef",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.5%, open edge 0.00 m"
+ },
+ "CityGate": {
+  "mark": "53273a0d0ba4d74e",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "CityShops": {
+  "mark": "523996aead7ce638",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.3%, open edge 0.00 m"
+ },
+ "ControlTower": {
+  "mark": "fd16b3b7a6835b3a",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.6%, open edge 0.00 m"
+ },
+ "Dam": {
+  "mark": "612c96235b1c3f2f",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
@@ -28,6 +78,31 @@
   "mark": "afdc8f6c87e65d90",
   "passed": true,
   "note": "background 0.00%, pulled 1.0%, open edge 0.00 m"
+ },
+ "Factory": {
+  "mark": "869d06544c3ab076",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "FarHouses": {
+  "mark": "3b17d122529ad130",
+  "passed": true,
+  "note": "background 0.07%, pulled 0.5%, open edge 0.00 m"
+ },
+ "FarmBarn": {
+  "mark": "ea6cf75fa9f6db87",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "FortGate": {
+  "mark": "56f88620c4553445",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "FortTower": {
+  "mark": "3602cd431d5609cc",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "Fox": {
   "mark": "681f24f062403bd7",
@@ -43,6 +118,11 @@
   "mark": "ee01fd19ff420669",
   "passed": true,
   "note": "background 0.01%, pulled 0.1%, open edge 0.00 m"
+ },
+ "Hangar": {
+  "mark": "3358b38e71a95d7a",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "Hatchback": {
   "mark": "97e63244976c67f6",
@@ -84,15 +164,35 @@
   "passed": true,
   "note": "touches every vehicle"
  },
+ "Hideout": {
+  "mark": "e02409265c3db14f",
+  "passed": true,
+  "note": "background 0.06%, pulled 0.2%, open edge 0.00 m"
+ },
+ "HillLodge": {
+  "mark": "7234841bfd3e7545",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
  "Jeep": {
   "mark": "e56bb9aed016d9de",
   "passed": true,
   "note": "background 0.00%, pulled 2.5%, open edge 4.34 m"
  },
+ "LakeHouse": {
+  "mark": "7e06640bbed19b5a",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
  "Langur": {
   "mark": "41c736af606d9b1e",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Lighthouse": {
+  "mark": "966bc40d13353d52",
+  "passed": true,
+  "note": "background 0.04%, pulled 0.3%, open edge 0.00 m"
  },
  "Lion": {
   "mark": "772302160f8f4b55",
@@ -101,6 +201,21 @@
  },
  "Lioness": {
   "mark": "30a955efd7fb0848",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Mahal": {
+  "mark": "adcd43a18194b70c",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Mall": {
+  "mark": "c4913380cb99607b",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "MetroStation": {
+  "mark": "c8f84108e55a5756",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
@@ -114,10 +229,20 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, open edge 138.59 m"
  },
+ "Office": {
+  "mark": "2fde93ac620b173f",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
  "PoliceCar": {
   "mark": "eefdef112ad354c1",
   "passed": true,
   "note": "background 0.00%, pulled 1.5%, open edge 4.73 m"
+ },
+ "PortCrane": {
+  "mark": "c0ce59f1b31d67ce",
+  "passed": true,
+  "note": "background 0.06%, pulled 0.0%, open edge 0.00 m"
  },
  "Props": {
   "mark": "0904cf0051c08780",
@@ -134,15 +259,40 @@
   "passed": true,
   "note": "background 0.01%, pulled 0.0%, open edge 0.00 m"
  },
+ "SmallPlane": {
+  "mark": "ab01d848785fe88a",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.5%, open edge 0.00 m"
+ },
+ "Stadium": {
+  "mark": "cd2898ac73f077b0",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
  "Stag": {
   "mark": "e8277707b3c17e38",
   "passed": true,
   "note": "background 0.00%, pulled 2.7%, open edge 0.00 m"
  },
+ "StepTower": {
+  "mark": "98be7c575d2d3684",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.1%, open edge 0.00 m"
+ },
+ "StorageTank": {
+  "mark": "bde0335081549742",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
  "SweetShop": {
   "mark": "f4226a1a2508c10e",
   "passed": true,
   "note": "background 0.06%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Terminal": {
+  "mark": "d8f330b2573bb832",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "Tiger": {
   "mark": "f439f9c1203ab912",
@@ -161,6 +311,41 @@
  },
  "TigressJacket": {
   "mark": "24aa7d947807d888",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "TowerFlats": {
+  "mark": "d187078555984bf9",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "TowerGlass": {
+  "mark": "fe9d4afe2236fecf",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "TowerRound": {
+  "mark": "1dc8441fe8f3202c",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "VillageHouse": {
+  "mark": "7c77a98f9dc4dcd1",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "VillageHut": {
+  "mark": "d7c143b4390b4f89",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Warehouse": {
+  "mark": "e32ff307abd82b19",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "WatchHut": {
+  "mark": "491472c8aa7f3860",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
