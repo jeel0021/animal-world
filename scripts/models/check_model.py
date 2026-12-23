@@ -2,13 +2,14 @@
 blender -b --factory-startup --python-exit-code 1 -P scripts/models/check_model.py -- <folder>/<Name>
 Opens the .blend when there is one, otherwise the game model itself (heroes and old imports, which have no mask to compare). The result is stamped in quality.json.
 Writes tmp/check_<Name>.png: the UV layout on the atlas, then every corner in its paint and again with bad faces marked.
-Red: paint taken from the studio background. Orange: paint pulled long in one direction. Violet: paint that leans on an upright wall. Blue: an open edge with nothing behind it. Green: a wall that faces inwards, in the game it is a hole."""
+Red: paint taken from the studio background. Orange: paint pulled long in one direction. Violet: paint that leans on an upright wall. Blue: an open edge with nothing behind it. Green: a wall that faces inwards, in the game it is a hole. Pink: a visible face in one plain colour, without any of the drawing."""
 import bpy, math, sys
 import numpy as np
 from pathlib import Path
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
 root = Path.cwd(); sys.path.insert(0, str(root/'scripts/models')); import quality, inside_out
+PLAIN = 20   # percent of what can be seen of one thing
 folder, name = sys.argv[-1].split('/'); src = root/f'blender/{folder}/{name}.blend'; built = folder != 'heroes' and src.exists()
 if built: bpy.ops.wm.open_mainfile(filepath=str(src)); built = name+'_MASK' in bpy.data.images
 if not built:
@@ -32,7 +33,7 @@ if len(obs) > 6 and folder != 'heroes' and built and 'Body' not in bpy.data.obje
     bpy.context.view_layer.update()
 B = [(a/7+.02, b/7+.02) for a in range(7) for b in range(7-a)]; total = back = pulled = lean = 0; clear = built and im.channels == 4 and px[3::4].min() < .5   # leaf cards show the background on purpose, because it is cut away
 if clear: ground[:] = False
-size_ = [max((o.matrix_world @ V(c))[i] for o in obs for c in o.bound_box)-min((o.matrix_world @ V(c))[i] for o in obs for c in o.bound_box) for i in range(3)]; worst = []; sheet = atlas*.55; marks = {}
+size_ = [max((o.matrix_world @ V(c))[i] for o in obs for c in o.bound_box)-min((o.matrix_world @ V(c))[i] for o in obs for c in o.bound_box) for i in range(3)]; worst = []; sheet = atlas*.55; marks = {}; dull = []
 for o in obs:
     me = o.data; uv = me.uv_layers[0].data; mw = o.matrix_world; col = me.color_attributes.new('Mark', 'FLOAT_COLOR', 'CORNER'); flags = marks[o.name] = [0, 0]
     for f in me.polygons:
@@ -48,6 +49,7 @@ for o in obs:
             if area > .15 and folder not in ('heroes', 'flora') and abs(e.cross(g).normalized().z) < .3 and size_[2] > 3 and s[0] > 0 and look() > .02:   # on a wall, level lines and upright lines of the paint stay square
                 no = e.cross(g).normalized(); h_ = V((-no.y, no.x, 0)).normalized(); v_ = no.cross(h_); a_, b_ = J @ np.array([h_.dot(x), h_.dot(y)]), J @ np.array([v_.dot(x), v_.dot(y)]); q_ = abs(float(a_ @ b_))/max(float(np.linalg.norm(a_)*np.linalg.norm(b_)), 1e-9)
                 if q_ > .1 and s[1] > s[0]/7: lean += area; mark = mark or (.8, 0, .9); worst.append((area*.4, 'leaning', o.name, f.center))
+        dull.append(area if plain or hit <= .12 and look() < .006 else 0)
         for k in i: col.data[k].color = (*(mark or (.42, .44, .46)), 1)
         for a in range(3):   # the UV edges on the atlas
             q, r = t[a]*full, t[(a+1) % 3]*full; m = int(max(abs(r.x-q.x), abs(r.y-q.y)))+1; ys, xs = np.linspace(q.y, r.y, m).astype(int).clip(0, m_-1), np.linspace(q.x, r.x, m).astype(int).clip(0, n-1); sheet[ys, xs] = (1, .1, .1) if mark else (.2, 1, .9)
@@ -67,9 +69,20 @@ worst.sort(key=lambda q: -q[0]); a, b = back/total*100, pulled/total*100; sheets
 two = any('cull_mode = 2' in p.read_text() for p in (root/f'assets/{folder}').glob('*.tres')); inward, holes = (0, []) if two else inside_out.wrong(V_, tree); owner = [(o, f) for o in obs for f in o.data.polygons]
 for j in holes:
     for k in owner[j][1].loop_indices: owner[j][0].data.color_attributes['Mark'].data[k].color = (0, .8, .1, 1)
-lean = lean/total*100; ok = a < .4 and b < 4 and lean < 1 and inward < 1 and (sheets or length < 15)
-print(f'CHECK {name} {"PASSED" if ok else "FAILED"}: {a:.2f}% of the surface shows background, {b:.1f}% is pulled long, {lean:.1f}% leans, {inward:.1f}% faces inwards, {length:.2f} m of open edge')
-quality.stamp(name, bool(ok), f'background {a:.2f}%, pulled {b:.1f}%, leaning {lean:.1f}%, inwards {inward:.1f}%, open edge {length:.2f} m')
+# plain colour: of what can be seen of each thing from around and above, the share that carries nothing of the drawing
+rays = [V((math.cos(a)*math.cos(b), math.sin(a)*math.cos(b), math.sin(b))) for b in (.1, .7) for a in (0, .785, 1.571, 2.356, 3.142, 3.927, 4.712, 5.498)]+[V((0, 0, 1))]; seen, bare = {}, {}
+for j, (o, f) in enumerate(owner):
+    p = [V_[i] for i in F_[j]]; no = (p[1]-p[0]).cross(p[2]-p[0]); area = no.length/2
+    if area < 1e-9: continue
+    no.normalize(); mid = (p[0]+p[1]+p[2])/3; out = sum(1 for d in rays if d.dot(no) > .15 and tree.ray_cast(mid+no*size*.0005, d)[0] is None)
+    if out == 0: continue
+    seen[o.name] = seen.get(o.name, 0)+area
+    if dull[j]: bare[o.name] = bare.get(o.name, 0)+area; [setattr(o.data.color_attributes['Mark'].data[k], 'color', (1, .1, .6, 1)) for k in f.loop_indices]
+whole = sum(seen.values()); bare = sorted(((q/seen[n_]*100, n_) for n_, q in bare.items() if seen[n_] > whole*.002), reverse=True); dullest = bare[0] if bare else (0, ''); fine = folder == 'far_houses' or dullest[0] < PLAIN
+lean = lean/total*100; ok = fine and a < .4 and b < 4 and lean < 1 and inward < 1 and (sheets or length < 15)
+print(f'CHECK {name} {"PASSED" if ok else "FAILED"}: {a:.2f}% of the surface shows background, {b:.1f}% is pulled long, {lean:.1f}% leans, {inward:.1f}% faces inwards, {length:.2f} m of open edge, {dullest[0]:.0f}% plain colour{" on "+dullest[1] if dullest[1] else ""}')
+if len(bare) > 1 and bare[1][0] > 8: print('   plain colour:', ', '.join(f'{n_} {q:.0f}%' for q, n_ in bare if q > 8))
+quality.stamp(name, bool(ok), f'background {a:.2f}%, pulled {b:.1f}%, leaning {lean:.1f}%, inwards {inward:.1f}%, open edge {length:.2f} m, plain {dullest[0]:.0f}%')
 if len(obs) > 6 and built: print('   by object, background and pulled in cm2:', ', '.join(f'{q[0]} {q[1][0]*1e4:.0f}/{q[1][1]*1e4:.0f}' for q in sorted(marks.items(), key=lambda q: -sum(q[1]))[:14]))
 for w in worst[:6]: print(f'   {w[1]:10} {w[2]:14} at {tuple(round(c, 2) for c in bpy.data.objects[w[2]].matrix_world @ w[3])} {w[0]*1e4:.0f} cm2')
 # pictures

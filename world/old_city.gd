@@ -29,7 +29,9 @@ const PATROL: Array[Vector3] = [
 	Vector3(40.0, 0.1, -106.0), Vector3(44.0, 0.1, -100.0), Vector3(44.3, 0.1, -60.0), Vector3(44.3, 0.1, -26.0), Vector3(43.6, 0.1, -20.0), Vector3(36.0, 0.1, -17.2)]
 const HALF := 150.0  ## the block ends here
 const CELL := 40.0
-const FAR := 330.0  ## metres from which the block is drawn
+const FAR := 330.0  ## metres from which the houses and trees are drawn
+const TALL := 150.0  ## poles, lamps and signs
+const SMALL := 65.0  ## things lower than a person are smaller than a few points further away
 const TILE := 2.0  ## ground squares
 const SOUTH := 0.0
 const EAST := PI / 2.0
@@ -246,13 +248,19 @@ func _house(house: String, at: Vector3, yaw: float) -> void:
 	scene.free()
 
 
+## Metres from which a thing is worth drawing.
+static func _seen_from(thing: String, size: float) -> float:
+	var tall := Things.mesh(thing).get_aabb().size.y * size
+	return SMALL if tall < 1.7 else (TALL if Things.set_of(thing) == "props" else FAR)
+
+
 ## spot: name, x, z, yaw, height above the ground, size
 func _put(spot: Array) -> void:
 	var thing: String = spot[0]
 	var size: float = spot[5] if spot.size() > 5 else 1.0
 	var at := Vector3(spot[1], spot[4] if spot.size() > 4 else 0.0, spot[2])
 	var place := Transform3D(Basis(Vector3.UP, spot[3]).scaled(Vector3.ONE * size if thing != "Hump" else Vector3(size, 1.0, 1.0)), at)
-	var key := [Things.set_of(thing), floori(at.x / CELL), floori(at.z / CELL)]
+	var key := [Things.set_of(thing), floori(at.x / CELL), floori(at.z / CELL), _seen_from(thing, size)]
 	if not _cells.has(key):
 		_cells[key] = []
 	_cells[key].append([thing, place])
@@ -329,7 +337,9 @@ func _toss(thing: String, at: Vector3, mass: float) -> void:
 	body.collision_layer = 8
 	body.collision_mask = 1 | 4 | 8
 	body.mass = mass
-	body.add_child(Things.node(thing))
+	var part := Things.node(thing)
+	part.visibility_range_end = SMALL
+	body.add_child(part)
 	var bounds := Things.mesh(thing).get_aabb()
 	var box := BoxShape3D.new()
 	box.size = bounds.size * 0.96
@@ -343,7 +353,7 @@ func _toss(thing: String, at: Vector3, mass: float) -> void:
 	add_child(body)
 
 
-## Hands the collected things to the renderer: one mesh per set and cell, all ground shadows as one and all wires as one.
+## Hands the collected things to the renderer: one mesh per set, cell and distance, all ground shadows as one and all wires as one.
 func _commit() -> void:
 	var dark := MeshInstance3D.new()
 	dark.mesh = _patches.commit()
@@ -355,7 +365,7 @@ func _commit() -> void:
 		var part := Things.merge(_cells[key], key[0])
 		if key[0] == "nature":
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		part.visibility_range_end = FAR
+		part.visibility_range_end = key[3] + CELL / 2.0  # measured from the middle of the cell
 		add_child(part)
 	var lines := PackedVector3Array()
 	for i in _wires.size() - 2:

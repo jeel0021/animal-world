@@ -21,6 +21,9 @@ const MODELS := [
 	"step_tower", "mahal", "fort_tower", "fort_gate", "city_gate", "dam", "stadium",
 	"factory", "blue_shed", "storage_tank", "chimney", "terminal", "hangar", "control_tower",
 	"lighthouse", "port_crane", "cargo_ship", "airliner", "small_plane", "metro_station",
+	"tile_house_a", "tile_house_b", "tile_house_low", "keeper_house", "plant_tower", "tower_spire",
+	"tower_slant", "tower_fins", "tower_slab", "office_wing", "office_small", "civic_hall",
+	"jet_bridge", "air_service", "air_cargo", "fort_wall_broken", "fort_ruin",
 ]  ## each is assets/<name>/<Name>.glb, a missing one stands as a plain box
 const COLORS := {"shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
 const SETS := ["nature", "wild"]  ## trees far away are pictures from these
@@ -63,6 +66,8 @@ var _reaching: Array[ShaderMaterial] = []
 var _leaf := {}  # set -> how its near trees are painted
 var _reach: float = REACH[0]
 var _bodies := {}  # tile -> solid groups
+var _used := {}  # tile -> the building models it needs
+var _asked := {}  # models being read on another thread
 
 
 func _ready() -> void:
@@ -246,7 +251,7 @@ func _far_things() -> void:
 	var cells := {}
 	for i in int(data.houses):
 		var kind: String = data.kinds[int(_built[i * 5])]
-		if kind == "fort_wall":
+		if kind in ["fort_wall", "fort_wall_broken", "jet_bridge"]:
 			continue
 		if not looks.has(kind):
 			looks[kind] = _plain_box(Vector3(data.sizes[kind][0], data.sizes[kind][2], data.sizes[kind][1]))
@@ -627,6 +632,24 @@ func _drop(tile: Vector2i) -> void:
 	_bodies.erase(tile)
 	_tiles[tile].queue_free()
 	_tiles.erase(tile)
+	_used.erase(tile)
+	_let_go()
+
+
+## Forgets the building models that no tile needs any more, so a long trip does not fill the memory.
+func _let_go() -> void:
+	var needed := {}
+	for tile: Vector2i in _used:
+		needed.merge(_used[tile])
+	for what: String in _meshes.keys():
+		if what in MODELS and not needed.has(what):
+			_meshes.erase(what)
+			_solids.erase(what)
+	for what: String in _asked.keys():
+		if not needed.has(what) and _has_arrived(what):
+			for end: String in [".glb", ".tres"]:
+				_take(_path(what) + end)
+			_asked.erase(what)
 
 
 func _inside(tile: Vector2i) -> bool:
@@ -639,8 +662,12 @@ func _process(_delta: float) -> void:
 			_finish(tile)
 			break
 	var until := Time.get_ticks_usec() + 1500
-	while not _steps.is_empty() and Time.get_ticks_usec() < until:
-		_steps.pop_front().call()
+	for i in _steps.size():
+		if Time.get_ticks_usec() >= until:
+			break
+		var next: Callable = _steps.pop_front()
+		if not next.call():
+			_steps.append(next)  # its model is still being read
 
 
 func _move_ground() -> void:
@@ -716,10 +743,16 @@ func _finish(tile: Vector2i) -> void:
 		_steps.append(_place.bind(tile, body, key[0], made[1][key]))
 
 
-## One group of the same thing, with its solid parts.
-func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> void:
+## One group of the same thing, with its solid parts. False when its model is not here yet.
+func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
 	if not is_instance_valid(body) or _tiles.get(tile) != body:
-		return
+		return true
+	if what in MODELS:
+		if not _used.has(tile):
+			_used[tile] = {}
+		_used[tile][what] = true
+		if not _meshes.has(what) and _made(what) and not _read(what):
+			return false
 	var solid := RID()
 	for spot: Transform3D in spots:
 		var size := spot.basis.x.length()
@@ -736,7 +769,7 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> void:
 		_bodies[tile].append(solid)
 	var look := _look_of(what)
 	if look.is_empty():
-		return
+		return true
 	var middle: Vector3 = spots[0].origin
 	var items := []
 	for spot: Transform3D in spots:
@@ -748,6 +781,41 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> void:
 		part.visibility_range_end = _reach + CELL
 		part.add_to_group("near_plants")
 	body.add_child(part)
+	return true
+
+
+## Reads a building on another thread, so the picture never waits for it. True when look and solid parts are ready.
+func _read(what: String) -> bool:
+	var path := _path(what)
+	if not _asked.has(what):
+		_asked[what] = true
+		for end: String in [".glb", ".tres"]:
+			ResourceLoader.load_threaded_request(path + end)
+		return false
+	if not _has_arrived(what):
+		return false
+	_asked.erase(what)
+	var scene := (_take(path + ".glb") as PackedScene).instantiate()
+	_meshes[what] = [(scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, _take(path + ".tres"), _real_reach(what) + 70.0]
+	var solids := []
+	for solid: CollisionShape3D in scene.find_children("*", "CollisionShape3D", true, false):
+		var spot := Transform3D.IDENTITY
+		var up: Node = solid
+		while up != scene:
+			spot = (up as Node3D).transform * spot
+			up = up.get_parent()
+		solids.append([solid.shape, spot])
+	_solids[what] = solids
+	scene.free()
+	return true
+
+
+func _has_arrived(what: String) -> bool:
+	return [".glb", ".tres"].all(func(end: String) -> bool: return ResourceLoader.load_threaded_get_status(_path(what) + end) != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+
+
+static func _take(path: String) -> Resource:
+	return ResourceLoader.load_threaded_get(path) if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED else load(path)
 
 
 ## Metres to which a building is drawn as its full model.
@@ -785,11 +853,6 @@ func _look_of(what: String) -> Array:
 	if not _meshes.has(what):
 		if what == "fort_wall":
 			_meshes[what] = [_wall_mesh(Vector3(data.sizes[what][0], data.sizes[what][2], data.sizes[what][1])), _road, 700.0]
-		elif _made(what):
-			var path: String = _path(what)
-			var scene := (load(path + ".glb") as PackedScene).instantiate()
-			_meshes[what] = [(scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, load(path + ".tres"), _real_reach(what) + 70.0]
-			scene.free()
 		else:
 			_meshes[what] = []
 			if what in data.sorts and not ROCKS.has(what):
@@ -803,17 +866,7 @@ func _solids_of(what: String, size: float) -> Array:
 	if _solids.has(key):
 		return _solids[key]
 	var out := []
-	if _made(what):
-		var scene := (load(_path(what) + ".glb") as PackedScene).instantiate()
-		for solid: CollisionShape3D in scene.find_children("*", "CollisionShape3D", true, false):
-			var spot := Transform3D.IDENTITY
-			var up: Node = solid
-			while up != scene:
-				spot = (up as Node3D).transform * spot
-				up = up.get_parent()
-			out.append([solid.shape, spot])
-		scene.free()
-	elif data.sizes.has(what):
+	if data.sizes.has(what):
 		var room: Array = data.sizes[what]
 		var box := BoxShape3D.new()
 		box.size = Vector3(room[0], room[2], room[1])
