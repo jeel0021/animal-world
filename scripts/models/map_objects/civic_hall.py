@@ -42,7 +42,7 @@ def civic_hall():
     crop('steel', front[446:452, 46:90], 2)
     crop('pier', front[452:597, 159:171], 2)
     crop('side', front[446:636, 1154:1220], 1.5)
-    crop('plinth', front[611:635, 837:882], 1.6)
+    crop('plinth', np.tile(front[604:637, 1153:1222], (1, 14, 1)), 1)
     crop('tread', top[833:853, 460:1077], 1.3)
     crop('door', front[525:593, 461:471], 2)
     roof = top[148:806, 57:1479].copy()
@@ -101,7 +101,11 @@ def civic_hall():
         return [atlas.uv('wall', u, y-453) for u, y in (uvwall(a, side) for a in q)]
 
     box(22, W-22, 46, D-22, 452, 605, curtain)
-    box(2, W-2, 2, D-2, 606, G, plinth)
+    def base(q, n):
+        if abs(n.z) > .5: return tread(q, n)
+        return [atlas.uv('plinth', u, y-604) for u, y in (uvwall(a, outward(n)) for a in q)]
+
+    box(2, W-2, 2, D-2, 606, G, base)
     box(1, W-1, 1, D-1, 602, 610, tread)
     box(0, W, 0, D, 426, 445, stone)
     box(4, W-4, 4, D-4, 423, 431, beam)
@@ -145,7 +149,7 @@ def civic_hall():
         def panel(q, n):
             if abs(n.z) > .5 or outward(n) != side: return stone(q, n)
             return [atlas.uv('side', (u-l)*66/(r-l), y-446) for u, y in (uvwall(a, side) for a in q)]
-        for l, r in spans: member(side, l, r, 445, G, 1, 24, panel)
+        for l, r in spans: member(side, l, r, 445, 602, 1, 24, panel)
         for x in (67, 196, 304, 418):
             if side == 3: x = D-x
             member(side, x-1.6, x+1.6, 452, 603, 19, 23, silver)
