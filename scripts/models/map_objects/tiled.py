@@ -6,7 +6,7 @@ import numpy as np
 
 class Tiled(Hull):
     def __init__(self, folder, width, height, bounds, wall, sides, roof, eave, stone, wood,
-                 prepare=None, extra=None):
+                 prepare=None, extra=None, projection=0):
         start()
         self.folder = folder
         self.name = ''.join(word.capitalize() for word in folder.split('_'))
@@ -37,7 +37,9 @@ class Tiled(Hull):
         crop('top', plan, (a,b,c,d), 1.08)
         for src, face, side, origin in ((front,'front','side',self.w), (rear,'back','left',self.left)):
             crop(face, src, (x0,eave-10,x1,self.g))
-            crop(side, src, (origin-32,top,origin+self.d+32,self.g), .91)
+            left = origin-32-(projection if side == 'side' else 0)
+            right = origin+self.d+32+(projection if side == 'left' else 0)
+            crop(side, src, (left,top,right,self.g), .91)
         self.A = Atlas(crops, 1024, masks=masks)
         self.M = material(self.name, self.A, metal=0)
         self.root = pivot(self.name, (0,0,0))
