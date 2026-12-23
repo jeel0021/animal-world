@@ -29,6 +29,7 @@ function useGame() {
   }, []);
   React.useEffect(() => {
     clear();
+    if (global.gc) global.gc();   // the last screen's views stay in memory until this runs, and by itself it hardly ever does
     const back = BackHandler.addEventListener('hardwareBackPress', () => {
       if (state.screen !== 'splash') command('screen', state.screen === 'play' ? 'pause' : 'play');
       return true;
