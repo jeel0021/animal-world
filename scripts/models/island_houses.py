@@ -291,17 +291,17 @@ def tower_flats():
     slab(h, 291, 869, 73, 907, -8, 186, stone, h.front, h.side, skip='bt')
     slab(h, 523, 638, 73, 906.6, -35, -7.6, stone, h.front, plaster, skip='btu')
     slab(h, 291, 869, 922, h.g, -55, 186, stone, h.front, h.side, skip='bt')
-    backing(h, 291, 869, 73, h.g, 186, [(1170, 1273), (1273, 1170), (1170, 1273), (1273, 1170), (1170, 1273)])
+    rear(h, 291, 869, 73, h.g, 186, [(1170, 1273), (1273, 1170), (1170, 1273), (1273, 1170), (1170, 1273)])
     h.solid(291, 869, 57, 0, 181); h.solid(291, 869, 906, -55, 0)
     for y0, y1 in ((56, 73), (442, 457), (675, 690), (907, 922)):
-        slab(h, 286, 874, y0, y1, -59, 191, stone, h.front, h.side, orange if y0 != 56 else wear(h, 650, 57, 815, 72))
+        slab(h, 286, 874, y0, y1, -59, 191, stone, h.front, h.side, h.back if h.far else orange if y0 != 56 else wear(h, 650, 57, 815, 72))
         slab(h, 520, 640, y0-(0 if y0 == 56 else 3), y1+1, -65, -58, clay, h.front, clay, skip='')
     slab(h, 288, 872, 291, 295, -11, 188, clay, clay, clay, clay, skip='')
     # Roof: parapet with floor behind it, higher blocks on the corners and in the middle.
     top = lambda *q: wear(h, *q, 'top')
-    crown(h, 290, 870, 36, 56, -55, 188, 36, 52, h.front, h.side, wear(h, 345, 37, 516, 56), h.flat, top(110, 366, 320, 386), h.flat)
+    crown(h, 290, 870, 36, 56, -55, 188, 36, 52, h.front, h.side, h.back if h.far else wear(h, 345, 37, 516, 56), h.flat, top(110, 366, 320, 386), h.flat)
     for a, b, d, e, q in ((288, 342, -57, -8, (36, 343, 99, 386)), (818, 872, -57, -8, (670, 343, 731, 386)), (288, 334, 150, 190, (37, 112, 89, 136)), (826, 872, 150, 190, (680, 112, 731, 136)), (520, 640, -63, -20, (331, 348, 439, 380)), (560, 634, 151, 191, (360, 109, 448, 135))):
-        slab(h, a, b, 29, 56, d, e, top(*q), h.front if d < 0 else wear(h, 290, 30, 340, 56), h.side if a not in (520, 560) else plaster, wear(h, 290, 30, 340, 56), skip='u')
+        slab(h, a, b, 29, 56, d, e, top(*q), h.front if d < 0 else wear(h, 290, 30, 340, 56), h.side if a not in (520, 560) else plaster, h.back if h.far and d > 0 else wear(h, 290, 30, 340, 56), skip='u')
     slab(h, 705, 753, 42, 52.4, 86, 125, top(534, 187, 588, 224), clay, clay, clay, skip='u')
     for x in (788, 797): handrail(h, [(x, 49, -26), (x, 49, 152)], 6, wear(h, 3, 100, 10, 900, 'pipes'))
     # Balconies: floor, front and ends, iron rail on three sides, a pot or a hanging plant.
@@ -321,9 +321,15 @@ def tower_flats():
     for x, r, l in ((361, 0, 36), (350, 1, 28), (360, 2, 28), (350, 3, 28), (360, 4, 26), (361, 5, 30), (356, 7, 24), (363, 8, 32), (350, 9, 26), (655, 0, 22), (819, 2, 22), (819, 4, 22), (655, 5, 18), (820, 5, 24), (670, 7, 30), (822, 8, 24)): plant(x, r, l)
     for x, r, p in ((377, 6, leaf), (347, 10, leaf), (787, 0, pink), (678, 1, leaf), (678, 3, leaf), (805, 6, pink), (787, 9, leaf)): hang(x, r, 20, p)
     # Sides: two real drain pipes and the coolers.
-    for x, s in ((291, -1), (869, 1)):
+    for x, s in ((869, 1),) if h.far else ((291, -1), (869, 1)):
         for l, r in ((3, 10), (13, 20)):
             e = sorted((x-s*.4, x+s*4)); slab(h, *e, 72, h.g, 1146+l-1087, 1146+r-1087, wear(h, l, 100, r, 200, 'pipes'), None, wear(h, l, 0, r, 933, 'pipes'), skip='tu'+('r' if s < 0 else 'l'))
+    # Back: coolers under the windows and two drain pipes, where the back picture has them.
+    if h.far:
+        (l, t, r, b), (x0, x1) = h.far[0], h.far[2][:2]; k = (r-l)/(x1-x0); at = lambda q: x0+(r-q)/k; row = lambda q: h.g-(b-q)/k
+        for y in (91, 163, 236, 313, 386, 476, 549, 621, 708, 779, 855):
+            for q in (504, 754): shell = lambda pts, n, q=q, y=y: [h.A.uv('back', q+16, y+2)]*len(pts); slab(h, at(q+33), at(q), row(y), row(y+25), 185.7, 200, shell, None, None, h.back, skip='f')
+        for q in (346, 358): slab(h, at(q+7), at(q), 72, h.g, 185.7, 193, lambda pts, n, q=q: [h.A.uv('back', q+3.5, b-(p.z/h.s)*k) for p in pts], skip='ftu')
     # Street level: entrance frame, step, planters and pots.
     for a, b, y0, y1 in ((523, 541, 922, 1000), (620, 642, 922, 1000), (541, 620, 922, 935)): slab(h, a, b, y0, y1, -61, -54.6, clay, h.front, skip='b')
     slab(h, 498, 664, 1000, h.g, -78, -54.6, stone, stone, skip='')
