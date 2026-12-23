@@ -11,7 +11,19 @@ def views(sheet, index):
             mask = s.solid[y:y+h//2, x:x+w//4]
             v, u = np.where(mask)
             if len(u):
-                yield key, s.cut((x+u.min(), y+v.min(), x+u.max()+1, y+v.max()+1), True)
+                bounds = (x+u.min(), y+v.min(), x+u.max()+1, y+v.max()+1)
+                # The zinc roof and fine grating contain studio-grey metal pixels.
+                # Keep their enclosed detail, leaving the silhouette and ladder open.
+                rgb,solid = s.cut(bounds,True)
+                if sheet=='cricket_props' and index==2 and key in 'TU':
+                    face = np.s_[14:46,13:-13] if key=='U' else np.s_[14:106,9:-9]
+                    full,inside = s.cut(bounds)
+                    rgb[face],solid[face] = full[face],inside[face]
+                if sheet=='cricket_props' and index==3 and key in 'FB':
+                    # The twenty reflectors are solid, including the grey highlights.
+                    full,inside = s.cut(bounds)
+                    rgb[:94],solid[:94] = full[:94],inside[:94]
+                yield key,(rgb,solid)
 
 
 class Drawing:
@@ -53,3 +65,19 @@ class Drawing:
 
     def section(self, x, X, yz, paint=None):
         self.m.loft([[self.p(u,y,z) for y,z in yz] for u in (x,X)], paint, flat=True)
+
+    def strip(self, key, left, top, right, bottom):
+        """Lay the long edge of a beam along an actual strip of its material."""
+        h,w = self.a.solid[self.name+key].shape
+        def paint(pts,q):
+            edge = max((p-pts[i-1] for i,p in enumerate(pts)),key=lambda e:e.length)
+            u = edge.normalized()
+            v = q.cross(u)
+            a,b = [(min(p.dot(axis) for p in pts),max(p.dot(axis) for p in pts)) for axis in (u,v)]
+            sx,sy = abs(right-left)*w,abs(bottom-top)*h
+            if sx<sy:
+                u,v,a,b = v,u,b,a
+            scale = min(sx/(a[1]-a[0]),sy/(b[1]-b[0]),1.5/self.k)
+            return [self.uv(key,(left+right)/2+(p.dot(u)-sum(a)/2)*scale/w,
+                            (top+bottom)/2+(p.dot(v)-sum(b)/2)*scale/h) for p in pts]
+        return paint
