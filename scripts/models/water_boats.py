@@ -3,53 +3,85 @@ from prop_views import *
 
 
 def hull(d):
-    fishing = d.name=='FishingBoat'
-    # x, half beam, sheer and keel height. The two stems rise above the keel.
-    stations = ([(0,4,94,87),(12,19,81,54),(27,35,76,22),(46,44,72,5),
-                 (78,52,68,0),(116,56,65,0),(174,58.5,63,0),(228,56,65,0),
-                 (270,52,68,0),(304,44,72,6),(323,31,76,24),(337,16,84,61),(348,4,91,85)]
-                if fishing else
-                [(0,3,45,39),(9,19,38,20),(21,30,35,7),(43,41,33,1),
-                 (83,49,32,0),(149,52.5,31,0),(215,49,32,0),(255,41,33,1),
-                 (277,30,35,7),(289,19,38,20),(298,3,45,39)])
+    fish = d.name=='FishingBoat'
+    # Stations give longitudinal position, half beam, rail and keel heights.
+    if fish:
+        stations = [(13,35,75,20),(20,38,74,13),(31,41,73,8),
+                    (46,45,72,6),(68,51,69,3),(103,56,66,3),(140,58,64,3),
+                    (174,58.5,63,3),(214,58,64,3),(252,55,66,3),(283,51,69,3),
+                    (304,44,72,6),(319,36,76,15),(330,25,80,33),(338,15,84,62),(343,6,88,81)]
+    else:
+        half = [(0,8,33,30),(2,14,33,26),(6,21,33,18),(12,28,33,10),
+                (21,35,33,6),(34,44,33,2),(52,49,32,0),(82,51,31,0),(115,52,31,0)]
+        stations = half+[(149,52.5,31,0)]+[(298-x,r,t,b) for x,r,t,b in reversed(half)]
+    # Follow the same plank at every station. A chine never switches projection
+    # midway down the hull, even when a curved face points toward the keel.
+    profile = [(.10,0),(.44,.055),(.70,.19),(.86,.39),(.95,.65),
+               (1,.88),(1,1),(.90,1),(.84,.63),(.69,.37),(.49,.23)]
+    if not fish: profile.pop(4)
+    count = len(profile)
     def ring(x,r,t,b):
-        if fishing and b==0: b=3
-        h = t-b
-        section = [(.12,0),(.50,.09),(.78,.30),(.94,.64),(.98,.87),
-                   (1,.89),(1,1),(.89,1),(.86,.87),(.80,.62),(.65,.37),(.49,.23)]
-        return [d.p(x,d.d/2+sign*r*w,b+h*z) for sign in (-1,1)
-                for w,z in (section if sign<0 else section[::-1])]
-    def wood(pts,q):
-        centre = sum(pts,V())/len(pts)
-        if q.y*centre.y<0 and q.z<.36:
-            return [d.uv("T",.5+p.x/d.k/d.w,.5-p.y/d.k/d.d*.84) for p in pts]
-        if q.z>.36:
-            return d.project('T',pts)
-        if abs(q.x)>.55:
-            return d.project('R' if q.x>0 else 'L',pts)
-        if q.z<-.975: return d.project('U',pts)
-        return d.paint(pts,q)
-    sections = [ring(*s) for s in stations]
-    d.m.loft(sections,wood)
-    # Cross planks rest on the inside slope. The mast passes through the third.
-    if fishing:
-        oak = d.sample('T',.4,.66)
+        def point(w,z,sign):
+            rise = 0
+            if not fish:
+                # The outside corners sweep up while the central keel stays low.
+                crown = {8:1,14:2,21:4,28:5,35:8,44:11,49:13,51:7,52:2,52.5:1}
+                rise = crown[r]*w*w*z
+            u = x+max(0,1-x/46)*13*(1-z) if fish else x
+            return d.p(u,d.d/2+sign*r*w,b+(t-b)*z+rise)
+        return [point(w,z,sign) for sign in (-1,1) for w,z in (profile if sign<0 else profile[::-1])]
+    rings = [ring(*s) for s in stations]
+    def inner(pts,q):
+        # Stay within the timber beyond the red stem fittings at either tip.
+        return [d.uv('T',.5+p.x/d.k/d.w*(.94 if fish else .93),
+                     .5-p.y/d.k/d.d*.82) for p in pts]
+    for idx,(a,b) in enumerate(zip(rings,rings[1:])):
+        for i in range(2*count):
+            j = (i+1)%(2*count)
+            band = min(i,2*count-2-i)
+            end = 3 if fish else 5
+            if (0 if not fish else 1)<=band<count-5 and (idx<end or idx>=len(rings)-1-end):
+                key='L' if idx<end else 'R'
+            elif band<=0: key='U'
+            elif band<count-5: key='F' if i<count else 'B'
+            else: key='T'
+            uv = inner if band>=count-4 else lambda pts,q: d.project(key,pts)
+            if band==count-4:
+                uv = d.strip('T',.22,.37,.37,.58)
+            d.m.face([a[i],b[i],b[j],a[j]],uv)
+    for ring_,key in ((rings[0],'L'),(rings[-1][::-1],'R')):
+        d.m.face(ring_,lambda pts,q:d.project(key,pts),True)
+    # Close the rising floor into each stem, up to the inner edge of the rail.
+    for end,start,key in ([(rings[0],True,'L'),(rings[-1],False,'R')] if fish else []):
+        cut = count-4
+        inside = end[cut:-cut]
+        if start: inside=inside[::-1]
+        d.m.loft([inside,[p+V((d.k if start else -d.k,0,0)) for p in inside]],
+                 lambda p,q: d.project(key,p) if abs(q.x)>.75 else inner(p,q))
+    if fish:
+        oak = d.strip('T',.32,.24,.41,.76)
         for x,r in ((80,47),(137,50),(203,50),(257,47)):
             d.box(x-6,x+6,58.5-r,58.5+r,43,49,
                   lambda p,q: d.paint(p,q) if q.z>.7 else oak(p,q))
         d.bar((201,58.5,12),(201,58.5,194),6,sides=10)
         for z in (66,175,184):
             d.bar((201,58.5,z),(201,58.5,z+5),9,sides=8)
-        # The red keel is visible along the bottom and turns up the bow.
-        d.box(78,270,55,62,0,6,lambda p,q: d.project("U",p) if q.z<-.8 else d.sample("U",.5,.5)(p,q))
-        d.bar((323,58.5,26),(343,58.5,86),5,d.sample('R',.5,.71),6)
-        for x in (0,326):
-            d.box(x,x+22,51,66,81,91,d.sample('F',.04,.55))
+        # Curved stem and stern timbers run into a continuous red keel.
+        path = [(2,81),(13,76),(18,57),(22,32),(30,13),(48,6),(69,3),
+                (283,3),(303,6),(316,15),(327,34),(335,60),(341,81),(345,91)]
+        def keel(pts,q):
+            if q.z<-.65: return d.project('U',pts)
+            if abs(q.x)>.6: return d.project('R' if q.x>0 else 'L',pts)
+            return d.strip('U',.16,.48,.84,.52)(pts,q)
+        d.m.tube([d.p(x,58.5,z) for x,z in path],3*d.k,6,keel)
     else:
-        for x in (0,289):
-            d.box(x,x+9,49,56,38,45,d.sample('T',.015,.49))
-        for y in (38,67):
-            d.box(44,254,y,y+2,6,8,d.sample('T',.58,.57))
+        for x in (0,295):
+            d.box(x,x+3,45,60,30,33.5,d.strip('T',.35,.007,.65,.06))
+    lo,hi = min(p.x for p in d.m.v),max(p.x for p in d.m.v)
+    base = min(p.z for p in d.m.v)
+    for p in d.m.v:
+        p.x = ((p.x-lo)/(hi-lo)-.5)*d.w*d.k
+        p.z -= base
 
 
 def net(d):
@@ -91,12 +123,11 @@ def jetty(d):
             for s in (-1,1):
                 if 0<x+s*45<348:
                     d.bar((x,y,62),(x+s*40,y,100),6,timber,3)
-    d.box(17,331,76,90,94,112)
     for x in (34,174,314):
         d.box(x-7,x+7,23,143,66,80)
 
 
-BOATS = dict(FishingBoat=(hull,348,117,194,6/348,1500),
-             Canoe=(hull,298,105,45,4/298,1500),
+BOATS = dict(FishingBoat=(hull,348,117,194,6/348,1100),
+             Canoe=(hull,298,105,45,4/298,800),
              FishingNet=(net,321,21,240,2/321,300),
              Jetty=(jetty,348,166,126,3/348,300))
