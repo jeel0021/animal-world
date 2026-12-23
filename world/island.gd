@@ -18,7 +18,7 @@ const MODELS := [
 	"shop_house", "haveli", "apartment", "sweet_shop", "garage", "tower_glass", "tower_round",
 	"tower_flats", "office", "mall", "city_shops", "warehouse", "village_house", "village_hut",
 	"farm_barn", "lake_house", "beach_house", "beach_cafe", "hill_lodge", "watch_hut", "hideout",
-	"step_tower", "mahal", "fort_tower", "fort_gate", "city_gate", "dam", "stadium",
+	"step_tower", "mahal", "dome_hall", "red_temple", "round_dome", "fort_tower", "fort_gate", "city_gate", "dam", "stadium",
 	"factory", "blue_shed", "storage_tank", "chimney", "terminal", "hangar", "control_tower",
 	"lighthouse", "port_crane", "cargo_ship", "airliner", "small_plane", "metro_station",
 	"tile_house_a", "tile_house_b", "tile_house_low", "keeper_house", "plant_tower", "tower_spire",
@@ -27,7 +27,7 @@ const MODELS := [
 	"cricket_ground", "sea_wall", "city_wall", "city_wall_tower", "temple_tower", "tile_house_c",
 	"plant_block", "pipe_yard", "grey_hall", "tug_boat", "fish_pier",
 ]  ## each is assets/<name>/<Name>.glb, a missing one stands as a plain box
-const COLORS := {"city_wall": "#b08a63", "city_wall_tower": "#a98460", "temple_tower": "#b0764a", "tile_house_c": "#c9824f", "plant_block": "#b5ab9a", "pipe_yard": "#a9a59c", "grey_hall": "#8f9296", "shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
+const COLORS := {"dome_hall": "#e3d3ae", "red_temple": "#b75a3b", "round_dome": "#58534b", "city_wall": "#b08a63", "city_wall_tower": "#a98460", "temple_tower": "#b0764a", "tile_house_c": "#c9824f", "plant_block": "#b5ab9a", "pipe_yard": "#a9a59c", "grey_hall": "#8f9296", "shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
 const SETS := ["nature", "wild"]  ## trees far away are pictures from these
 const REACH := [55.0, 85.0, 120.0]  ## metres to which trees are real, for Low, Medium and High
 const HOUSE_REACH := 150.0  ## metres to which small buildings are full models
@@ -912,6 +912,10 @@ func _solids_of(what: String, size: float) -> Array:
 		box.size = Vector3(room[0], room[2], room[1])
 		if what != "city_gate" and what != "fort_gate":
 			out.append([box, Transform3D(Basis.IDENTITY, Vector3(0.0, room[2] / 2.0, -room[1] / 2.0))])
+	elif what == "StoneLion":
+		var lion := BoxShape3D.new()
+		lion.size = Vector3(0.92, 2.0, 1.1)
+		out.append([lion, Transform3D(Basis.IDENTITY, Vector3.UP)])
 	elif TRUNK.has(what):
 		var post := BoxShape3D.new()
 		post.size = Vector3(TRUNK[what], 5.0, TRUNK[what])

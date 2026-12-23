@@ -37,6 +37,9 @@ SPECS = [
     ('control_tower', 30,   'stepped', 1.00, dict(sub='tower')),
     ('step_tower',    27,   'stepped', 1.00, dict(tiers=4)),
     ('lighthouse',    25,   'round',   1.00, dict(segs=6)),
+    ('dome_hall',     20,   'dome',    1.10, dict(body=.49, wall=783)),
+    ('red_temple',    32,   'stepped', 1.10, dict(tiers=6, wall=1191)),
+    ('round_dome',    16,   'round',    .90, dict(sub='hemisphere', wall=1152)),
     ('mahal',         24,   'dome',    1.25, dict(body=.72)),
     ('fort_gate',     24,   'open',    1.10, dict(sub='gate', wall=984, arch=(.28, .72, .72))),
     ('city_gate',     24,   'open',    1.10, dict(sub='gate', arch=(.33, .67, .69))),
@@ -229,7 +232,12 @@ def build_one(name, H, kind, opts, info, A):
     y0, g, cx, dm = info['top'], info['g'], info['cx'], (d0+d1)/2
     h = g-y0; sub = opts.get('sub')
 
-    if kind == 'flat':
+    if sub == 'hemisphere':
+        radius = 11/info['s']
+        profile = [(0, 1), (.16, 1), (.17, .88), (.48, .83), (.75, .66), (.94, .35), (1, .09)]
+        rows = [(g-rise*h, radius*scale) for rise, scale in profile]
+        frustum(m, info, cx, 0, rows, 10, P, bot=False, paint=P['fdot'](.52, .53, 'f'))
+    elif kind == 'flat':
         box(m, info, x0, x1, y0, g, d0, d1, p, bot=True)
 
     elif kind == 'gable':
