@@ -340,7 +340,20 @@ def chimney():
     X, D, r = 495, 104, lambda y: float(np.interp(y, [66, 290, 530, 845], [61, 69, 80, 92])); rows = [0, 66, 148, 243, 357, 458, 605, 717, 1024]; there = [0, 64, 143, 238, 352, 455, 602, 716, 1024]
     back = lambda a, b: lambda y: a+np.abs((y-a+4*(b-a)) % (2*(b-a))-(b-a))   # rows to and fro between two courses
     def ready(rgb):
-        raw = rgb.copy(); more = dict(gold=(np.repeat(raw[817:819, 398:480], 4, 0), 1), slab=(raw[841:849, 392:598], 1), floor=(raw[279:285, 432:478], 1), iron=(straight(raw, [(433, 853), (439, 876)], 5), 1), stone=(raw[876:960, 1056:1085], 1), red=(raw[894:901, 443:550], 1))
+        # Unroll a clean sector of the outer grating between two stanchions.
+        plan = picture('buildings/top_8.webp')
+        v, u = np.mgrid[0:22, 0:56]
+        angle = (u+13)/214
+        mesh = sample(plan, 1152+(221-v)*np.sin(angle), 765-.962*(221-v)*np.cos(angle))
+        # Repeat a quarter of the brick lip opposite the ladder.
+        v, u = np.mgrid[0:18, 0:148]
+        angle = (u-74)*math.pi/294
+        lip = sample(plan, 1152+(100-v)*np.sin(angle), 765-.96*(100-v)*np.cos(angle))
+        raw_rim = rgb[519:530, 440:478]
+        rim = .28*raw_rim + .72*raw_rim.mean(2, keepdims=True)
+        raw = rgb.copy(); more = dict(grate=(tiles(mesh, 0, 0, 56, 22, 108, 60), 2.4),
+            rim=(tiles(rim, 0, 0, 38, 11, 68, 11), 2),
+            lip=(lip, 2), apron=(tiles(raw, 983, 885, 1073, 918, 224, 224), 2), gold=(np.repeat(raw[817:819, 398:480], 4, 0), 1), slab=(raw[841:849, 392:598], 1), iron=(straight(raw, [(433, 853), (439, 876)], 5), 1), stone=(raw[876:960, 1056:1085], 1), red=(raw[894:901, 443:550], 1))
         for x, t, c in ((495, 0, 0), (1031, -4, 1)):   # behind rails, brackets and the ladder: the courses beside them
             for a, b, p, q in ((60, 95, 98, 142), (243, 314, 316, 352), (486, 559, 561, 601), (806, 850, 760, 803)): heal(rgb, (x-100, a+t, x+(92 if c else 100), b+t), 0, None if c else raw, lambda y, p=p+t, q=q+t: back(p, q)(y), 2)
         side = rgb.copy(); heal(rgb, (476, 60, 524, 850), 536, side, lambda y: np.interp(y, rows, there), 3); w = 584
@@ -350,27 +363,35 @@ def chimney():
         radius = lambda y: np.interp(y, [66, 290, 530, 845], [61, 69, 80, 92]); sag = lambda y: np.interp(y, [66, 300, 600, 720], [4.5, 4, 1.5, 0]); to = lambda *q: lambda y: np.interp(y, rows, q); rear = to(0, 62, 146, 237, 354, 455, 603, 714, 1024)
         c = drum([(rgb, X, radius, lambda y: y, sag), (side, 1031, radius, to(*there), sag), (far, 497, radius, rear, sag), (far, 1032, radius, rear, sag)], 64, 844, w, 14); more['wall'] = (np.roll(c, -round(w*.625), 1), 1); return more
     h = Works('Chimney', 'chimney', 'chimney', 44, wall=924, ready=ready, dark=(458, 940)); n = 12; ph = [i*360/n-180 for i in range(n+1)]; P = lambda q, p, y: h.at(*h.ring(X, D, q, p, y))
-    gold, floor, iron, stone = (h.grain(k) for k in ('gold', 'floor', 'iron', 'stone'))
+    gold, floor, iron, stone = (h.grain(k) for k in ('gold', 'rim', 'iron', 'stone'))
     for y, z in ((840.3, 690), (690, 530), (530, 290), (290, 67)):
         for i in range(n): a, b = ph[i], ph[i+1]; u, v = (a+180)/360*584, (b+180)/360*584; h.quad([P(r(y), a, y), P(r(y), b, y), P(r(z), b, z), P(r(z), a, z)], 'wall', [(u, y-64), (v, y-64), (v, z-64), (u, z-64)])
     # The mouth of the flue is open and black inside
-    soot = h.disc(X, D, 1153, 757, [(0, 0), (900, 30)]); mouth = h.disc(X, D, 1153, 757, [(42, 80), (71, 205)], .935); mesh = [h.disc(X, D, 1153, 757, [(w, 156), (q, 205)], .935) for w, q in ((68, 88), (79, 98))]
+    soot = h.disc(X, D, 1153, 757, [(0, 0), (900, 30)])
+    mesh = h.swatch(2, 2, 106, 58, 'grate')
+    for i, (a, b) in enumerate(zip(ph, ph[1:])):
+        u = 1+48*(i % 3)
+        h.quad([P(53, a, 56), P(53, b, 56), P(42, b, 56), P(42, a, 56)],
+               'lip', [(u, 1), (u+48, 1), (u+43, 17), (u+5, 17)])
     for i in range(12): a, b = i*30-180, i*30-150; h.m.face([P(42, b, 125), P(42, a, 125), P(42, a, 56), P(42, b, 56)], soot)
     h.m.face([P(42, i*30, 125) for i in range(12)], soot, True)
-    for y, q, inner, high, top in ((56, 71, 42, 27, mouth), (277, 88, r(277), 27, mesh[0]), (520, 98, r(520), 27, mesh[1])): h.gallery(X, D, inner, q, y, y+11, high, 12, 9, floor, floor, iron, gold, r(y+11), top)
+    for y, q, inner, high, top in ((56, 71, 53, 27, mesh), (277, 88, r(277), 27, mesh), (520, 98, r(520), 27, mesh)): h.gallery(X, D, inner, q, y, y+11, high, 12, 9, floor, floor, iron, gold, r(y+11), top)
     # The caged ladder on the front
     def pole(p, y, out): q = r(y)+out; return (X+p, y, D-math.sqrt(q*q-p*p))
-    for s in (-11, 11): h.pipe([pole(s, y, 6) for y in (838, 530, 290, 28)], 1.6, 3, gold)
+    for s in (-11, 11): h.pipe([pole(s, y, 6) for y in (840, 530, 290, 28)], 1.6, 3, gold)
     for y in range(828, 34, -15): a, b = pole(-11, y, 6), pole(11, y, 6); h.ribbon([a, b], 2.4, gold)
-    for lo, hi, hoops in ((816, 491, (807, 745, 683, 620, 557, 492)), (470, 249, (430, 378, 318, 250)), (223, 30, (223, 162, 101, 31))):
+    for hoops in ((807, 745, 683, 620, 557, 492), (466, 430, 378, 318, 250), (223, 162, 101, 31)):
+        lo, hi = hoops[0], hoops[-1]
         arc = lambda y: [(X+15*math.sin(t), y, D-r(y)-3-31*math.cos(t)) for t in (math.pi*k/4 for k in (-2, -1, 0, 1, 2))]
-        for y in hoops: h.ribbon(arc(y), 4, gold)
+        for y in hoops: h.ribbon([pole(-11, y, 6), *arc(y), pole(11, y, 6)], 4, gold)
         for k in (1, 2, 3): h.rod(arc(lo)[k], arc(hi)[k], 2.6, gold, 3)
     # The house at the foot: piers, plinth, cornice and the hood over the door
     side = lambda q, n: h.side(q, n) if abs(n.x) > .5 else h.back(q)
     def block(x0, x1, y0, y1, d0, d1, front=h.front): h.m.box(h.at(x0, y1, d0), h.at(x1, y0, d1), lambda q, n: stone(q, n) if n.z > .5 else h.dark(q, n) if n.z < -.5 else front(q) if n.y < -.5 else side(q, n))
     block(396, 594, 850, 999, 6, 202); [block(x0, x1, 963, 999, d0, d1) for x0, x1 in ((386, 441), (553, 604)) for d0, d1 in ((0, 90), (128, 208))]
-    walk = h.swatch(986, 886, 1076, 920, 'side'); h.apron(X, D, r(840), 107, 106, 840, 851, n, walk, stone)
+    def walk(q, n):
+        return [h.A.uv('apron', 112+p.x/h.s+h.cx-X, 112+p.y/h.s-D) for p in q]
+    h.apron(X, D, r(840), 107, 106, 840, 851, n, walk, h.grain('slab'))
     for x0, x1 in ((391, 410), (580, 599)):
         for d0, d1 in ((2, 21), (187, 206)): block(x0, x1, 866, 965, d0, d1); block(x0-3, x1+3, 862, 872, d0-3, d1+3)
     for d0, d1 in ((21, 51), (163, 187)):
