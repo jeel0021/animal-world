@@ -1275,56 +1275,129 @@ def port_crane():
     return h
 
 def cargo_ship():
-    h = Hull('CargoShip', 'cargo_ship', 'cargo_ship', 80*479/1169, wall=336)
-    h.cx = 160
-    gold = h.swatch(718, 450, 737, 504, 'side')
-    white = h.swatch(1210, 497, 1249, 560, 'side')
-    deck = h.swatch(572, 633, 699, 668, 'side')
-    cable = h.swatch(1364, 424, 1394, 464, 'side')
-    # The bow rakes forward above the waterline. Each station gives the
-    # deck half-width, keel half-width, sheer and keel height.
-    stations = [(0, 6, 3, 578, 584), (21, 52, 10, 582, 617),
-                (44, 86, 23, 587, 741), (85, 113, 66, 594, 750),
-                (177, 127, 94, 618, 751), (861, 127, 94, 618, 751),
-                (898, 127, 94, 601, 751), (1118, 121, 89, 601, 751),
-                (1147, 102, 64, 601, 705), (1169, 61, 30, 601, 663)]
-    rings = []
-    for d, r, k, y, z in stations:
-        chine = min(676, y+(z-y)*.73)
-        rings.append([h.at(160+x, row, d) for x, row in
-                      [(-r, y), (r, y), (.91*r, chine), (k, z), (-k, z), (-.91*r, chine)]])
-    def hull_paint(q, n):
-        if abs(n.z) > .78: return deck(q, n) if n.z > 0 else h.swatch(546, 696, 781, 740, 'side')(q, n)
-        if n.y < -.65: return h.front(q)
-        return h.side(q) if abs(n.x) > .35 else deck(q, n)
-    h.m.loft(rings, hull_paint, flat=True)
-    for a, b, r in ((22, 86, 54), (86, 177, 101), (177, 1119, 119), (1119, 1169, 72)):
-        h.solid(160-r, 160+r, 611, a, b)
-    for a, b, y in [(1199, 1378, 476), (1378, 1461, 530), (1190, 1297, 428)]:
-        foot = 478 if y == 428 else 604
-        h.box(63, 257, y, foot, a-336, b-336, white, h.front, h.side, h.front)
-        h.solid(63, 257, y, a-336, b-336, foot)
-    h.box(45, 275, 451, 470, 850, 970, white, h.front, h.side)
-    h.box(89, 231, 418, 431, 845, 969, white, h.front, h.side)
-    h.section(120, 200, [(1008, 529), (1024, 382), (1073, 382), (1085, 529)],
-              cable, h.side)
-    for a, b, y in [(517, 613, 552), (619, 707, 561), (765, 852, 552),
-                    (860, 938, 561), (943, 1024, 552), (1082, 1136, 553), (1137, 1190, 552)]:
-        for x in (53, 164):
-            h.box(x, x+103, y, 619, a-336, b-336, h.swatch(a+4, y+5, b-4, 591, 'side'),
-                  side=h.side)
+    """Group 3. Hull from its water lines, a rim round the deck, containers, two deck cranes and the bridge with all its masts, pipes and rails."""
+    def tiled(rgb, l, t, r, b): p = rgb[t:b, l:r].copy(); p = np.concatenate([p, p[:, ::-1]], 1); p = np.concatenate([p, p[::-1]], 0); return np.tile(p, (rgb.shape[0]//p.shape[0]+1, rgb.shape[1]//p.shape[1]+1, 1))[:rgb.shape[0], :rgb.shape[1]]
+    def ready(rgb):
+        raw = rgb.copy(); white = tiled(raw, 1216, 552, 1262, 576); W = np.concatenate([raw[552:576, 1216:1262], raw[575:551:-1, 1216:1262]]*2); W = np.concatenate([W, W[:, ::-1]]*3, 1)
+        heal(rgb, (134, 473, 187, 552), 0, white, None, 2); heal(rgb, (1250, 463, 1297, 478), 0, white, None, 1); heal(rgb, (1382, 536, 1404, 604), 0, white, None, 1); heal(rgb, (398, 612, 438, 670), 42, raw, None, 2); heal(rgb, (78, 610, 111, 664), 34, raw, None, 2); heal(rgb, (212, 610, 246, 664), -34, raw, None, 2)
+        plate = tiled(picture('buildings/cargo_ship_top.webp'), 464, 727, 560, 784)[:228, :384]
+        return dict(deck=(plate, .7), gold=(raw[455:466, 640:705], 1.3), white=(W, .8), pipe=(raw[412:455, 1323:1333].transpose(1, 0, 2), 1.3), post=(raw[450:505, 719:736].transpose(1, 0, 2), 1), red=(raw[696:740, 546:640], .8), rust=(raw[634:654, 413:421].transpose(1, 0, 2), 1.5))
+    def roof(rgb):
+        deck, white = tiled(rgb, 464, 727, 560, 784), tiled(rgb, 431, 236, 447, 320)
+        for b in ((468, 72, 556, 172), (376, 120, 417, 240), (412, 120, 444, 194), (580, 120, 612, 194), (606, 120, 648, 240), (371, 318, 402, 362), (620, 318, 652, 362), (456, 366, 568, 1114), (369, 368, 463, 410), (561, 368, 654, 410), (369, 1090, 463, 1114), (561, 1090, 654, 1114), (388, 1132, 424, 1182), (598, 1132, 634, 1182), (408, 1178, 494, 1250), (530, 1178, 614, 1250), (490, 1236, 532, 1300), (455, 1312, 495, 1360), (527, 1312, 568, 1360)): heal(rgb, b, 0, deck, None, 2)
+        heal(rgb, (426, 205, 596, 350), 0, white, None, 2)
+    h = Works('CargoShip', 'cargo_ship', 'cargo_ship', 80*479/1169, wall=336, ready=ready, roof=roof); h.cx = 160; s, m = h.s, h.m; gold, white, pipe, post, red, rust = [h.grain(k) for k in ('gold', 'white', 'pipe', 'post', 'red', 'rust')]
+    X, Y, Z = V((1, 0, 0)), V((0, 1, 0)), V((0, 0, 1))
+    def top(q, n=None, by=0): return [h.A.uv('top', 512+min(155, max(-155, (p.x/s+h.cx-160)*1.245)), min(1490, max(44, 1494-p.y/s*1.245+by))) for p in q]
+    low = h.grain('deck')
+    def cube(x0, x1, y0, y1, d0, d1, paint, front=None, side=None, over=None, back=None, no='u'):   # a box without its hidden faces: u under, t top, f front, b back, l left, r right
+        a, b, c, d, e, f = x0, x1, y0, y1, d0, d1; F = dict(f=(((a, d, e), (b, d, e), (b, c, e), (a, c, e)), front), b=(((b, d, f), (a, d, f), (a, c, f), (b, c, f)), back), r=(((b, d, e), (b, d, f), (b, c, f), (b, c, e)), side), l=(((a, d, f), (a, d, e), (a, c, e), (a, c, f)), side), t=(((a, c, e), (b, c, e), (b, c, f), (a, c, f)), over), u=(((a, d, f), (b, d, f), (b, d, e), (a, d, e)), h.dark))
+        for k, (q, p) in F.items(): k in no or m.face([h.at(*e) for e in q], p or paint, True)
+    def bar(a, b, w, t, paint, o=X, ends=False):
+        a, b = h.at(*a), h.at(*b); v = o.cross((b-a).normalized()).normalized()*s*w/2; k = o*s*t/2; m.loft([[p-v-k, p+v-k, p+v+k, p-v+k] for p in (a, b)], paint, ends, flat=True)
+    def spin(x, y, d, rows, n, paint, caps=True, axis=Z): m.lathe(h.at(x, y, d), axis, [(a*s, b*s) for a, b in rows], n, paint, caps)
+    # hull: stations along the rim, four water lines each
+    line = lambda d: float(np.interp(d, (0, 81, 166, 186, 874, 891), (577, 588, 597.5, 617.5, 617.5, 601.5))); half = lambda d: float(np.interp(d, (0, 40, 87, 130, 181, 240, 1138, 1160, 1168), (1.5, 40, 76, 101, 119, 126, 126, 115, 98)))
+    grid = []
+    for d in (0, 40, 87, 130, 166, 186, 240, 874, 891, 1100, 1138, 1160, 1168):
+        g = min(1, .62+.38*d/240); u = min(1, d/240); w = half(d); a = max(0, (d-1100)/68); grid.append([(w, line(d), d), (w*g*.965, 640, max(d, 27*(1-u)+d*u) if d < 240 else d), (w*g*.905, 672, 44*(1-u)+d*u-4*a), (w*g*.86, 715, 37*(1-u)+d*u-43*a), (max(1, w*g*(.68-.3*a)), 749.5, 60*(1-u)+d*u-46*a)])
+    def skin(q, n): return h.side(q, n) if abs(n.x) > .3 else stern(q) if n.y > .3 else red(q, n)
+    def stern(q): return h.back(q) if h.far else [h.A.uv('side', 1240+(p.x/s+126)*.9, h.g-p.z/s) for p in q]
+    def bow(q, n): return [h.A.uv('front', h.cx+p.x/s, float(np.interp(h.g-p.z/s, (600, 674, 750), (600, 668, 746)))) for p in q] if -n.y > abs(n.x)*.75 else h.side(q, n)
+    P = lambda e, k: h.at(160+k*e[0], e[1], e[2])
+    for a, b in zip(grid, grid[1:]):
+        for i in range(4): m.face([P(a[i+1], 1), P(b[i+1], 1), P(b[i], 1), P(a[i], 1)], bow if a[0][2] < 87 else h.side); m.face([P(b[i+1], -1), P(a[i+1], -1), P(a[i], -1), P(b[i], -1)], bow if a[0][2] < 87 else lambda q, n: h.side(q, V((-1, 0, 0))))
+        m.face([P(a[4], -1), P(b[4], -1), P(b[4], 1), P(a[4], 1)], red, True)
+    e = grid[-1]; [m.face([P(e[i+1], 1), P(e[i+1], -1), P(e[i], -1), P(e[i], 1)], lambda q, n: stern(q), True) for i in range(4)]
+    e = grid[0]; [m.face([P(e[i+1], -1), P(e[i+1], 1), P(e[i], 1), P(e[i], -1)], h.side, True) for i in range(4)]
+    # deck inside a raised rim
+    inner = [(max(.5, w[0][0]-10), w[0][1]+4, min(1158, max(w[0][2], 12)), w[0]) for w in grid]
+    for (a, y, d, o), (b, z, e, u) in zip(inner, inner[1:]):
+        for l, r, w in ((-1, -.4, 64), (-.4, .4, 0), (.4, 1, -64)) if 186 <= d < 874 else ((-1, 1, 0),):   # under the containers the picture shows no deck, so its middle lane is laid there
+            m.face([h.at(160+l*a, y, d), h.at(160+r*a, y, d), h.at(160+r*b, z, e), h.at(160+l*b, z, e)], lambda q, n, w=w: top([p+X*w*1.35*s for p in q]), True)
+        for k in (1, -1):
+            for q in ([h.at(160+k*o[0], o[1], o[2]), h.at(160+k*u[0], u[1], u[2]), h.at(160+k*b, z-4, e), h.at(160+k*a, y-4, d)], [h.at(160+k*a, y-4, d), h.at(160+k*b, z-4, e), h.at(160+k*b, z, e), h.at(160+k*a, y, d)]): m.face(q[::k], top if abs((q[1]-q[0]).cross(q[2]-q[0]).normalized().z) > .5 else h.side, True)
+    a, y, d, o = inner[-1]; m.face([h.at(160-o[0], y-4, 1168), h.at(160-a, y-4, d), h.at(160+a, y-4, d), h.at(160+o[0], y-4, 1168)][::-1], top, True); m.face([h.at(160-a, y-4, d), h.at(160+a, y-4, d), h.at(160+a, y, d), h.at(160-a, y, d)][::-1], top, True)
+    h.wedge([(160+k*half(d), y, d) for d in (0, 87, 181) for k in (1, -1) for y in (611, 700)]); h.solid(41, 279, 611, 181, 1119); h.solid(60, 260, 611, 1119, 1168)
+    # anchors in their hawse rings, bollards and winches on the foredeck
+    for k in (1, -1):
+        c = h.at(160+k*66, 634, 86); o = V((k*.8, -.6, 0)); m.lathe(c-o*s*3, o, [(0, 14*s), (6*s, 13*s)], 8, rust, True); c = c+o*s*5; w = V((.6, .8*k, 0))*k
+        for a, b, t in (((0, 6), (0, -28), 5), ((-15, -19), (0, -29), 5), ((0, -29), (15, -19), 5)):
+            p, q = [c+(w*u+Z*v)*s for u, v in (a, b)]; m.tube([p, q], t*s/2*1.3, 4, rust, True)
+    for x, y, d, r, t in ((74, 594, 132, 6.5, 30), (246, 594, 132, 6.5, 30), (128, 588, 64, 6, 24), (192, 588, 64, 6, 24), (160, 597, 116, 6, 28), (54, 619, 860, 4.5, 40), (266, 619, 860, 4.5, 40)):
+        y = line(d)+4; spin(x, y, d, [(0, r), (t-5, r), (t-5, r+2.5), (t, r+2)], 5, post)
+    for x in (112, 208):
+        y = line(158)+4
+        for u in (-20, 20): cube(x+u-2, x+u+2, y-24, y, 146, 170, post)
+        spin(x-24, y-13, 158, [(0, 8), (48, 8)], 6, lambda q, n: [h.A.uv('top', 438+30*min(1, max(0, (p.x/s+160-x+18)/36)), 1195+34*(.5+.5*max(-1, min(1, (p.z/s-(h.g-y+13))/9)))) for p in q], True, X)
+    # containers: seven a side, coloured as in the pictures
+    tint = dict(t=(522, 609), r=(624, 703), y=(770, 848), t2=(865, 934), r2=(948, 1020), t3=(1086, 1134), y3=(1140, 1187)); lid = dict(t=(1000, 1086), r=(894, 987), y=(790, 880), t2=(690, 778), r2=(587, 676), t3=(486, 574), y3=(790, 880))
+    for x0, row in ((203, 't r y t2 r2 t3 y3'), (51, 't r t2 y r2 t3 y3')):
+        for (a, b, y), k in zip(((517, 613, 552), (619, 707, 560), (765, 852, 552), (860, 938, 560), (943, 1024, 552), (1082, 1136, 552.5), (1137, 1190, 552.5)), row.split()):
+            u, v = tint[k]; e, f = lid[k]; wall = lambda q, n, u=u, v=v, a=a, b=b, y=y: [h.A.uv('side', u+(v-u)*min(1, max(0, (p.y/s-a+336)/(b-a))), y+3+(593-y)*min(1, max(0, (h.g-p.z/s-y)/(621.5-y)))) for p in q]
+            end = lambda q, n, u=u, v=v, x0=x0, y=y: [h.A.uv('side', u+(v-u)*(p.x/s+160-x0)/65, y+3+(593-y)*(h.g-p.z/s-y)/(621.5-y)) for p in q]; hat = lambda q, n, e=e, f=f, a=a, b=b, x0=x0: [h.A.uv('top', 378+77*(p.x/s+160-x0)/65, f-(f-e)*(p.y/s-a+336)/(b-a)) for p in q]
+            if k in ('y', 't2') and x0 == 51: hat = lambda q, n, k=k, a=a, b=b, x0=x0: [h.A.uv('top', 378+77*(p.x/s+160-x0)/65, (880-90*(p.y/s-a+336)/(b-a)) if k == 'y' else (778-88*(p.y/s-a+336)/(b-a))) for p in q]
+            cube(x0, x0+65, y, 621.5, a-336, b-336, wall, end, wall, hat, end, '' if a == 517 else 'u')
+        for a, b in ((181, 371), (429, 688), (746, 854)): h.solid(x0, x0+65, 556, a, b, 618)
+    # deck cranes
     for d in (392, 714):
-        h.box(140, 180, 428, 618, d-14, d+14, gold, side=h.side)
-        h.box(151, 169, 452, 469, d-204, d, gold, side=h.side)
-        h.timber((160, 519, d), (160, 462, d-65), 8, gold)
-        h.timber((160, 468, d-204), (160, 526, d-204), 3, cable)
-        h.box(154, 166, 514, 535, d-210, d-198, gold)
-    for d, y, foot in ((87, 494, 599), (936, 273, 419)):
-        h.timber((160, y, d), (160, foot, d), 7, gold)
-        for row in (y+27, y+59): h.timber((131, row, d), (189, row, d), 4, gold)
-    for x in (38, 282):
-        for d in range(184, 880, 68): h.timber((x, 594, d), (x, 619, d), 3, gold)
-        h.timber((x, 594, 183), (x, 594, 875), 3, gold)
+        C = d+336; col = lambda q, n: [h.A.uv('side', C+(p.y/s-d if abs(n.x) > .5 else p.x/s), min(590, h.g-p.z/s)) for p in q]
+        spin(160, 621.5, d, [(0, 14.5), (91, 14.5), (91.5, 21), (100, 21), (105, 16), (189, 12)], 8, col); spin(152, 426, d+2, [(0, 8), (16, 8)], 8, lambda q, n: h.side(q, n) if abs(n.x) > .8 else gold(q, n), True, X); h.solid(146, 174, 430, d-14, d+14, 618)
+        R = [[h.at(160+a*w, y, d-e) for a, y in ((-1, z), (1, z), (1, t), (-1, t))] for e, w, t, z in ((213, 4, 453, 464), (12, 9, 451.5, 473.5))]; m.loft(R, lambda q, n: h.side(q, n) if abs(n.x) > .7 else [h.A.uv('top', 512+(p.x/s)*1.2, 1040-190*min(1, max(0, (p.y/s-d+213)/200))) for p in q] if n.z > .7 else gold(q, n), True, flat=True)
+        bar((160, 471, d-60), (160, 512, d-12), 7, 7, gold); h.rod((160, 424, d-2), (160, 453, d-190), 2, pipe, 3); spin(155, 468, d-207, [(0, 6), (10, 6)], 6, gold, True, X)
+        for u in (-210, -203): h.rod((160, 468, d+u), (160, 510, d+u), 1.8, pipe, 3)
+        spin(156, 514, d-206.5, [(0, 7), (8, 7)], 6, lambda q, n: h.side(q, n) if abs(n.x) > .8 else pipe(q, n), True, X); h.pipe([(160, 519, d-206), (160, 527, d-205), (160, 533, d-202), (160, 536, d-207), (160, 531, d-212)], [1.6, 2, 2.4, 2.2, 1], 4, pipe, True)
+    # deck house
+    face = lambda q, n: [h.A.uv('front', min(252, max(67, h.cx+p.x/s)), h.g-p.z/s) for p in q]
+    cube(65, 254, 482, 548, 871, 1045, white, face, lambda q, n: h.side(q, n), low, None, 'u'); cube(65, 254, 548, 621.5, 871, 1045, white, None, None, None, None, 't')
+    for x, o in ((254, 1), (65, -1)): m.face([h.at(x+.3*o, 580, 873), h.at(x+.3*o, 580, 1043), h.at(x+.3*o, 547.5, 1043), h.at(x+.3*o, 547.5, 873)][::o], h.side, True)
+    cube(65, 254, 538, 580, 1045, 1119, white, None, lambda q, n: h.side(q, n), None, None, 'fu'); cube(65, 254, 580, 605.5, 1045, 1119, white, None, None, None, None, 'ftu'); cube(58, 261, 532, 539, 1043, 1128, white, None, lambda q, n: h.side(q, n), low, None, ''); cube(56, 263, 476, 483, 912, 1050, white, None, lambda q, n: h.side(q, n), low, None, '')
+    cube(44, 276, 465, 473, 854, 892, white, lambda q, n: h.front(q), lambda q, n: h.side(q, n), low, None, '')
+    for x, y, k in ((66, 45, 1), (253, 275, 1)):
+        for d in (872, 890): m.face([h.at(x, 473, d), h.at(y, 473, d), h.at(x, 489, d)][::1 if y < x else -1][::-1], white, True); m.face([h.at(x, 473, d+.3), h.at(y, 473, d+.3), h.at(x, 489, d+.3)][::1 if y < x else -1], white, True)
+    B = [[h.at(x, y, d) for x, d in ((l, f), (r, f), (r, 959), (l, 959))] for y, l, r, f in ((431, 99, 221, 855.5), (483, 102, 219, 865.5))]
+    for i in range(4): j = (i+1) % 4; m.face([B[1][i], B[1][j], B[0][j], B[0][i]], (lambda q, n: [h.A.uv('front', h.cx+p.x/s, min(463, h.g-p.z/s)) for p in q], lambda q, n: h.side(q, n), white, lambda q, n: h.side(q, n))[i], True)
+    m.face(B[1][::-1], white, True); lidd = lambda q, n=None: [h.A.uv('top', 420+182*(p.x/s+160-89)/142, 358-160*(p.y/s-845)/125) for p in q]; cube(89, 231, 418, 431, 845, 970, white, lambda q, n: h.front(q), lambda q, n: h.side(q, n), lidd, None, ''); cube(134, 186, 454, 476.2, 959, 978, white, None, lambda q, n: h.side(q, n))
+    h.solid(63, 257, 476, 863, 1042, 604); h.solid(63, 257, 530, 1042, 1125, 604); h.solid(63, 257, 428, 854, 961, 478)
+    for x, o in ((254, 1), (65, -1)):   # little balconies at the front corners, and the life rings
+        cube(min(x, x+12*o), max(x, x+12*o), 532, 539, 857, 872, white, lambda q, n: h.front(q), None, None, None, ''); h.pipe([(x+11*o, 532, 871), (x+11*o, 513, 871), (x+11*o, 513, 858), (x, 513, 858)], 1.4, 3, gold); h.rod((x+11*o, 532, 858), (x+11*o, 513, 858), 2.6, gold, 3); h.ribbon([(x+11*o, 522, 871), (x+11*o, 522, 858), (x, 522, 858)], 1.8, gold)
+        spin(x if o > 0 else x-4, 540.5, 935.5, [(0, 13), (4, 12)], 8, lambda q, n: h.side(q, n) if abs(n.x) > .7 else [h.A.uv('side', 1272, 529.5)]*len(q), True, X); a = 226.5 if o > 0 else 91.5; m.lathe(h.at(a, 530.5, 871.5), -Y, [(0, 13*s), (4*s, 12*s)], 8, lambda q, n: h.front(q) if n.y < -.7 else [h.A.uv('front', a, 519.5)]*len(q), True)
+    # funnel, open at the top
+    def stack(q, n):
+        i = 0 if abs(n.x) > .7071 else 1; return [h.A.uv('side', 1386+max(-1, min(1, ((p.y/s-1050) if i == 0 else p.x/s)/r_(h.g-p.z/s)))*(r_(h.g-p.z/s)-1.5), min(476, h.g-p.z/s) if h.g-p.z/s < 482 else 482+(h.g-p.z/s-482)*.45) for p in q]
+    r_ = lambda y: float(np.interp(y, (380, 478, 535), (24.5, 31, 34)))
+    spin(160, 532.3, 1050, [(0, 34), (54.3, 31), (126.3, 26.2), (127.3, 27), (129.3, 27), (130.3, 25.8), (152.3, 24.5)], 12, stack, False)
+    ring = lambda y, r: [h.at(160+r*math.cos(t), y, 1050+r*math.sin(t)) for t in (2*math.pi*i/12 for i in range(12))]; A, B, C = ring(380, 24.5), ring(380, 21), ring(400, 20)
+    for i in range(12): j = (i+1) % 12; m.face([A[i], A[j], B[j], B[i]], h.dark, True); m.face([B[i], B[j], C[j], C[i]], h.dark, True)
+    m.face(C, h.dark, True)
+    # vent pipes
+    for x in (92, 228): h.pipe([(x, 478, 992), (x, 415, 992), (x, 404, 996), (x, 400, 1006)], 6.6, 6, pipe, True)
+    for x in (72, 248): h.pipe([(x, 533, 1108), (x, 498, 1108), (x, 490, 1111), (x, 486, 1119)], 5, 5, pipe, True)
+    h.pipe([(160, 606, 1130), (160, 570, 1130), (160, 562, 1125), (160, 562, 1118)], 6, 6, pipe, True)
+    for x, d in ((132, 419), (188, 419), (132, 740), (188, 740)): spin(x, 621.5, d, [(0, 5.5), (46, 5.5)], 6, pipe)
+    # masts and lamps
+    def glass(x, y, d, t, r): return lambda q, n: [h.A.uv('side', 1270+max(-1, min(1, ((p.x/s+160-x)+(p.y/s-d))/r))*5, 288-14.5*min(1, max(0, (y-h.g+p.z/s)/t))) for p in q]
+    def light(x, y, d, r, t=16): spin(x, y, d, [(0, r), (t*.55, r), (t*.8, r*.9), (t, .5)], 6, glass(x, y, d, t, r))
+    spin(160, 418.5, 933, [(0, 7), (128, 4)], 6, post); light(160, 291, 933, 6.5); bar((142, 302, 929), (178, 302, 929), 5, 5, gold, Z, True); bar((160, 302, 913), (160, 302, 944), 4, 4, gold, X, True); bar((123, 342, 927), (197, 342, 927), 5, 5, gold, Z, True); bar((160, 343, 890), (160, 343, 928), 5, 5, gold, X, True); bar((160, 356, 938), (160, 356, 965), 3, 3, gold, X, True); h.rod((160, 332, 963), (160, 419, 963), 2, pipe, 3)
+    for x in (133, 191): light(x, 340, 927, 3.5, 9)
+    for x in (107, 213): h.rod((x, 418.5, 884), (x, 374, 884), 4, gold, 4); spin(x, 374, 884, [(0, 8), (1.5, 8)], 5, gold); light(x, 373, 884, 6.5, 17)
+    y = line(88)+4; spin(160, y, 88, [(0, 5), (86, 2.8)], 6, post); light(160, y-85, 88, 5); bar((144, 532, 85), (176, 532, 85), 4, 4, gold, Z, True)
+    # rails: round the hull, on the bridge, its wings and the upper decks
+    def stake(x, y, d, high):   # a flat post, turned half way so it shows from every side
+        a, b = h.at(x, y+.4, d), h.at(x, y-high, d); o = V((.7, .7 if x < 160 else -.7, 0))*s*1.5; k = V((-o.y, o.x, 0))*.15; q = [a-o, a+o, b+o, b-o]; m.face([p+k for p in q[::-1]], gold, True); m.face(q, gold, True)
+    def rail(path, posts, high=22, w=1.7, mid=True):
+        up = [(x, y-high, d) for x, y, d in path]; h.pipe(up, w, 3, gold); mid and h.ribbon([(x, y-high*.52, d) for x, y, d in path], 2, gold, True, abs(path[0][2]-path[-1][2]) < 1)
+        L = np.concatenate([[0], np.cumsum([math.dist(a, b) for a, b in zip(path, path[1:])])])
+        for t in np.linspace(0, L[-1], posts): x, y, d = [float(np.interp(t, L, [p[i] for p in path])) for i in range(3)]; stake(x, y, d, high)
+    edge = lambda k, ds: [(160+k*max(1, half(d)-4), line(d), d) for d in ds]
+    for k in (1, -1):
+        rail(edge(k, (6, 40, 87, 130, 166)), 8, 19); rail(edge(k, (188, 240, 868)), 20, 22); rail([(160+k*122, 601.5, 896), (160+k*122, 601.5, 1138), (160+k*101, 601.5, 1164), (160, 601.5, 1164)], 14, 21); h.rod((160+k*122, 595, 868), (160+k*122, 580.5, 896), 3.4, gold, 3)
+        for c in (427, 620, 717, 768, 874, 1002, 1082, 1204):
+            d = c-336; x = 160+k*(half(d)-5); y = line(d); cube(x-5, x+5, y-24.5, y, d-5, d+5, post)
+        rail([(160+k*97, 476, 914), (160+k*97, 476, 1048)], 6, 17); rail([(160+k*97, 532.5, 1052), (160+k*97, 532.5, 1125), (160, 532.5, 1125)], 6, 18)
+        rail([(160+k*62, 465, 857), (160+k*113, 465, 857), (160+k*113, 465, 890)], 5, 17); rail([(160, 418.5, 850), (160+k*67, 418.5, 850), (160+k*67, 418.5, 964), (160, 418.5, 964)], 9, 18)
+    for d in (1054, 1063): h.rod((257, 604, d), (257, 498, d), 2.6, gold, 3)
+    for i in range(10): h.rod((257, 600-10*i, d-9), (257, 600-10*i, d), 2.2, gold, 3)
     return h
 
 
