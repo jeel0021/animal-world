@@ -34,6 +34,7 @@ var pacing := preload("res://host/frame_pacing.gd").new()
 
 var vehicles: Array[CharacterBody3D] = []
 var active_vehicle: CharacterBody3D = null
+var _enter_until := 0  ## Enter was pressed while hurt or striking: get in once free, up to this time
 var bystanders: Array[CharacterBody3D] = []  ## the two practice partners
 var people: Array[CharacterBody3D] = []  ## everyone else in the street
 var patrol: Node  ## the officer driving the police car, until somebody takes it
@@ -135,6 +136,11 @@ func _warm_up(parts: Array) -> void:
 
 func _physics_process(_delta: float) -> void:
 	island.follow(player.global_position)
+	if _enter_until > 0 and player.reactions.rank <= player.Reactions.Rank.EMOTE:
+		var late := Time.get_ticks_msec() > _enter_until
+		_enter_until = 0
+		if active_vehicle == null and not late:
+			_on_enter_exit()
 
 
 ## Nobody swims yet. In deep water you come back to the last dry place.
@@ -363,7 +369,9 @@ func _on_enter_exit() -> void:
 		cam_rig.set_target(player, 4.8, 1.45, false)
 		return
 	if player.reactions.rank > player.Reactions.Rank.EMOTE:
+		_enter_until = Time.get_ticks_msec() + 2500
 		return
+	_enter_until = 0
 	var near := _nearest_vehicle(ENTER_REACH)
 	if near == null:
 		commands.say("No vehicle nearby")
