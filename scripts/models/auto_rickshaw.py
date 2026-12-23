@@ -29,7 +29,7 @@ roof = [arch(*q) for q in ((1188, 131, 172, W*.95), (1150, 106, 200, W*.985), (1
 canvas = lambda pts, n: side(pts) if abs(n.x) > .75 else back(pts) if n.y > .8 else top(pts)
 for a, b in zip(roof, roof[1:]):
     for i in range(10): q = [a[i], b[i], b[i+1], a[i+1]]; m.face(q[::-1], canvas); m.face([p-V((0, 0, .012)) for p in q], dot('side', 330, 210))
-m.face([roof[-1][i] for i in range(10, -1, -1)], back)
+m.face(roof[-1], back)
 # sides, posts and floor
 k = len(m.f); t = .035; w = W-t/2-.004
 rear = [(112, 214), (300, 214), (298, 300), (298, 490), (325, 525), (347, 640), (385, 690), (405, 730), (400, 800), (385, 800), (355, 740), (305, 700), (257, 688), (205, 700), (160, 740), (130, 790), (68, 780), (68, 493)]
@@ -55,7 +55,7 @@ DOOR = (1086, 1100, 1150, 1156, 1130, 1116, 1102, 1084, 1078)   # front edge of 
 for s_ in (0, 10):
     x = -1 if s_ == 0 else 1; e = [n[s_] for n in nose]; d = [V((p.x, Y(px), p.z)) for p, px in zip(e, DOOR)]; IN = V((-x*.03, 0, 0))
     for j in range(8):
-        q = [e[j], e[j+1], d[j+1], d[j]]; q = q if x < 0 else q[::-1]; m.face(q, side); m.face([p+IN for p in q[::-1]], YELLOW if j < 3 else DARK); r_ = [d[j], d[j+1], d[j+1]+IN, d[j]+IN]; m.face(r_ if x < 0 else r_[::-1], YELLOW if j < 3 else GREEN)
+        q = [e[j], e[j+1], d[j+1], d[j]]; q = q if x > 0 else q[::-1]; m.face(q, side); m.face([p+IN for p in q[::-1]], YELLOW if j < 3 else DARK); r_ = [d[j], d[j+1], d[j+1]+IN, d[j]+IN]; m.face(r_ if x > 0 else r_[::-1], YELLOW if j < 3 else GREEN)
 m.box((-W*.8, Y(1130), Z(815)), (W*.8, Y(1076), Z(742)), DARK)   # floor by the driver's feet, inside the nose
 g = Mesh(lambda pts, n: [(0, 0)]*len(pts))
 for i in range(1, 9): g.face([nose[1][i], nose[2][i], nose[2][i+1], nose[1][i+1]])
@@ -70,7 +70,7 @@ def fender(c, r, a0, a1, half, inner, n=9, shell=None):
     c = V(c); s = 1 if c.x >= 0 else -1; arc = [(half, -inner), (half*.92, -.008), (half*.4, .006), (-half*.4, .006), (-half*.92, -.008), (-half, -inner)]; rings = []
     for i in range(n+1): a = math.radians(a0+(a1-a0)*i/n); d = V((0, -math.sin(a), math.cos(a))); rings.append([c+d*(r+q)+V((x, 0, 0)) for x, q in arc])
     for i in range(n):
-        for j in range(5): q = [rings[i][j], rings[i+1][j], rings[i+1][j+1], rings[i][j+1]]; yield q, j
+        for j in range(5): q = [rings[i][j+1], rings[i+1][j+1], rings[i+1][j], rings[i][j]]; yield q, j
 for s in (1, -1):
     for q, j in fender(at(257, 826, s*(W+.015)), 172*S, -82, 74, .055, .05): m.face(q, lambda p, n: side(p) if abs(n.x) > .6 else [A.uv('back', 760+math.degrees(math.atan2(v.y-Y(257), v.z-Z(826)))*.8, 598+(v.x-s*W)*250) for v in p])
 m.tube([at(257, 826, -W+.12), at(257, 826, W-.12)], .035, 6, STEEL); m.box((-.13, Y(330), Z(850)), (.13, Y(180), Z(790)), STEEL)
@@ -79,7 +79,7 @@ m.build('Body', M, root); body = m.tris; g.build('Glass', GLASS, root)
 
 hub = at(1330, 830); steer = pivot('Steering', hub, root); m = Mesh(side)
 m.edge = 0
-for q, j in fender(hub, 178*S, -88, 46, .155, .045, 10): m.face(q, lambda p, n: side(p) if abs(n.x) > .6 else [A.uv('back', 800+math.degrees(math.atan2(v.y-hub.y, v.z-hub.z))*1.1, 598+v.x*130) for v in p]); m.face([v-(v-hub).normalized()*.006 for v in q[::-1]], DARK)
+for q, j in fender(hub, 178*S, -10, 46, .155, .045, 10): m.face(q, lambda p, n: side(p) if abs(n.x) > .6 else [A.uv('back', 800+math.degrees(math.atan2(v.y-hub.y, v.z-hub.z))*1.1, 598+v.x*130) for v in p]); m.face([v-(v-hub).normalized()*.006 for v in q[::-1]], DARK)
 m.edge = Mesh.edge
 k = len(m.f); m.tube([at(1296, 660, .085), at(1300, 760, .085), at(1330, 830, .085)], [.030, .032, .020], 7); m.mirror(k); m.tube([hub+V((-.10, 0, 0)), hub+V((.10, 0, 0))], .018, 6, STEEL); m.build('Fork', M, steer); fork = m.tris
 col = at(1130, 440); hb = pivot('Handlebar', col, root); m = Mesh(None); gx = .345   # turns about its own column

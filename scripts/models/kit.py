@@ -118,8 +118,11 @@ class Mesh:
         if n.length < 1e-9: return
         k = len(self.v); self.v += pts; self.f.append(tuple(range(k, k+len(pts)))); u = (paint or self.paint)(pts, n.normalized()); self.uv += fold(pts, u, n.normalized(), self.edge) if self.edge else u; self.flat.append(flat)
     def loft(self, rings, paint=None, caps=True, closed=True, flat=False):
-        """Skin over rings with the same number of points. Seen along the path, points go anticlockwise."""
+        """Skin over rings with the same number of points. A closed body always faces outwards, whatever way its rings go round."""
         n = len(rings[0])
+        if caps and closed:
+            q = [[V(p) for p in r] for r in rings]; c = sum((p for r in q for p in r), V())/(n*len(q)); vol = lambda *f: sum((f[0]-c).dot((f[i]-c).cross(f[i+1]-c)) for i in range(1, len(f)-1))
+            if sum(vol(a[i], a[(i+1) % n], b[(i+1) % n], b[i]) for a, b in zip(q, q[1:]) for i in range(n))+vol(*q[0][::-1])+vol(*q[-1]) < 0: rings = [list(r)[::-1] for r in rings]
         for a, b in zip(rings, rings[1:]):
             for i in range(n if closed else n-1): j = (i+1) % n; self.face([a[i], a[j], b[j], b[i]], paint, flat)
         if caps and closed: self.face(rings[0][::-1], paint, True); self.face(rings[-1], paint, True)
