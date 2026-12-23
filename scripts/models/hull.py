@@ -76,3 +76,49 @@ class Hull(House):
         self.m.face(a, lambda q, n: self.front(q), True)
         if back: self.m.face(b[::-1], (lambda q, n: self.front(q)) if back == 'front' else p, True)
         for i in range(len(a)): self.m.face([a[i], a[i-1], b[i-1], b[i]], p, True)
+
+    def patch(self, l, t, r, b, view='front'):
+        """Lay a clean sample on a face in its own plane, with uniform texel scale."""
+        def paint(pts, n=None):
+            u = (pts[1]-pts[0]).normalized()
+            v = (pts[-1]-pts[0]).cross(u).normalized().cross(u)
+            xy = np.array([(p.dot(u), p.dot(v)) for p in pts])
+            xy -= xy.min(0)
+            k = min(np.array([r-l, b-t])/np.maximum(xy.max(0), .0001))
+            return [self.A.uv(view, l+x*k, t+y*k) for x, y in xy]
+        return paint
+
+    def timber(self, a, b, width, paint, depth=None):
+        """Square or rectangular beam between two measured centres, including ends."""
+        a, b = self.at(*a), self.at(*b)
+        axis = (b-a).normalized()
+        ref = V((0, 1, 0)) if abs(axis.y) < .95 else V((1, 0, 0))
+        u = axis.cross(ref).normalized()*self.s*width/2
+        v = axis.cross(u).normalized()*self.s*(depth or width)/2
+        self.m.loft([[p-u-v, p+u-v, p+u+v, p-u+v] for p in (a, b)], paint, flat=True)
+
+    def box(self, x0, x1, y0, y1, d0, d1, paint, front=None, side=None, back=None):
+        def face(q, n):
+            if front and n.y < -.9: return front(q, n)
+            if back and n.y > .9: return back(q, n)
+            if side and abs(n.x) > .9: return side(q, n)
+            return paint(q, n)
+        self.m.box(self.at(x0, y1, d0), self.at(x1, y0, d1), face)
+
+    def section(self, a, b, profile, paint, side=None):
+        """Extrude a side profile. Use a material sample on the returns."""
+        rings = [[self.at(x, y, d) for d, y in profile] for x in (a, b)]
+        if sum(p.y*q.z-p.z*q.y for p, q in zip(rings[0], rings[0][1:]+rings[0][:1])) < 0:
+            for ring in rings: ring.reverse()
+        self.m.loft(rings, lambda q, n: (side or self.side)(q, n) if abs(n.x) > .9 else paint(q, n), flat=True)
+
+    def turret(self, x, d, profile, count, sample=None):
+        """Keep each quadrant on the same local tower, including offset cupolas."""
+        centre = x if sample is None else sample
+        def paint(q, n):
+            if abs(n.z) > .96 and abs(q[0].z-q[-1].z) < .0001: return self.flat(q, n)
+            return [self.A.uv('front', centre+(p.x/self.s+self.cx-x if abs(n.y) >= abs(n.x)
+                    else p.y/self.s-d), self.g-p.z/self.s) for p in q]
+        rings = [[self.at(x+r*math.cos(t), y, d+r*math.sin(t))
+                  for t in (2*math.pi*i/count for i in range(count))] for y, r in profile]
+        self.m.loft(rings, paint)
