@@ -3736,6 +3736,81 @@ def small_plane():
     m.lathe(h.at(401.5, 598, 609), X, [(0, 13*s), (2*s, 15*s), (7*s, 15*s), (9*s, 13*s)], 10, lambda q, n: h.side(q, n) if abs(n.x) > .8 else dark(q, n), True)
     return h
 
+def jet_bridge():
+    """Group 3. Glazed passage on hydraulic bogies, folded seal at the aircraft end."""
+    def clean_handles(rgb):
+        heal(rgb, (135,453,165,490), (0, -39), soft=1)
+    def ready(rgb):
+        clean_handles(rgb)
+        return dict(white=(tiles(rgb, 500, 350, 603, 387, 340, 84), .7),
+                    steel=(tiles(rgb, 815, 550, 984, 564, 320, 60), .8),
+                    tread=(rgb[708:765, 96:111].transpose(1, 0, 2), 1),
+                    hose=(rgb[343:538, 346:355].transpose(1, 0, 2), 1))
+    def roof(rgb):
+        panel = rgb[367+10:451, 825:889].copy()
+        for y in (286, 742):
+            for x in (830, 919): rgb[y-50:y+50, x:x+64] = panel[np.arange(100)*74//100]
+            heal(rgb, (881, y-34, 931, y+34), (0, -41), rows=lambda yy: yy*0+y)
+    h = Works('JetBridge', 'jet_bridge', 'jet_bridge', 6, wall=313, ready=ready, roof=roof, rear=clean_handles)
+    h.cx = 149
+    white, steel, tread, hose = [h.grain(k) for k in ('white','steel','tread','hose')]
+    def plan(q, n):
+        if abs(n.z) < .65: return white(q, n)
+        return [h.A.uv('top', (629 if n.z > 0 else 907)+p.x/h.s*.79,
+                       1003-p.y/h.s*.815 if n.z > 0 else 21+p.y/h.s*.815) for p in q]
+    def flank(q, n):
+        return [h.A.uv('side' if n.x > 0 else 'left', 313+p.y/h.s if n.x > 0 else 1515-p.y/h.s, h.g-p.z/h.s) for p in q]
+    def rear(q, n=None):
+        return [h.A.uv('back', 148-p.x/h.s*.97, min(550, max(326, h.g-p.z/h.s))) for p in q]
+    # Recess each run of glass behind the seven mullions.
+    for look, x in (('right', 270), ('left', 28)):
+        edges = [91, 163, 305, 450, 595, 744, 894, 1054, 1138]
+        h.pierced(look, x, 88, 1140, 342, 544, [(l+3, r-3, 399, 477, 5, flank) for l,r in zip(edges, edges[1:])], flank, white)
+    h.box(25, 273, 324, 343, 74, 1142, plan, white, flank, white)
+    h.box(27, 271, 543, 571, 79, 1142, plan, steel, flank, steel)
+    h.box(134, 164, 566, 577, 85, 1142, steel)
+    h.solid(25, 273, 324, 74, 1142, 571)
+    # Terminal surround and recessed double doors.
+    for at, look, paint, depth, top, bottom in ((1203,'back',rear,14,313,564), (0,'front',h.front,34,326,551)):
+        sign = 1 if at == 0 else -1
+        a, b = (34,264) if at == 0 else (23,275)
+        h.pierced(look, at, a, b, top, bottom, [(74,224,372,545,depth,paint)], paint, hose if at == 0 else white)
+        for x in (140,158):
+            h.pipe([(x,456,at+sign*(depth+1)),(x,456,at+sign*(depth-7)),
+                    (x,486,at+sign*(depth-7)),(x,486,at+sign*(depth+1))], 2, 3, steel)
+    h.box(24, 274, 312, 565, 1140, 1146, white)
+    h.box(22, 276, 304, 313, 1127, 1203, plan, white, flank, white)
+    h.box(23, 275, 564, 577, 1139, 1203, white, white, flank, steel)
+    for x in (23, 265): h.box(x, x+10, 313, 564, 1139, 1202, white, white, flank, white)
+    h.box(22, 276, 310, 565, 73, 89, white, h.front, flank, white)
+    h.solid(23, 275, 304, 1139, 1203, 577)
+    h.solid(33, 265, 326, 0, 74, 551)
+    folds = []
+    for i in range(11):
+        k = (i%2)*4
+        folds.append([h.at(x, y, i*7.35) for x,y in ((34-k,326-k),(264+k,326-k),(264+k,551+k),(34-k,551+k))])
+    outward(h, folds, lambda q,n: flank(q,n) if abs(n.x) > .5 else plan(q,n), False, False)
+    for d in (313, 922):
+        h.box(30, 268, 545, 579, d-28, d+28, steel, steel, flank, steel)
+        def leg(q, n):
+            if h.g-sum(p.z for p in q)/len(q)/h.s > 698: return steel(q, n)
+            return [h.A.uv('side', 626+(.88*(p.y/h.s-d) if abs(n.x) > .6 else .88*p.x/h.s), h.g-p.z/h.s) for p in q]
+        h.pipe([(149,y,d) for y in (578,608,612,669,671,698,700,739)],
+               [18,18,11,11,16,16,12,12], 6, leg)
+        h.pipe([(105,739,d),(193,739,d)], 13, 8, steel)
+        h.pipe([(165,577,d+19),(168,617,d+23),(177,655,d+37),(171,680,d+29),(157,684,d+10)], 2, 3, hose)
+        for x in (104,194):
+            def wheel(q, n):
+                if abs(n.x) < .8: return tread(q,n)
+                centre = (627 if d == 313 else 1235) if n.x > 0 else (1235 if d == 313 else 627)
+                return [h.A.uv('side' if n.x > 0 else 'left', centre+math.copysign(1,n.x)*(p.y/h.s-d)*.94, 740-(p.z/h.s-38)*.94) for p in q]
+            h.m.lathe(h.at(x, h.g-38, d), (1,0,0), [(u*h.s,r*h.s) for u,r in ((-14,34),(0,38),(14,34))], 10, wheel, True)
+            h.solid(x-14,x+14,h.g-76,d-38,d+38)
+        h.solid(130,168,575,d-18,d+18,747)
+        h.solid(103,195,726,d-14,d+14,752)
+    return h
+
+
 def metro_station():
     h = Hull('MetroStation', 'metro_station', 'metro_station', 20*543/1080, wall=1242); h.cx = 568; k = .8*h.A.at['front'][2]
     for n, q in (('rose', (44, 719, 123, 768)), ('palm', (352, 692, 430, 768)), ('tub', (339, 768, 436, 805)), ('small', (56, 766, 104, 805))): spare(h, n, art(h, *q))
