@@ -134,6 +134,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "FloodlightMast": {
+  "mark": "6ac88b36dcee6988",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "FortGate": {
   "mark": "d12244135a923cc2",
   "passed": true,
@@ -228,6 +233,21 @@
   "mark": "badafea128d691ab",
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 3.94 m"
+ },
+ "IslandRoad": {
+  "mark": "bfd43a7aab7da23f",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.9%, leaning 0.0%, inwards 0.0%, open edge 8.36 m, plain 9%"
+ },
+ "IslandVillage": {
+  "mark": "5924164a3ae3f0c1",
+  "passed": true,
+  "note": "background 0.00%, pulled 2.7%, leaning 0.0%, inwards 0.0%, open edge 1.48 m, plain 18%"
+ },
+ "IslandWild": {
+  "mark": "3558235b29fe9562",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 3.54 m, plain 0%"
  },
  "Jeep": {
   "mark": "5ff358fc4859bb02",
@@ -335,9 +355,9 @@
   "note": "background 0.00%, pulled 0.2%, leaning 0.5%, inwards 0.0%, open edge 0.00 m"
  },
  "Props": {
-  "mark": "0904cf0051c08780",
+  "mark": "d0d4bd67de5253d2",
   "passed": true,
-  "note": "background 0.18%, pulled 0.5%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+  "note": "background 0.11%, pulled 0.5%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 9%"
  },
  "RedTemple": {
   "mark": "154a2d41c793be49",
@@ -346,6 +366,11 @@
  },
  "RoundDome": {
   "mark": "f20288d4b8c77964",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "Scoreboard": {
+  "mark": "95acb3c89ceb5646",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
@@ -363,6 +388,11 @@
   "mark": "c505ce6c2a11f43a",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "SightScreen": {
+  "mark": "2719414ada94b061",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "SmallPlane": {
   "mark": "ee8bff230b91c659",
@@ -508,6 +538,11 @@
   "mark": "1489446f59315cca",
   "passed": true,
   "note": "background 0.00%, pulled 0.5%, leaning 0.0%, inwards 0.0%, open edge 11.29 m"
+ },
+ "Wicket": {
+  "mark": "0c6438af54dbebad",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Wild": {
   "mark": "b902629cfbd1cab6",
