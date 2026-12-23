@@ -3811,6 +3811,53 @@ def jet_bridge():
     return h
 
 
+def air_service():
+    """Group 3. Twin roller shutters, clerestory windows and a flanged roof duct."""
+    def roof(rgb):
+        heal(rgb, (296,459,1240,580), (0,-147))
+    def ready(rgb):
+        return dict(lid=(picture('buildings/air_service_top.webp')[464:575,300:1235], .82),
+                    trim=(tiles(rgb, 137, 500, 430, 511, 380, 26), 1),
+                    curb=(tiles(rgb, 160, 354, 471, 369, 460, 32), .8),
+                    zinc=(tiles(rgb, 287, 302, 392, 331, 185, 64), 1))
+    h = Works('AirService', 'air_service', 'air_service', 8, wall=991, ready=ready, roof=roof)
+    h.cx = 478
+    trim, curb, zinc = [h.grain(k) for k in ('trim', 'curb', 'zinc')]
+    def back(q,n=None): return [h.A.uv('back',478-p.x/h.s,h.g-p.z/h.s) for p in q]
+    def side(q,n):
+        return [h.A.uv('left' if n.x < 0 else 'side',1505-p.y/h.s if n.x < 0 else 991+p.y/h.s,h.g-p.z/h.s) for p in q]
+    def flat(q,n):
+        return [h.A.uv('top',768+p.x/h.s*1.58, 919-p.y/h.s*1.58) for p in q] if abs(n.z) > .8 else curb(q,n)
+    front = []
+    for a,b in ((123,446),(516,838)):
+        front.extend([(a,b,458,489,7,h.front),(a,b,498,h.g,14,h.front)])
+    h.pierced('front',0,34,922,372,h.g,front,h.front,trim)
+    h.pierced('back',514,34,922,372,h.g,[(956-b,956-a,458,489,8,back) for a,b in ((123,446),(516,838))],back,trim)
+    h.pierced('left',34,0,514,372,h.g,[(a,b,453,485,8,side) for a,b in ((61,184),(320,443))],side,trim)
+    h.pierced('right',922,0,514,372,h.g,[(71,195,453,485,8,side),(330,453,453,485,8,side),(367,435,604,h.g,10,side)],side,trim)
+    h.box(912,918,681,686,370,385,trim)
+    h.m.face([h.at(x,h.g,d) for x,d in ((34,514),(922,514),(922,0),(34,0))], h.dark, True)
+    h.solid(34,922,366,0,514)
+    h.m.face([h.at(x,366,d) for x,d in ((41,8),(915,8),(915,506),(41,506))],flat,True)
+    for a,b,f,g in ((29,927,-4,9),(29,927,505,518),(29,42,9,505),(914,927,9,505)):
+        h.box(a,b,351,373,f,g,flat,h.front if f < 0 else curb,side if f == 9 else curb,back if g > 514 else curb)
+    # Two quarter turns meet the concrete upstands. Use the same flange stations on top and on both faces.
+    profile = [(203,367),(203,343),(207,325),(218,308),(233,298),(249,294),(265,294),(411,294),(547,294),(692,294),(707,294),(723,298),(738,308),(749,325),(753,343),(753,367),
+               (707,367),(707,344),(704,338),(698,336),(258,336),(252,338),(249,344),(249,367)]
+    def duct(q,n):
+        if abs(n.y) > .7: return h.front(q) if n.y < 0 else back(q)
+        if n.z > .4:
+            return [h.A.uv('lid',float(np.interp(478+p.x/h.s,(203,265,411,547,692,753),(1,187,374,563,750,933))),55-(p.y/h.s-252)*1.78) for p in q]
+        if abs(n.x) > .7:
+            return [h.A.uv('side' if n.x > 0 else 'left', 1243+(p.y/h.s-252)*(.89 if n.x > 0 else -.89), min(347,h.g-p.z/h.s)) for p in q]
+        return zinc(q,n)
+    outward(h, [[h.at(x,y,d) for x,y in profile] for d in (222,282)],duct)
+    for x in (226,730): h.box(x-26,x+26,344,367,219,285,zinc)
+    for x in (265,411,547,692): h.box(x-3,x+3,292,338,220,284,duct,h.front,zinc,back)
+    h.solid(203,753,292,222,282,337)
+    return h
+
+
 def metro_station():
     h = Hull('MetroStation', 'metro_station', 'metro_station', 20*543/1080, wall=1242); h.cx = 568; k = .8*h.A.at['front'][2]
     for n, q in (('rose', (44, 719, 123, 768)), ('palm', (352, 692, 430, 768)), ('tub', (339, 768, 436, 805)), ('small', (56, 766, 104, 805))): spare(h, n, art(h, *q))
