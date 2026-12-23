@@ -216,20 +216,21 @@ def garage():
     h.m.face(q(a, b, c, d), wear(h, 97, 556, 671, 990, 'top'), True); h.m.face(q(e, f, b, a), h.front, True); h.m.face(q(d, e, a), h.side, True); h.m.face(q(f, c, b), h.side, True); slab(h, 22, 836, 391.7, 402, -60, 572, beam, h.front, h.side, wear(h, 23, 392, 836, 405, 'back'), skip='t')
     for x in (52, 224, 636, 794): h.section(x, x+15, [(.3, 401.7), (-48, 401.7), (-40, 414), (-14, 434), (-6, 458), (.3, 458)], h.swatch(228, 405, 234, 450), h.swatch(225, 404, 235, 454))
     # Tyres: a stack and one leaning on each side.
+    sides = 16
     for x, lean in ((151, 92), (722, 780)):
         prof = [(g, 34)]
         for i in range(4): prof += [(g-12.5-25*i, 39), (g-25-25*i, 34)]
-        c = P(x, g, -46); tread = lambda pts, n=None, c=c: [h.A.uv('stack', 38+35*max(-1, min(1, (p-c).dot(V((-n.y, n.x, 0)).normalized())/h.s/39)), min(98, max(2, 100-p.z/h.s))) for p in pts]; h.round(x, -46, prof, 8, tread)
-        r0, r1, r2 = [[P(x+r*math.cos(math.tau*i/8), y, -46+r*math.sin(math.tau*i/8)) for i in range(8)] for r, y in ((34, g-100), (18, g-100), (18, g-84))]; flat = h.swatch(3, 2, 30, 8, 'stack')
-        for i in range(8): j = (i+1) % 8; h.m.face([r0[i], r0[j], r1[j], r1[i]], flat, True); h.m.face([r1[i], r1[j], r2[j], r2[i]], flat, True)
+        c = P(x, g, -46); tread = lambda pts, n=None, c=c: [h.A.uv('stack', 38+35*max(-1, min(1, (p-c).dot(V((-n.y, n.x, 0)).normalized())/h.s/39)), min(98, max(2, 100-p.z/h.s))) for p in pts]; h.round(x, -46, prof, sides, tread)
+        r0, r1, r2 = [[P(x+r*math.cos(math.tau*i/sides), y, -46+r*math.sin(math.tau*i/sides)) for i in range(sides)] for r, y in ((34, g-100), (18, g-100), (18, g-84))]; flat = h.swatch(3, 2, 30, 8, 'stack')
+        for i in range(sides): j = (i+1) % sides; h.m.face([r0[i], r0[j], r1[j], r1[i]], flat, True); h.m.face([r1[i], r1[j], r2[j], r2[i]], flat, True)
         h.m.face(r2, flat, True)
-        t = lambda r, z, i: P(lean+r*.72*math.cos(math.tau*i/10), g-40-r*math.sin(math.tau*i/10)+0, -14+z+(r*math.sin(math.tau*i/10))*.18); face = lambda pts, n=None, l=lean: [h.A.uv('tyre', 29+.74*v.x*(26+(v.length-23)*.62)/v.length, 40-v.y*(26+(v.length-23)*.62)/v.length) for v in (V(((h.cx+p.x/h.s-l)*(1 if l < 400 else -1)/.72, p.z/h.s-40)) for p in pts)]
-        for i in range(10):
+        t = lambda r, z, i: P(lean+r*.72*math.cos(math.tau*i/sides), g-39-r*math.sin(math.tau*i/sides), -14+z+(r*math.sin(math.tau*i/sides))*.18); face = lambda pts, n=None, l=lean: [h.A.uv('tyre', 29+.74*v.x*(26+(v.length-23)*.62)/v.length, 40-v.y*(26+(v.length-23)*.62)/v.length) for v in (V(((h.cx+p.x/h.s-l)*(1 if l < 400 else -1)/.72, p.z/h.s-40)) for p in pts)]
+        for i in range(sides):
             j = i+1
             for r, z, R, Z, paint in ((39, -9, 23, -9, face), (23, -9, 23, 9, flat),
                                       (23, 9, 39, 9, flat), (39, 9, 39, -9, flat)):
                 h.m.face([t(r, z, i), t(r, z, j), t(R, Z, j), t(R, Z, i)], paint, True)
-        h.m.face([P(x+34*math.cos(i*math.tau/8), g, -46+34*math.sin(i*math.tau/8)) for i in reversed(range(8))], flat, True)
+        h.m.face([P(x+34*math.cos(i*math.tau/sides), g, -46+34*math.sin(i*math.tau/sides)) for i in reversed(range(sides))], flat, True)
     h.solid(38, 215, 266, -5, 552); h.solid(655, 823, 266, -5, 552); h.solid(215, 655, 266, 420, 552); h.solid(215, 655, 266, -60, 420, 518)
     for x in (150, 722): h.solid(x-38, x+38, 697, -84, -5)
     h.save()
@@ -532,10 +533,18 @@ def chai_tapri():
             return [uv(p) for p in q]
         h.m.lathe(P(x, g, d), (0, 0, 1), [((g-y)*h.s, r*h.s) for y, r in profile], count, paint, caps=True)
 
-    copper = h.swatch(296, 528, 356, 545); vessel(326, 150, 618, 42, [(593, 40), (578, 45), (540, 44), (524, 34), (512, 22), (506, 10), (500, 7), (498, 1)], 12); h.tube([(295, 533, 150), (287, 490, 150), (300, 472, 150), (326, 467, 150), (354, 472, 150), (366, 490, 150), (357, 533, 150)], .014, copper); h.m.tube([P(364, 562, 150), P(384, 545, 150), P(396, 518, 150)], [.03, .018, .012], 6, copper)
+    copper = h.swatch(296, 528, 356, 545); vessel(326, 150, 618, 42, [(593, 40), (578, 45), (540, 44), (524, 34), (512, 22), (506, 10), (500, 7), (498, 1)], 12)
+    handle = [(295, 533, 150), (288, 502, 150)]
+    handle += [(326-40*math.cos(a), 492-25*math.sin(a), 150) for a in np.linspace(0, math.pi, 17)]
+    h.tube(handle+[(364, 502, 150), (357, 533, 150)], .014, h.swatch(304, 548, 318, 572))
+    h.m.tube([P(364, 562, 150), P(384, 545, 150), P(396, 518, 150)], [.03, .018, .012], 6, copper)
     for x, r, t, d in ((560, 33, 485, 110), (628, 27, 497, 120), (687, 24, 513, 110), (250, 21, 540, 120)): vessel(x, d, {560:374, 628:308, 687:255, 250:692}[x], r-2, [(593, r-1), (584, r), (t+34, r), (t+24, r*.82), (t+22, r*.9), (t+10, r*.88), (t+6, r*.3), (t, r*.2), (t, .1)], 10)
-    for i in range(6):
-        base = P(430+(i % 3)*27, g, 100+30*(i//3))
-        h.m.lathe(base, (0, 0, 1), [((g-y)*h.s, r*h.s) for y, r in ((593, 8), (564, 12), (564, 9), (588, 6))], 7, wear(h, 1, 1, 22, 27, 'cup'), caps=True)
+    # Inverted glasses. Each upper rim bridges two adjacent bases.
+    glass = wear(h, 1, 1, 22, 27, 'cup')
+    for row, count in enumerate((4, 3)):
+        bottom = 593-28*row
+        for i in range(count):
+            base = P(456+(i-(count-1)/2)*27, bottom, 115)
+            h.m.lathe(base, (0, 0, 1), [(y*h.s, r*h.s) for y, r in ((24, 7), (0, 10), (0, 13), (28, 10))], 10, glass, caps=True)
     h.solid(175, 773, 593, -6, 334); h.solid(170, 778, 243, -10, 340, 366); h.save()
 globals()[sys.argv[-1]]()
