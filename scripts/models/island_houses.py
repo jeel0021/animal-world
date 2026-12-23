@@ -431,7 +431,7 @@ def sample(rgb, x, y):
     x, y = np.clip(x, 0, rgb.shape[1]-1.001), np.clip(y, 0, rgb.shape[0]-1.001); i, j = np.asarray(x).astype(int), np.asarray(y).astype(int); u, v = (x-i)[..., None], (y-j)[..., None]
     return rgb[j, i]*(1-u)*(1-v)+rgb[j, i+1]*u*(1-v)+rgb[j+1, i]*(1-u)*v+rgb[j+1, i+1]*u*v
 
-def straight(rgb, path, width):
+def sample_strip(rgb, path, width):
     """Group 3. A bent or leaning beam of the picture laid out as a straight strip, left to right."""
     p = np.array(path, float); long = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); t = np.arange(int(long[-1])); c = np.stack([np.interp(t, long, p[:, i]) for i in (0, 1)], 1)
     g = np.gradient(c, axis=0); g = np.stack([np.convolve(np.pad(g[:, i], 6, 'edge'), np.ones(13)/13, 'valid') for i in (0, 1)], 1); g /= np.linalg.norm(g, axis=1)[:, None]; o = np.arange(int(width))-(width-1)/2
@@ -448,7 +448,7 @@ def rolled(rgb, views, y0, y1, R, wide, soft=16, start=0):
         out = [c[:, soft:-soft] for c in out]
     return np.roll(np.clip(np.concatenate(out, 1), 0, 1), -round(q*start/90), 1)
 
-def drum(views, y0, y1, wide, soft=20):
+def wrap_views(views, y0, y1, wide, soft=20):
     """Group 3. The whole wall of a round tower rolled out from 45 degrees left of the front, a quarter from each view. views: front, right, back and left as (picture, middle column, radius(rows), rows there, how far courses hang at the edge)."""
     y = np.arange(y0, y1+1.)[:, None]; a = (np.arange(wide)+.5)/wide*360-45; out = 0
     for i, (rgb, x, R, rows, sag) in enumerate(views):
@@ -698,7 +698,7 @@ def lighthouse():
         far = picture('buildings/lighthouse_back.webp')
         for x in (465, 1049):
             for a, b in ((318, 410), (434, 528), (556, 648), (686, 780)): heal(far, (x-28, a, x+28, b), -54, None, None, 3)
-        w = round(math.pi*280); c = drum([(p, x, R, lambda y: y, lambda y: 0*y) for p, x in ((rgb, 464), (rgb, 1070), (far, 465), (far, 1049))], 316, 990, w, 16); more['wall'] = (np.roll(c, -round(w/32), 1), .85); more['glass'] = (rolled(raw, (464,), 121, 211, lambda y: 68+0*y, 106, 0), 1.5); more['rim'] = (rolled(raw, (464,), 267, 287, lambda y: 122+0*y, 190, 4, 11.25), 1)
+        w = round(math.pi*280); c = wrap_views([(p, x, R, lambda y: y, lambda y: 0*y) for p, x in ((rgb, 464), (rgb, 1070), (far, 465), (far, 1049))], 316, 990, w, 16); more['wall'] = (np.roll(c, -round(w/32), 1), .85); more['glass'] = (rolled(raw, (464,), 121, 211, lambda y: 68+0*y, 106, 0), 1.5); more['rim'] = (rolled(raw, (464,), 267, 287, lambda y: 122+0*y, 190, 4, 11.25), 1)
         p = np.radians(np.linspace(-15, 15, 38)); y = np.arange(211, 266.)[:, None]; more['drum'] = (sample(rgb, 464+73*np.sin(p)[None], y+0*p), 1.2); return more
     h = Works('Lighthouse', 'lighthouse', 'lighthouse', 25, wall=937, ready=ready, views=.12, over=.8); n = 16; ph = [i*360/n-180+11.25 for i in range(n+1)]; P = lambda q, p, y: h.at(*h.ring(X, D, q, p, y)); stone, red, step = h.grain('stone'), h.grain('red'), h.grain('step')
     def band(q, y, r1, z, name, y0, per=360, n=n, off=11.25):
@@ -787,7 +787,7 @@ def chimney():
         rim = .28*raw_rim + .72*raw_rim.mean(2, keepdims=True)
         raw = rgb.copy(); more = dict(grate=(tiles(mesh, 0, 0, 56, 22, 108, 60), 2.4),
             rim=(tiles(rim, 0, 0, 38, 11, 68, 11), 2),
-            lip=(lip, 2), apron=(tiles(raw, 983, 885, 1073, 918, 224, 224), 2), gold=(np.repeat(raw[817:819, 398:480], 4, 0), 1), slab=(raw[841:849, 392:598], 1), iron=(straight(raw, [(433, 853), (439, 876)], 5), 1), stone=(raw[876:960, 1056:1085], 1), red=(raw[894:901, 443:550], 1))
+            lip=(lip, 2), apron=(tiles(raw, 983, 885, 1073, 918, 224, 224), 2), gold=(np.repeat(raw[817:819, 398:480], 4, 0), 1), slab=(raw[841:849, 392:598], 1), iron=(sample_strip(raw, [(433, 853), (439, 876)], 5), 1), stone=(raw[876:960, 1056:1085], 1), red=(raw[894:901, 443:550], 1))
         for x, t, c in ((495, 0, 0), (1031, -4, 1)):   # behind rails, brackets and the ladder: the courses beside them
             for a, b, p, q in ((60, 95, 98, 142), (243, 314, 316, 352), (486, 559, 561, 601), (806, 850, 760, 803)): heal(rgb, (x-100, a+t, x+(92 if c else 100), b+t), 0, None if c else raw, lambda y, p=p+t, q=q+t: back(p, q)(y), 2)
         side = rgb.copy(); heal(rgb, (476, 60, 524, 850), 536, side, lambda y: np.interp(y, rows, there), 3); w = 584
@@ -795,7 +795,7 @@ def chimney():
         for x in (497, 1032):
             for a, b, p, q in ((56, 90, 95, 138), (236, 310, 312, 348), (482, 555, 557, 597), (802, 846, 756, 799)): heal(far, (x-104, a, x+(104 if x < 600 else 74), b), 0, None, lambda y, p=p, q=q: back(p, q)(y), 2)
         radius = lambda y: np.interp(y, [66, 290, 530, 845], [61, 69, 80, 92]); sag = lambda y: np.interp(y, [66, 300, 600, 720], [4.5, 4, 1.5, 0]); to = lambda *q: lambda y: np.interp(y, rows, q); rear = to(0, 62, 146, 237, 354, 455, 603, 714, 1024)
-        c = drum([(rgb, X, radius, lambda y: y, sag), (side, 1031, radius, to(*there), sag), (far, 497, radius, rear, sag), (far, 1032, radius, rear, sag)], 64, 844, w, 14); more['wall'] = (np.roll(c, -round(w*.625), 1), 1); return more
+        c = wrap_views([(rgb, X, radius, lambda y: y, sag), (side, 1031, radius, to(*there), sag), (far, 497, radius, rear, sag), (far, 1032, radius, rear, sag)], 64, 844, w, 14); more['wall'] = (np.roll(c, -round(w*.625), 1), 1); return more
     h = Works('Chimney', 'chimney', 'chimney', 44, wall=924, ready=ready, dark=(458, 940)); n = 12; ph = [i*360/n-180 for i in range(n+1)]; P = lambda q, p, y: h.at(*h.ring(X, D, q, p, y))
     gold, iron, stone = (h.grain(k) for k in ('gold', 'iron', 'stone'))
     # Keep the rolled lip on top, even where the longest edge reverses direction.
@@ -848,7 +848,7 @@ def chimney():
 def storage_tank():
     X, D, R = 409, 296, 299; rows = [0, 156, 291, 455, 625, 844, 880, 1024]; there = [0, 172, 308, 461, 629, 842, 878, 1024]
     def ready(rgb):
-        raw = rgb.copy(); more = dict(beam=(straight(raw, [(150, 765), (201, 715), (242, 685), (285, 657), (335, 625), (387, 597), (420, 577), (525, 520)], 19), 1),
+        raw = rgb.copy(); more = dict(beam=(sample_strip(raw, [(150, 765), (201, 715), (242, 685), (285, 657), (335, 625), (387, 597), (420, 577), (525, 520)], 19), 1),
             bar=(raw[861:875, 110:164], 1), plate=(raw[646:697, 309:341], 1), pipe=(raw[242:412, 203:217].swapaxes(0, 1), 1), thin=(raw[352:486, 245:256].swapaxes(0, 1), 1),
             clamp=(raw[223:237, 180:232], 1), tread=(raw[616:624, 292:311], 1), riser=(raw[616:624, 292:311]*.72, 1), sill=(raw[859:877, 108:165], 1))
         heal(rgb, [(170, 600), (240, 543), (300, 512), (400, 462), (500, 412), (620, 347), (650, 325), (650, 545), (550, 625), (500, 640), (440, 675), (345, 735), (300, 745), (240, 795), (170, 840)], 700, raw, lambda y: np.interp(y, rows, there), 8)
@@ -856,7 +856,7 @@ def storage_tank():
         heal(rgb, [(870, 310), (905, 270), (975, 222), (1030, 188), (1080, 160), (1120, 135), (1204, 140), (1204, 278), (1150, 290), (1100, 325), (1010, 392), (975, 420), (926, 475), (880, 530)], -651, raw, lambda y: np.interp(y, there, rows), 8); heal(rgb, (1322, 160, 1445, 884), -118)
         far = picture('buildings/storage_tank_back.webp'); heal(far, (90, 138, 218, 414), 122); heal(far, (1262, 140, 1445, 884), -185)
         sag = lambda y: 9*np.clip((455-y)/300, 0, 1); to = lambda *q: lambda y: np.interp(y, rows, q); w = round(math.pi*R)
-        c = drum([(rgb, X, lambda y: R, lambda y: y, sag), (rgb, 1137, lambda y: 297, to(*there), sag), (far, 433, lambda y: 304, to(0, 157, 297, 452, 623, 842, 878, 1024), sag), (far, 1115, lambda y: 302, to(0, 154, 311, 463, 629, 842, 878, 1024), sag)], 156, 880, 2*w, 40)
+        c = wrap_views([(rgb, X, lambda y: R, lambda y: y, sag), (rgb, 1137, lambda y: 297, to(*there), sag), (far, 433, lambda y: 304, to(0, 157, 297, 452, 623, 842, 878, 1024), sag), (far, 1115, lambda y: 302, to(0, 154, 311, 463, 629, 842, 878, 1024), sag)], 156, 880, 2*w, 40)
         more.update(wall=(c[:, :w], .8), rear=(c[:, w:], .8)); return more
     h = Works('StorageTank', 'storage_tank', 'storage_tank', 11, wall=842, ready=ready, views=.12, over=.75,
         roof=lambda sky: heal(sky, [(1008, 815), (1050, 850), (1050, 922), (975, 900), (970, 825)], 0, flip=1129.5))
@@ -1105,7 +1105,7 @@ def factory():
 
 def blue_shed():
     """An open shed: eight steel posts on stone feet, beams, purlins and knee braces that carry a blue tin roof."""
-    def ready(rgb): raw = rgb.copy(); return dict(web=(tiles(raw, 145, 410, 322, 421, 956, 34), 1), flange=(tiles(raw, 145, 421, 322, 431, 956, 10), 1), steel=(raw[466:642, 378:398].transpose(1, 0, 2), 1), beam=(raw[391:408, 140:328], 1), blue=(raw[338:383, 90:470], 1), under=(raw[338:383, 90:470]*np.array([.45, .45, .5]), .6), stone=(raw[666:690, 55:99], 1), lip=(raw[331:337, 100:400], 1), knee=(straight(raw, [(92, 451), (130, 412)], 9), 1.3))
+    def ready(rgb): raw = rgb.copy(); return dict(web=(tiles(raw, 145, 410, 322, 421, 956, 34), 1), flange=(tiles(raw, 145, 421, 322, 431, 956, 10), 1), steel=(raw[466:642, 378:398].transpose(1, 0, 2), 1), beam=(raw[391:408, 140:328], 1), blue=(raw[338:383, 90:470], 1), under=(raw[338:383, 90:470]*np.array([.45, .45, .5]), .6), stone=(raw[666:690, 55:99], 1), lip=(raw[331:337, 100:400], 1), knee=(sample_strip(raw, [(92, 451), (130, 412)], 9), 1.3))
     h = Works('BlueShed', 'blue_shed', 'blue_shed', 7.5, wall=1080, ready=ready); steel, beam, blue, stone, lip, knee = [h.grain(n) for n in ('steel', 'beam', 'blue', 'stone', 'lip', 'knee')]; side = lambda q, n: h.side(q, n); L, R, F, B = 43, 1014, -13, 413
     rear = lambda q, n: h.back(q, n) if h.far else h.front(q); pick = lambda p: lambda q, n: h.front(q) if n.y < -.9 else rear(q, n) if n.y > .9 else side(q, n) if abs(n.x) > .9 else p(q, n)
     # Roof: tin with a turned-down skirt, open below, and a raised strip along the front and the back
@@ -1145,7 +1145,7 @@ def hangar():
         raw = rgb.copy(); dim = np.array([.30, .33, .40])
         wear = tiles(raw, 1096, 683, 1268, 701, 192, 240).mean(2, keepdims=True)
         slab = np.array([.46, .45, .43]) + .21*(wear-wear.mean())
-        return dict(slab=(slab, 1), steel=(raw[476:488, 180:660], 1), post=(raw[492:670, 36:52].transpose(1, 0, 2), 1), tin=(raw[536:600, 1092:1284], 1), inner=(raw[536:600, 1092:1284]*dim, .7), red=(raw[664:704, 1088:1284], 1), cap=(raw[317:321, 900:1200], 1), knee=(straight(raw, [(330, 412), (400, 345)], 7), 1.3))
+        return dict(slab=(slab, 1), steel=(raw[476:488, 180:660], 1), post=(raw[492:670, 36:52].transpose(1, 0, 2), 1), tin=(raw[536:600, 1092:1284], 1), inner=(raw[536:600, 1092:1284]*dim, .7), red=(raw[664:704, 1088:1284], 1), cap=(raw[317:321, 900:1200], 1), knee=(sample_strip(raw, [(330, 412), (400, 345)], 7), 1.3))
     h = Works('Hangar', 'hangar', 'hangar', 13, wall=852, ready=ready); steel, post, tin, inner, red, cap, knee = [h.grain(k) for k in ('steel', 'post', 'tin', 'inner', 'red', 'cap', 'knee')]; F, B = -3, 659; P = lambda a, k, d: h.at(X+(Q-k)*math.sin(a), Y-(Q-k)*math.cos(a), d); face = lambda q, p: h.m.face(q, p, True)
     def rear(q, n):
         # The gate is offset from the ridge. Fit the jambs and both outside posts separately.
@@ -3142,7 +3142,7 @@ def port_crane():
         # Only the narrow plaster strips between the two vents are clear of ladder and louvres.
         far[311:442, 225:268] = tiles(far, 212, 311, 225, 442, 43, 131)
         far[442:474, 144:349] = far[440:408:-1, 144:349]
-        p = raw[312:363, 1307:1342]; p = np.concatenate([p, p[:, ::-1]]*4, 1); return dict(steel=(raw[247:259, 640:760], 1.3), plaster=(np.concatenate([p, p[::-1]]*2), .5), stone=(raw[938:965, 85:140], 1), hook=(raw[529:583, 231:268], 1), rope=(straight(raw, [(600, 208), (1100, 85)], 4), 1.6), coil=(raw[166:234, 1242:1306], 1.2), rearwall=(far[311:474, 144:349], 1.72), hood=(plan[146:218, 465:558], 1.8), grate=(mesh, 1.9))
+        p = raw[312:363, 1307:1342]; p = np.concatenate([p, p[:, ::-1]]*4, 1); return dict(steel=(raw[247:259, 640:760], 1.3), plaster=(np.concatenate([p, p[::-1]]*2), .5), stone=(raw[938:965, 85:140], 1), hook=(raw[529:583, 231:268], 1), rope=(sample_strip(raw, [(600, 208), (1100, 85)], 4), 1.6), coil=(raw[166:234, 1242:1306], 1.2), rearwall=(far[311:474, 144:349], 1.72), hood=(plan[146:218, 465:558], 1.8), grate=(mesh, 1.9))
     def roof(rgb):
         a = rgb[235:340, 373:403].copy(); a = np.concatenate([a, a[:, ::-1]], 1); a = np.concatenate([a, a[::-1]], 0); heal(rgb, (405, 234, 620, 436), 0, np.tile(a, (9, 18, 1))[:rgb.shape[0], :rgb.shape[1]])
     def behind(rgb):
@@ -3591,7 +3591,7 @@ def small_plane():
         raw = rgb.copy()
         for b, u in (((395, 390, 419, 487), 24), ((395, 554, 419, 642), 24), ((396, 484, 418, 510), 17), ((396, 536, 418, 558), 17)): heal(rgb, b, u, raw, None, 1)
         heal(rgb, [(1034, 446), (1062, 446), (1024, 584), (997, 584)], 22, raw, None, 2); heal(rgb, (988, 568, 1028, 596), 42, raw, None, 2)
-        return dict(cream=(tiles(raw, 1226, 482, 1290, 506, 256, 96), .7), teal=(tiles(raw, 1040, 552, 1140, 578, 200, 104), .7), dark=(raw[614:660, 283:301].transpose(1, 0, 2), 1.2), metal=(raw[510:533, 846:862], 1.5), wood=(raw[430:500, 402:412].transpose(1, 0, 2), 1.3), blade=(raw[392:508, 396:418], 1.3), tube=(straight(raw, [(190, 471), (312, 551)], 8), 1.3))
+        return dict(cream=(tiles(raw, 1226, 482, 1290, 506, 256, 96), .7), teal=(tiles(raw, 1040, 552, 1140, 578, 200, 104), .7), dark=(raw[614:660, 283:301].transpose(1, 0, 2), 1.2), metal=(raw[510:533, 846:862], 1.5), wood=(raw[430:500, 402:412].transpose(1, 0, 2), 1.3), blade=(raw[392:508, 396:418], 1.3), tube=(sample_strip(raw, [(190, 471), (312, 551)], 8), 1.3))
     h = Works('SmallPlane', 'small_plane', 'small_plane', 8*312/675, wall=837, ready=ready); h.cx = 406; s, m = h.s, h.m; cream, teal, dark, metal, wood, tube = [h.grain(k) for k in ('cream', 'teal', 'dark', 'metal', 'wood', 'tube')]; X, Y = V((1, 0, 0)), V((0, 1, 0))
     def above(q, n=None, k=1.2): return [h.A.uv('top', 512+p.x/s*k, 1182-p.y/s*1.227) for p in q]
     row = lambda y: float(np.interp(y, (441, 483, 540, 592), (438, 489, 535, 604)))
