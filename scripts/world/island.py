@@ -787,6 +787,47 @@ for centre, radius in ROUND:
         things.append((N['Hibiscus'], x+radius_*math.sin(angle), deck+.44, z+radius_*math.cos(angle), angle, .92))
 for name, x, z, yaw in garden_props:
     things.append((N[name], x, float(height(x, z))-.025, z, yaw, 1))
+# Reuse undergrowth hidden under the densest canopy before adding plants.
+# Exclude rocks, garden ornaments and aquatic reeds from the movable pool.
+shade = blur((done & J).astype(float), 15)
+move = []
+for index, (kind, x, _, z, _, _) in enumerate(things):
+    if sorts[kind] not in ('Bracken','Fern','Hibiscus','Banana'): continue
+    j, i = round((z-Z0)/STEP), round((x-X0)/STEP)
+    if shade[j,i]>.48 and any_road[j,i]>85: move.append(index)
+# Select broad patches of roadside and sloping grass, leaving open gaps
+# around junctions and field entrances. Prefer green areas in the drawing.
+verge = (any_road>9)&(any_road<36)
+hillside = (slope>.085)&(slope<.68)&(any_road<160)
+patch = noise(26, 280)+.6*noise(67, 282)
+candidates = free & wild & ~done & (verge|hillside) & (any_road>9) & (patch>-.24)
+candidates &= (fort>125) & ~wet & (d>16) & (slope<.7)
+weights = (.32+.68*dark+.43*verge)*np.clip(1+patch,.1,2)
+score = rnd.exponential(size=h.shape)/weights
+plant_count = sum(sorts[k] not in (*FOOT, 'StoneLion') for k,*_ in things)
+budget = int(38327*1.12)-plant_count
+sites = np.flatnonzero(candidates)
+added = moved = 0
+for index in sites[np.argsort(score.flat[sites])]:
+    if not move and added>=budget: break
+    j,i = divmod(index,NX)
+    x,z = gx[j,i]+rnd.uniform(-2,2), gz[j,i]+rnd.uniform(-2,2)
+    row,col = int((z-Z0)/5),int((x-X0)/5)
+    if full[row,col] or taken[row-1:row+2,col-1:col+2].any(): continue
+    slot = move.pop() if move else None
+    if slot is not None:
+        kind = things[slot][0]
+    else:
+        names = ('Neem','Gulmohar','Banyan','Hibiscus','Bracken','Fern') if h[j,i]<45 else ('Pine','Neem','Fern','Bracken')
+        kind = N[rnd.choice(names)]
+    obj = (kind,x,float(height(x,z))-.06,z,rnd.uniform(0,math.tau),rnd.uniform(.76,1.16))
+    if slot is not None:
+        things[slot] = obj
+        moved += 1
+    else:
+        things.append(obj)
+        added += 1
+print('Road and slope planting', moved, 'moved,', added, 'added')
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = np.where((np.abs(gx) < BLOCK) & (np.abs(gz) < BLOCK), h-3, h).astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
 # The land that hides things behind it (world/cover.gd): a point every 25 m, never above the ground the game shows, near (5 m) or far (50 m)
