@@ -33,5 +33,8 @@ Everything the [island map](../concept/map.md) needs that is not in the game. Si
 | 13 | Airport | terminal, hangar, two planes, airport props | 6 | done | |
 | 14 | Farmland, lake | village houses, barn, stilt house, farm and fishing props, boats | 8 | done | |
 | 15 | Beach, jungle, hills, islands | cafe, seaside house, lodge, watch hut, hideout, props | 8 | done | |
+| 16, 17 | All buildings | the missing views: tops, backs, left sides, bottoms | 63 | in work | |
+| 18 | What the map shows and we lack | Old City tiled houses, stepped tower, domes, city wall; glass towers, offices, hall; jet bridge and halls; plant and pipes; tug, pier, sea wall, keeper's house, fort ruins | 88 | ordered | |
+| 19 | Props of batches 9 to 15 | backs, left sides, tops of 60 things | 30 | ordered | |
 
 The Old City needs only the landmarks, because its houses are done. Coast, hills, roads, water, waterfalls and rivers are made in the project and need surfaces only.
