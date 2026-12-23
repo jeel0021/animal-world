@@ -157,23 +157,28 @@ def sock(d):
     for z in (382,425):
         d.bar((37,41,z),(89,41,359 if z==382 else 437),3,bronze)
     # Hollow fabric returns around both lips. The top is level at the mouth.
-    stations = [(81,398,41),(132,398,39),(172,395,35),(213,386,29),
-                (249,378,24),(272,373,19),(291,369,15)]
+    # Each painted stripe has its own pair of closed edge loops. The stripe
+    # boundaries occur at different pixels in the four orthographic pictures.
+    stations = [(81,398,41),(126,398,39),(161,396,36),(195,391,32),
+                (225,384,28),(252,378,23),(273,373,19),(291,369,15)]
+    boundaries = dict(F=(.29,.443,.56,.68,.777,.873,.942,.998),
+                      B=(.29,.433,.543,.66,.756,.856,.931,.998),
+                      T=(.28,.412,.529,.639,.742,.838,.928,.998),
+                      U=(.28,.402,.519,.629,.735,.835,.924,.998))
     def rim(x,z,r):
         return [d.p(x,41+r*math.cos(t),z+r*math.sin(t)) for t in (i*math.pi/8 for i in range(16))]
     outside = [rim(*s) for s in stations]
     inside = [rim(x,z,r-2) for x,z,r in stations]
     def cloth(pts,q):
-        if abs(q.z)>.55:
-            # Register painted band boundaries around the tapered cloth.
-            # The overhead drawings have a wider mouth and shorter first band.
-            def overhead(p):
-                x = np.interp(p.x/d.k+d.w/2,[s[0] for s in stations],
-                              [.277,.404,.525,.659,.785,.913,.998])
-                return d.uv('T' if q.z>0 else 'U',x if q.z>0 else 1-x,.5-p.y/d.k/d.d)
-            return [overhead(p) for p in pts]
-        return d.project('F' if q.y<0 else 'B',pts)
-    d.m.loft(outside,cloth,caps=False)
+        k = ('T' if q.z>0 else 'U') if abs(q.z)>.7 else ('F' if q.y<0 else 'B')
+        def corner(p):
+            j = i+int(p.x/d.k+d.w/2 > (stations[i][0]+stations[i+1][0])/2)
+            u = boundaries[k][j]+(.021 if j==i else -.021)
+            v = .5-p.y/d.k/d.d if k in 'TU' else 1-p.z/d.k/d.h
+            return d.uv(k,u if k in 'FT' else 1-u,v)
+        return [corner(p) for p in pts]
+    for i in range(len(stations)-1):
+        d.m.loft(outside[i:i+2],cloth,caps=False)
     d.m.loft(inside[::-1],d.strip('L',.16,.106,.34,.164),caps=False)
     for rings in ([inside[0],outside[0]],[outside[-1],inside[-1]]):
         d.m.loft(rings,caps=False)
