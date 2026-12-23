@@ -60,9 +60,9 @@
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "CityShops": {
-  "mark": "523996aead7ce638",
+  "mark": "65f53a32efb1e6fb",
   "passed": true,
-  "note": "background 0.00%, pulled 0.3%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.8%, leaning 0.2%, inwards 0.1%, open edge 2.32 m"
  },
  "ControlTower": {
   "mark": "fd16b3b7a6835b3a",
@@ -210,14 +210,14 @@
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "Mall": {
-  "mark": "c4913380cb99607b",
+  "mark": "5a386a2fc5e014b2",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.3%, leaning 0.5%, inwards 0.1%, open edge 0.00 m"
  },
  "MetroStation": {
-  "mark": "c8f84108e55a5756",
+  "mark": "673b04a3825d2d27",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 3.3%, leaning 0.1%, inwards 0.2%, open edge 7.39 m"
  },
  "Motorcycle": {
   "mark": "18d949fff445c9a4",
@@ -230,9 +230,9 @@
   "note": "background 0.00%, pulled 0.1%, open edge 138.59 m"
  },
  "Office": {
-  "mark": "2fde93ac620b173f",
+  "mark": "ebfe62807ec05241",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.1%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
  },
  "PoliceCar": {
   "mark": "50dc16c9bd6f5d0f",
@@ -265,9 +265,9 @@
   "note": "background 0.00%, pulled 0.5%, open edge 0.00 m"
  },
  "Stadium": {
-  "mark": "cd2898ac73f077b0",
+  "mark": "02e9f2218d9a194f",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.3%, open edge 0.00 m"
  },
  "Stag": {
   "mark": "e8277707b3c17e38",
@@ -315,19 +315,19 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.5%, open edge 0.00 m"
  },
  "TowerFlats": {
-  "mark": "d187078555984bf9",
+  "mark": "7b2300ae8997b89a",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 2.8%, leaning 0.2%, inwards 0.0%, open edge 0.00 m"
  },
  "TowerGlass": {
-  "mark": "fe9d4afe2236fecf",
+  "mark": "31aa812fcfa4e06f",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 8.07 m"
  },
  "TowerRound": {
-  "mark": "1dc8441fe8f3202c",
+  "mark": "332bcd1828d8cf68",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "VillageHouse": {
   "mark": "7c77a98f9dc4dcd1",
