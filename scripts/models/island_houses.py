@@ -1324,7 +1324,9 @@ def metro_station():
     slab(h, 117.6, 1020.4, 630, 672, 172, 206, dark, wear(h, 1, 1, 419, 39, 'beam'), None, h.back if h.far else wear(h, 1, 1, 419, 39, 'beam'), skip='lr'); h.solid(30, 1107, 287, -69, 258, 540)
     # Roof.
     roof = deck(h, 36, 672, 732, 862, 48, 1092, -69, 256)
-    crown(h, 48, 1092, 295, 342, -69, 256, (25, 25, 18, 30), 311, h.front, h.side, h.back, roof, stone, roof); slab(h, 48, 1092, 341, 342, -69, 256, dark, skip='flrbt')
+    crown(h, 48, 1092, 295, 342, -69, 256, (25, 25, 18, 30), 311, h.front, h.side, None, roof, stone, roof)
+    for a, b in ((48, 1044), (1044, 1092)): h.m.face([h.at(b, 342, 256), h.at(a, 342, 256), h.at(a, 295, 256), h.at(b, 295, 256)], h.back if a == 48 or not h.far else lambda pts, n: h.back([p-V((76*h.s, 0, 0)) for p in pts]), True)   # in two, met behind the corner pillar: the picture ends before column 1092 and would pull the whole edge along; the short end wears the clean stretch beside it
+    slab(h, 48, 1092, 341, 342, -69, 256, dark, skip='flrbt')
     slab(h, 434, 740, 287, 340, -72, -50.6, stone, h.front, stone, top=wear(h, 110, 673, 260, 688, 'top')); slab(h, *((394.6, 703.4) if h.far else (434, 740)), 287, 340, 225.6, 257.2, stone, stone, stone, h.back, top=wear(h, 110, 673, 260, 688, 'top'))
     # Mezzanine, ticket hall under it and the two flights of stairs.
     slab(h, 322, 834, 636, 673, 8, 217, dark, h.front, stone, stone, top=stone); h.solid(322, 834, 636, 8, 217, 673)
