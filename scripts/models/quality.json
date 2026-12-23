@@ -59,6 +59,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.8%, leaning 0.2%, inwards 0.1%, open edge 2.32 m"
  },
+ "CivicHall": {
+  "mark": "54293bc22bf5e241",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
  "ControlTower": {
   "mark": "693c281b45b8f032",
   "passed": true,
@@ -234,6 +239,16 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
  },
+ "OfficeSmall": {
+  "mark": "e9ab347c8cd973f1",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "OfficeWing": {
+  "mark": "8803069086e38e5c",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
  "PlantTower": {
   "mark": "5e423839422099cc",
   "passed": true,
@@ -329,6 +344,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
  },
+ "TowerFins": {
+  "mark": "21c1267f49e1dd76",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
  "TowerFlats": {
   "mark": "7b2300ae8997b89a",
   "passed": true,
@@ -343,6 +363,11 @@
   "mark": "332bcd1828d8cf68",
   "passed": true,
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TowerSlab": {
+  "mark": "20c30feed4b8e010",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "TowerSlant": {
   "mark": "9f83de08de34489b",
