@@ -369,7 +369,8 @@ def facade(h, view, a, b, top, foot, at, patches=(), out=None):
             else: put(h, [(at, z, l), (at, z, r), (at, y, r), (at, y, l)], use, out or (at-h.cx, 0, 0))
 
 def rear(h, a, b, top, foot, d, count, l, r):
-    """Group 2. Back wall in pieces of natural width. Each wears the side view between depths l and r, every second one mirrored."""
+    """Group 2. Back wall in pieces of natural width. Each wears the side view between depths l and r, every second one mirrored. With a back picture it wears that instead."""
+    if h.far: return put(h, [(a, foot, d), (b, foot, d), (b, top, d), (a, top, d)], h.back, (0, 1, 0))
     for i in range(count):
         x, z = a+(b-a)*i/count, a+(b-a)*(i+1)/count
         def paint(q, n=None):
@@ -697,7 +698,7 @@ def village_house():
         low = [(p[0], p[2]+18, p[3]) for p in (a, b)], [(p[1], p[2]+18, p[3]) for p in (a, b)]
         tiled(h, [low[0][1], low[1][1], low[1][0], low[0][0]], 6, 1, wood, (0, 0, -1))
         for i, side in ((0, -1), (1, 1)): put(h, [(a[i], a[2], a[3]), (b[i], b[2], b[3]), (b[i], b[2]+18, b[3]), (a[i], a[2]+18, a[3])], moved(h, 0, 9 if b is eave else 0, 'side'), (side, 0, 0))
-        if b is not bend: put(h, [(b[0], b[2], b[3]), (b[1], b[2], b[3]), (b[1], b[2]+18, b[3]), (b[0], b[2]+18, b[3])], edge, o)
+        if b is not bend: put(h, [(b[0], b[2], b[3]), (b[1], b[2], b[3]), (b[1], b[2]+18, b[3]), (b[0], b[2]+18, b[3])], (lambda q, n: h.back(q)) if h.far and b is rear_eave else edge, o)
     h.m.tube([h.at(x, 284, 167) for x in (108, 810)], 13*h.s, 6, lambda q, n: h.side(q) if abs(n.x) > .9 else cap(q) if n.z > .4 else h.front(q))
     # Walls. The spots behind posts and pots go on with the wall beside them.
     facade(h, 'front', 112, 806, 392, 680, 0, [(112, 125, 441, 680, 14, 0), (112, 212, 600, 680, 100, 0), (314, 338, 441, 680, 47, 0), (338, 362, 441, 680, 23, 0), (560, 586, 441, 680, -19, 0), (586, 612, 441, 680, -45, 0), (672, 732, 592, 680, -60, 0), (732, 806, 592, 680, -121, 0), (792, 806, 441, 592, -14, 0),
@@ -710,6 +711,8 @@ def village_house():
     for a, b in ((389, 411), (516, 538)): h.box(a, b, 466, 680, -6, 1, h.swatch(391, 500, 409, 640), h.front)
     for x, o in ((112, -1), (806, 1)):
         for y, z in ((446, 467), (583, 596)): h.box(min(x, x+7*o), max(x, x+7*o), y, z, 90, 208, lime, None, h.side)
+    for a, b in ((225, 354), (572, 704)) if h.far else ():
+        for y, z in ((444, 463), (567, 580)): h.box(a, b, y, z, 309, 317, lime, None, None, h.back)
     # Beams and purlins reach out under the tiles.
     h.box(46, 878, 426, 447, -132, -108, dark, moved(h, 0, -15))
     for y, d in ((347, 80), (324, 165), (340, 238), (380, 300)): h.box(72 if d == 300 else 100, 846 if d == 300 else 818, y, y+18, d-8, d+8, wood)
