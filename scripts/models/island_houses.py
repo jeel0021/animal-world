@@ -720,13 +720,13 @@ def terminal():
         out = [p.copy() for p in pts]
         for p in out: p.z = (h.g-float(np.interp(h.g-p.z/h.s, [340, 402, 575, 590, 740, 774], [352, 390, 556, 572, 737, 774])))*h.s
         return out
-    side = lambda q, n: h.side(q if h.far and n.x < 0 else level(q), n); rear = lambda q, n: h.back(q, n) if h.far else h.front(q)
+    side = lambda q, n: h.side(level(q), n); rear = lambda q, n: h.back([p-V((11.5*h.s, 0, 0)) for p in q])   # the walls stand 11 pixels aside in the back picture
     # The roof slab and its seams
     edge = [(x, y+1) for x, y in h.edge_top(26, 999, 1.6)]; edge[0], edge[-1] = (25, edge[0][1]+3), (1000, edge[-1][1]+3); xs, ys = zip(*edge); top = lambda x: float(np.interp(x, xs, ys)); T = 57
     for (a, y), (b, z) in zip(edge, edge[1:]):
         face([h.at(a, y+T, F), h.at(b, z+T, F), h.at(b, z, F), h.at(a, y, F)], h.front); face([h.at(b, z+T, B), h.at(a, y+T, B), h.at(a, y, B), h.at(b, z, B)], h.back if h.far else h.front)
         face([h.at(a, y, F), h.at(b, z, F), h.at(b, z, B), h.at(a, y, B)], h.overhead); face([h.at(b, z+T, F), h.at(a, y+T, F), h.at(a, y+T, B), h.at(b, z+T, B)], soffit)
-    for x, m in ((1000, 1), (25, -1)): y = top(x); face([h.at(x, y+T, F), h.at(x, y+T, B), h.at(x, y, B), h.at(x, y, F)][::m], lambda q, n: h.side(q, n) if h.far and n.x < 0 else [h.A.uv('side', 1050+(p.y/h.s-F)/(B-F)*460, 256+(h.g-p.z/h.s-y)/T*90) for p in q])
+    for x, m in ((1000, 1), (25, -1)): y = top(x); face([h.at(x, y+T, F), h.at(x, y+T, B), h.at(x, y, B), h.at(x, y, F)][::m], lambda q, n: [h.A.uv('left' if n.x < 0 else 'side', 1482-p.y/h.s if n.x < 0 else 1050+(p.y/h.s-F)/(B-F)*460, 256+(h.g-p.z/h.s-y)/T*90) for p in q])
     for p in (77, 116, 152, 189, 226, 264, 303, 343, 383, 424, 466, 504, 544, 580, 614, 651, 690):
         x = 25+(p-35)/698*975; y, z = top(x-2), top(x+2); a, b, c, d = [[h.at(x+e, v, w) for w in (F+3, B-3)] for e, v in ((-2.2, y+.5), (-1.2, y-2.5), (1.2, z-2.5), (2.2, z+.5))]
         for u, v in ((a, b), (b, c), (c, d)): face([u[0], v[0], v[1], u[1]], h.overhead)
@@ -740,19 +740,23 @@ def terminal():
     L, R, D0, D1 = 72, 964, 14, 414; cut = [L]+[x for x in xs if L < x < R]+[R]; low = lambda x: top(x)+T
     for a, b in zip(cut, cut[1:]):
         face([h.at(a, h.g, D0), h.at(b, h.g, D0), h.at(b, low(b), D0), h.at(a, low(a), D0)], h.front); face([h.at(b, h.g, D1), h.at(a, h.g, D1), h.at(a, low(a), D1), h.at(b, low(b), D1)], rear)
-    for x, m in ((R, 1), (L, -1)): face([h.at(x, h.g, D0), h.at(x, h.g, D1), h.at(x, low(x), D1), h.at(x, low(x), D0)][::m], side)
+    face([h.at(L, h.g, D1), h.at(R, h.g, D1), h.at(R, h.g, D0), h.at(L, h.g, D0)], h.dark)
+    for x, m in ((R, 1), (L, -1)):
+        for y, z in ((low(x), 575), (575, 590), (590, h.g)): face([h.at(x, z, D0), h.at(x, z, D1), h.at(x, y, D1), h.at(x, y, D0)][::m], side)
     for a, b, l, r in ((65, 99, 61, 102), (500, 533, 497, 538), (941, 971, 934, 975)):
         for d, e, k in ((1, 37, 3),) if a != 500 else ((1, 20, 3),):
             y, z = low(a), low(b); P, Q = [[h.at(x, v, w) for w in (d, e)] for x, v in ((a, y), (b, z))]; p, q = [[h.at(x, 740.4, w) for w in (d, e)] for x in (a, b)]
             face([p[0], q[0], Q[0], P[0]], h.front if d < 9 else stone); face([q[0], q[1], Q[1], Q[0]], side if a != 500 else stone); face([q[1], p[1], P[1], Q[1]], rear if d > 9 else stone); face([p[1], p[0], P[0], P[1]], side if a != 500 else stone)
             h.box(l, r, 740, h.g, d-2, e+3, red, h.front if d < 9 else None, side if a != 500 else None, rear if d > 9 else None)
-    for a, b in ((L-6, L+3), (R-3, R+6)): h.box(a, b, low(a)-1, h.g, D1-6, D1+7, bar, None, side, rear)
+    for a, b, l, r in ((64, 95, 61, 100), (502.5, 536.5, 499, 540), (938.5, 971, 934.5, 975)):   # columns at the back, slim as both side pictures show them
+        y, z = low(a), low(b); P, Q = [[h.at(x, v, w) for w in (D1-6, D1+8)] for x, v in ((a, y), (b, z))]; p, q = [[h.at(x, 740.4, w) for w in (D1-6, D1+8)] for x in (a, b)]
+        face([q[1], p[1], P[1], Q[1]], rear); face([p[1], p[0], P[0], P[1]], stone); face([q[0], q[1], Q[1], Q[0]], stone); face([p[0], q[0], Q[0], P[0]], stone); h.box(l, r, 740, h.g, D1-6, D1+11, red, None, None, rear)
     def fin(look, a, y0, y1, w=3, t=5):   # an upright bar in front of the glass
         at = {'front': lambda o, k: (a+o, D0-k), 'back': lambda o, k: (a-o, D1+k), 'right': lambda o, k: (R+k, a+o), 'left': lambda o, k: (L-k, a-o)}[look]; g = [[h.at(at(o, k)[0], y, at(o, k)[1]) for y in (y1, y0)] for o, k in ((-w, 0), (-w, t), (w, t), (w, 0))]; paint = {'front': h.front, 'back': rear, 'left': side, 'right': side}[look]
         for i in range(3): face([g[i][0], g[i+1][0], g[i+1][1], g[i][1]], paint if i == 1 else bar)
-    for x in (171, 241, 305, 372, 440, 597, 664, 732, 799, 867): [fin('back', x, low(x)-.3, h.g) if not h.far else 0]; fin('front', x, low(x)-.3, 646 if 244 < x < 437 or 599 < x < 796 else h.g)
-    for d in (108, 186, 264, 342): [fin(k, d, low(x)-.3, h.g) for k, x in (('right', R), ('left', L))]
-    for a, b in ((98, 501), (532, 942)): h.box(a, b, 575, 590, D0-8, D0+1, bar, h.front); h.box(a, b, 450, 455, D0-3, D0+1, bar, h.front); h.box(a, b, 575, 590, D1-1, D1+6, bar, None, None, rear)
+    for x in (171, 241, 305, 372, 440, 597, 664, 732, 799, 867): [fin('back', x, y, z) for y, z in ((low(x)-.3, 575.4), (589.6, 765.4))]; fin('front', x, low(x)-.3, 646 if 244 < x < 437 or 599 < x < 796 else h.g)
+    for d in (108, 186, 264, 342): [fin(k, d, y, z) for k, x in (('right', R), ('left', L)) for y, z in ((low(x)-.3, 575.4), (589.6, 765.4))]
+    for a, b in ((98, 501), (532, 942)): h.box(a, b, 575, 590, D0-8, D0+1, bar, h.front); h.box(a, b, 450, 455, D0-3, D0+1, bar, h.front); [h.box(a, b, y, z, D1-1, D1+k, bar, None, None, rear) for y, z, k in ((575, 590, 6), (451, 456, 3))]
     for a, b in ((98, 245), (436, 501), (532, 600), (795, 942)): h.box(a, b, 765, h.g, D0-6, D0+1, bar, h.front)
     h.box(L, R, 765, h.g, D1-1, D1+6, bar, None, None, rear)
     for a, b in ((R-1, R+6), (L-6, L+1)): h.box(a, b, 575, 590, 36, D1-5, bar, None, side); h.box(a, b, 765, h.g, 36, D1-5, bar, None, side)
