@@ -5,9 +5,9 @@
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "Apartment": {
-  "mark": "7461dd360e874d82",
+  "mark": "32f11c0931345e4f",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 3.42 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m"
  },
  "AutoRickshaw": {
   "mark": "0b6043a750969644",
@@ -45,9 +45,9 @@
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "ChaiTapri": {
-  "mark": "754000c68a733782",
+  "mark": "4e2d598e8943463b",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Chimney": {
   "mark": "1196d40a9b29aaef",
@@ -110,9 +110,9 @@
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m"
  },
  "Garage": {
-  "mark": "6edf2dd5d33847e4",
+  "mark": "1dbad494564a3e6d",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Goat": {
   "mark": "f952acaf0c35ba65",
@@ -130,9 +130,9 @@
   "note": "background 0.00%, pulled 2.3%, leaning 0.0%, inwards 0.8%, open edge 2.22 m"
  },
  "Haveli": {
-  "mark": "1dd5637b1de85bd6",
+  "mark": "4cef970ff7472fa8",
   "passed": true,
-  "note": "background 0.01%, pulled 0.0%, open edge 5.90 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "HeroMotion_Bear": {
   "mark": "0969dcfa12bb16cf",
@@ -255,9 +255,9 @@
   "note": "background 0.00%, pulled 1.6%, leaning 0.0%, inwards 0.1%, open edge 0.00 m"
  },
  "ShopHouse": {
-  "mark": "ccdb3429331b78b0",
+  "mark": "c505ce6c2a11f43a",
   "passed": true,
-  "note": "background 0.01%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "SmallPlane": {
   "mark": "ab01d848785fe88a",
@@ -285,9 +285,9 @@
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "SweetShop": {
-  "mark": "f4226a1a2508c10e",
+  "mark": "39a620fb4bc9d659",
   "passed": true,
-  "note": "background 0.06%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.6%, inwards 0.0%, open edge 0.00 m"
  },
  "Terminal": {
   "mark": "d8f330b2573bb832",
