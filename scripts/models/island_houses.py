@@ -689,20 +689,72 @@ def village_house():
 
 def hill_lodge():
     h = Hull('HillLodge', 'hill_lodge', 'hill_lodge', 8.2, wall=1155)
-    stone = h.swatch(266, 608, 346, 737)
-    wood = h.swatch(1392, 332, 1425, 493, 'side')
-    h.bands(y0=170, y1=309, eps=7)
-    for x in (105, 860): h.box(x-9, x+9, 141, 177, -89, -72, wood, h.front)
-    xs = (102, 342, 623, 863)
-    wall(h, 90, 876, 308, 526, 290, [(x-17, x+17) for x in xs], wood)
-    porch(h, xs, 13, 305, 526, -92, wood, 463)
-    h.box(72, 892, 526, 545, -113, 306, wood, h.front, h.side)
-    h.box(90, 875, 545, h.g, 0, 290, stone, h.front, h.side, h.back)
-    h.solid(90, 875, 526, 0, 290)
-    for a, b in ((70, 355), (611, 893)):
-        h.box(a, b, 829, h.g, -68, 0, stone, h.front)
-        h.solid(a, b, 829, -68, 0)
-    steps(h, 355, 611, 824, 0, 139, 4)
+    wood, plank = h.swatch(92, 452, 111, 512), h.swatch(75, 531, 600, 544); tile, stone = h.swatch(124, 176, 800, 183), h.swatch(75, 838, 350, 882); sand = h.swatch(170, 749, 296, 758)
+    # Tiles on four slopes, steep to the front and long to the back, on a wooden fascia.
+    hip(h, (31, 936, -133, 350, 297), (97, 868, -80, 180), 9, (h.front, h.side, aim(h, 37, 580, 733, 852, 31, 936, -80, 350), h.side), plank, (306, 306), tile, 9, (4, 8))
+    for x in (105, 859):
+        h.box(x-15, x+15, 172, 190, -94, -66, h.front, h.front, h.side); column(h, x, -80, [(141, 2), (152, 8), (160, 4), (166, 9), (173, 9)], 7, x)
+    def tail(c, wide, foot, view):   # end of a rafter under the eave, with its longer corbel at the posts
+        w = wide/2; f = h.front if view == 'front' else h.side
+        for o in ((0,) if view == 'front' else (1, -1)):
+            p = (lambda k, y, e: (c+w*k, y, -128+e)) if view == 'front' else (lambda k, y, e: (483.5+o*(446-e), y, c+w*k)); n = (0, -1, 0) if view == 'front' else (o, 0, 0)
+            put(h, [p(-1, 305, 0), p(1, 305, 0), p(1, foot, 0), p(-1, foot, 0)], f, n); put(h, [p(-1, foot, 0), p(1, foot, 0), p(1, foot, 32), p(-1, foot, 32)], wood, (0, 0, -1))
+            for k in (-1, 1): put(h, [p(k, 305, 0), p(k, 305, 32), p(k, foot, 32), p(k, foot, 0)], wood, (0, k, 0) if view == 'side' else (k, 0, 0))
+    for x in (44, 69, 128, 148, 180, 225, 266, 301, 383, 405, 436, 482, 517, 562, 583, 665, 699, 738, 784, 816, 838, 895, 920): tail(x, 10, 317, 'front')
+    for d in (-122, -65, -30, 38, 62, 95, 133, 206, 231, 258): tail(d, 10, 317, 'side')
+    # Upper room of painted boards. Boards and shutters go on behind posts, arches and rail.
+    up, low = 76, -67
+    near = [(90, 876, 304, 378, 0, up), (90, 876, 458, 528, 0, low)]
+    for a, b, dx in ((179, 233, -60), (233, 287, -114), (412, 460, -50), (460, 508, -98), (508, 552, -146), (680, 716, -40), (716, 752, -76), (752, 788, -112)): near.append((a, b, 304, 357, dx, up))
+    for a, b, dx in ((179, 233, -60), (233, 287, -114), (680, 716, -40), (716, 752, -76), (752, 788, -112)): near.append((a, b, 490, 528, dx, low))
+    for a, b in ((179, 287), (680, 788)): near.append((a, b, 458, 490, 0, -32))
+    for a, b, dx in ((90, 116, 29), (328, 358, -35), (608, 638, 30), (849, 876, -32)): near += [(a, b, 304, 378, dx, up), (a, b, 378, 458, dx, 0), (a, b, 458, 528, dx, low)]
+    facade(h, 'front', 90, 876, 304, 528, 0, near)
+    for x in (90, 876): facade(h, 'side', 0, 290, 304, 528, x, [(20, 96, 304, 333, 0, 28), (96, 151, 304, 333, -75, 28), (151, 207, 304, 333, 62, 28), (207, 268, 304, 333, 0, 28), (268, 290, 304, 333, 0, 30)])
+    rear(h, 90, 876, 304, 528, 290, 3, 21, 289)
+    for a, b in ((174, 292), (675, 793)): h.box(a, b, 489, 497, -8, 1, plank)
+    for x, o in ((90, -1), (876, 1)): h.box(*sorted((x, x+8*o)), 476, 486, 93, 210, plank, None, h.side)
+    # Balcony: posts with turned middles, arches, rails with lattice.
+    for x in (102, 342, 623, 863):
+        column(h, x, -93, [(305, 12), (378, 12)], sample=x, caps=False); column(h, x, -93, [(377, 12), (386, 12), (393, 8), (396, 10), (418, 9), (440, 11), (450, 11)], 6, x, caps=False)
+        column(h, x, -93, [(449, 12), (516, 12), (517, 15), (528, 15)], sample=x)
+        put(h, [(x-9, 333, -106), (x+9, 333, -106), (x+9, 305, -114), (x-9, 305, -114)], h.front, (0, -1, 0)); put(h, [(x-9, 333, -106), (x+9, 333, -106), (x+9, 333, -95), (x-9, 333, -95)], wood, (0, 0, -1))
+        for k in (-9, 9): put(h, [(x+k, 305, -114), (x+k, 305, -95), (x+k, 333, -95), (x+k, 333, -106)], wood, (k, 0, 0))
+    foils = ((0, 0), (.06, 0), (.09, .22), (.17, .5), (.27, .62), (.35, .82), (.43, .84), (.5, 1)); curve = lambda l, r_, y, z: [(l, 317)]+arch(l, r_, y, z, foils)+[(r_, 317)]
+    h.box(90, 876, 304, 318, -101, -85, plank)
+    for a, b in ((113, 332), (354, 612), (634, 852)): h.push(curve(a, b, 374, 329), -97, -89, back='front', sides=wood, top=wood, under=wood)
+    for x in (102, 863):
+        h.box(x-8, x+8, 304, 318, -86, 0, plank); h.section(x-4, x+4, curve(-82, 0, 374, 330), wood)
+        h.box(x-6, x+6, 458, 469, -82, 0, plank, None, h.side); h.box(x-3, x+3, 469, 516, -82, 0, wood, None, h.side); h.box(x-6, x+6, 515, 528, -82, 0, plank, None, h.side)
+    for a, b in ((113, 331), (353, 612), (634, 852)):
+        h.box(a, b, 458, 469, -99, -87, plank, h.front, None, h.front); h.box(a, b, 469, 516, -96, -90, wood, h.front, None, h.front); h.box(a, b, 515, 528, -99, -87, plank, h.front, None, h.front)
+    plinth(h, 72, 892, 527, 546, -113, 306, h.front, h.side, plank, 2, 6, (90, 876, 0, 290), 14)
+    # Stone house. Stones go on behind brackets, columns and arch.
+    big, small = (104, 343, 621, 859), (181, 267, 427, 538, 697, 784)
+    clean = [(x-16, x+16, 544, 611, 34 if x < 800 else -34, 0) for x in big]+[(x-13, x+13, 544, 585, 28, 0) for x in small]+[(369, 410, 666, 828, -42, -28), (558, 598, 666, 828, 42, -28), (369, 598, 576, 600, h.dark)]
+    facade(h, 'front', 90, 876, 544, 836, -54, clean)
+    for x in (90, 876): facade(h, 'side', -54, 290, 544, 836, x, [(-54, -40, 544, 612, 14, 60)]+[(d-13, d+13, 544, 584, 28 if d < 260 else -28, 0) for d in (8, 85, 174, 266)])
+    rear(h, 90, 876, 544, 836, 290, 2, -38, 289); put(h, [(90, 544, -54), (876, 544, -54), (876, 544, 290), (90, 544, 290)], h.dark, (0, 0, 1))
+    for x in big: h.section(x-12, x+12, [(-104, 544), (-53, 544), (-53, 608), (-66, 607), (-76, 588), (-92, 571), (-104, 558)], h.front, h.side)
+    for x in small: wedge(h, x, -54, (0, -1), 544, 582, 20, 30, h.front)
+    for d in (8, 85, 174, 266):
+        for x, o in ((90, -1), (876, 1)): wedge(h, x, d, (o, 0), 544, 582, 20, 13, wood)
+    for a, b in ((168, 298), (668, 798)): h.box(a, b, 747, 759, -64, -53, sand, h.front)
+    for x, o in ((90, -1), (876, 1)): h.box(*sorted((x, x+8*o)), 747, 759, 77, 200, sand, None, h.side)
+    # Door with its stone arch on two columns, planters round the house, steps.
+    gate = [(375, 668), (375, 586), (593, 586), (593, 668), (560, 668), (555, 658), (549, 640), (533, 624), (516, 615), (499, 608), (484, 596), (469, 608), (452, 615), (435, 624), (419, 640), (413, 658), (408, 668)]
+    h.push(gate, -72, -53, back=False, sides=sand, top=sand, under=sand); h.box(371, 595, 578, 587, -77, -53, sand, h.front)
+    for x in (389, 577): column(h, x, -69, [(666, 18), (674, 18), (684, 13), (694, 11), (772, 13), (788, 13), (797, 17)], 8, x, caps=False); h.box(x-18, x+18, 796, 827, -86, -53, sand, h.front); h.solid(x-15, x+15, 578, -84, -54, 826)
+    for a, b, e, f in ((70, 352, -68, -54), (614, 893, -68, -54)): h.box(a, b, 834, h.g, e, f, stone, h.front, None if a == 70 else None)
+    for a, b in ((70, 90), (876, 893)): h.box(a, b, 834, h.g, -68 if a == 0 else -67.9, 306, stone, h.front, h.side, stone)
+    h.box(70, 893, 834, h.g, 290, 305, stone); tiled(h, [(70, h.g, 306), (893, h.g, 306), (893, 834, 306), (70, 834, 306)], 3, 1, stone, (0, 1, 0)); h.solid(70, 893, 834, -68, 306)
+    for spans in ([(757, 138, 150), (775, 118, 172), (795, 105, 188), (815, 98, 190), (836, 100, 190)], [(790, 215, 240), (800, 195, 265), (818, 185, 285), (836, 185, 285)], [(773, 312, 320), (790, 293, 340), (810, 282, 352), (836, 283, 352)],
+                  [(768, 648, 658), (785, 628, 678), (805, 615, 690), (836, 614, 690)], [(785, 740, 765), (800, 705, 785), (818, 692, 790), (836, 692, 790)], [(757, 818, 832), (775, 800, 855), (800, 788, 862), (836, 785, 868)]): bush(h, 'front', spans, [(700, -54), (900, -54)], 13)
+    for spans in ([(778, 43, 51), (795, 20, 75), (815, 0, 90), (836, -15, 95)], [(785, 155, 178), (800, 135, 200), (818, 100, 205), (836, 95, 205)], [(757, 236, 246), (775, 212, 262), (800, 203, 275), (836, 200, 282)]):
+        for x, o in ((90, -1), (876, 1)): bush(h, 'side', spans, [(700, x), (900, x)], 13, o)
+    for a, b, y, d in ((362, 605, 826, -94), (359, 609, 845, -116), (354, 614, 865, -138)): h.box(a, b, y, h.g, d, d+(40 if y == 826 else 24), stone, h.front, h.side); h.solid(a, b, y, d, -54)
+    h.solid(90, 876, 545, -54, 290); h.solid(72, 892, 527, -113, 306, 546); h.solid(90, 876, 304, 0, 290, 527); h.solid(88, 878, 459, -99, -87, 527)
+    for a, b in ((88, 116), (849, 878)): h.solid(a, b, 459, -99, 0, 527)
     return h
 
 def farm_barn():
@@ -764,14 +816,14 @@ def stick(h, a, b, thick, paint):
     """Group 2. Thin three-sided bar for rungs, stool legs and crossed rails."""
     h.m.tube([h.at(*a), h.at(*b)], thick*.62*h.s, 3, paint, False)
 
-def bush(h, view, spans, face, bulge):
+def bush(h, view, spans, face, bulge, out=None):
     """Group 2. Climbing plant as a rounded relief over the place where the picture shows it. spans: (row, left, right), with depths as left and right for the side view.
-    face: rows with the place of the surface below, a depth for the front view and a column for the side view. bulge: how far its middle stands out."""
-    at = lambda y: float(np.interp(y, *zip(*face))); out = -1 if view == 'front' else 1
+    face: rows with the place of the surface below, a depth for the front view and a column for the side view. bulge: how far its middle stands out. out: -1 on the left side."""
+    at = lambda y: float(np.interp(y, *zip(*face))); out = out or (-1 if view == 'front' else 1)
     def ring(y, l, r):
         q = [(l, 2), (l*.7+r*.3, bulge), (l*.3+r*.7, bulge), (r, 2)]
         return [(c, y, at(y)+out*b) if view == 'front' else (at(y)+out*b, y, c) for c, b in q]
-    rows = [ring(*s) for s in spans]; o = (0, -1, .1) if view == 'front' else (1, 0, .1)
+    rows = [ring(*s) for s in spans]; o = (0, -1, .1) if view == 'front' else (out, 0, .1)
     for a, b in zip(rows, rows[1:]):
         for i in range(3): put(h, [b[i], b[i+1], a[i+1], a[i]], h.front if view == 'front' else h.side, o)
 
