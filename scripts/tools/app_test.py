@@ -87,10 +87,10 @@ def shot(name):
     run(DEVICE, "screenshot", os.path.join(ROOT, f"tmp/test_{name}.png"), "--scale", "0.4")
 
 def launch(name, **want):
-    run(DEVICE, "close", "org.monsoon.world")
+    run(DEVICE, "close", "com.multicodegenius.junglecity")
     run(*ADB, "logcat", "-c")   # the app is closed, so nothing old can be read as new
     start = time.time()
-    run(DEVICE, "open", "org.monsoon.world", "--relaunch", "--no-snapshot",
+    run(DEVICE, "open", "com.multicodegenius.junglecity", "--relaunch", "--no-snapshot",
         "--launch-args", "--ez", "--launch-args", "jc_probe", "--launch-args", "true")
     expect(name, wait=45, screen="play", **want)
     if failed and not state():
@@ -214,10 +214,10 @@ def menus():
     launch("restart keeps hero, weather, quality", hero="Tigress", weather="night", quality=2)
 
 def pid():
-    return run(*ADB, "shell", "pidof", "org.monsoon.world").stdout.strip()
+    return run(*ADB, "shell", "pidof", "com.multicodegenius.junglecity").stdout.strip()
 
 def memory():
-    text = run(*ADB, "shell", "dumpsys", "meminfo", "org.monsoon.world").stdout
+    text = run(*ADB, "shell", "dumpsys", "meminfo", "com.multicodegenius.junglecity").stdout
     return {k: round(int(re.search(k + r":?\s+(\d+)", text)[1]) / 1024) for k in ("Native Heap", "Graphics", "TOTAL PSS")}
 
 # New theme colours and system updates send the same message, "asset paths changed", which once closed the game on many phones.
@@ -226,7 +226,7 @@ THEME = """'{"android.theme.customization.system_palette":"%s","android.theme.cu
 def phone():
     """The phone's own changes: leaving and coming back, text size, screen density, dark mode. The game must go on."""
     first = pid()
-    run(DEVICE, "home"); time.sleep(2); run(DEVICE, "open", "org.monsoon.world"); time.sleep(2)
+    run(DEVICE, "home"); time.sleep(2); run(DEVICE, "open", "com.multicodegenius.junglecity"); time.sleep(2)
     check("still running after leaving", pid() == first)
     for name, change, undo in (("text size", "settings put system font_scale 1.15", "settings put system font_scale 1.0"),
                                ("density", "wm density 440", "wm density reset"), ("dark mode", "cmd uimode night yes", "cmd uimode night no"),
@@ -246,9 +246,9 @@ def rate():
 
 def closing():
     """After a crash the next start says so, and Report opens the share sheet with the reason."""
-    run(*ADB, "shell", "am", "crash", "org.monsoon.world"); time.sleep(1)
+    run(*ADB, "shell", "am", "crash", "com.multicodegenius.junglecity"); time.sleep(1)
     launch("opens after a crash"); check("says that it closed", "closed last time" in log("JungleCity")); shot("closed")
-    note = run(*ADB, "shell", "dumpsys", "activity", "exit-info", "org.monsoon.world").stdout
+    note = run(*ADB, "shell", "dumpsys", "activity", "exit-info", "com.multicodegenius.junglecity").stdout
     check("notes what the game was doing", "state=empty" not in note.split("ApplicationExitInfo #1")[0], note[:600])
     tap("Phone"); tap("Report"); time.sleep(1.5); shot("report"); run(DEVICE, "back"); time.sleep(.5); expect("back from the share sheet", screen="phone"); tap("Close")
 
