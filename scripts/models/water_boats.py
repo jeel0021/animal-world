@@ -11,9 +11,11 @@ def hull(d):
                     (174,58.5,63,3),(214,58,64,3),(252,55,66,3),(283,51,69,3),
                     (304,44,72,6),(319,36,76,15),(330,25,80,33),(338,15,84,62),(343,6,88,81)]
     else:
-        half = [(0,8,33,30),(2,14,33,26),(6,21,33,18),(12,28,33,10),
-                (21,35,33,6),(34,44,33,2),(52,49,32,0),(82,51,31,0),(115,52,31,0)]
-        stations = half+[(149,52.5,31,0)]+[(298-x,r,t,b) for x,r,t,b in reversed(half)]
+        stations = [(0,8,32,29),(2,15,33,25),(6,24,35,18),(12,34,38,10),
+                    (21,42,42,5),(34,47,45,2),(52,50,40,0),(82,51,34,0),
+                    (115,52,31,0),(149,52.5,31,0),(183,52,31,0),(216,51,34,0),
+                    (246,50,40,0),(264,47,45,2),(277,42,41,6),(286,34,38,11),
+                    (292,24,35,18),(296,15,33,25),(298,8,32,29)]
     # Follow the same plank at every station. A chine never switches projection
     # midway down the hull, even when a curved face points toward the keel.
     profile = [(.10,0),(.44,.055),(.70,.19),(.86,.39),(.95,.65),
@@ -22,13 +24,10 @@ def hull(d):
     count = len(profile)
     def ring(x,r,t,b):
         def point(w,z,sign):
-            rise = 0
-            if not fish:
-                # The outside corners sweep up while the central keel stays low.
-                crown = {8:1,14:2,21:4,28:5,35:8,44:11,49:13,51:7,52:2,52.5:1}
-                rise = crown[r]*w*w*z
             u = x+max(0,1-x/46)*13*(1-z) if fish else x
-            return d.p(u,d.d/2+sign*r*w,b+(t-b)*z+rise)
+            # The sheer rises at the gunwale, leaving the centre of each end low.
+            rail = t if fish else 31+(t-31)*w*w
+            return d.p(u,d.d/2+sign*r*w,b+(rail-b)*z)
         return [point(w,z,sign) for sign in (-1,1) for w,z in (profile if sign<0 else profile[::-1])]
     rings = [ring(*s) for s in stations]
     def inner(pts,q):
@@ -76,7 +75,7 @@ def hull(d):
         d.m.tube([d.p(x,58.5,z) for x,z in path],3*d.k,6,keel)
     else:
         for x in (0,295):
-            d.box(x,x+3,45,60,30,33.5,d.strip('T',.35,.007,.65,.06))
+            d.box(x,x+3,46,59,30,32,d.strip('T',.35,.007,.65,.06))
     lo,hi = min(p.x for p in d.m.v),max(p.x for p in d.m.v)
     base = min(p.z for p in d.m.v)
     for p in d.m.v:
