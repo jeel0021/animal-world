@@ -1,12 +1,182 @@
-"""Draw the ground as a shaded relief beside the map picture, to judge its shape: tmp/shade.jpg. Prints the heights of every place."""
-import numpy as np,json,subprocess
-d=json.load(open('assets/island/island.json'));w,h=map(int,d['size']);raw=open('assets/island/ground.bin','rb').read();a=np.frombuffer(raw[:w*h*4],'<f4').reshape(h,w)
-gy,gx=np.gradient(a,5.);n=1/np.sqrt(1+(gx*1.6)**2+(gy*1.6)**2);sh=np.clip((gx*.9+gy*.9)*n+.62*n+.15,0,1.15)
-land=a>-2.95;t=np.clip(a/130,0,1)[...,None]
-c=(1-t)*np.array([140,165,100])+t*np.array([215,200,175]);img=np.where(land[...,None],c*sh[...,None]*1.25,[30,80,130])
-lines=(np.floor(a/10)!=np.floor(np.roll(a,1,0)/10))|(np.floor(a/10)!=np.floor(np.roll(a,1,1)/10));img=np.where((lines&land&(a<150))[...,None],img*.8,img)
-np.clip(img,0,255).astype(np.uint8).tofile('tmp/s.raw')
-subprocess.run(f"ffmpeg -v error -y -f rawvideo -pix_fmt rgb24 -s {w}x{h} -i tmp/s.raw -i concept/map/island_map.webp -filter_complex \"[0]scale=1000:1500[a];[1]scale=1000:1500[b];[a][b]hstack=shortest=0\" -q:v 2 tmp/shade.jpg",shell=True)
-q=a[land];gs=np.hypot(gx,gy)[land];print('max',a.max(),'flat share',round(float((gs<.02).mean()),2))
-for p in d['places']:
-    i=int((p[1]+1500)/5);j=int((p[2]+2250)/5);r=max(2,int(p[3]/5*.8));z=a[max(0,j-r):j+r,max(0,i-r):i+r];z=z[z>-2.9];print(p[0],'%.0f..%.0f std %.1f'%(z.min(),z.max(),z.std()),end=' | ')
+"""Inspect the exported island, using the same triangles and start block as the game.
+Run after island.py with the bundled Python. Pictures go in tmp/.
+"""
+from pathlib import Path
+import json
+import subprocess
+from collections import Counter
+import numpy as np
+
+root = Path('assets/island')
+data = json.loads((root/'island.json').read_text())
+w, h = data['size']
+x0, z0 = data['origin']
+step = data['step']
+sea, lake = data['sea'], data['lake']
+raw = (root/'ground.bin').read_bytes()
+a = np.frombuffer(raw, '<f4', w*h).reshape(h, w).copy()
+material = np.frombuffer(raw, 'u1', w*h, w*h*4).reshape(h, w)
+gz, gx = np.mgrid[:h, :w]*step
+gx += x0
+gz += z0
+a[(abs(gx) <= 150) & (abs(gz) <= 150)] = 0
+water = np.where(material > 127, lake, sea)
+houses = np.fromfile(root/'things.bin', '<f4', offset=data['things']*24).reshape(-1, 5)
+assert len(houses) == data['houses']
+kind = np.array(data['kinds'])[houses[:, 0].astype(int)]
+width, depth, high = np.array([data['sizes'][k] for k in kind]).T
+_, x, y, z, yaw = houses.T
+co, si = np.cos(yaw), np.sin(yaw)
+cx, cz = x-si*depth/2, z-co*depth/2
+u, v = np.array([-1, 1, 1, -1])[:, None]*width/2, np.array([-1, -1, 1, 1])[:, None]*depth/2
+xx, zz = cx+u*co+v*si, cz-u*si+v*co
+
+def ground(x, z):
+    u, v = np.clip((x-x0)/step, 0, w-1.001), np.clip((z-z0)/step, 0, h-1.001)
+    i, j = u.astype(int), v.astype(int)
+    u, v = u-i, v-j
+    p, q, r, t = a[j,i], a[j,i+1], a[j+1,i], a[j+1,i+1]
+    return np.where(u+v < 1, p+(q-p)*u+(r-p)*v, t+(r-t)*(1-u)+(q-t)*(1-v))
+
+def inspect():
+    grades = {}
+    for road in data['roads']:
+        p = np.array(road['line']).reshape(-1, 5)
+        grades[road['name']] = np.max(abs(np.diff(p[:, 1]))/np.linalg.norm(np.diff(p[:, [0,2]], axis=0), axis=1))
+    bad = [k for k, g in grades.items() if g > 1/(6 if k == 'fort_road' else 8)]
+    print('Steepest road %s %.3f%%, over limit %d' % (*max(grades.items(), key=lambda item:item[1])[:1], 100*max(grades.values()), len(bad)), bad)
+    # Boats, dam sections and piers are designed to be in the water. The
+    # pitch has a central pivot and its floor sits on the stadium platform.
+    buildings = ~np.isin(kind, ['tug_boat','cargo_ship','fish_pier','dam','cricket_ground'])
+    floor = ground(xx, zz)
+    wet = water[np.rint((zz-z0)/step).astype(int), np.rint((xx-x0)/step).astype(int)]
+    for label, error in [('Floating', y-floor.min(0) > .4), ('In water', (floor < wet).any(0))]:
+        ids = np.flatnonzero(buildings & error)
+        print(label, len(ids), Counter(kind[ids].tolist()), 'examples', ids[:12])
+    # Separating axes on oriented footprints. Adjacent sections of one
+    # structure intentionally interlock, including towers along the wall.
+    groups = [('fort_gate','fort_tower','fort_wall','fort_wall_broken'), ('city_wall','city_gate','city_wall_tower'),
+              ('stadium',), ('sea_wall',), ('terminal','jet_bridge','airliner')]
+    group = {k: i for i, names in enumerate(groups) for k in names}
+    overlaps = []
+    reach = np.hypot(width, depth)/2
+    for i in np.flatnonzero(buildings):
+        dx, dz = cx-cx[i], cz-cz[i]
+        close = np.flatnonzero(buildings[:i] & (dx[:i]**2+dz[:i]**2 < (reach[i]+reach[:i])**2))
+        for j in close:
+            if kind[i] in group and group[kind[i]] == group.get(kind[j]): continue
+            c, s = abs(co[i]*co[j]+si[i]*si[j]), abs(co[i]*si[j]-si[i]*co[j])
+            if all(abs(dx[j]*co[k]-dz[j]*si[k]) < (width[k]+width[m]*c+depth[m]*s)/2-.02 and
+                   abs(dx[j]*si[k]+dz[j]*co[k]) < (depth[k]+width[m]*s+depth[m]*c)/2-.02 for k,m in ((i,j),(j,i))):
+                overlaps.append((int(i),int(j)))
+    print('Crossing buildings', len(overlaps), [(i,str(kind[i]),j,str(kind[j])) for i,j in overlaps[:16]])
+    print('Buildings', len(houses), 'plants and rocks', data['things'], 'peak', round(float(a.max()),1))
+    for name, px, pz, radius, tx, tz in data['places']:
+        region = (gx-px)**2+(gz-pz)**2 < radius**2
+        q = a[region & (a > water)]
+        print(name, '%.1f..%.1f m, road arrival %.1f m' % (q.min(), q.max(), ground(tx,tz)))
+
+def save(name, img):
+    rows, cols = img.shape[:2]
+    subprocess.run(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{cols}x{rows}',
+                    '-i','-','-frames:v','1','-q:v','2',f'tmp/{name}.jpg'], input=np.clip(img,0,255).astype('u1').tobytes(), check=True)
+
+inspect()
+
+def photo():
+    rgb = subprocess.run(['ffmpeg','-v','error','-i','concept/map/island_map.webp','-pix_fmt','rgb24',
+                          '-f','rawvideo','-'], capture_output=True, check=True).stdout
+    return np.frombuffer(rgb, 'u1').reshape(1536,1024,3)
+
+reference = photo()
+# Invert the picture-to-world transform, including the off-centre start block.
+j, i = np.mgrid[:1536,:1024]
+X, Z = (i-491)*3+40, (j-684.5)*3-20
+elevation = ground(X, Z)
+wet = water[np.rint((Z-z0)/step).astype(int).clip(0,h-1), np.rint((X-x0)/step).astype(int).clip(0,w-1)]
+def light(grid, spacing):
+    dz, dx = np.gradient(grid, spacing)
+    return np.clip(.28+(.73+.84*dx+.89*dz)/np.sqrt(1+1.8*(dx**2+dz**2)), .36, 1.34)
+
+tone = np.clip(elevation/130,0,1)[...,None]
+rgb = ((1-tone)*[146,168,100]+tone*[217,203,177])*light(elevation,3)[...,None]
+rgb[np.floor(elevation/10)!=np.floor(np.roll(elevation,1,0)/10)] *= .8
+rgb[elevation <= wet] = [35,98,150]
+save('shade', np.hstack((rgb, reference)))
+
+def view(name, px, pz, span, exaggeration):
+    """Orthographic view from the south. Keep the nearest row for each
+    projected pixel, then depth-test the plain building sides and roofs."""
+    cols, rows = 1280, 760
+    scale = cols/span
+    left, mid = (px-491)*3+40-span/2, (pz-684.5)*3-20
+    X = left+np.arange(cols)/scale
+    Z = mid+(np.arange(-rows,rows*2)-rows*.58)/(.59*scale)
+    ground_y = ground(X[None,:], Z[:,None])
+    types = material[np.clip(np.rint((Z-z0)/step).astype(int),0,h-1)[:,None],
+                     np.clip(np.rint((X-x0)/step).astype(int),0,w-1)[None,:]]
+    surface = np.maximum(ground_y, np.where(types>127, lake, sea))
+    palette = np.array([[126,155,75],[226,197,137],[59,113,61],[112,94,65],[141,136,122],
+        [109,129,76],[165,143,103],[134,103,72],[84,87,82],[161,158,148],[177,130,93],
+        [155,145,130],[198,175,80],[90,135,67],[109,159,68],[64,113,90]],'f')
+    colors = palette[types & 127]
+    colors[ground_y <= surface-1e-4] = [39,113,155]
+    dz, dx = np.gradient(surface, 1/(.59*scale), 1/scale)
+    colors *= np.clip(.25+(.76+dx+dz)/np.sqrt(1+2*(dx**2+dz**2)),.35,1.36)[...,None]
+    for line in data['rivers']+data['roads']:
+        road = 'name' in line
+        points = np.array(line['line']).reshape(-1,5 if road else 3)
+        radius = line['wide']/2
+        for x1,y1,z1 in points[:,:3]:
+            if not (left-radius < x1 < left+span+radius and Z[0] < z1 < Z[-1]): continue
+            u = np.searchsorted(X,[x1-radius,x1+radius])
+            v = np.searchsorted(Z,[z1-radius,z1+radius])
+            part = np.s_[v[0]:v[1],u[0]:u[1]]
+            mask = (X[u[0]:u[1]]-x1)**2+(Z[v[0]:v[1],None]-z1)**2 <= radius**2
+            mask &= surface[part] <= y1+.3
+            surface[part][mask] = np.maximum(surface[part][mask],y1)
+            colors[part][mask] = [230,191,131] if road else [66,164,201]
+    def project(z, y):
+        return rows*.58+scale*((z-mid)*.59-y*exaggeration)
+    screen = np.rint(project(Z[:,None],surface)).astype(int)
+    # Fill each visible slope between consecutive projected scan lines.
+    front = np.minimum.accumulate(screen[::-1],axis=0)[::-1]
+    counts = np.diff(np.clip(front,0,rows),axis=0)
+    r,c = np.nonzero(counts)
+    ri,ci = np.repeat(r,counts[r,c]),np.repeat(c,counts[r,c])
+    base = np.cumsum(counts[r,c])-counts[r,c]
+    line = front[ri,ci].clip(0,rows)+np.arange(len(ri))-np.repeat(base,counts[r,c])
+    img = np.full((rows,cols,3),[183,204,213],dtype='f')
+    depth_buffer = np.full((rows,cols),-np.inf)
+    img[line,ci] = colors[ri,ci]
+    depth_buffer[line,ci] = Z[ri]
+    def triangle(p, color):
+        (u0,v0,z1),(u1,v1,z2),(u2,v2,z3) = p
+        area = (u1-u0)*(v2-v0)-(u2-u0)*(v1-v0)
+        if abs(area)<.001: return
+        part = np.s_[max(0,int(min(v0,v1,v2))):max(0,min(rows,int(max(v0,v1,v2))+1)),
+                     max(0,int(min(u0,u1,u2))):max(0,min(cols,int(max(u0,u1,u2))+1))]
+        if any(s.start >= s.stop for s in part): return
+        V,U = np.mgrid[part]
+        s = ((U-u0)*(v2-v0)-(V-v0)*(u2-u0))/area
+        t = ((V-v0)*(u1-u0)-(U-u0)*(v1-v0))/area
+        zz1 = z1+s*(z2-z1)+t*(z3-z1)
+        use = (s>=-1e-6)&(t>=-1e-6)&(s+t<=1.000001)&(zz1>=depth_buffer[part])
+        img[part][use] = color
+        depth_buffer[part][use] = zz1[use]
+    for k in np.flatnonzero((cx>left-55)&(cx<left+span+55)&(abs(cz-mid)<span*.8)):
+        if kind[k]=='cricket_ground': continue
+        top = [(scale*(u-left),project(v,y[k]+high[k]),v) for u,v in zip(xx[:,k],zz[:,k])]
+        bottom = [(scale*(u-left),project(v,y[k]),v) for u,v in zip(xx[:,k],zz[:,k])]
+        for side in range(5):
+            b = side%4
+            corners = top if side==4 else [top[b-1],top[b],bottom[b],bottom[b-1]]
+            color = [233,211,171] if side==4 else ([174,132,96] if b%2 else [143,106,76])
+            triangle(corners[:3], color)
+            triangle([corners[0],*corners[2:]], color)
+    save('map_'+name, img)
+
+for args in [('north',493,165,2180,1.45), ('fort',507,130,1050,1.2), ('lake',697,393,1370,1.6),
+             ('old_city',487,680,1120,1.3), ('wetlands',215,943,1120,2), ('south_coast',551,1250,2390,2),
+             ('jungle',313,402,1180,2), ('fields',255,652,880,2.4)]:
+    view(*args)
