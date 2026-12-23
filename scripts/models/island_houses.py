@@ -1162,7 +1162,8 @@ def city_gate():
     for a, b, y, z in ((X0, 338, 179, 466), (338, 636, 179, 466), (636, X1, 179, 466), (X0, 281.5, 466, 700), (692.5, X1, 466, 700), (X0, 338, 700, 934.4), (636, X1, 700, 934.4)): put(h, [(a, z, D1), (b, z, D1), (b, y, D1), (a, y, D1)], behind, (0, 1, 0))
     put(h, [(300, 465, D0), (674, 465, D0), (674, 465, 14), (300, 465, 14)], dark, (0, 0, -1))
     for x, o in ((300, 1), (674, -1)): put(h, [(x, 958, D0), (x, 958, 14), (x, 465, 14), (x, 465, D0)], dark, (o, 0, 0))
-    girth(h, body, [(180, 0), (179, 3), (171, 3), (170, 1), (150, 1), (148, 12), (145, 19), (133, 19), (133, -14)], skin)
+    girth(h, body, [(180, 0), (179, 3), (171, 3), (170, 1), (150, 1), (148, 12), (145, 19), (133, 19)], skin)
+    coping_ring(h, body, 133, 19, 14, (1010, 918, 1292, 951))
     girth(h, body, [(420, 0), (419, 4), (404, 4), (402, 8), (388, 8), (387, 0)], skin)
     for a, b, l in ((X0, 337.5, 1), (636.5, X1, 0)): girth(h, (a, b, D0, D1), [(675, 0), (674, 4), (659, 4), (657, 8), (643, 8), (642, 0)], skin, l=l, r=1-l)
     # Pilasters on the four corners, brackets under the cornice, base.
@@ -1199,7 +1200,8 @@ def city_gate():
         pane(h, [(x, y, d) for d, y in [(-42, 250)]+arch(-39, -1, 250, 219, foils)+[(D0, 250), (D0, 192), (-42, 192)]], (-12*s, 0), h.side, stone, (s, 0, 0)); h.box(*sorted((x-2*s, x-10*s)), 311, 364, -43, D0, stone, None, inside)
     for a, b in ((336, 429), (441, 531), (543, 636)): h.box(a, b, 311, 364, -54, -45, stone, h.front, None, h.front)
     # Portal: hood on two long scrolls, which stand on the great columns, and the carved field with the outer arch.
-    h.box(270, 703, 429, 452, -69, D0, lambda q, n: h.A.face('front', [(h.cx+p.x/h.s, 432+(p.y/h.s+69)/72*18) for p in q]) if n.z > .5 else stone(q, n), h.front, h.side); h.box(277, 697, 451, 466, -62, D0, stone, h.front, h.side)
+    hood = aim(h, 991, 903, 1309, 962, 270, 703, -69, D0)
+    h.box(270, 703, 429, 452, -69, D0, lambda q, n: hood(q) if n.z > .5 else stone(q, n), h.front, h.side); h.box(277, 697, 451, 466, -62, D0, stone, h.front, h.side)
     for a, b in ((281, 307), (667, 693)): h.section(a, b, [(D0, 465), (-56, 465), (-54, 492), (-43, 508), (-32, 524), (-27, 565), (-26, 681), (D0, 681)], h.front, h.side)
     outer = [(334, 680), (330, 670), (340, 630), (352, 622), (358, 595), (374, 582), (384, 565), (411, 552), (420, 535), (450, 521), (470, 513), (487, 500)]; outer += [(974-x, y) for x, y in outer[-2::-1]]
     inner = [(343, 688), (345, 660), (360, 633), (361, 618), (375, 603), (389, 583), (419, 573), (429, 557), (456, 548), (475, 540), (487, 529)]; inner += [(974-x, y) for x, y in inner[-2::-1]]
@@ -1212,7 +1214,7 @@ def city_gate():
         if abs(z-y) < 200: tiled(h, [(a, y, 14), (a, y, D1+12), (b, z, D1+12), (b, z, 14)], 3, 1, block, mid)
         else:
             for t, u, d, n in ((h.g, 934, 377, 1), (934, 700, D1, 5)): tiled(h, [(a, t, 14), (a, t, d), (a, u, d), (a, u, 14)], 2, n, block, mid)
-    pane(h, [(281, 700, D1+12), (281, 465, D1+12), (693, 465, D1+12), (693, 700, D1+12)]+[(x, y, D1+12) for x, y in hole[-2:0:-1]], (0, -12), behind if h.far else h.front, stone, (0, 1, 0), False); h.box(270, 703, 429, 452, D1, D1+20, stone, None, None, behind); h.box(277, 697, 451, 466, D1, D1+16, stone, None, None, behind)
+    pane(h, [(281, 700, D1+12), (281, 465, D1+12), (693, 465, D1+12), (693, 700, D1+12)]+[(x, y, D1+12) for x, y in hole[-2:0:-1]], (0, -12), behind if h.far else h.front, stone, (0, 1, 0), False); h.box(270, 703, 429, 452, D1, D1+20, lambda q, n: aim(h, 1010, 922, 1292, 941, 270, 703, D1, D1+20)(q) if n.z > .5 else stone(q, n), None, None, behind); h.box(277, 697, 451, 466, D1, D1+16, stone, None, None, behind)
     if h.far:   # the back has no doors: half columns beside the arch, and a framed field with a carved flower on each side
         for x in (298, 676):
             column(h, x, D1-10, [(701.5, 27), (716, 21), (731, 23), (739, 19), (790, 21), (833, 24), (846, 19), (863, 25), (878, 21), (902, 26)], 10, x, caps=False)
