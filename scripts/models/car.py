@@ -32,14 +32,14 @@ def finish(A, crop, l, t, r, b, density=400):
         return [A.uv(crop,(l+r)/2+x*scale,(t+b)/2+y*scale) for x,y in uv]
     return paint
 
-def mirror_shell(m, v, x, px, py, front, glass, trim):
+def mirror_shell(m, v, x, px, py, front, glass, trim, side=None):
     """Tapered casing with a rolled lip and an inset reflector, inside the original envelope."""
     outline = [(-.72,-1),(.72,-1),(1,-.72),(1,.72),(.72,1),(-.72,1),(-1,.72),(-1,-.72)]
     def ring(d,k):
         return [v.at(px+d,py+31*b*k,x+.09+.075*a*k) for a,b in outline]
     def outside(q,n):
         if n.y < -.6: return front(q,n)
-        if abs(n.x) > .6: return v.side(q)
+        if abs(n.x) > .6: return (side or v.side)(q,n)
         return trim(q,n)
     rings = [ring(d,k) for d,k in ((22,.78),(15,.97),(-18,1),(-22,.94),(-22,.82),(-20,.80))]
     for a,b in zip(rings,rings[1:]):
