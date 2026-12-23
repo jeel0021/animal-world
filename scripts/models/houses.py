@@ -203,28 +203,106 @@ def apartment():
     for a, b in ((331, 357), (492, 526)): stamp(h, stacked(art(h, a if a < 400 else 494, 850, b if a < 400 else 510, 945), 70), a, 745, b, 815)
     stamp(h, stacked(tiled(plain, 15), 205), 511, 745, 526, 950); stamp(h, art(h, 348, 745, 357, 880)[:, ::-1], 331, 745, 340, 880)
     stamp(h, tiled(art(h, 200, 955, 288, 997), 268), 290, 955, 558, 997)
-    plaster, stone = h.swatch(1070, 910, 1110, 950, 'side'), h.swatch(1010, 960, 1400, 992, 'side'); strips = [(952, 1405), (1405, 1280)]
-    # Walls, plinth, three bands.
-    slab(h, 128, 708, 150, 953.3, 0, 458, plaster, h.front, h.side, skip='tbu'); rear(h, 128, 708, 150, 953.3, 458, strips)
-    slab(h, 126, 713, 953, g, -8, 462, stone, h.front, h.side, skip='b'); rear(h, 126, 713, 953, g, 462, strips)
-    for y in (332, 522, 713): slab(h, 120, 718, y, y+18, -12, 466, stone, h.front, h.side, skip='b'); rear(h, 120, 718, y, y+18, 466, strips)
+    plaster, stone = h.swatch(1070, 910, 1110, 950, 'side'), h.swatch(1010, 960, 1400, 992, 'side')
+    # Rear and left elevations. Register the wall to the floor lines, leaving the tank out of the height fit.
+    far = picture('buildings/apartment_back.webp')
+    rail = h.swatch(1, 1, 689, 38, 'stone')
+    back_x, _ = there(h)
+    left_d = lambda x: (1348-x)*458/454
+    def wall(q, n):
+        if n.x > .9: return h.side(q, n)
+        if n.x < -.9: return [h.A.uv('left', 1348-p.y/h.s*454/458, g+2-p.z/h.s) for p in q]
+        return [h.A.uv('back', 729-(h.cx+p.x/h.s-114)*616/612, g+2-p.z/h.s) for p in q]
+    # Each row keeps its four distinct shutters. Remove the drawn openings from the plaster.
+    windows = (('back', 263), ('back', 574), ('left', 1026), ('left', 1203))
+    for i, (t, sill) in enumerate(((182, 296), (372, 485), (564, 677), (765, 897))):
+        name = 'windows'+str(i)
+        spare(h, name, np.concatenate([far[t:sill+7, x-46:x+46] for _, x in windows], 1), .68)
+        for j, (view, x) in enumerate(windows):
+            back = view == 'back'
+            col = back_x if back else left_d
+            # Continue the plaster at both jambs. Blend over the opening so no rectangular patch crosses a crack.
+            wall_rows = far[t-3:sill+12]
+            fade = np.linspace(0, 1, 96)[None, :, None]
+            fill = (1-fade)*wall_rows[:, x-56:x-48].mean(1, keepdims=True) + fade*wall_rows[:, x+48:x+56].mean(1, keepdims=True)
+            grain = wall_rows[:, x-82:x-50]
+            fill += np.tile(grain-grain.mean(1, keepdims=True), (1, 3, 1))*.5
+            v, u = np.ogrid[-3:sill+12-t, -48:48]
+            margin = np.where(v < 34, 47, np.where(v >= sill-t-2, 43, 39))
+            alpha = np.clip(np.minimum(margin+2-abs(u), v+5-.007*u*u)/3, 0, 1)[..., None]
+            stamp(h, fill*alpha + wall_rows[:, x-48:x+48]*(1-alpha), x-48, t-3, x+48, sill+12, view)
+            # A shallow arch with stone returns. The projecting sill closes the bottom.
+            def point(u, v, out):
+                return P(col(x+u), v-2, 458+out) if back else P(128-out, v-2, col(x+u))
+            edge = ((-38, sill), (38, sill), (38, t+16), (21, t+6), (0, t+1), (-21, t+6), (-38, t+16))
+            face = [point(u, v, 4) for u, v in edge]
+            uv = [h.A.uv(name, 92*j+46+u, v-t) for u, v in edge]
+            h.m.face(face, lambda q, n: uv, True)
+            for k in range(1, len(edge)):
+                m = (k+1) % len(edge)
+                h.m.face([face[m], face[k], point(*edge[k], -1), point(*edge[m], -1)], rail, True)
+            sill_face = wear(h, 92*j+5, sill-t, 92*j+87, sill-t+7, name)
+            if back: slab(h, col(x+41), col(x-41), sill-2, sill+5, 457, 468, rail, back=sill_face, skip='f')
+            else: slab(h, 118, 129, sill-2, sill+5, col(x+41), col(x-41), rail, side=sill_face, skip='r')
+    # Three louvred vents and the service door with a stone surround and two step levels.
+    spare(h, 'service', far[803:999, 375:467], .74)
+    stamp(h, far[803:956, 313:369], 375, 803, 467, 956, 'back')
+    stamp(h, far[956:999, 277:369], 375, 956, 467, 999, 'back')
+    for i, t in enumerate((216, 402, 591)):
+        name = 'vent'+str(i)
+        spare(h, name, far[t:t+54, 396:450], .7)
+        stamp(h, far[t:t+54, 334:388], 396, t, 450, t+54, 'back')
+        slab(h, back_x(450), back_x(396), t-2, t+52, 457, 464, rail, back=wear(h, 0, 0, 54, 54, name), skip='f')
+    def service(l, t, r, b, d, skip=''):
+        slab(h, back_x(r), back_x(l), t-2, b-2, 461 if t >= 978 else 457, d, rail,
+             back=wear(h, l-375, t-803, r-375, b-803, 'service'), skip='f'+skip)
+    service(390, 820, 453, 978, 463, 'lrtu')
+    service(375, 803, 467, 820, 468)
+    for l in (382, 453): service(l, 820, l+8, 978, 466, 'tu')
+    service(380, 978, 462, 987, 468)
+    service(378, 987, 464, 1000, 471)
+    # Walls, plinth and three bands. Keep the front and right UVs on their original views.
+    slab(h, 128, 708, 150, 953.3, 0, 458, plaster, h.front, wall, wall, skip='tu')
+    slab(h, 126, 713, 953, g, -8, 462, stone, h.front, h.side, wear(h, 126, 955, 715, 999, 'back'))
+    for y in (332, 522, 713):
+        slab(h, 120, 718, y, y+18, -12, 466, stone, h.front, h.side, wear(h, 133, y+2, 708, y+20, 'back'))
     # Roof: cornice, wall with posts and finials, tiled floor, tank with its pipe.
-    roof, rail = deck(h, 926, 570, 1380, 948, 144, 697, -4, 442), h.swatch(1, 1, 689, 38, 'stone'); slab(h, 114, 726, 134, 151, -55, 471, stone, h.front, h.side, skip='bt'); ledge(h, (114, 726, -55, 471), (131, 709, -17, 459), 134, rail); rear(h, 114, 726, 134, 151, 471, strips)
-    crown(h, 132, 708, 76, 134.3, -18, 460, (12, 11, 14, 18), 124, h.front, h.side, None, rail, along(h, 'lattice', -10, 79), roof); rear(h, 132, 708, 76, 134.3, 460, strips)
+    roof = deck(h, 926, 570, 1380, 948, 144, 697, -4, 442)
+    slab(h, 114, 726, 134, 151, -55, 471, stone, h.front, h.side, wear(h, 124, 137, 718, 152, 'back'), skip='t')
+    ledge(h, (114, 726, -55, 471), (132, 708, -18, 460), 134, rail)
+    # The tank starts just above the coping in both pictures. Fit the lattice between its own edges.
+    def parapet_side(q, n):
+        if n.x > 0: return h.side(q, n)
+        return [h.A.uv('left', 1348-p.y/h.s*454/458, 81+(g-p.z/h.s-76)*54/58.3) for p in q]
+    def parapet_back(q, n):
+        return [h.A.uv('back', 729-(h.cx+p.x/h.s-114)*616/612, 81+(g-p.z/h.s-76)*54/58.3) for p in q]
+    crown(h, 132, 708, 76, 134.3, -18, 460, (12, 11, 14, 18), 124, h.front, parapet_side,
+          parapet_back, rail, along(h, 'lattice', -10, 79), roof)
     for a, b, d, e in ((130, 166, -20, 14), (674, 710, -20, 14), (130, 166, 428, 462), (674, 710, 428, 462), (331, 358.6, -20, 0), (501.6, 528.6, -20, 0)):
-        f = wear(h, 133, 64, 165, 132); slab(h, a, b, 62 if a in (130, 674) else 66.5, 134.3, d, e, stone, h.front if d < 0 else f, f, f, skip='u')
+        f = wear(h, 133, 64, 165, 132); slab(h, a, b, 62 if a in (130, 674) else 66.5, 134.3, d, e, stone, h.front if d < 0 else f, f, f)
         if a in (130, 674): h.round((a+b)/2, (d+e)/2, [(62, 6), (52, 5), (44, 10), (30, 1)], 6, lambda pts, n=None, c=(a+b)/2: [h.A.uv('front', 149+(h.cx+p.x/h.s-c)*.9, h.g-p.z/h.s) for p in pts])
+    # Rear and left parapet piers sit on the cornice. Remove their painted copies from the lattice.
+    for view, x, sample in (('back', 331, 281), ('back', 504, 455), ('left', 1086, 1036)):
+        name = view+str(x)
+        spare(h, name, far[69:136, x:x+27], .8)
+        stamp(h, far[80:136, sample:sample+27], x, 80, x+27, 136, view)
+        face = wear(h, 0, 0, 27, 67, name)
+        if view == 'back': slab(h, back_x(x+27), back_x(x), 67, 134.3, 440, 462, rail, face, face, face)
+        else: slab(h, 130, 146, 67, 134.3, left_d(x+27), left_d(x), rail, face, face, face)
     # Tank: smooth and ribbed, its shoulder and lid from the top picture.
     def tank(pts, n):
         if n.z > .25: return [h.A.uv('lid', 43+(h.cx+p.x/h.s-605)*1.07, 43.5-(p.y/h.s-362)*1.07) for p in pts]
         return [h.A.uv('tank', 12+10*max(-1, min(1, (p-P(605, h.g, 362)).dot(V((-n.y, n.x, 0)).normalized())/h.s/8)), 89-min(88, (124.3-h.g+p.z/h.s))) for p in pts]
-    h.round(605, 362, [(124.3, 38.5), (38, 38.5), (35, 38), (27, 21), (26, 16), (19, 15.5)], 16, tank); h.m.face([P(605+15.5*math.cos(math.tau*i/16), 19, 362+15.5*math.sin(math.tau*i/16)) for i in range(16)], tank, True); black = h.swatch(575, 60, 635, 70); flatbar(h, (553, 124, 362), (553, 22, 362), 5, black, (1, 0, 0)); handrail(h, [(551, 23, 362), (580, 23, 362)], 5, black)
+    h.round(605, 362, [(124.3, 38.5), (38, 38.5), (35, 38), (27, 21), (26, 16), (19, 15.5)], 16, tank); h.m.face([P(605+15.5*math.cos(math.tau*i/16), 19, 362+15.5*math.sin(math.tau*i/16)) for i in range(16)], tank, True); black = h.swatch(575, 60, 635, 70)
+    # One continuous pipe, with a return towards the tank as seen in plan.
+    h.m.tube([P(553, 125, 362), P(553, 27, 362), P(556, 23, 365), P(562, 23, 367),
+              P(588, 23, 367), P(594, 26, 366)], 2.5*h.s, 5, black)
     corbel = h.swatch(1330, 336, 1400, 346, 'side')
     # Middle bay: pillars, scalloped arches, corbels, balconies with iron rails, laundry and plants.
     arch = [(357, 153), (492, 153), (492, 222), (486, 206), (470, 191), (450, 181), (425, 172), (400, 181), (380, 191), (364, 206), (357, 222)]
     for k, dy in enumerate((*levels, 592)):
         foot = (332, 522, 713, 953.3)[k]
-        for a, b in ((331, 357), (492, 526)): slab(h, a, b, 151+dy-(1 if dy else 0), foot, -13, .3, plaster, h.front, wear(h, 938, 560, 949, 608, 'side'), skip='btu')
+        for a, b in ((331, 357), (492, 526)): slab(h, a, b, 151+dy-(1 if dy else 0), foot, -13, .3, plaster, h.front, wear(h, 938, 560, 949, 608, 'side'), skip='bu')
         h.push([(x, y+dy-(3 if dy else 2)) if y == 153 else (x, y+dy) for x, y in arch], -12, .3, back='front', sides=corbel, under=corbel, top=corbel)
     for y in (151, 350, 540, 731):
         for a in ((130, 332, 511, 692) if y == 151 else (332, 511)): h.section(a, a+14, [(.3, y-.3), (-46, y-.3), (-40, y+12), (-22, y+22), (-14, y+44), (.3, y+44)], corbel, h.side)
@@ -241,10 +319,14 @@ def apartment():
         potted(h, x, -44, [(982, 12), (958, 19), (938, 18), (926, 12), (919, 14)], 'jar', iron, False); handrail(h, [(x, 922, -40), (x+m*6, 860, -12), (x-m*4, 800, -8), (x, 750, -8)], 4, iron)
         for i, (dx, y, l) in enumerate(((0, 908, 38), (4, 884, 32), (4, 858, 30), (0, 832, 32), (-4, 808, 38), (2, 786, 42), (-14, 766, 40), (14, 760, 36))): blades(h, x+m*dx, y, -36 if y > 900 else -14, l, 7, leaf, i, .7, .8, 'bush', True)
         for i, (dx, y) in enumerate(((-20, 758), (4, 750), (24, 756), (-8, 776), (16, 780), (-2, 802), (12, 850))): blades(h, x+m*dx, y, -34, 21, 6, pink, i, .4, 1, 'rose', True)
-    # Coolers on the front and the sides.
+    # The left elevation has no coolers.
     for y in (231, 422, 613):
-        for a in (160, 639): slab(h, a, a+45, y, y+43, -26, .3, wear(h, a+1, y+1, a+44, y+6), h.front, wear(h, a+1, y+2, a+5, y+40), skip='b')
-        for a, b, e in ((116, 128.3, 'r'), (707.7, 720, 'l')): slab(h, a, b, y, y+42, 58, 104, wear(h, 161, y+1, 204, y+6), wear(h, 161, y+2, 165, y+40), h.side, wear(h, 161, y+2, 165, y+40), skip=e)
+        for a in (160, 639):
+            metal = h.swatch(a+1, y+1, a+44, y+5)
+            def cooler_end(q, n):
+                return metal(q, n) if n.x < 0 else wear(h, a+1, y+2, a+5, y+40)(q, n)
+            slab(h, a, a+45, y, y+43, -26, .3, wear(h, a+1, y+1, a+44, y+6), h.front, cooler_end, skip='b')
+        slab(h, 707.7, 720, y, y+42, 58, 104, h.swatch(161, y+1, 204, y+6), wear(h, 161, y+2, 165, y+40), h.side, wear(h, 161, y+2, 165, y+40), skip='l')
     h.solid(126, 713, 76, -8, 462); h.solid(290, 557, 982, -74, 0); h.solid(327, 530, 268, -52, 0, 726); h.save()
 
 def haveli():
