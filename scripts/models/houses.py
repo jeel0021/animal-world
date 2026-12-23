@@ -456,15 +456,25 @@ def haveli():
 
 def chai_tapri():
     h = Old('ChaiTapri', 'chai_tapri', 'buildings/chai_tapri.webp', .0042, (146, 210, 800, 814), (984, 210, 1380, 814), 474, 810, 1023, (1090, 660, 1280, 700), (460, 400), (180, 768, 329), .8, reach=(149, 795, -36, 353)); g = h.g; P = h.at
-    spare(h, 'plank', stacked(tiled(art(h, 214, 597, 730, 605), 598), 96), .6); spare(h, 'rope', cleaned(art(h, 166, 246, 197, 260))); spare(h, 'cup', art(h, 431, 563, 454, 591))
+    spare(h, 'plank', stacked(tiled(art(h, 214, 597, 730, 605), 598), 96), .6); spare(h, 'rope', stacked(cleaned(art(h, 170, 246, 183, 260)), 80)); spare(h, 'cup', art(h, 431, 563, 454, 591))
     wood, shaft, cloth, lining = h.swatch(280, 379, 680, 384), wear(h, 182, 380, 206, 586), h.front, h.swatch(240, 300, 560, 335)
     # Posts with heads and rope, counter, table of boards.
     for x, v in ((180, -12), (740, 14)):
         for d, w in ((0, -6), (301, 8)):
             slab(h, x+v-1, x+v+30, 236, 262, d+w-2, d+w+30, wear(h, 166, 238, 197, 260), skip=''); slab(h, x+v, x+v+28, 215, 236.3, d+w, d+w+28, wear(h, 169, 217, 194, 234), top=wear(h, 822, 50, 852, 88, 'top'), skip='u')
-            slab(h, x, x+28, 261.7, 593.3, d, d+28, shaft, skip='tu'); slab(h, x, x+28, 608, g, d, d+28, wear(h, 181, 610, 207, 768), skip='t')
-            s = -1 if v < 0 else 1; flatbar(h, (x+14+s*36, 330, d+14+(-22 if d == 0 else 22)), (x+14+s*22, 252, d+14+(-14 if d == 0 else 14)), 10, wear(h, 2, 1, 29, 13, 'rope'), (1, 0, 0))
-    slab(h, 186, 762, 607.7, 770, 5, 324, wood, h.front, h.side, h.back if h.far else h.front, skip='t'); slab(h, 175, 773, 593, 608, -6, 334, wood, h.front, h.side, wood, top=wear(h, 2, 2, 596, 94, 'plank'))
+            slab(h, x, x+28, 261.7, 593.3, d, d+28, shaft, skip='u'); slab(h, x, x+28, 608, g, d, d+28, wear(h, 181, 610, 207, 768), skip='t', back=wear(h, 181, 610, 206, 810, 'back'))
+            s = -1 if v < 0 else 1; flatbar(h, (x+14+s*36, 330, d+14+(-22 if d == 0 else 22)), (x+14+s*22, 252, d+14+(-14 if d == 0 else 14)), 10, wear(h, 1, 1, 12, 79, 'rope'), (1, 0, 0))
+    # Each red panel ends at a real stile. Keep the rear open above the counter.
+    def counter_side(q, n):
+        return wear(h, 1021, 608, 1341, 770, 'left')(q, n) if n.x < 0 else h.side(q, n)
+    slab(h, 186, 762, 607.7, 770, 5, 324, wood, h.front, counter_side, skip='tb')
+    def rear_board(l, t, r, b, d):
+        slab(h, 948-r, 948-l, t, b, 323.7, d, wood, back=wear(h, l, t, r, b, 'back'), skip='f')
+    for l, r in ((208, 466), (482, 740)): rear_board(l, 620, r, 756, 325)
+    rear_board(466, 620, 482, 756, 330)
+    rear_board(208, 608, 740, 620, 329)
+    rear_board(180, 756, 768, 771, 330)
+    slab(h, 175, 773, 593, 608, -6, 334, wood, h.front, h.side, wear(h, 174, 593, 773, 608, 'back'), top=wear(h, 2, 2, 596, 94, 'plank'))
     # Beams under the cloth and scalloped corner boards.
     for d in (6, 311): slab(h, 207.7, 740.3, 366, 386, d, d+12, wood, skip='lr'); [both(h, [P(474+m*(474-x), y, d+6) for x, y in ((208, 385.7), (262, 385.7), (250, 393), (237, 402), (230, 416), (221, 428), (208, 430))][::-m], h.front) for m in (1, -1)]
     for x in (186, 750): slab(h, x, x+12, 366, 386, 27.7, 301.3, wood, skip='fb'); [both(h, [P(x+6, y, 164.5+m*(e-164.5)) for e, y in ((28, 385.7), (72, 385.7), (58, 396), (48, 410), (40, 424), (28, 428))], h.side) for m in (1, -1)]
@@ -474,32 +484,58 @@ def chai_tapri():
     def top(i, j): x = xs[i] if j in (0, 4) else X[i]; d = ds[j] if i in (0, 6) else D[j]; return (x if not (i in (0, 6) and j not in (0, 4)) else X[i], sag(i, j), d)
     grid = [[top(i, j) for j in range(5)] for i in range(7)]; corner = {(0, 0): (177, 243, -4), (6, 0): (771, 243, -4), (0, 4): (177, 243, 333), (6, 4): (771, 243, 333)}   # inside the rope
     for (i, j), v in corner.items(): grid[i][j] = v
+    def fabric(q, paint, lining):
+        # Sew the exposed edges between the cloth and lining, including along the hem.
+        step = (q[1]-q[0]).cross(q[2]-q[0]).normalized()*.0015
+        outside, inside = [p+step for p in q], [p-step for p in q]
+        h.m.face(outside, paint, True)
+        h.m.face(inside[::-1], lining, True)
+        for i in range(len(q)):
+            h.m.face([outside[i], outside[i-1], inside[i-1], inside[i]], lining, True)
     for i in range(6):
-        for j in range(4): both(h, [P(*grid[i][j]), P(*grid[i+1][j]), P(*grid[i+1][j+1]), P(*grid[i][j+1])], sheet, lining)
+        for j in range(4): fabric([P(*grid[i][j]), P(*grid[i+1][j]), P(*grid[i+1][j+1]), P(*grid[i][j+1])], sheet, lining)
     hem = ((164, 371), (222, 358), (300, 373), (380, 376), (474, 375), (570, 377), (650, 373), (728, 358), (783, 371)); up = (0, 212, 290, 382, 474, 566, 658, 736, 0)
     # The paint keeps inside the painted cloth, whose rim curves a little otherwise than the built one.
     def foldy(pts, n=None):
         out = []
         for p in pts:
-            x, y = h.cx+p.x/h.s, h.g-p.z/h.s; y = max(y, 246+9*math.sin(math.pi*min(1, max(0, (x-200)/548)))); e = .29*(y-247); out.append(h.A.uv('front', min(745+e, max(206-e, x)), y))
+            x, y = h.cx+p.x/h.s, h.g-p.z/h.s; y = max(y, 246+9*math.sin(math.pi*min(1, max(0, (x-200)/548)))); e = .29*(y-247); x = min(745+e, max(206-e, x))
+            out.append(h.A.uv('back', 946-x, min(370, y)) if n.y > 0 else h.A.uv('front', x, y))
         return out
     def foldx(pts, n=None):
         out = []; left = n is not None and n.x < 0 and h.far
         for p in pts:
-            d, y = p.y/h.s, h.g-p.z/h.s; y = max(y, 246+8*math.sin(math.pi*min(1, max(0, (d-27)/278)))); y = min(y, 349+8*min(1, max(0, (d+9)/41)), 349+8*min(1, max(0, (337-d)/41))) if d < 32 or d > 296 else y; e = .34*(y-245); d = min(302+e, max(30-e, d)); out.append(h.side([h.at(0, y, d)], n)[0] if left else h.A.uv('side', h.w+d, y))
+            d, y = p.y/h.s, h.g-p.z/h.s; y = max(y, 246+8*math.sin(math.pi*min(1, max(0, (d-27)/278)))); y = min(y, 349+8*min(1, max(0, (d+9)/41)), 349+8*min(1, max(0, (337-d)/41))) if d < 32 or d > 296 else y; e = .34*(y-245); d = min(302+e, max(30-e, d))
+            if y < 270 and 28 < d < 301: d = 55+(d-30)*219/269
+            out.append(h.side([h.at(0, y, d)], n)[0] if left else h.A.uv('side', h.w+d, y))
         return out
     knot = lambda x, d: (176 if x < 400 else 772, 256, -8 if d < 100 else 337)   # the cloth passes the outer corner of each post just under its rope
     along = lambda t, nodes, axis: tuple(float(np.interp(t, [e[axis] for e in nodes], [e[c] for e in nodes])) for c in range(3))
     for j, e, m in ((0, -14, 1), (4, 343, -1)):
         nodes = [grid[i][j] for i in range(7)]; line = [knot(0, e)]+[along(x, nodes, 0) for x in up[1:-1]]+[knot(900, e)]
-        for (a, b), (c, f) in zip(zip(line, line[1:]), zip(hem, hem[1:])): both(h, [P(c[0], c[1], e), P(f[0], f[1], e), P(*b), P(*a)][::m], foldy, lining)
+        for (a, b), (c, f) in zip(zip(line, line[1:]), zip(hem, hem[1:])): fabric([P(c[0], c[1], e), P(f[0], f[1], e), P(*b), P(*a)][::m], foldy, lining)
     hs = ((-14, 371), (32, 357), (100, 371), (164, 373), (229, 371), (297, 357), (343, 371))
     for i, e, m in ((0, 164, -1), (6, 783, 1)):
         nodes = grid[i]; line = [knot(e, 0)]+[along(t, nodes, 2) for t in (30, 96, 164, 233, 299)]+[knot(e, 300)]
-        for (a, b), (c, f) in zip(zip(line, line[1:]), zip(hs, hs[1:])): both(h, [P(e, c[1], c[0]), P(e, f[1], f[0]), P(*b), P(*a)][::m], foldx, lining)
-    # Things on the table.
-    copper = h.swatch(296, 528, 356, 545); h.round(326, 150, [(593, 40), (578, 45), (540, 44), (524, 34), (512, 22), (506, 10), (500, 7), (498, 1)], 12); h.tube([(292, 526, 150), (287, 490, 150), (300, 472, 150), (326, 467, 150), (354, 472, 150), (366, 490, 150), (360, 526, 150)], .014, copper); h.m.tube([P(364, 562, 150), P(384, 545, 150), P(396, 518, 150)], [.03, .018, .012], 6, copper)
-    for x, r, t, d in ((560, 33, 485, 110), (628, 27, 497, 120), (687, 24, 513, 110), (250, 21, 540, 120)): h.round(x, d, [(593, r-1), (584, r), (t+34, r), (t+24, r*.82), (t+22, r*.9), (t+10, r*.88), (t+6, r*.3), (t, r*.2), (t, .1)], 10)
-    for i in range(6): h.round(430+(i % 3)*27, 100+30*(i//3), [(593, 8), (564, 12), (564, 9), (588, 6)], 7, wear(h, 1, 1, 22, 27, 'cup'))
+        for (a, b), (c, f) in zip(zip(line, line[1:]), zip(hs, hs[1:])): fabric([P(e, c[1], c[0]), P(e, f[1], f[0]), P(*b), P(*a)][::m], foldx, lining)
+    # Each vessel has a single footprint. From the yard its painted centre is on the opposite side.
+    def vessel(x, d, centre, radius, profile, count):
+        def paint(q, n):
+            if n.y < -.35: return h.front(q)
+            if abs(n.z) > .92: return h.swatch(311, 514, 343, 518)(q, n) if x == 326 else h.swatch(545, 498, 575, 502)(q, n)
+            # Wrap the rear half in angle order so a facet never restarts the centre of the picture.
+            def uv(p):
+                dx, dy = p.x/h.s+h.cx-x, p.y/h.s-d
+                angle = math.atan2(-dx, dy)
+                offset = angle*min(radius, math.hypot(dx, dy))/(math.pi/2)
+                return h.A.uv('back', centre+max(-radius, min(radius, offset)), min(589, g-p.z/h.s))
+            return [uv(p) for p in q]
+        h.m.lathe(P(x, g, d), (0, 0, 1), [((g-y)*h.s, r*h.s) for y, r in profile], count, paint, caps=True)
+
+    copper = h.swatch(296, 528, 356, 545); vessel(326, 150, 618, 42, [(593, 40), (578, 45), (540, 44), (524, 34), (512, 22), (506, 10), (500, 7), (498, 1)], 12); h.tube([(295, 533, 150), (287, 490, 150), (300, 472, 150), (326, 467, 150), (354, 472, 150), (366, 490, 150), (357, 533, 150)], .014, copper); h.m.tube([P(364, 562, 150), P(384, 545, 150), P(396, 518, 150)], [.03, .018, .012], 6, copper)
+    for x, r, t, d in ((560, 33, 485, 110), (628, 27, 497, 120), (687, 24, 513, 110), (250, 21, 540, 120)): vessel(x, d, {560:374, 628:308, 687:255, 250:692}[x], r-2, [(593, r-1), (584, r), (t+34, r), (t+24, r*.82), (t+22, r*.9), (t+10, r*.88), (t+6, r*.3), (t, r*.2), (t, .1)], 10)
+    for i in range(6):
+        base = P(430+(i % 3)*27, g, 100+30*(i//3))
+        h.m.lathe(base, (0, 0, 1), [((g-y)*h.s, r*h.s) for y, r in ((593, 8), (564, 12), (564, 9), (588, 6))], 7, wear(h, 1, 1, 22, 27, 'cup'), caps=True)
     h.solid(175, 773, 593, -6, 334); h.solid(170, 778, 243, -10, 340, 366); h.save()
 globals()[sys.argv[-1]]()
