@@ -110,7 +110,7 @@ def keeper_house():
     EAVE_Y = 434.0
     RIDGE_TOP_Y = 262.0
     SLOPE_APEX_Y = 268.0
-    SLOPE_DY_DD = 0.640  # at wall d=0: 405.0; at tip d=-42.5: 432.2 (tip bot ~443.7)
+    SLOPE_DY_DD = 0.575  # tile lip y=427, fascia bottom y=433
     ROOF_THICK = 11.5    # terracotta tile slab vertical thickness (~11.5 cm)
     FASCIA_H = 6.0       # dark brown wood fascia/bargeboard tucked cleanly beneath tiles
 
@@ -157,11 +157,11 @@ def keeper_house():
     DOOR_RECESS = 13.0
 
     # Rafters (12 front, 12 back) — nestled cleanly beneath sloped soffit (no sky gap!)
-    RAFTER_XS = (62.0, 139.0, 216.5, 296.0, 373.5, 450.0, 529.0, 606.5, 684.5, 760.0, 830.0, 895.0)
+    RAFTER_XS = (60, 139, 216, 301, 374, 449, 531, 607, 685, 760, 831, 897)
     RAFTER_W = 16.0
     RAFTER_H = 18.0
     RAFTER_TOP_Y = 434.0
-    RAFTER_EXT = 23.0
+    RAFTER_EXT = 37.0
 
     # Gable purlins (5 right, 5 left)
     PURLIN_DS = (DC - 157.0, DC - 78.0, DC, DC + 78.0, DC + 157.0)
@@ -174,35 +174,17 @@ def keeper_house():
 
     # --- Build clean, flat-free wall and material crops for ONE 1024 atlas ---
     def _clean_stone_zone(img, x0, x1, y0, y1):
-        """Replace painted frame/sill pixels strictly with clean adjacent plaster (no orange bleed)."""
-        h, w = img.shape[:2]
-        x0, x1 = max(2, int(x0)), min(w - 2, int(x1))
-        y0, y1 = max(0, int(y0)), min(h, int(y1))
-        if x1 <= x0 or y1 <= y0:
-            return
-        # Sample clean cream plaster strips well outside stone/shadow tips
-        l_strip = img[y0:y1, max(0, x0 - 6):max(1, x0 - 1)]
-        r_strip = img[y0:y1, min(w - 1, x1 + 1):min(w, x1 + 6)]
-        left = np.median(l_strip, axis=1, keepdims=True)
-        right = np.median(r_strip, axis=1, keepdims=True)
-        t = np.linspace(0.0, 1.0, x1 - x0, dtype=np.float32)[None, :, None]
-        img[y0:y1, x0:x1] = left * (1.0 - t) + right * t
-
-    def _heal_sill_shadow(img, x0, x1, y0, y1):
-        """Replace baked flat sill cast shadow with feathered vertically-mirrored real plaster from just below."""
-        h, w = img.shape[:2]
-        x0, x1 = max(0, int(x0)), min(w, int(x1))
-        y0, y1 = max(0, int(y0)), min(h, int(y1))
-        dy = y1 - y0
-        if x1 <= x0 or dy <= 0 or y1 + dy >= h:
-            return
-        donor = img[y1:y1 + dy, x0:x1][::-1].copy()
-        # Smooth feather along left, right, and bottom edges into surrounding real plaster
-        fx = np.minimum(np.arange(x1 - x0), np.arange(x1 - x0)[::-1]) / 6.0
-        fx = np.clip(fx, 0.0, 1.0)
-        fy = np.clip(np.arange(dy)[::-1] / 5.0, 0.0, 1.0)
-        alpha = (fx[None, :] * fy[:, None])[:, :, None]
-        img[y0:y1, x0:x1] = img[y0:y1, x0:x1] * (1.0 - alpha) + donor * alpha
+        """Clone the uninterrupted centre of the rear wall at 1:1 scale."""
+        y = 714 - len(img) + y0
+        x = 480 - (x1-x0)//2
+        donor = im_b[y:y+y1-y0, x:x+x1-x0]
+        v, u = np.mgrid[y0:y1, x0:x1]
+        edge = np.minimum(np.minimum(u-x0, x1-1-u), v-y0)
+        if y1 < len(img):
+            edge = np.minimum(edge, y1-1-v)
+        blend = np.clip(edge/9, 0, 1)[..., None]
+        area = img[y0:y1, x0:x1]
+        area += (donor-area)*blend
 
     def clean_fb(src, x_start, has_door):
         w = src[434:714, x_start:900].copy()
@@ -210,13 +192,10 @@ def keeper_house():
         for rx in RAFTER_XS:
             _interp_erase_x(w, rx - x_start - 12, rx - x_start + 12, 0, 32)
         # Clean drawn stone frames/sills strictly beyond projecting stone tips (no orange streaks / tan slivers!)
-        _clean_stone_zone(w, 140 - x_start, 328 - x_start, 470 - 434, 661 - 434)
-        _clean_stone_zone(w, 642 - x_start, 828 - x_start, 470 - 434, 661 - 434)
-        # Heal baked sill cast shadow with feathered real peeling plaster from directly below
-        _heal_sill_shadow(w, 142 - x_start, 326 - x_start, 660 - 434, 675 - 434)
-        _heal_sill_shadow(w, 644 - x_start, 826 - x_start, 660 - 434, 675 - 434)
+        _clean_stone_zone(w, 140 - x_start, 328 - x_start, 463 - 434, 682 - 434)
+        _clean_stone_zone(w, 642 - x_start, 828 - x_start, 463 - 434, 682 - 434)
         if has_door:
-            _clean_stone_zone(w, 386 - x_start, 576 - x_start, 456 - 434, 714 - 434)
+            _clean_stone_zone(w, 386 - x_start, 576 - x_start, 453 - 434, 714 - 434)
         return w
 
     fw = clean_fb(im_f, 57, True)
@@ -233,8 +212,7 @@ def keeper_house():
         if ring.any():
             g[ring] = g[85:105, 150:175].mean((0, 1))
         # Clean strictly beyond side window sill/frame tips + feathered plaster heal for cast shadow
-        _clean_stone_zone(g, 1142 - 1033, 1348 - 1033, 480 - 290, 663 - 290)
-        _heal_sill_shadow(g, 1144 - 1033, 1346 - 1033, 661 - 290, 675 - 290)
+        _clean_stone_zone(g, 1142 - 1033, 1348 - 1033, 470 - 290, 684 - 290)
         return g
 
     rw = clean_gable(im_f)
@@ -660,7 +638,7 @@ def keeper_house():
     m.face(pts_r[::-1], p_tile_edge, True)
 
     # 5. Front & Back rafter tails (12 sloped beam ends under each eave — tucked tightly into soffit, ZERO sky gap!)
-    for rx in RAFTER_XS:
+    for rx, back_rx in zip(RAFTER_XS, reversed(RAFTER_XS)):
         xa, xb = rx - RAFTER_W * 0.5, rx + RAFTER_W * 0.5
         y_bot = RAFTER_TOP_Y + RAFTER_H
         # Front rafter: top tracks roof underside slope from wall face (d=2.5) to tip (d=-RAFTER_EXT)
@@ -669,7 +647,8 @@ def keeper_house():
         rl_f = [P(xa, yf_out_top, -RAFTER_EXT), P(xa, yf_in_top, 2.5), P(xa, y_bot, 2.5), P(xa, y_bot, -RAFTER_EXT)]
         rr_f = [P(xb, yf_out_top, -RAFTER_EXT), P(xb, yf_in_top, 2.5), P(xb, y_bot, 2.5), P(xb, y_bot, -RAFTER_EXT)]
         m.loft([rl_f, rr_f], p_wood, caps=True, closed=True, flat=True)
-        # Back rafter
+        # Measure the rear row from its own left edge.
+        xa, xb = 2*CX-back_rx-RAFTER_W/2, 2*CX-back_rx+RAFTER_W/2
         yb_in_top = roof_top_y(WALL_D) + ROOF_THICK - 1.0
         yb_out_top = roof_top_y(WALL_D + RAFTER_EXT) + ROOF_THICK - 1.0
         rl_b = [P(xa, yb_in_top, WALL_D - 2.5), P(xa, yb_out_top, WALL_D + RAFTER_EXT), P(xa, y_bot, WALL_D + RAFTER_EXT), P(xa, y_bot, WALL_D - 2.5)]
