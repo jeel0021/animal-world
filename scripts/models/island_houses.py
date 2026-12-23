@@ -1652,29 +1652,56 @@ def stool(h, x, d, top, foot, half, paint):
     for a in (-1, 1): stick(h, (x-a*half*.8, y, d-half*.68), (x+a*half*.8, y, d+half*.68), 5, paint)
 
 def beach_cafe():
-    h = Hull('BeachCafe', 'beach_cafe', 'beach_cafe', 5.6, wall=1297)
+    h = Hull('BeachCafe', 'beach_cafe', 'beach_cafe', 5.6, wall=1297, size=2048)
     wood, plank, dark = h.swatch(684, 648, 703, 714), h.swatch(90, 731, 455, 748), h.swatch(622, 442, 643, 490); straw = h.swatch(400, 385, 640, 420)
     plaster, green = h.swatch(1303, 598, 1392, 728, 'side'), h.swatch(784, 498, 828, 580)
-    # Thatch in three layers. The top sheet lies on the crown, on the back and on the left, front and right wear their own rows.
-    sky = aim(h, 806, 75, 1498, 400, 32, 966, -247, 209); two = lambda f, s: (courses(h, *f), courses(h, *s, 'side'), *((courses(h, *f, 'back'), courses(h, *s, 'left')) if h.far else (sky, sky)))
-    thatch(h, [((190, 803, -8, 38, 243), (121, 875, -112, 112, 306), two((246, 306), (252, 312)), 318, 325),
-               ((134, 862, -98, 96, 306), (68, 928, -186, 164, 358), two((318, 360), (325, 366)), 371, 376),
-               ((78, 918, -176, 153, 358), (33, 965, -246, 208, 414), two((370, 410), (375, 416)), 421, 428)], 13, straw, ((330, 900), (1058, 1330)))
+    # Fade the plaster behind the pots into the surrounding wall. Preserve the
+    # door jambs, shutters and the tendrils in the upper part of each view.
+    src = h.A.rgb.copy()
+    # Keep the original jar for the three pots in the unused side railing.
+    x, y, sx, sy, x0, y0, *_ = h.A.at['side']
+    i, j = round(x+(1080-x0)*sx), round(y+(641-y0)*sy)
+    w, off = round(74*sx), round(326*sx)
+    h.A.rgb[j:j+round(91*sy), i:i+w] = src[j:j+round(91*sy), i+off:i+off+w]
+    px, py, k, v, l, t, *_ = h.A.at['back']
+    for view, a, b, upper, lower in (('front', 89, 175, 527, 731), ('front', 89, 288, 620, 731),
+                                    ('back', 88, 192, 529, 731), ('back', 824, 916, 532, 731),
+                                    ('side', 1409, 1464, 556, 731), ('left', 1075, 1131, 550, 731)):
+        x, y, sx, sy, x0, y0, *_ = h.A.at[view]
+        j, i = np.mgrid[int(y+(upper-y0)*sy):int(y+(lower-y0)*sy), int(x+(a-x0)*sx):int(x+(b-x0)*sx)]
+        dx, dy = (i-x)/sx+x0-a, (j-y)/sy+y0-upper
+        ii = (px+((403 if a < 800 else 579)-l+56*dx/(b-a))*k).astype(int)
+        jj = (py+(459-t+181*dy/(lower-upper))*v).astype(int)
+        w = np.clip(np.minimum(dy/16, (b-a-dx)/10 if a < 800 or view == "left" else dx/10), 0, 1)
+        if view in ('side', 'left'):
+            # Leave the sill and the lattice whole.
+            w *= np.clip((dy-44)/9, 0, 1) + np.clip((dx-9 if view == 'side' else 45-dx)/8, 0, 1)*np.clip((53-dy)/9, 0, 1)
+        h.A.rgb[j, i] += w[..., None]*(src[jj, ii]-h.A.rgb[j, i])
+    for name, rgb in ((h.name, h.A.rgb), (h.name+'_RMA', h.A.mask(metal=.25))):
+        im = bpy.data.images[name]
+        pixels = np.ones((h.A.size, h.A.size, 4), np.float32)
+        pixels[:, :, :3] = rgb[::-1]
+        im.pixels.foreach_set(pixels.ravel())
+        im.update()
+        im.pack()
+    # One overhead projection keeps both sprays of flowers continuous across the hips.
+    def sky(q, n=None):
+        # Align the ridge in the sheet with the real bamboo pole.
+        return h.A.face('top', [(806+(h.cx+p.x/h.s-32)*692/934,
+                               float(np.interp(p.y/h.s, (-247, -8, 38, 209), (400, 241, 209, 80)))) for p in q])
+    thatch(h, [((190, 803, -8, 38, 243), (121, 875, -112, 112, 306), (sky,)*4, 318, 325),
+               ((134, 862, -98, 96, 306), (68, 928, -186, 164, 358), (sky,)*4, 371, 376),
+               ((78, 918, -176, 153, 358), (33, 965, -246, 208, 414), (sky,)*4, 421, 428)], 13, straw, wrap=sky)
     pole = aim(h, 907, 210, 1387, 238, 187, 805, 0, 30); h.m.tube([h.at(x, 234, 15) for x in (187, 805)], 12*h.s, 8, lambda q, n: h.side(q) if abs(n.x) > .9 else pole(q) if n.z > .5 else h.front(q))
-    # Climbing flowers at two corners, on the thatch and on the wall below it.
-    bush(h, 'front', [(320, 165, 190), (335, 155, 226), (350, 140, 262), (362, 135, 276), (378, 120, 250), (395, 110, 240), (412, 105, 228), (428, 95, 212)], [(306, -118), (320, -122), (358, -189), (372, -194), (414, -247), (430, -247)], 8)
-    bush(h, 'front', [(420, 84, 205), (440, 84, 205), (456, 78, 186), (472, 72, 165), (490, 68, 162), (506, 68, 160), (525, 74, 150), (545, 84, 134), (566, 100, 128)], [(420, 0), (566, 0)], 15)
-    bush(h, 'side', [(330, 98, 123), (345, 83, 133), (360, 65, 148), (378, 48, 170), (395, 48, 180), (412, 55, 181), (430, 63, 181)], [(306, 884), (320, 886), (358, 933), (372, 936), (414, 966), (430, 966)], 8)
-    bush(h, 'side', [(420, 80, 172), (441, 84, 172), (456, 140, 180), (472, 150, 182), (492, 166, 180)], [(420, 910), (492, 910)], 12)
-    h.bar((97, 550, -5), (97, 731, -5), 12, h.swatch(90, 632, 101, 655))
+    h.bar((97, 550, -5), (97, 731, -5), 12, wood)
     # Room: plastered walls, a counter towards the porch and shelves behind it.
-    facade(h, 'front', 90, 306, 426, 731, 0, [(90, 180, 548, 640, across(h, 90, 8, 50)), (90, 190, 640, 731, across(h, 90, 8)), (190, 270, 640, 731, across(h, 190, 9)), (270, 306, 640, 731, across(h, 270, 32)), (270, 306, 420, 640, across(h, 270, 6))])
-    for x in (90, 910): facade(h, 'side', 0, 163, 426, 731, x, [(100, 163, 572, 640, -75, 26), (116, 163, 640, 731, -90, 0)])
-    if h.far:   # door, two windows, posts and rail of the back picture, clean plaster where its jars stand
-        for a, b, y, z, m in ((818, 910, 426, 556, 0), (818, 910, 556, 731, plaster), (163, 818, 426, 731, 0), (90, 163, 426, 556, 0), (90, 163, 556, 645, plaster), (90, 163, 645, 731, 112)): put(h, [(a, z, 163), (b, z, 163), (b, y, 163), (a, y, 163)], m if callable(m) else lambda q, n, m=m: h.back([p+V((m*h.s, 0, 0)) for p in q]), (0, 1, 0))
+    facade(h, 'front', 90, 306, 426, 731, 0)
+    for x in (90, 910):
+        put(h, [(x, 731, 0), (x, 731, 163), (x, 426, 163), (x, 426, 0)], h.side, (x-h.cx, 0, 0))
+    if h.far:
+        rear(h, 90, 910, 426, 731, 163, 1, 0, 163)
         for a, b in ((420, 538), (173, 289)): h.box(a, b, 611, 624, 162, 172, h.swatch(180, 609, 264, 617), None, None, h.back)
         for a, b, y, z, o in ((664, 803, 503, 524, 9), (669, 683, 523, 731, 6), (781, 795, 523, 731, 6), (599, 617, 426, 731, 6), (339, 357, 426, 731, 6), (597, 619, 480, 502, 9), (337, 359, 480, 502, 9)): h.box(a, b, y, z, 162, 163+o, wood, None, None, h.back)
-        bush(h, 'back', [(430, 783, 908), (470, 808, 908), (500, 823, 908), (530, 838, 906), (556, 860, 893)], [(420, 163), (560, 163)], 12, 1)
         for x in (919, 664, 321, 68): column(h, x, 172, [(640, 11), (646, 10), (731, 11)], sample=76); column(h, x, 172, [(621, 4), (628, 9), (640, 5)], 6, 76)
         for a, b in ((321, 664), (68, 321)):
             n = 3 if b == 664 else 2; h.bar((a, 652, 172), (b, 652, 172), 9, wood); h.bar((a, 722, 172), (b, 722, 172), 7, wood)
@@ -1712,20 +1739,20 @@ def beach_cafe():
         h.box(x-59, x+59, 632, 642, -146, -39, h.swatch(330, 633, 430, 641), h.front, h.side); h.box(x-45, x+45, 642, 652, -130, -55, wood)
         for a in (-37, 37):
             for d in (-122, -63): column(h, x+a, d, [(650, 6), (731, 6)], sample=x-31, caps=False)
-        column(h, x, -92, [(608, 9), (623, 10), (633, 6)], 6, x, caps=False); leaves(h, x, 614, -92, 4, 24, 9, h.swatch(110, 600, 122, 612), .6); leaves(h, x, 612, -92, 5, 19, 24, h.swatch(365, 595, 376, 606), .1, .5)
+        column(h, x, -92, [(608, 9), (623, 10), (633, 6)], 6, x, caps=False); leaves(h, x, 614, -92, 4, 24, 9, h.swatch(80, 563, 88, 575), .6); leaves(h, x, 612, -92, 5, 19, 24, h.swatch(365, 595, 376, 606), .1, .5)
         for a, d in ((-65, -92), (8, -165), (70, -92), (0, -25)): stool(h, x+a, d, 667, 731, 23, wood)
     # Rail with ball posts, open at the steps.
     for x, d in ((76, -224), (274, -224), (487, -224), (692, -224), (934, -224), (76, 8), (934, 8)):
-        column(h, x, d, [(640, 11), (646, 10), (731, 11)], sample=x); column(h, x, d, [(621, 4), (628, 9), (640, 5)], 6, x)
+        column(h, x, d, [(640, 11), (646, 10), (731, 11)], sample=76 if x == 274 else x); column(h, x, d, [(621, 4), (628, 9), (640, 5)], 6, 76 if x == 274 else x)
     for a, b in (((76, -224), (274, -224)), ((274, -224), (487, -224)), ((692, -224), (934, -224)), ((76, -224), (76, 8)), ((934, -224), (934, 8))):
         m = ((a[0]+b[0])/2, (a[1]+b[1])/2); stick(h, (m[0], 650, m[1]), (m[0], 732, m[1]), 9, wood)
         for y, t in ((650, 9), (719, 6)): h.bar((a[0], y, a[1]), (b[0], y, b[1]), t, wood)
         for p, q in ((a, m), (m, b)): stick(h, (p[0], 655, p[1]), (q[0], 716, q[1]), 6, wood); stick(h, (p[0], 716, p[1]), (q[0], 655, q[1]), 6, wood)
     # Plants in jars.
-    leaf = h.swatch(80, 562, 94, 576)
+    leaf = h.swatch(80, 563, 88, 575)
     for x, d, sample, view, k in ((112, -70, 113, 'front', 1), (936, 140, 146, 'side', .85), *(((66, 140, 146, 'side', .85),) if h.far else ())):
-        if view == 'front': column(h, x, d, [(660, 23), (666, 22), (672, 18), (690, 26), (728, 17)][:3]+[(672, 18), (690, 25), (731, 17)], 8, h.w+146, 'side'); leaves(h, x, 664, d, 7, 62, 112, leaf)
-        else: column(h, x, d, [(657, 16), (665, 16), (684, 23), (731, 14)], 8, h.w+146, 'side'); leaves(h, x, 662, d, 7, 48, 90, leaf, turn=.4)
+        if view == 'front': column(h, x, d, [(660, 23), (666, 22), (672, 18), (690, 26), (728, 17)][:3]+[(672, 18), (690, 25), (731, 17)], 8, 1117, 'side'); leaves(h, x, 664, d, 7, 62, 112, leaf)
+        else: column(h, x, d, [(657, 16), (665, 16), (684, 23), (731, 14)], 8, 1117, 'side'); leaves(h, x, 662, d, 7, 48, 90, leaf, turn=.4)
     # Deck on short posts and stones, dark joists below it, three real steps with cheeks.
     plinth(h, 57, 951, 731, 749, -240, 178, h.front, h.side, plank, 2, 10, (90, 910, 0, 163))
     h.box(66, 944, 748, 767, -232, 171, plank, h.front, h.side, plank); h.box(100, 908, 766, 788, -200, 140, dark, h.front, h.side, dark)
@@ -1778,7 +1805,7 @@ def city_shops():
             h.box(a, b, y, y+28, -30, 0, h.flat, h.front)
     return h
 
-def thatch(h, layers, lip, under, clean=None):
+def thatch(h, layers, lip, under, clean=None, wrap=None):
     """Group 2. Thatched hip roof in layers that overlap like steps. layers: upper and lower rectangle as (left, right, front, back, row), then its paints from above for front, right, back and left, then the last picture row of its fringe in the front and in the side view. clean: columns of the front and of the side view whose fringe the back and the left side wear, when flowers cover the rest."""
     for k, (a, b, paints, fr, sr) in enumerate(layers):
         ring = lambda q, y=0: [(q[0], q[4]+y, q[2]), (q[1], q[4]+y, q[2]), (q[1], q[4]+y, q[3]), (q[0], q[4]+y, q[3])]
@@ -1791,6 +1818,9 @@ def thatch(h, layers, lip, under, clean=None):
             elif clean and i > 1:
                 l, r_ = clean[i-2]; s0, s1 = (b[0], b[1]) if i == 2 else (b[2], b[3])
                 fringe = lambda q, n, view=view, row=row, l=l, r_=r_, s0=s0, s1=s1: h.A.face(view, [(l+((h.cx+p.x/h.s if view == 'front' else p.y/h.s)-s0)/(s1-s0)*(r_-l), h.g-p.z/h.s+row-b[4]-lip) for p in q])
+            if wrap:
+                # Carry the overhead flowers over each exposed edge of the thatch.
+                fringe = lambda q, n: wrap([p-n*(h.g-p.z/h.s-b[4])*.8*h.s for p in q])
             put(h, [w[i], w[j], u[j], u[i]], fringe, (*o, 0))
             if not last: put(h, [w[i], w[j], n[j], n[i]], under, (0, 0, -1))
         if last: tiled(h, w, 4, 2, under, (0, 0, -1))
