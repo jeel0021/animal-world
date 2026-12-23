@@ -716,7 +716,7 @@ def fort_gate():
     facade(h, 'front', 587, 722, 248, h.g, F, other+[(607, 623, 322, 500, -277, 0), (623, 641, 322, 500, -293, 0), (587, 607, 322, 384, 0, 72), (587, 607, 446, 500, 0, -52)])
     facade(h, 'front', 383, 587, 248, 603, F, [(383, 431, 322, 384, 0, 72), (383, 431, 446, 500, 0, -52), (431, 447, 322, 500, -101, 0), (447, 518, 322, 384, 0, 72), (447, 518, 446, 500, 0, -52), (518, 534, 322, 500, -188, 0), (534, 587, 322, 384, 0, 72), (534, 587, 446, 500, 0, -52)])
     half = [(383, 736), (381, 703), (397, 677), (408, 656), (423, 651), (432, 633), (455, 630), (464, 615), (485, 604)]; hole = half+[(970-x, y) for x, y in half[-2::-1]]
-    h.push([(329, 736), (329, 555), (642, 555), (642, 736)]+hole[::-1], F-12, I, back='front', sides=block, top=coping, under=block)
+    h.push([(329, 736), (329, 555), (642, 555), (642, 736)]+hole[::-1], F-12, I, back='front', sides=block, top=h.swatch(990, 181, 1303, 228, 'top'), under=block)
     for a, b, y, z in ((380, 590, 600, 727), (383, 401, 727, h.g), (564, 587, 727, h.g)): put(h, [(a, z, I), (b, z, I), (b, y, I), (a, y, I)], h.front, (0, -1, 0))
     for x, o in ((383, 1), (587, -1)): put(h, [(x, h.g, F), (x, h.g, I), (x, 735, I), (x, 735, F)], block, (o, 0, 0)); put(h, [(x, 735, F), (x, 735, I), (x, 603, I), (x, 603, F)], block, (o, 0, 0))
     for x, o in ((401, 1), (564, -1)):
@@ -771,7 +771,7 @@ def fort_gate():
     h.box(L+27, R-27, 246, 253, 122, 132, lambda q, n: top(q, n) if n.z > .5 else h.back(q) if n.y > .5 else coping(q, n))
     def slit(l, r, y, z, at, o):   # loophole in a pointed stone frame with a sill. at: depth of the back wall or column of a side wall
         spot = (lambda u, v: (u, v, at+5)) if o == 0 else (lambda u, v: (at+5*o, v, u)); paint = (lambda q, n: h.back(q)) if o == 0 else (lambda q, n: h.side(q, n)); out = (0, 1, 0) if o == 0 else (o, 0, 0)
-        pane(h, [spot(*p) for p in ((l+2, z-6), (l+2, y+12), ((l+r)/2, y), (r-2, y+12), (r-2, z-6))], (0, -5.5) if o == 0 else (-5.5*o, 0), paint, stone, out, False, (0,))
+        pane(h, [spot(*p) for p in ((l+2, z-7), (l+2, y+12), ((l+r)/2, y), (r-2, y+12), (r-2, z-7))], (0, -5.5) if o == 0 else (-5.5*o, 0), paint, stone, out, False, (0,))
         h.box(l-1, r+1, z-7, z, at-1, at+8, stone, None, None, paint) if o == 0 else h.box(*sorted((at-o, at+8*o)), z-7, z, l-1, r+1, stone, None, paint)
     for x in (207, 461, 712):
         slit(935-x, 961-x, 304, 361, 122, 0); slit(935-x, 961-x, 482, 546, B, 0)
