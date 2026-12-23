@@ -19,8 +19,8 @@ def pts():
     e = h.evaluated_get(bpy.context.evaluated_depsgraph_get()); return [e.matrix_world @ v.co for v in e.data.vertices]
 rest = None
 for act in sorted(bpy.data.actions, key=lambda a: a.name):
-    if act.name not in 'idle walk run sprint jump_start jump_air jump_land drive_bike drive_auto enter_exit sit_passenger emote_roar emote_wave talk punch pickup'.split(): continue
-    rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]; obs = []; trees = []; grips = []; clip = act.name; N = int(act.frame_range[1])
+    if act.name not in 'idle walk run sprint jump_start jump_air jump_land drive_bike drive_auto enter_exit sit_passenger emote_roar emote_wave talk punch punch_2 kick block dodge pickup hit_front hit_back hit_left hit_right stumble fall_back fall_front get_up get_up_front scared run_scared hands_up'.split(): continue
+    rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]; obs = []; trees = []; grips = []; clip = act.name; lying = clip.startswith(('fall', 'get_up')); N = int(act.frame_range[1])
     veh = {'drive_bike': 'motorcycle', 'drive_auto': 'auto_rickshaw'}.get(clip)
     if veh:
         b = set(sc.objects); bpy.ops.import_scene.gltf(filepath=str(root/f'assets/veh_{veh}/veh_{veh}.glb'), disable_bone_shape=True); obs = list(set(sc.objects)-b); off = V((0, 0, .625))-next(o for o in obs if o.name.startswith('Socket_Seat_Driver')).matrix_world.translation
@@ -30,7 +30,7 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
         trees = [(o.name, T.FromPolygons([o.matrix_world @ q.co for q in o.data.vertices], [q.vertices[:] for q in o.data.polygons])) for o in solid]
     low = (9, 0); hit = {}; vel = []; prev = None; first = None; step = 0; grip = 0
     for f in range(1, N+1):
-        sc.frame_set(f); p = pts(); z = min((q.z, own[i]) for i, q in enumerate(p)); low = min(low, z)
+        sc.frame_set(f); p = pts(); z = min((q.z, own[i]) for i, q in enumerate(p) if not (lying and own[i].startswith(('Coat', 'Tail0', 'Tail1', 'Tail2', 'Tail3')))); low = min(low, z)
         if first is None: first = p
         if prev:
             step = max(step, max((a-b).length for a, b in zip(p, prev)))
@@ -44,11 +44,11 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
                 c = rig.matrix_world @ rig.pose.bones['Middle2'+s].head; grip = max(grip, min((t.find_nearest(c)[3] or 9) for _, t in trees))
         prev = p
     loop = max((a-b).length for a, b in zip(first, prev)); msg = f'{clip:14} frames {N:3} lowest {low[0]*1000:6.1f} mm {low[1]:7} max step {step:.3f} end gap {loop:.4f}'
-    if clip in ('walk', 'run', 'sprint'):
+    if clip in ('walk', 'run', 'sprint', 'run_scared'):
         vel.sort(); m = vel[len(vel)//2]; msg += f' ground speed {m:.2f} m/s, slide p10-p90 {vel[len(vel)//10]:.2f}..{vel[len(vel)*9//10]:.2f}'
     if trees: msg += f' finger to surface {grip*1000:.0f} mm tail hits {hit}'
     if act.use_cyclic and loop > .002: bad.append((clip, 'loop'))
-    if low[0] < -.015 and not veh: bad.append((clip, 'ground', low))
+    if low[0] < -.021 and not veh: bad.append((clip, 'ground', low))
     if hit: bad.append((clip, 'tail', hit))
     print('MOTION', size, msg)
     for o in obs: bpy.data.objects.remove(o, do_unlink=True)

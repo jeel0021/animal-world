@@ -17,6 +17,7 @@ Colours and sizes live in `theme.js`. Use `round`, `control`, `pill` and `label`
 
 - Left thumb moves: joystick on foot, two steering buttons in a vehicle.
 - Sprint is a tap. It stays on, shown in marigold, until the stick is let go.
+- Guard appears only near other people. Hold it to block, tap it quickly to jump out of the way.
 - Dragging on empty screen in the right 60% turns the camera.
 - Right thumb acts: the main action is the large circle in the corner, the others sit around it.
 - Top corners hold only pause, camera and phone. The middle of the screen stays empty.

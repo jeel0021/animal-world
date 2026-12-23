@@ -15,7 +15,7 @@ Each hero is one surface with one material.
 
 `scripts/hero/rig.py` holds one bone layout for every hero, 77 bones: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each hero's spec.
 
-`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 16 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
+`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 32 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
 
 `fit.py` measures a new hero from its pictures, with Tiger or Tigress as the template. You give a few landmark rows and widths, as in `bear()` in `specs.py`.
 
@@ -25,7 +25,10 @@ The tail rests on the centre line. `tail_k` in the spec sets its length, so the 
 |---|---|
 | Moving | idle, walk, run, sprint, jump_start, jump_air, jump_land |
 | Vehicles | enter_exit, drive_bike, drive_auto, sit_passenger |
-| Acting | emote_roar, emote_wave, talk, punch, pickup |
+| Fighting | punch, punch_2, kick, block, dodge |
+| Hurt | hit_front, hit_back, hit_left, hit_right, stumble, fall_back, fall_front, get_up, get_up_front |
+| Afraid | scared, run_scared, hands_up |
+| Acting | emote_roar, emote_wave, talk, pickup |
 
 Playback speed follows ground speed. `STRIDE` in `scripts/heroes.gd` holds the speed each clip covers. Update it from `check_motion.py` whenever a walk, run or sprint clip changes.
 
@@ -48,21 +51,31 @@ Not built yet. Clothes are part of each hero's single mesh, so an outfit is a wh
 - **New clothes** need two pictures and a spec. Joints stay the same, so all clips work without a new bake. `build_hero.py` only knows an open coat today. A closed kurta and a short jacket need new functions.
 - Load only the outfit being worn. The chosen outfit is saved with the hero.
 
-## Next: reaction system
+## Walking and running
 
-Not built yet. Plan:
+`walk`, `run`, `sprint` and `run_scared` come from recordings of real people, not from formulas. The author chose this on 2026-12-23. `mocap.py` turns a recording into one clean step in `gait.json`, measured in leg lengths, and `animate.py` fits it to each body.
 
-- One script, `scripts/reactions.gd`, on every hero and NPC. Anything can call `react(kind, from_direction, strength)`. It picks the clip, and nothing else plays reaction clips.
-- Priority: knocked down, then hit, then vehicle, then action, then face, then movement. A higher one interrupts a lower one.
-- Upper body and legs play separately, so a hero can flinch or wave while walking. The head turns to look at whoever is talking or honking.
-- Face uses `Jaw`, `Lid`, `Ear` and `Tail` bones, so mood shows without new textures.
+- Source: CMU Graphics Lab Motion Capture Database, files 08_01 (walk) and 16_45 (run). Sold games may use it. The recordings themselves may not be resold, so never put the .bvh files in this project.
+- Sprint is the run with a longer reach, more lean and more arm swing.
+- Never play a step much faster than it was recorded. Short steps played fast is what looked wrong before. Raise `reach` instead.
+- Changing between these clips keeps the same foot in front (`STEPS` in `scripts/character.gd`).
+
+## Reactions
+
+| File | Job |
+|---|---|
+| `scripts/character.gd` | A body that walks, falls and lands. The player and all other people extend it |
+| `scripts/reactions.gd` | Attacks, dodge, flinch, falls, emotes. Only this file plays those clips |
+| `scripts/upper_body.gd` | Plays a clip from the spine up while the legs keep walking |
+| `scripts/bystander.gd` | A simple mind: brave ones hit back, timid ones run, hide or give up |
+| `scripts/bumps.gd` | Vehicles knocking people over and scaring them |
+
+Down beats hit, hit beats action, action beats emote. A body has `grit`. At zero it falls, away from the blow, and gets up again.
+
+Falls and getting up are baked with the body resting on the ground on every frame, so a new body size needs its own bake like any other clip.
 
 | Clips still to bake | When |
 |---|---|
-| hit_front, hit_back, hit_left, hit_right | punched or bumped |
-| stumble, fall_front, fall_back, get_up | hit by a vehicle, bad landing |
-| dodge, block, kick, punch_2 | fighting |
-| scared, run_scared, hands_up | gunshot, police, reckless driving |
 | angry, laugh, dance | talking and emotes |
 | bike_lean_L, bike_lean_R, bike_fall, look_back | riding |
 | swim, climb_low, push | world |
@@ -70,7 +83,7 @@ Not built yet. Plan:
 ## Verified
 
 - Each hero's 77 joints match its motion library. Weights sum to one and the WebP masters are lossless.
-- Lowest ground contact is within 15 mm of the ground for all six. Looping clips close exactly.
+- Lowest ground contact is within 21 mm of the ground for all six. The coat and tail root of a lying body may press deeper, unseen. Looping clips close exactly.
 - The tail misses both stand-in vehicles on every drive frame. Middle finger joints stay within 19 mm of a vehicle surface.
 - Godot loads every hero as one surface and every clip track finds its bone.
 
@@ -78,5 +91,5 @@ Not built yet. Plan:
 
 - Eyes are painted, so eye and brow bones have no visible effect. Eyelids close and the jaw opens.
 - Coat clipping was viewed on sample frames only.
-- The game does not use enter_exit, sit_passenger, wave, talk, punch or pickup yet.
+- The game does not use enter_exit, sit_passenger, talk or pickup yet.
 - Bear, SheBear, Stag and Doe were seen standing and in the picker on the emulator. Their walk, run and motorcycle poses were only viewed in Blender. Realme C21Y is untested.

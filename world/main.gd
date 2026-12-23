@@ -7,11 +7,15 @@ const WeatherMgrScript := preload("res://scripts/weather_manager.gd")
 const CameraRigScript := preload("res://scripts/camera_rig.gd")
 const PlayerScript := preload("res://scripts/player_controller.gd")
 const VehicleScript := preload("res://scripts/vehicle_controller.gd")
+const BystanderScript := preload("res://scripts/bystander.gd")
+const BumpsScript := preload("res://scripts/bumps.gd")
 const Commands := preload("res://scripts/commands.gd")
 const Heroes := preload("res://scripts/heroes.gd")
 const Ground := preload("res://world/test_ground.gd")
 
 const ENTER_REACH := 6.8  ## metres
+const HORN_REACH := 7.0
+const FOE_REACH := 7.0  ## the app shows the guard button within this
 
 var save_mgr: Node
 var audio_mgr: Node
@@ -23,6 +27,7 @@ var pacing := preload("res://host/frame_pacing.gd").new()
 
 var vehicles: Array[CharacterBody3D] = []
 var active_vehicle: CharacterBody3D = null
+var bystanders: Array[CharacterBody3D] = []
 
 var loading := 0.0  ## 0 to 1, the game can be played at 1
 
@@ -65,13 +70,14 @@ func _ready() -> void:
 	weather_mgr.night_lights = ground.lamps
 	weather_mgr.apply_weather(weather_mgr.current_mood)
 	_build_player_and_vehicles()
+	_build_bystanders()
 	_connect_commands()
 
 	cam_rig.set_target(player, 4.8, 1.45, false)
 	cam_rig.reset_behind_target()
 	if Engine.has_singleton("JungleCityHost"):
 		add_child(preload("res://host/bridge.gd").new())
-	_warm_up([ground, player] + vehicles)
+	_warm_up([ground, player] + bystanders + vehicles)
 
 
 ## Shows the world piece by piece. The phone prepares each new material the first time it is drawn, which takes
@@ -107,6 +113,24 @@ func _build_player_and_vehicles() -> void:
 	bike.set_rocket_booster(bool(save_mgr.get_value("rocket_booster", false)))
 	bike.set_monster_tyres(bool(save_mgr.get_value("monster_tyres", false)))
 	auto_v.set_rocket_booster(true)
+
+
+## Two practice partners: a bear that hits back and a doe that runs away.
+func _build_bystanders() -> void:
+	for entry in [["Bear", true, Vector3(0.0, 0.0, -2.2), PI], ["Doe", false, Vector3(3.0, 0.0, -3.0), PI]]:
+		var person: CharacterBody3D = BystanderScript.new()
+		person.name = "Practice" + entry[0]
+		person.current_char = entry[0]
+		person.brave = entry[1]
+		person.position = Ground.PRACTICE + entry[2]
+		person.rotation.y = entry[3]
+		person.player = player
+		person.audio_mgr = audio_mgr
+		add_child(person)
+		bystanders.append(person)
+	var bumps := BumpsScript.new()
+	bumps.vehicles = vehicles
+	add_child(bumps)
 
 
 func _create_vehicle(kind: String, pos: Vector3, yaw: float) -> CharacterBody3D:
@@ -146,13 +170,22 @@ func _connect_commands() -> void:
 		_teleport_actor(Ground.STUNT, 0.0)
 		commands.say("Stunt ramp, go north!")
 	)
+	commands.practice_requested.connect(func():
+		_teleport_actor(Ground.PRACTICE, 0.0)
+		for person in bystanders:
+			person.reset()
+		commands.say("The bear fights back. The doe runs away.")
+	)
 	commands.enter_exit_requested.connect(_on_enter_exit)
 	commands.camera_reset_requested.connect(func(): cam_rig.reset_behind_target())
 	commands.attack_requested.connect(func(): player.trigger_attack())
-	commands.emote_requested.connect(func(): player.trigger_emote("emote_roar"))
+	commands.emote_requested.connect(func(): player.trigger_roar())
+	commands.dodge_requested.connect(func(): player.trigger_dodge())
+	commands.wave_requested.connect(func(): player.trigger_wave())
 	commands.horn_requested.connect(func():
 		if active_vehicle != null:
 			active_vehicle.honk()
+			get_tree().call_group("bystanders", "hear", active_vehicle.global_position, HORN_REACH)
 	)
 	commands.quality_requested.connect(func(lvl: int):
 		weather_mgr.apply_quality(lvl)
@@ -233,6 +266,8 @@ func _on_enter_exit() -> void:
 		active_vehicle = null
 		cam_rig.set_target(player, 4.8, 1.45, false)
 		return
+	if player.reactions.rank > player.Reactions.Rank.EMOTE:
+		return
 	var near := _nearest_vehicle(ENTER_REACH)
 	if near == null:
 		commands.say("No vehicle nearby")
@@ -243,6 +278,10 @@ func _on_enter_exit() -> void:
 	var dist := 4.4 if near.vehicle_kind == "motorcycle" else 5.6
 	cam_rig.set_target(near, dist, 1.55, true)
 	cam_rig.reset_behind_target()
+
+
+func foe_near() -> bool:
+	return bystanders.any(func(person): return person.global_position.distance_to(player.global_position) < FOE_REACH)
 
 
 func _teleport_actor(pos: Vector3, yaw: float) -> void:
@@ -262,7 +301,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif k == KEY_SPACE and active_vehicle == null:
 			player.trigger_jump()
 		elif k == KEY_R:
-			player.trigger_emote("emote_roar")
+			player.trigger_roar()
 		elif k == KEY_H and active_vehicle != null:
 			active_vehicle.honk()
 		elif k == KEY_M:

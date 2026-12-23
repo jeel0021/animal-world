@@ -15,6 +15,9 @@ signal enter_exit_requested
 signal camera_reset_requested
 signal emote_requested
 signal attack_requested
+signal dodge_requested
+signal wave_requested
+signal practice_requested
 signal horn_requested
 signal quality_requested(level: int)
 signal character_selected(hero: String)

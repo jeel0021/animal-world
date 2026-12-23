@@ -2,6 +2,7 @@ extends Node3D
 ## Plain ground for testing heroes, vehicles and reactions until the island map is built.
 
 const SPAWN := Vector3(0.0, 0.1, 6.0)
+const PRACTICE := Vector3(-14.0, 0.1, 16.0)
 const STUNT := Vector3(40.0, 0.1, 40.0)
 
 var lamps: Array[OmniLight3D] = []

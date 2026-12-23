@@ -24,6 +24,7 @@ var flame_l: CPUParticles3D
 var flame_r: CPUParticles3D
 var dust_particles: CPUParticles3D
 
+var half_size := Vector3.ONE
 var has_driver := false
 var rocket_enabled := false
 var monster_enabled := false
@@ -81,6 +82,7 @@ func _ready() -> void:
 		_max_speed = 21.0
 		_accel = 12.0
 		_turn_rate = 1.68
+	half_size = box.size / 2.0
 	col.shape = box
 	add_child(col)
 

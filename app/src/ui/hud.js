@@ -2,11 +2,15 @@ const React = require('react');
 const {View} = require('react-native');
 const {h, row, fill, color, label, control} = require('./theme');
 const Joystick = require('./joystick');
-const {command, hold, toggleSprint, watchSprint} = require('../bridge');
+const {command, hold, guard, toggleSprint, watchSprint} = require('../bridge');
 const act = (title, action, glyph, big, value) => control(title, glyph, () => { command(action, value); }, big);
 const press = (title, glyph, key, big) => control(title, glyph, () => hold(key), big);
 const corner = {position:'absolute', bottom:0};
 const at = (right, bottom, child) => child && h(View, {key:child.key, style:{position:'absolute', right, bottom}}, child);
+
+/** Thin line for something that is running out. */
+const meter = part => h(View, {style:{height:2, width:90, marginTop:4, backgroundColor:color.line}},
+  h(View, {style:{height:2, width:part * 100 + '%', backgroundColor:color.marigold}}));
 
 function walking(s, sprint) {
   return [
@@ -16,6 +20,8 @@ function walking(s, sprint) {
     at(4, 92, control('Sprint', 'sprint', toggleSprint, 'normal', sprint)),
     at(162, 0, act('Roar', 'roar', 'roar', 'small')),
     s.near && at(72, 72, act('Enter', 'enter', 'enter')),
+    s.foe && at(140, 66, control('Guard', 'guard', guard)),
+    s.grit < 1 && h(View, {key:'grit', style:{...corner, left:0, right:0, alignItems:'center'}}, meter(s.grit)),
   ];
 }
 
@@ -30,8 +36,7 @@ function driving(s) {
     at(4, 160, act('Exit', 'enter', 'exit', 'small')),
     h(View, {key:'speed', style:{...corner, left:0, right:0, alignItems:'center'}},
       label(s.speed + ' km/h', {fontSize:20}),
-      s.rocket && h(View, {style:{height:2, width:90, marginTop:4, backgroundColor:color.line}},
-        h(View, {style:{height:2, width:s.heat * 100 + '%', backgroundColor:color.marigold}}))),
+      s.rocket && meter(s.heat)),
   ];
 }
 

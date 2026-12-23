@@ -42,6 +42,9 @@ func _ready() -> void:
 	_load("wrench", "res://assets/audio_ui_sfx/wrench_clank.wav", false)
 	_load("stunt", "res://assets/audio_ui_sfx/stunt_ding.wav", false)
 	_load("crate", "res://assets/audio_ui_sfx/crate_break.wav", false)
+	_load("swing", "res://assets/audio_ui_sfx/swing.wav", false)
+	_load("punch", "res://assets/audio_ui_sfx/punch.wav", false)
+	_load("block", "res://assets/audio_ui_sfx/block.wav", false)
 	_load("roar", "res://assets/audio_ui_sfx/roar.wav", false)
 
 

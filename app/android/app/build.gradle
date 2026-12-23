@@ -24,8 +24,8 @@ android {
         applicationId "org.monsoon.world"
         minSdk 24
         targetSdk 37
-        versionCode 4
-        versionName "0.5"
+        versionCode 5
+        versionName "0.6"
         ndk { abiFilters(*(findProperty("reactNativeArchitectures") as String).split(",")) }
     }
     signingConfigs {

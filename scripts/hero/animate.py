@@ -2,7 +2,7 @@
 blender -b --factory-startup -P scripts/hero/animate.py -- tiger Male
 The clips are parameters, so every species of the same size reuses the file and a new size rebakes in seconds.
 All rotations below are in character space: +X pitch leans forward, +Z yaw turns left, +Y roll leans left."""
-import bpy, sys, math
+import bpy, sys, math, json
 from pathlib import Path
 from mathutils import Vector as V, Quaternion as Q, Matrix as M
 root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero'))
@@ -24,6 +24,7 @@ FWD, BACK = V((0, -1, 0)), V((0, 1, 0)); BENT = []
 REST = dict(hips=(0, 0, 0), hipsR=(0, 0, 0), spine=(0, 0, 0), chest=(0, 0, 0), neck=(0, 0, 0), head=(0, 0, 0), curl=16, thumb=12, jaw=0, lid=0, brow=0, ear=0, tail=TAIL_REST, taz=(0, 0, 0, 0), tailw=(5, 0), breath=0,
             footL=(0, 0, 0, 0, 5), footR=(0, 0, 0, 0, 5), armL=(4, 9, 16, 0), armR=(4, 9, 16, 0), shrug=0, coat=0)
 # tail = height angle in degrees at four points from root to tip, 0 is level, taz = the same points turned sideways, tailw = wave size and phase
+# knee = pitch of the way the knees point: 0 forward, -88 up when lying on the back, 88 down when lying on the front
 # foot = side, forward, lift, pitch, yaw. arm = swing, spread, elbow, twist, or dict(at, dir, thumb, pole) for a hand target
 def pose(over):
     p = {**REST, **over}; D, L, P = {}, {}, {}
@@ -38,8 +39,10 @@ def pose(over):
         # leg: pivot on the ball or heel, then solve hip and knee
         fx, fy, lift, pit, yaw = p['foot'+sd]; an, ball = H0['Foot'+sd], V((H0['Toes'+sd].x, H0['Toes'+sd].y, 0)); heel = V((an.x, S['foot']['heel'], 0)); piv = ball if pit > 0 else heel
         Df = E(0, sg*yaw) @ E(pit); tgt = piv+Df @ (an-piv)+V((sg*fx, -fy, lift))*K if not p.get('pegs') else V((sg*p['pegs'][0], p['pegs'][1], p['pegs'][2]+an.z))
-        solve(put, D, P, 'UpperLeg'+sd, 'LowerLeg'+sd, tgt, V((sg*(.10+p.get('splay', 0)), -1, .15)), BACK, 'Foot'+sd); put('Foot'+sd, d=Df)
-        put('Toes'+sd, E(-pit*.92 if pit > 0 and lift < .02 else -pit*.3 if pit > 0 else 0))
+        if 'step'+sd in p:   # recorded step: where the ball of the foot is, how high the foot is off the ground, which way the knee points
+            (bx, by, up_), pit, way = p['step'+sd]; lift = up_; Df = E(0, sg*5) @ E(pit); tgt = V((sg*bx, by, up_-min(0, (Df @ (heel-ball)).z)))+Df @ (an-ball)
+        solve(put, D, P, 'UpperLeg'+sd, 'LowerLeg'+sd, tgt, E(p.get('knee', 0)) @ V((sg*(.10+p.get('splay', 0)), -1, .15)) if 'step'+sd not in p else V((sg*way[0], *way[1:])), BACK, 'Foot'+sd); put('Foot'+sd, d=Df)
+        put('Toes'+sd, E(0 if pit <= 0 else -pit*lerp(.92, .3, smooth((lift-.02)/.08)) if 'step'+sd in p else -pit*.92 if lift < .02 else -pit*.3))
         th = D['UpperLeg'+sd] @ (H0['LowerLeg'+sd]-H0['UpperLeg'+sd]); a0 = H0['LowerLeg'+sd]-H0['UpperLeg'+sd]; hp = D['Hips'].inverted() @ th
         an_ = math.degrees(math.atan2(-hp.y, -hp.z)-math.atan2(-a0.y, -a0.z)); out = math.degrees(math.atan2(hp.x*sg, max(.15, -hp.z if an_ < 45 else abs(hp.y)))-math.atan2(a0.x*sg, -a0.z))
         put('CoatF'+sd, E(-max(-6, an_*(.72+.2*min(1, abs(an_)/70)))+p['coat'], 0, -sg*max(-5, min(30, out*.7))))
@@ -50,6 +53,8 @@ def pose(over):
         if isinstance(a, dict):
             solve(put, D, P, UA, LA, V((sg*a['at'][0], a['at'][1], a['at'][2])), V((sg*a['pole'][0], *a['pole'][1:])), FWD, HA)
             Dh = frame(V((sg*a['dir'][0], *a['dir'][1:])), V((sg*a['thumb'][0], *a['thumb'][1:]))) @ frame(hd, wd).inverted()
+        elif a[0] == 'way':   # recorded arm: direction of the upper and the lower arm
+            u, l = (V((sg*q[0], q[1], q[2])).normalized() for q in a[1:]); aim(put, D, UA, LA, u, l, FWD, HA); Dh = D[LA]
         else:
             sw, ab, el, tw = (math.radians(q) for q in a); f = lambda s_, b_: V((sg*sin(b_), -sin(s_)*cos(b_), -cos(s_)*cos(b_))); u, l = f(sw, ab), f(sw+el+.03, ab*.45)
             C = D['Chest'] if p.get('armspace', 1) else I; aim(put, D, UA, LA, C @ u, C @ l, FWD, HA); ax = D[LA] @ (H0[HA]-H0[LA]).normalized(); Dh = Q(ax, sg*tw) @ D[LA]
@@ -90,20 +95,22 @@ def keyed(keys):
         return ks[-1][1]
     return at
 def blink(f, *at): return max([0]+[max(0, 1-abs(f-a)/2.2) for a in at])**.6
-def gait(N, st, A, lift, lean, arm, elbow, bob, drop, sway, kick, width, back, tail):
+GAIT = json.loads((root/'scripts/hero/gait.json').read_text()); LEG = (H0['LowerLegL']-H0['UpperLegL']).length+(H0['FootL']-H0['LowerLegL']).length
+def gait(name, N, tail, reach=1, lift=1, lean=0, swing=1, wide=.62, out=.14, crouch=0):
+    """A step from mocap.py on this body. reach stretches the stride, lift the foot height, swing the arms. wide is the
+    gap between the feet as part of standing, out keeps the arms off the coat, crouch lowers the hips in leg lengths."""
+    g = GAIT[name]; n = len(g['tilt']); lean += g['lean']; fem = 1.45 if FEM else 1; back = sum(q[1] for q in g['ball'])/n
+    def take(k, t): t = t % 1*n; i = int(t); return [a+(b-a)*(t-i) for a, b in zip(g[k][i % n], g[k][(i+1) % n])]
     def at(f):
-        t = f/N; o = {}
+        t = f/N; o = {}; h = take('hips', t); pel = take('pelvis', t); ch = take('chest', t)
         for sd, off in (('L', 0), ('R', .5)):
-            q = (t+off) % 1
-            if q < st:
-                u = q/st; y = A*(1-2*u); pit = -16*kick[1]*(1-smooth(u/.18)) if u < .18 else kick[0]*.75*smooth((u-.62)/.38); z = 0
-            else:
-                u = (q-st)/(1-st); y = -A+2*A*smooth(u); pit = lerp(kick[0]*.75, kick[0]*1.35, u/.3) if u < .3 else lerp(kick[0]*1.35, -16*kick[1], smooth((u-.3)/.7)); z = lift*sin(pi*u)**1.0*(1.25-.5*u)
-            o['foot'+sd] = (-width, y-back, z, pit, 5)
-        c = cos(2*pi*(t+.03)); s2 = cos(4*pi*(t-bob[1])); fem = 1.5 if FEM else 1
-        o.update(hips=(sway*sin(2*pi*(t+.02))*fem, 0, -drop+bob[0]*s2), hipsR=(lean*.3, -c*arm*.22, sin(2*pi*(t+.02))*2.2*fem), spine=(lean*.35, c*arm*.2, -sin(2*pi*t)*1.4*fem), chest=(lean*.35, c*arm*.28, -sin(2*pi*t)*1.0*fem),
-                 neck=(-lean*.35, -c*arm*.12, 0), head=(-lean*.4+1.2*s2, -c*arm*.12, 0), armL=(-c*arm-lean*.2, 8 if not FEM else 10, elbow+max(0, -c)*arm*.35, 0), armR=(c*arm-lean*.2, 8 if not FEM else 10, elbow+max(0, c)*arm*.35, 0),
-                 curl=16+max(0, lean)*2.2, tail=tail, tailw=(11, 2*pi*t), coat=lean*.5, breath=0, lid=0)
+            b = take('ball', t+off); z = max(0, b[2]*LEG-.012)*lift; z += (S.get('step_up', 0)+.004)*smooth(z/.03); mean = H0['Toes'+sd].x*(1 if sd == 'L' else -1)*wide
+            o['step'+sd] = ((mean+(b[0]-sum(q[0] for q in g['ball'])/n)*LEG*.5, (back+(b[1]-back)*reach)*LEG, z), take('tilt', t+off)[0], take('knee', t+off))
+            u, l = take('upper', t+off), take('lower', t+off); mid = [sum(q[i] for q in g['upper'])/n for i in range(3)]; u = [mid[i]+(u[i]-mid[i])*swing for i in range(3)]
+            o['arm'+sd] = ('way', (u[0]+out, u[1], u[2]), (l[0]+out*.4, l[1], l[2]))
+        z = (h[2]-crouch)*LEG-(H0['UpperLegL'].z-H0['FootL'].z)
+        o.update(abs=1, hips=(h[0]*LEG*fem, h[1]*LEG, z), hipsR=(lean*.35+pel[0], pel[1], pel[2]*fem), spine=(lean*.35+(ch[0]-pel[0])*.5, (ch[1]-pel[1])*.5, (ch[2]-pel[2]*fem)*.5), chest=(lean*.3+(ch[0]-pel[0])*.5, (ch[1]-pel[1])*.5, (ch[2]-pel[2]*fem)*.5),
+                 neck=(-lean*.35-ch[0]*.4, -ch[1]*.4, -ch[2]*.4), head=(-lean*.4-ch[0]*.4, -ch[1]*.5, -ch[2]*.5), curl=18+lean*1.8, tail=tail, tailw=(11, 2*pi*t), coat=lean*.4)
         return o
     return at
 SEAT = V((0, 0, .70)); hipz = H0['Hips'].z
@@ -136,9 +143,63 @@ launch = {**fly, 'hips': (0, -.02, .015), 'armL': (62, 24, 30, 0), 'armR': (62, 
 def rb(**k): return k
 def world_arms(keys):
     k = keyed(keys); return lambda f: {**k(f), 'armspace': 0}
+PUNCH = [(0, {}), (6, rb(hips=(0, .03, -.06), hipsR=(4, -22, 0), spine=(4, -12, 0), chest=(4, -14, 0), head=(-4, 40, 0), neck=(0, 6, 0), armR=(-28, 12, 112, 0), armL=(56, 6, 84, 0), curl=88, thumb=34, footL=(.02, .13, 0, 0, 5), footR=(.03, -.13, 0, 14, 20), lid=.2)),
+   (10, rb(hips=(0, -.07, -.06), hipsR=(8, 24, 0), spine=(6, 14, 0), chest=(6, 16, 0), head=(-8, -40, 0), neck=(-2, -8, 0), armR=(84, -10, 5, 40), armL=(58, 6, 72, 0), curl=92, thumb=34, footL=(.02, .13, 0, 0, 5), footR=(.03, -.13, 0, 34, 20), jaw=5, lid=.25)),
+   (13, rb(hips=(0, -.06, -.06), hipsR=(8, 20, 0), spine=(6, 12, 0), chest=(6, 13, 0), head=(-8, -34, 0), neck=(-2, -6, 0), armR=(80, -9, 13, 34), armL=(56, 6, 70, 0), curl=92, thumb=34, footL=(.02, .13, 0, 0, 5), footR=(.03, -.13, 0, 30, 20), jaw=5, lid=.25)), (24, {})]
+def mirror(q):
+    """The same pose for the other side of the body."""
+    turn = lambda k, v: (-v[0], *v[1:]) if k == 'hips' else (v[0], -v[1], -v[2]) if k in ('hipsR', 'spine', 'chest', 'neck', 'head') else tuple(-x for x in v) if k == 'taz' else v
+    side = lambda k: k[:-1]+'RL'['LR'.index(k[-1])] if k[:-1] in ('foot', 'arm', 'curl') else k
+    return {side(k): turn(k, v) for k, v in q.items()}
+FIST = dict(curl=90, thumb=34)
+# Lying poses. LOCK clips are moved up or down on every frame until the body touches the ground.
+ON_BACK = dict(knee=-88, hips=(0, .45, -.78), hipsR=(-88, 0, 0), neck=(6, 0, 0), head=(4, 14, 0), armL=(8, 58, 24, 0), armR=(14, 40, 40, 0), footL=(.05, .52, 0, -72, 18), footR=(.08, .36, 0, -40, 16), curl=26, lid=.9, tail=(0, 12, 6, 0), taz=(70, 95, 105, 95), tailw=(0, 0))
+ON_FRONT = dict(knee=88, hips=(0, -.22, -.78), hipsR=(88, 0, 0), neck=(-8, 10, 0), head=(-6, 34, 0), armL=(168, 66, 10, 0), armR=(172, 52, 14, 0), footL=(.05, -.74, 0, 78, 12), footR=(.07, -.67, 0, 78, 14), curl=26, lid=.9, tail=(-8, -14, -6, 0), taz=(0, 14, 26, 34), tailw=(0, 0))
+def cower(f):
+    t = 2*pi*f/24; j = sin(6*t)
+    return dict(hips=(.004*j, .03, -.13), hipsR=(12, 0, .6*j), spine=(14, 0, 0), chest=(12, 1.2*j, 0), neck=(-8, 0, 0), head=(-10, 6*sin(t), .8*j), armL=(48+j, 4, 96, 20), armR=(56-j, 2, 88, 20), curl=52, shrug=12, ear=-26, jaw=5, brow=-6, lid=blink(f, 7), footL=(-.02, .04, 0, 0, -4), footR=(-.02, -.05, 0, 0, -4), tail=(-62, -74, -40, 20), tailw=(3, t), breath=2.5*sin(2*t))
+def flee(f):
+    t = 2*pi*f/14; o = gait('run', 14, (-2, -10, 4, 34), lean=8)(f)
+    return {**o, 'armL': (104+14*sin(t), 28, 48+12*sin(t), 0), 'armR': (104-14*sin(t), 28, 48-12*sin(t), 0), 'curl': 8, 'jaw': 16, 'ear': -26, 'brow': 6, 'shrug': 8, 'head': (-12, 16*sin(t), 0)}
+def surrender(f):
+    t = 2*pi*f/48; return {**idle(f*1.5), 'armL': (158+1.5*sin(t), 34, 14, 0), 'armR': (158+1.5*sin(t+1), 34, 14, 0), 'shrug': 12, 'curl': 5, 'ear': -20, 'brow': 6, 'head': (4, 4*sin(t), 0), 'tail': (-60, -72, -36, 20)}
+def guard(f):
+    t = 2*pi*f/24; return dict(hips=(0, 0, -.075-.004*sin(t)), hipsR=(6, 14, 0), spine=(8, 0, 0), chest=(8, -6, 0), neck=(2, -4, 0), head=(4, -4, 0), armL=(56+sin(t), -4, 84, 25), armR=(48+sin(t), -6, 92, 25), **FIST, shrug=10, lid=.2, ear=-14, footL=(.03, .14, 0, 0, 5), footR=(.03, -.14, 0, 12, 22), breath=1.5*sin(t))
+def flinch(**k):
+    """Struck at once, held for a moment, then back to standing."""
+    k = {**dict(lid=.8, ear=-22, jaw=9, curl=40, footL=(.03, .05, 0, 0, 8), footR=(.03, -.09, 0, 6, 12)), **k}; half = {n: lerp(REST.get(n, 0), v, .55) for n, v in k.items()}
+    return keyed([(0, {}), (3, k), (6, {**k, 'lid': .5}), (10, half), (16, {})])
 CLIPS = {
- 'idle': (72, idle, 1), 'walk': (24, gait(24, .58, .31, .085+S.get('step_up', 0), 4, 27, 16, (.014, .10), .062, .016, (50, 1), .035, .03, (-24, -40, -14, 38)), 1),
- 'run': (16, gait(16, .34, .34, .26, 13, 48, 80, (.026, .02), .085, .010, (64, .4), .055, .08, (-6, -18, -2, 30)), 1), 'sprint': (14, gait(14, .28, .40, .36, 23, 62, 88, (.030, .02), .105, .008, (72, .2), .065, .11, (-4, -16, 8, 42)), 1),
+ 'punch_2': (24, world_arms([(f, {**mirror(q), **({'armL': (100, -14, 34, 40)} if f in (10, 13) else {})}) for f, q in PUNCH]), 0),
+ 'kick': (28, world_arms([(0, {}), (6, rb(hips=(.06, .02, -.05), hipsR=(-2, -10, 0), spine=(8, -4, 0), chest=(8, 0, 0), head=(-6, 10, 0), armL=(50, 14, 80, 0), armR=(34, 22, 84, 0), **FIST, footL=(0, 0, 0, 0, 24), footR=(-.03, .20, .46, 14, 5))),
+   (10, rb(hips=(.07, -.05, -.02), hipsR=(-20, -16, 0), spine=(4, -4, 0), chest=(10, 4, 0), head=(4, 14, 0), armL=(56, 20, 74, 0), armR=(-20, 30, 50, 0), **FIST, footL=(0, 0, 0, 0, 34), footR=(-.06, .74, .74, -28, 5), jaw=5, lid=.2, tail=(-10, -30, -10, 44))),
+   (13, rb(hips=(.07, -.05, -.02), hipsR=(-19, -15, 0), spine=(4, -4, 0), chest=(10, 4, 0), head=(4, 14, 0), armL=(56, 20, 74, 0), armR=(-18, 30, 50, 0), **FIST, footL=(0, 0, 0, 0, 34), footR=(-.06, .72, .72, -28, 5), jaw=5, lid=.2, tail=(-10, -30, -10, 44))),
+   (19, rb(hips=(.05, .0, -.04), hipsR=(0, -8, 0), spine=(6, 0, 0), chest=(6, 0, 0), armL=(46, 14, 70, 0), armR=(24, 18, 70, 0), curl=70, thumb=30, footL=(0, 0, 0, 0, 18), footR=(-.01, .18, .30, 10, 5))), (28, {})]), 0),
+ 'block': (24, guard, 1),
+ 'dodge': (14, keyed([(0, {}), (4, rb(hips=(0, .06, -.20), hipsR=(16, 10, 0), spine=(14, 6, 0), chest=(10, 4, 0), neck=(-12, -6, 0), head=(-14, -10, 0), armL=(46, 16, 84, 0), armR=(38, 18, 84, 0), curl=70, footL=(.05, .08, .03, 10, 8), footR=(.07, -.10, .05, 24, 14), lid=.2)),
+   (9, rb(hips=(0, .02, -.17), hipsR=(12, 6, 0), spine=(11, 4, 0), chest=(8, 2, 0), neck=(-9, -4, 0), head=(-10, -6, 0), armL=(42, 14, 76, 0), armR=(34, 16, 76, 0), curl=70, footL=(.05, .10, 0, 0, 8), footR=(.07, -.12, 0, 14, 14))), (14, {})]), 0),
+ 'hit_front': (16, flinch(hips=(0, .06, -.05), hipsR=(-7, 6, 0), spine=(-11, 5, 0), chest=(-13, 7, 0), neck=(-8, 8, 0), head=(-15, 16, 6), armL=(34, 24, 44, 0), armR=(18, 30, 40, 0)), 0),
+ 'hit_back': (16, flinch(hips=(0, -.07, -.05), hipsR=(11, 0, 0), spine=(13, 0, 0), chest=(9, 0, 0), neck=(-12, 0, 0), head=(-22, 0, 0), armL=(-26, 26, 34, 0), armR=(-32, 26, 34, 0), footL=(.02, .16, 0, 0, 6), footR=(.03, -.05, 0, 22, 8)), 0),
+ 'hit_left': (16, flinch(hips=(-.06, .02, -.05), hipsR=(2, -8, -8), spine=(3, -8, -12), chest=(3, -9, -12), neck=(0, -10, -8), head=(4, -22, -14), armL=(20, 32, 50, 0), armR=(4, 40, 26, 0), footR=(.12, .0, 0, 0, 14)), 0),
+ 'hit_right': (16, flinch(**mirror(dict(hips=(-.06, .02, -.05), hipsR=(2, -8, -8), spine=(3, -8, -12), chest=(3, -9, -12), neck=(0, -10, -8), head=(4, -22, -14), armL=(20, 32, 50, 0), armR=(4, 40, 26, 0), footR=(.12, .0, 0, 0, 14)))), 0),
+ 'stumble': (24, keyed([(0, {}), (4, rb(hips=(0, -.08, -.08), hipsR=(18, 6, 0), spine=(14, 6, 4), chest=(10, 4, 4), neck=(-12, 0, 0), head=(-16, 0, 0), armL=(70, 40, 20, 0), armR=(-40, 46, 24, 0), curl=8, jaw=9, ear=-18, footL=(.03, .26, .0, -8, 8), footR=(.03, -.18, .0, 40, 8))),
+   (9, rb(hips=(0, -.10, -.15), hipsR=(24, -8, 0), spine=(16, -8, -5), chest=(10, -6, -5), neck=(-14, 0, 0), head=(-18, 0, 0), armL=(-30, 54, 24, 0), armR=(78, 44, 22, 0), curl=8, jaw=9, ear=-18, footL=(.04, -.06, .0, 26, 8), footR=(.04, .22, .06, -6, 10))),
+   (14, rb(hips=(0, -.04, -.13), hipsR=(16, 0, 0), spine=(12, 0, 2), chest=(8, 0, 2), neck=(-10, 0, 0), head=(-12, 0, 0), armL=(24, 40, 30, 0), armR=(10, 40, 30, 0), curl=14, ear=-10, footL=(.05, -.02, 0, 10, 10), footR=(.05, .12, 0, 0, 12))), (24, {})]), 0),
+ 'fall_back': (24, keyed([(0, {}), (4, rb(hips=(0, .10, -.05), hipsR=(-14, 4, 0), spine=(-10, 0, 0), chest=(-10, 0, 0), neck=(6, 0, 0), head=(-8, 0, 0), armL=(56, 34, 34, 0), armR=(44, 38, 30, 0), curl=10, jaw=14, ear=-22, lid=.4, footL=(.03, .06, 0, -14, 8), footR=(.04, -.14, 0, 16, 12))),
+   (11, rb(knee=-46, hips=(0, .34, -.46), hipsR=(-48, 0, 0), spine=(6, 0, 0), chest=(8, 0, 0), neck=(12, 0, 0), head=(14, 0, 0), armL=(64, 40, 24, 0), armR=(54, 44, 24, 0), curl=10, jaw=14, ear=-22, lid=.5, footL=(.05, .40, .05, -34, 14), footR=(.07, .20, .02, -20, 14), tail=(0, 0, 0, 0), taz=(40, 70, 80, 70), tailw=(0, 0))),
+   (16, {**ON_BACK, 'neck': (12, 0, 0), 'head': (12, 4, 0), 'footL': (.05, .54, .10, -66, 18), 'footR': (.08, .44, .16, -50, 16), 'jaw': 10}), (20, {**ON_BACK, 'jaw': 6}), (24, ON_BACK)]), 0),
+ 'get_up': (36, keyed([(0, ON_BACK), (10, rb(knee=-50, hips=(0, .42, -.76), hipsR=(-40, 0, 0), spine=(20, 0, 0), chest=(18, 0, 0), neck=(4, 0, 0), head=(2, 0, 0), armL=(-28, 26, 10, 0), armR=(10, 24, 50, 0), curl=12, lid=.3, footL=(.05, .26, 0, -12, 14), footR=(.07, .10, 0, 0, 14), tail=(0, 0, 0, 0), taz=(60, 85, 95, 85), tailw=(0, 0))),
+   (19, rb(knee=-8, hips=(0, .16, -.52), hipsR=(26, 0, 0), spine=(18, 0, 0), chest=(12, 0, 0), neck=(-14, 0, 0), head=(-16, 0, 0), armL=(34, 14, 24, 0), armR=(44, 12, 34, 0), curl=20, footL=(.05, .12, 0, 0, 12), footR=(.06, -.04, 0, 16, 14), tail=(4, 0, 6, 30), taz=(20, 26, 28, 24))),
+   (27, rb(hips=(0, .05, -.20), hipsR=(20, 0, 0), spine=(12, 0, 0), chest=(8, 0, 0), neck=(-12, 0, 0), head=(-12, 0, 0), armL=(20, 10, 34, 0), armR=(24, 10, 40, 0), footL=(.02, .07, 0, 0, 8), footR=(.03, -.05, 0, 8, 10))), (36, {})]), 0),
+ 'fall_front': (24, keyed([(0, {}), (4, rb(hips=(0, -.10, -.06), hipsR=(16, 0, 0), spine=(12, 0, 0), chest=(6, 0, 0), neck=(-14, 0, 0), head=(-18, 0, 0), armL=(50, 30, 30, 0), armR=(58, 30, 30, 0), curl=8, jaw=14, ear=-22, footL=(.03, .14, 0, 0, 8), footR=(.03, -.16, 0, 40, 8))),
+   (11, rb(knee=40, hips=(0, -.20, -.44), hipsR=(52, 0, 0), spine=(8, 0, 0), chest=(2, 0, 0), neck=(-20, 0, 0), head=(-20, 0, 0), armL=(118, 38, 22, 0), armR=(122, 34, 22, 0), curl=6, jaw=14, ear=-22, lid=.4, footL=(.05, -.32, 0, 60, 10), footR=(.06, -.36, .04, 66, 10), tail=(8, 4, 14, 30))),
+   (16, {**ON_FRONT, 'neck': (-16, 4, 0), 'head': (-14, 10, 0), 'footL': (.05, -.72, .06, 78, 12), 'footR': (.07, -.62, .11, 86, 14), 'jaw': 10}), (20, {**ON_FRONT, 'jaw': 5}), (24, ON_FRONT)]), 0),
+ 'get_up_front': (36, keyed([(0, ON_FRONT), (11, rb(knee=50, hips=(0, .06, -.47), hipsR=(62, 0, 0), spine=(4, 0, 0), chest=(4, 0, 0), neck=(-18, 0, 0), head=(-18, 0, 0), armL=(98, 14, 12, 0), armR=(98, 14, 12, 0), curl=6, lid=.3, footL=(.02, -.46, 0, 76, 5), footR=(.02, -.46, 0, 76, 5), tail=(-10, -20, -10, 20))),
+   (20, rb(knee=14, hips=(0, .02, -.36), hipsR=(26, 0, 0), spine=(14, 0, 0), chest=(8, 0, 0), neck=(-14, 0, 0), head=(-14, 0, 0), armL=(44, 10, 30, 0), armR=(20, 14, 24, 0), curl=24, footL=(.03, .24, 0, 0, 6), footR=(.02, -.34, 0, 60, 5))),
+   (28, rb(hips=(0, .0, -.13), hipsR=(16, 0, 0), spine=(10, 0, 0), chest=(6, 0, 0), neck=(-10, 0, 0), head=(-10, 0, 0), armL=(18, 10, 32, 0), armR=(10, 10, 26, 0), footL=(.02, .12, 0, 0, 6), footR=(.02, -.10, 0, 24, 6))), (36, {})]), 0),
+ 'scared': (24, cower, 1), 'run_scared': (14, flee, 1), 'hands_up': (48, surrender, 1),
+ 'idle': (72, idle, 1), 'walk': (24, gait('walk', 24, (-24, -40, -14, 38), crouch=-.018), 1),
+ 'run': (17, gait('run', 17, (-6, -18, -2, 30), lift=1.05, lean=4, swing=1.35), 1), 'sprint': (14, gait('run', 14, (-4, -16, 8, 42), reach=1.14, lift=1.3, lean=13, swing=1.6), 1),
  'jump_start': (10, keyed([(0, {}), (6, cr), (10, launch)]), 0), 'jump_air': (16, keyed([(0, launch), (7, fly), (16, {**fly, 'footL': (0, .10, .10, 8, 5), 'footR': (0, -.04, .08, 14, 5), 'armL': (24, 44, 30, 0), 'armR': (24, 44, 30, 0)})]), 0),
  'jump_land': (10, keyed([(0, {**fly, 'hips': (0, 0, -.02), 'footL': (0, .06, .0, 8, 5), 'footR': (0, -.02, .0, 8, 5), 'armL': (24, 44, 30, 0), 'armR': (24, 44, 30, 0)}), (4, {**cr, 'armL': (12, 30, 34, 0), 'armR': (12, 30, 34, 0)}), (10, {})]), 0),
  'drive_bike': (48, bike, 1), 'drive_auto': (48, auto, 1), 'enter_exit': (40, enter, 0), 'sit_passenger': (48, sit, 1),
@@ -148,13 +209,15 @@ CLIPS = {
  'emote_wave': (48, lambda f: {**idle(f*1.5), 'lid': blink(f, 30), 'jaw': 6*smooth(f/10)*smooth((48-f)/10), 'head': (0, -6*smooth(f/10)*smooth((48-f)/10), -5*smooth(f/10)*smooth((48-f)/10)), 'curlR': lerp(20, 3, smooth(f/10)*smooth((48-f)/10)),
    'armR': lerp((3, 8, 17, 0), (150, 34, 26+20*sin(f*.9), -70), smooth(f/11)*smooth((48-f)/11)), 'shrug': 5*smooth(f/11)*smooth((48-f)/11)}, 0),
  'talk': (72, lambda f: {**idle(f), 'jaw': 9*abs(sin(f*.62))*(.45+.55*sin(f*.21)**2)*smooth(f/5)*smooth((72-f)/5), 'head': (3*sin(f*.35), 7*sin(2*pi*f/72), 2*sin(4*pi*f/72)), 'armR': lerp((3, 8, 17, 0), (26, 16, 74+9*sin(f*.35), -48), smooth(f/12)*smooth((72-f)/12)), 'armL': lerp((3, 8, 17, 0), (16, 12, 58+7*sin(f*.35+1.7), -40), smooth((f-22)/12)*smooth((72-f)/12)), 'curl': 20, 'curlR': 20-10*smooth(f/12)*smooth((72-f)/12)}, 1),
- 'punch': (24, world_arms([(0, {}), (6, rb(hips=(0, .03, -.06), hipsR=(4, -22, 0), spine=(4, -12, 0), chest=(4, -14, 0), head=(-4, 40, 0), neck=(0, 6, 0), armR=(-28, 12, 112, 0), armL=(56, 6, 84, 0), curl=88, thumb=34, footL=(.02, .13, 0, 0, 5), footR=(.03, -.13, 0, 14, 20), lid=.2)),
-   (10, rb(hips=(0, -.07, -.06), hipsR=(8, 24, 0), spine=(6, 14, 0), chest=(6, 16, 0), head=(-8, -40, 0), neck=(-2, -8, 0), armR=(84, -10, 5, 40), armL=(58, 6, 72, 0), curl=92, thumb=34, footL=(.02, .13, 0, 0, 5), footR=(.03, -.13, 0, 34, 20), jaw=5, lid=.25)),
-   (13, rb(hips=(0, -.06, -.06), hipsR=(8, 20, 0), spine=(6, 12, 0), chest=(6, 13, 0), head=(-8, -34, 0), neck=(-2, -6, 0), armR=(80, -9, 13, 34), armL=(56, 6, 70, 0), curl=92, thumb=34, footL=(.02, .13, 0, 0, 5), footR=(.03, -.13, 0, 30, 20), jaw=5, lid=.25)), (24, {})]), 0),
+ 'punch': (24, world_arms(PUNCH), 0),
  'pickup': (36, keyed([(0, {}), (15, rb(hips=(0, .10, -.33), hipsR=(34, 0, 0), spine=(22, 0, 0), chest=(16, -8, 0), neck=(-8, 0, 0), head=(-6, 0, 0), armR=(38, 4, 16, 0), armL=(24, 14, 60, 0), curlR=8, footL=(.02, .10, 0, 0, 8), footR=(.02, -.10, 0, 32, 5), tail=(14, -8, -16, 40), curl=20)),
    (19, rb(hips=(0, .10, -.34), hipsR=(34, 0, 0), spine=(22, 0, 0), chest=(17, -8, 0), neck=(-8, 0, 0), head=(-6, 0, 0), armR=(38, 4, 16, 0), armL=(24, 14, 60, 0), curlR=72, footL=(.02, .10, 0, 0, 8), footR=(.02, -.10, 0, 32, 5), tail=(14, -8, -16, 40), curl=20)),
    (29, rb(hipsR=(2, 0, 0), armR=(24, 6, 84, 0), curlR=72, head=(10, -8, 0), curl=20)), (36, {})]), 0)}
 
+LOCK = ('fall_back', 'fall_front', 'get_up', 'get_up_front')
+def lowest():
+    """Lowest point of the finished hero in the current pose, without tail and coat."""
+    m = BODY.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; return min(m.vertices[i].co.z for i in SOLID)
 def bake():
     ad = rig.animation_data_create()
     for pb in rig.pose.bones: pb.rotation_mode = 'QUATERNION'
@@ -170,9 +233,15 @@ def bake():
                 if n in prev and q.dot(prev[n]) < 0: q = -q
                 prev[n] = q; pb = rig.pose.bones[n]; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f+1, group=n)
             rig.pose.bones['Hips'].location = h; rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
+            if name in LOCK:
+                sc.frame_set(f+1); rig.pose.bones['Hips'].location = h-RQ['Hips'].inverted() @ V((0, 0, lowest())); rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
         worst = max(BENT, key=lambda q: q[1], default=None); print('CLIP', name, N, 'loop' if loop else 'once', 'overreach', worst)
 if __name__ == '__main__':
+    with bpy.data.libraries.load(str(root/f'blender/heroes/{S["name"]}.blend')) as (s, d): d.objects = [S['name']]
+    BODY, = d.objects; sc.collection.objects.link(BODY); BODY.parent = rig; next(m for m in BODY.modifiers if m.type == 'ARMATURE').object = rig
+    gn = {g.index: g.name for g in BODY.vertex_groups}; SOLID = [v.index for v in BODY.data.vertices if not gn[max(v.groups, key=lambda g: g.weight).group].startswith(('Tail', 'Coat'))]
     bake()
+    bpy.data.batch_remove([BODY, *(o for o in bpy.data.objects if o != rig and o != BODY), *bpy.data.meshes, *bpy.data.materials, *bpy.data.images, *(a for a in bpy.data.armatures if a != rig.data), *(a for a in bpy.data.actions if a.name not in CLIPS)])
     # one small triangle per bone keeps every joint in the exported skin
     vs, fs = [], []
     for n in ORDER: a = H0[n]; k = len(vs); vs += [a, a+V((.012, 0, 0)), a+V((0, 0, .012))]; fs.append((k, k+1, k+2))

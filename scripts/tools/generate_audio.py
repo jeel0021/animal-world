@@ -241,6 +241,13 @@ def make_roar(dur: float = 0.95) -> list[float]:
     return out
 
 
+def make_swing(dur: float = 0.2) -> list[float]:
+    n = int(SR * dur)
+    rng = random.Random(91)
+    air = lowpass([rng.random() * 2.0 - 1.0 for _ in range(n)], 0.32)
+    return [0.8 * math.sin(math.pi * i / n) ** 2 * air[i] for i in range(n)]
+
+
 def main() -> None:
     print("Generating original procedural audio...")
     write_wav("assets/audio_vehicles/bike_engine.wav", make_engine(58.0, 0.35, 0.18, 1.4))
@@ -264,6 +271,9 @@ def main() -> None:
     write_wav("assets/audio_ui_sfx/wrench_clank.wav", make_chirp(920.0, 620.0, 0.16, 0.5))
     write_wav("assets/audio_ui_sfx/stunt_ding.wav", make_ding())
     write_wav("assets/audio_ui_sfx/crate_break.wav", make_thud(0.28, 200.0, 0.85))
+    write_wav("assets/audio_ui_sfx/swing.wav", make_swing())
+    write_wav("assets/audio_ui_sfx/punch.wav", make_thud(0.18, 165.0, 0.8))
+    write_wav("assets/audio_ui_sfx/block.wav", make_thud(0.12, 260.0, 0.35))
     write_wav("assets/audio_ui_sfx/roar.wav", make_roar())
 
 

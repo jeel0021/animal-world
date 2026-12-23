@@ -18,6 +18,7 @@ module.exports = function Phone({state:s}) {
         line(item('Sun', 'sun', 'weather', 'sunny', s.weather === 'sunny'),
           item('Rain', 'rain', 'weather', 'monsoon', s.weather === 'monsoon'),
           item('Night', 'night', 'weather', 'night', s.weather === 'night')),
-        line(item('Start', 'home', 'garage'), item('Stunt road', 'ramp', 'stunt')),
+        line(item('Start', 'home', 'garage'), item('Stunt road', 'ramp', 'stunt'),
+          item('Practice', 'practice', 'practice'), item('Wave', 'wave', 'wave')),
         line(...['Low', 'Medium', 'High'].map((name, i) => item(name, null, 'quality', i, s.quality === i))))));
 };

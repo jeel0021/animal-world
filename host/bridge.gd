@@ -64,6 +64,9 @@ func _command(cmd: Dictionary) -> void:
 			host.call("clearControls")
 			commands.enter_exit_requested.emit()
 		"attack": commands.attack_requested.emit()
+		"dodge": commands.dodge_requested.emit()
+		"wave": commands.wave_requested.emit()
+		"practice": commands.practice_requested.emit()
 		"jump": world.player.trigger_jump()
 		"roar": commands.emote_requested.emit()
 		"horn": commands.horn_requested.emit()
@@ -100,6 +103,7 @@ func _apply(bits: int) -> void:
 		vehicle.boost_held = bool(bits & (1 << 41))
 	else:
 		world.player.move_input = Vector2(_axis(bits >> 20), _axis(bits >> 30))
+		world.player.guard_held = bool(bits & (1 << 40))
 		world.player.sprint_held = bool(bits & (1 << 41))
 	if bits != last_controls:
 		last_controls = bits
@@ -144,6 +148,8 @@ func _publish() -> void:
 	var v: Node = world.active_vehicle if driving else world._nearest_vehicle(12.0)
 	var state := {
 		"screen": screen, "driving": driving,
+		"foe": not driving and world.foe_near(), "grit": snappedf(p.reactions.grit / p.Reactions.GRIT, 0.05),
+		"others": world.bystanders.map(func(person): return person._current_anim),
 		"near": not driving and world._nearest_vehicle(world.ENTER_REACH) != null,
 		"rocket": v != null and v.rocket_enabled, "monster": v != null and v.monster_enabled,
 		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.boost_heat if driving else 0,

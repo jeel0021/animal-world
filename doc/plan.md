@@ -2,16 +2,18 @@
 
 The goal is a phone open world in the spirit of GTA and Indian games like Sharu Bhai: walk, fight, steal a ride, escape the police, take missions, all as an animal hero.
 
+The author asked on 2026-12-23 to go on through the 47 pictures without stopping at each phase. The [asset checklist](assets.md) shows how far that is.
+
 One phase at a time. A phase starts when the one before it passes on the emulator and the author has said yes to it. Pictures are ordered one phase early, so nobody waits.
 
 | Phase | Player can now | Pictures needed | State |
 |---:|---|---|---|
 | 0 | Open the app, walk, ride, change hero and weather | none | done |
-| 1 | Move, look around and act with proper mobile controls | Batch 6, done | built, waiting for the author to try it |
-| 2 | Fight, get hit, fall, get up, get scared | none | |
-| 3 | Play as Bear, SheBear, Stag or Doe | Batch 1, done | heroes approved, fighting waits for phase 2 |
+| 1 | Move, look around and act with proper mobile controls | Batch 6, done | done, 60 FPS at Low on the author's phone |
+| 2 | Fight, get hit, fall, get up, get scared | none | built |
+| 3 | Play as Bear, SheBear, Stag or Doe | Batch 1, done | done |
 | 4 | Drive across the whole island in plain grey shapes | Batch 2, done | map approved |
-| 5 | Drive the new bike, auto, car and jeep | Batch 3, done | |
+| 5 | Drive the new bike, auto, car and jeep | Batch 3, done | working on it |
 | 6 | Explore one finished Old City block | Batches 4 and 7, done | |
 | 7 | Meet townspeople, traffic and police | Batch 5, done | |
 | 8 | Earn money, do missions, own a garage | none yet | |

@@ -18,16 +18,22 @@ let stick = null;     // {x, y}, x right and y down, -1 to 1
 let sprint = false;   // stays on after a tap until the stick is let go
 let onSprint = () => {};
 function flush() {
-  if (stick) return native.controls(0, 0, stick.x, stick.y, false, sprint);
+  const guard = held.has('guard');
+  if (stick) return native.controls(0, 0, stick.x, stick.y, guard, sprint);
   const steer = Number(held.has('left')) - Number(held.has('right'));
   const throttle = Number(held.has('accel')) - Number(held.has('brake'));
-  native.controls(steer, throttle, 0, 0, throttle < 0, held.has('boost'));
+  native.controls(steer, throttle, 0, 0, throttle < 0 || guard, held.has('boost'));
 }
 /** Returns the function that lets go. */
 function hold(action) {
   held.add(action);
   flush();
   return () => { held.delete(action); flush(); };
+}
+/** Hold to block. A quick tap jumps out of the way instead. */
+function guard() {
+  const since = Date.now(), lift = hold('guard');
+  return () => { lift(); if (Date.now() - since < 220) command('dodge'); };
 }
 function moveStick(place) {
   stick = place;
@@ -51,4 +57,4 @@ function watchSprint(listener) {
 function look(x, y) {
   native.look(x, y);
 }
-module.exports = {command, subscribe, hold, moveStick, setSprint, toggleSprint, watchSprint, look};
+module.exports = {command, subscribe, hold, guard, moveStick, setSprint, toggleSprint, watchSprint, look};

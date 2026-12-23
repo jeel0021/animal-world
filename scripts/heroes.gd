@@ -9,15 +9,15 @@ const HEROES := {
 	"Stag": "Stag",
 	"Doe": "Doe",
 }
-const LOOPS := ["idle", "walk", "run", "sprint", "drive_bike", "drive_auto", "sit_passenger", "talk"]
+const LOOPS := ["idle", "walk", "run", "sprint", "drive_bike", "drive_auto", "sit_passenger", "talk", "block", "scared", "run_scared", "hands_up"]
 ## Ground speed in m/s that each clip covers at normal playback, from scripts/hero/check_motion.py.
 const STRIDE := {
-	"Male": {"walk": 1.06, "run": 3.00, "sprint": 4.89},
-	"Female": {"walk": 1.03, "run": 2.89, "sprint": 4.71},
-	"Bear": {"walk": 1.06, "run": 2.97, "sprint": 4.85},
-	"SheBear": {"walk": 1.05, "run": 2.97, "sprint": 4.83},
-	"Stag": {"walk": 1.07, "run": 3.00, "sprint": 4.90},
-	"Doe": {"walk": 1.02, "run": 2.85, "sprint": 4.66},
+	"Male": {"walk": 1.53, "run": 3.80, "sprint": 5.27, "run_scared": 4.61},
+	"Female": {"walk": 1.48, "run": 3.67, "sprint": 5.10, "run_scared": 4.45},
+	"Bear": {"walk": 1.50, "run": 3.72, "sprint": 5.17, "run_scared": 4.53},
+	"SheBear": {"walk": 1.51, "run": 3.75, "sprint": 5.21, "run_scared": 4.57},
+	"Stag": {"walk": 1.46, "run": 3.61, "sprint": 5.00, "run_scared": 4.38},
+	"Doe": {"walk": 1.43, "run": 3.49, "sprint": 4.83, "run_scared": 4.23},
 }
 
 static var _motion: Dictionary = {}
