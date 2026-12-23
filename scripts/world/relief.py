@@ -44,7 +44,8 @@ def inspect():
         p = np.array(road['line']).reshape(-1, 5)
         grades[road['name']] = np.max(abs(np.diff(p[:, 1]))/np.linalg.norm(np.diff(p[:, [0,2]], axis=0), axis=1))
     bad = [k for k, g in grades.items() if g > 1/(6 if k == 'fort_road' else 8)]
-    print('Steepest road %s %.3f%%, over limit %d' % (*max(grades.items(), key=lambda item:item[1])[:1], 100*max(grades.values()), len(bad)), bad)
+    steepest = max(grades, key=grades.get)
+    print(f'Steepest road {steepest} {100*grades[steepest]:.3f}%, fort {100*grades["fort_road"]:.3f}%, over limit {len(bad)}', bad)
     # Boats, dam sections and piers are designed to be in the water. The
     # pitch has a central pivot and its floor sits on the stadium platform.
     buildings = ~np.isin(kind, ['tug_boat','cargo_ship','fish_pier','dam','cricket_ground'])
@@ -81,7 +82,59 @@ def save(name, img):
     subprocess.run(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24','-s',f'{cols}x{rows}',
                     '-i','-','-frames:v','1','-q:v','2',f'tmp/{name}.jpg'], input=np.clip(img,0,255).astype('u1').tobytes(), check=True)
 
+def routes():
+    """Connect the sampled decks where their widths meet at the same elevation."""
+    network = []
+    for road in data['roads']:
+        p = np.array(road['line']).reshape(-1, 5)
+        network.append((p[:,:3], road['wide']/2))
+    reached = {i for i,(p,_) in enumerate(network) if np.any((abs(p[:,0])<150)&(abs(p[:,2])<150))}
+    visited = set()
+    while reached-visited:
+        i = (reached-visited).pop()
+        visited.add(i)
+        line, radius = network[i]
+        for j,(other, r) in enumerate(network):
+            if j in reached: continue
+            lo, hi = other.min(0)-radius-r, other.max(0)+radius+r
+            q = line[((line>=lo)&(line<=hi)).all(1)]
+            if not len(q): continue
+            dx, dy, dz = (q[:,None,:]-other[None,:,:]).transpose(2,0,1)
+            if np.any((dx*dx+dz*dz < (radius+r)**2)&(abs(dy)<.4)):
+                reached.add(j)
+    # An arrival can also be reached on foot across dry land, for
+    # example between the airport access road and the apron. Exclude
+    # building footprints and steps above a 1 in 3 walking gradient.
+    dry = a > water
+    for k in range(len(kind)):
+        r = np.hypot(width[k], depth[k])*.5
+        part = np.s_[max(0,int((cz[k]-r-z0)/step)):int((cz[k]+r-z0)/step)+1,
+                     max(0,int((cx[k]-r-x0)/step)):int((cx[k]+r-x0)/step)+1]
+        dx, dz = gx[part]-cx[k], gz[part]-cz[k]
+        dry[part] &= (abs(dx*co[k]-dz*si[k]) > width[k]/2) | (abs(dx*si[k]+dz*co[k]) > depth[k]/2)
+    access = np.zeros_like(dry)
+    for k in reached:
+        line, _ = network[k]
+        access[np.rint((line[:,2]-z0)/step).astype(int), np.rint((line[:,0]-x0)/step).astype(int)] = True
+    def reachable(j, i):
+        todo, seen = [(j,i)], {(j,i)}
+        while todo:
+            y, x = todo.pop()
+            if access[y,x]: return True
+            for u,v in ((y-1,x),(y+1,x),(y,x-1),(y,x+1)):
+                if (u,v) not in seen and dry[u,v] and abs(a[y,x]-a[u,v]) <= step/3:
+                    seen.add((u,v))
+                    todo.append((u,v))
+        return False
+    stops = []
+    for name, _, _, _, tx, tz in data['places']:
+        j, i = round((tz-z0)/step), round((tx-x0)/step)
+        if ground(tx,tz) <= water[j,i] or not reachable(j,i):
+            stops.append(name)
+    print('Wet or disconnected arrivals', len(stops), stops)
+
 inspect()
+routes()
 
 def photo():
     rgb = subprocess.run(['ffmpeg','-v','error','-i','concept/map/island_map.webp','-pix_fmt','rgb24',

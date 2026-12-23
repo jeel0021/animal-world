@@ -134,12 +134,25 @@ foothills = (21*hill(162, 347, 63, 73)+16*hill(318, 334, 90, 47, .5)
 h += forest*np.maximum(0, foothills+5)
 banks = step(98+12*rough, 9, stream)
 h += banks*(brook(PZ)+.155*stream-h)
-fields = step(0, 1, blur(area['farms'].astype(float), 25)); q = 2.2; k = np.floor(h/q); terrace = (k+step(.62, 1, h/q-k))*q; h = h*(1-fields)+terrace*fields   # fields lie in broad steps
+# Rice plots follow the rising ground east of the quay. The integer
+# part is the terrace, the fraction gives the bank along its lower edge.
+fields = step(.04, .93, blur(area['farms'].astype(float), 40))
+contour = (PX-130+.18*(PZ-675)+9*np.sin(PZ/31)+6*noise(66, 53))/34
+course = (PZ-512-.11*(PX-210)+4*np.sin(PX/33)+4*noise(41, 54))/26
+bench = 1.85*(np.floor(contour)+step(.76, 1, contour%1))
+borders = np.minimum(np.abs(contour-np.rint(contour))*102, np.abs(course-np.rint(course))*78)
+bund = step(8, 1, borders)
+h += fields*(1.0+.16*contour+bench+.87*bund-h)
+hamlet = np.zeros_like(h)
+for x, z, radius, style in VILLAGES:
+    if style == 'village' and x < 350 and z < 815:
+        hamlet += hill(x, z, radius*1.18, radius)
+h += 3.8*hamlet
 works = step(0, 1, blur(area['industry'].astype(float), 20)); q = 5; k = np.floor(h/q); terrace = (k+step(.7, 1, h/q-k))*q; h = h*(1-works)+terrace*works
 h = np.where(area['wetland'], np.minimum(-1.7+.35*rough+np.maximum(h-3, 0)*.5, 9), h); h = blur(h, 7)
 flat(area['airport'], 1.0, 150); flat(area['port'], -.4, 70); flat(np.hypot(PX-748, PZ-757)*3 < 122, GROUND-.25, 60)   # airport, quay and cricket ground
 from_block = np.hypot(np.maximum(np.abs(gx)-BLOCK, 0), np.maximum(np.abs(gz)-BLOCK, 0)); h = h*step(0, 190, from_block)   # the start block lies at 0, the city rises round it
-fort = np.hypot(PX-535, PZ-107)*3; t = step(135, 225, fort+9*noise(25, 11)); h = h*t+106*(1-t)
+fort = np.hypot(PX-535, PZ-107)*3; t = step(135, 225, fort+9*np.clip(noise(25, 11), -1, 1)); h = h*t+106*(1-t)
 # Give the hairpins a continuous shoulder up to the gate.
 approach = channel(next(points for name, _, points in ROADS if name == 'fort_road'))
 ramp = 22+84*step(277, 134, PZ)
@@ -259,7 +272,15 @@ h[block] = 0; slope = np.hypot(*np.gradient(h, STEP))
 # ---------- surfaces
 s = np.full((NZ, NX), S['grass'], np.uint8); s[area['jungle']] = S['jungle']; pale = (r > 188) & (g > 160) & (b < 205) & (r-b > 28); s[(blur(pale.astype(float), 12) > .35) & (np.abs(d) < 95) & (PZ > 0) & ~built] = S['sand']; s[(d < 14) & (stony < .3) & ~area['wetland']] = S['sand']
 s[area['wetland'] & (h < -1.9)] = S['mud']; s[(stony > .42) | (slope > .62)] = S['rock']; s[((stony > .25) & (stony <= .42) | (slope > .45) & (slope <= .62)) & (PZ < 480)] = S['moss']; s[(d < 0)] = S['sand']; s[(d < 6) & (stony > .3)] = S['rock']; s[lake] = S['mud']; s[area['tea'] & (slope < .5)] = S['tea']
-yellow = blur(((r > g-14) & (r > 140) & (b < 120)).astype(float), 6) > .5; field = area['farms'] & (blur((np.abs(r-g) < 70).astype(float), 5) > .5); s[field] = np.where(yellow, S['ripe'], S['green'])[field]; s[field & (blur(((g > r+25) & (r < 110)).astype(float), 6) > .5)] = S['grass']
+# Take crop colours from the reference averaged over each curved plot.
+field = (fields > .46) & (hamlet < .64) & ~port
+plot = (np.floor(contour)*100+np.floor(course)).astype(int)
+yellow = (r > g-14) & (r > 140) & (b < 120)
+for index in np.unique(plot[field]):
+    cells = field & (plot == index)
+    s[cells] = S['ripe'] if yellow[cells].mean() > .32 else S['green']
+s[field & (bund > .46)] = S['grass']
+s[(hamlet > .64) & ~port] = S['grass']
 s[old] = S['paving']; s[area['city']] = np.where((g > r+12), S['grass'], S['concrete'])[area['city']]; s[area['industry']] = S['concrete']; s[area['port']] = S['concrete']; apron = inside([(400, 945), (590, 945), (590, 1012), (400, 1012)]); s[apron] = S['concrete']
 for x, y, a, c in LILIES: s[(((PX-x)/a)**2+((PZ-y)/c)**2 < 1.1) & (h < -2.5)] = S['lily']
 s[(stream < 13)] = S['mud']; s[(below_dam < 19) & ~lake] = S['gravel']; s[(falls < 21) & ~lake] = S['rock']; s[(fort < 125)] = S['stone']; s[(near < 4) & (s != S['concrete']) & (s != S['paving'])] = S['gravel']
@@ -274,20 +295,32 @@ SIZE = dict(shop_house=(5.4, 5.3, 8.2), haveli=(9.4, 7, 12), apartment=(9, 8, 14
 def claim(x, z, w, dep, yaw, test=True):
     m = max(w, dep)/2; a = np.arange(-w/2, w/2+2.5, 2.5); c = np.arange(-dep/2, dep/2+2.5, 2.5); u, v = np.meshgrid(a, c); X, Z = x+u*math.cos(yaw)+v*math.sin(yaw), z-u*math.sin(yaw)+v*math.cos(yaw); i, j = ((X-X0)/5).astype(int), ((Z-Z0)/5).astype(int)
     if test and (taken[j, i].any()): return False
-    taken[j, i] = True; return True
+    if not test: taken[j, i] = True
+    return True
 levelled = np.zeros_like(land)
-def level(x, z, w, dep, yaw):
+def level(x, z, w, dep, yaw, fit=False):
     """Flat ground under a building, so no side of it sinks in or hangs in the air. Gives its height."""
     c, r = (int((x-X0)/STEP), int((z-Z0)/STEP)), int(max(w, dep)/STEP)+3; part = np.s_[c[1]-r:c[1]+r+1, c[0]-r:c[0]+r+1]
     X, Z = gx[part]-x, gz[part]-z; u, v = np.abs(X*math.cos(yaw)-Z*math.sin(yaw)), np.abs(X*math.sin(yaw)+Z*math.cos(yaw)); under = (u < w/2+STEP) & (v < dep/2+STEP)
-    y = float(np.median(h[part][under])); free = under & ~levelled[part] & (any_road[part] > 7); h[part][free] = y; levelled[part] |= free; return y
+    y = float(np.median(h[part][under]))
+    free = under & ~levelled[part] & (any_road[part] > 7)
+    fixed = h[part][under & ~free]
+    if fit and fixed.size:
+        # Adjacent pads share mesh vertices. Match an existing floor where
+        # possible and try the next site when the two levels cannot agree.
+        if np.ptp(fixed) > .25 or abs(fixed.mean()-y) > 1.5: return False
+        y = fixed.mean()
+    h[part][free] = y
+    levelled[part] |= free
+    return True
 def put(kind, x, z, yaw=0, y=None, force=False, road=3.0):
     w, dep, _ = SIZE[kind]; mx, mz = x-math.sin(yaw)*dep/2, z-math.cos(yaw)*dep/2   # the origin is the middle of the front wall
     if not force:
         i, j = int((mx-X0)/STEP), int((mz-Z0)/STEP)
         if not (0 < i < NX-1 and 0 < j < NZ-1) or d[j, i] < 12 or to_lake[j, i] < max(w, dep)/2+6 or stream[j, i] < max(w, dep)/2+11 or below_dam[j, i] < max(w, dep)/2+17 or any_road[j-1:j+3, i-1:i+3].min() < max(w, dep)/2+road or h[j:j+2, i:i+2].min() < SEA+.7 or np.ptp(h[j:j+2, i:i+2]) > 3 or not claim(mx, mz, w, dep, yaw): return False
-        if y is None: level(mx, mz, w, dep, yaw)
-    else: claim(mx, mz, w, dep, yaw, False)
+        fit = kind in ('village_house', 'village_hut', 'farm_barn', 'lake_house', 'hill_lodge', 'watch_hut')
+        if y is None and not level(mx, mz, w, dep, yaw, fit): return False
+    claim(mx, mz, w, dep, yaw, False)
     if y is None: u, v = np.array([-w/2, w/2, w/2, -w/2]), np.array([0, 0, -dep, -dep]); y = float(height(x+u*math.cos(yaw)+v*math.sin(yaw), z-u*math.sin(yaw)+v*math.cos(yaw)).min())-.05
     if kind not in kinds: kinds.append(kind)
     houses.append((kinds.index(kind), x, y, z, yaw)); return True
@@ -405,7 +438,7 @@ grow(J, .29+.20*dark, 'JungleTree JungleTree JungleTree Coconut Coconut Banyan N
 grow(wild & north & ~J, .24*dark, 'Pine Neem JungleTree Pine Banyan Neem JungleTree Gulmohar'); grow(wild & north & ~J, .07, 'Bracken Fern Hibiscus Grass Boulder Fern', 3, low=True)
 grow(wild & wet, .10, 'Mangrove Mangrove Mangrove Coconut JungleTree'); grow((s == S['mud']) & wet, .07, 'Mangrove'); grow(((s == S['mud']) | wild) & wet, .20, 'Reed Reed Reed Banana Bracken', 3, low=True)
 grow(wild & ~north & ~wet, .20*dark, 'Neem Coconut Coconut Gulmohar JungleTree Neem Palm Coconut Banyan'); grow(wild & ~north, .06, 'Hibiscus Fern Grass Banana Bracken', 3, low=True)
-grow((s == S['sand']) & (d > 16), .05, 'Coconut', 5, (.75, 1.15)); grow(np.isin(s, [S['ripe'], S['green']]), .004, 'Coconut'); grow(area['farms'] & (s == S['grass']), .05, 'Coconut Neem Banana Palm'); grow(area['city'] & (s == S['grass']), .05, 'Neem Palm Gulmohar Palm', 4); grow(area['city'] & (s == S['grass']), .05, 'Hibiscus Grass', 3, low=True)
+grow((s == S['sand']) & (d > 16), .05, 'Coconut', 5, (.75, 1.15)); grow(np.isin(s, [S['ripe'], S['green']]), .004, 'Coconut'); grow(area['farms'] & (s == S['grass']), .09, 'Coconut Neem Banana Palm'); grow(area['city'] & (s == S['grass']), .05, 'Neem Palm Gulmohar Palm', 4); grow(area['city'] & (s == S['grass']), .05, 'Hibiscus Grass', 3, low=True)
 grow((s == S['rock']) & north & (h > 8), .05, 'Pine Fern Bracken Boulder', 6, low=True)
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = np.where((np.abs(gx) < BLOCK) & (np.abs(gz) < BLOCK), h-3, h).astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
