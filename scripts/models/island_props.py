@@ -523,10 +523,28 @@ WILD_TOPS = dict(
  ViewBench=(.1, .9, .51, .57), StoneWall=(.1, .9, .01, .07), TeaBasket=(.2, .8, .08, .18),
 )
 
+def rail_paint(d,shape,pts,q):
+    # Read the visible side of each beam including the exposed end grain.
+    if not callable(shape) or d.name=='TrafficLight' or abs(q.x)>.7:
+        if q.z<-.7 and d.name+'U' not in d.a.at:
+            return d.strip('F',.035,.34,.074,.58)(pts,q)
+        return d.paint(pts,q)
+    height = 1-sum(p.z for p in pts)/len(pts)/d.k/d.h
+    courses = {'PipeRack':(.29,.53,.77),'FishRack':(.122,.493,.767),
+               'StickFence':(.18,.33,.49,.64,.79)}
+    v = min(courses[d.name],key=lambda h:abs(h-height))
+    if d.name=='StickFence':
+        v = (.18,.33,.64,.79)[min(range(4),key=lambda i:abs(height-(.16+.2*i)))]
+    if abs(q.z)>.7 and d.name!='PipeRack' and q.z>0:
+        return d.strip('T',.19,.24 if d.name=='FishRack' else .38,
+                       .81,.36 if d.name=='FishRack' else .62)(pts,q)
+    return d.strip('F' if q.y<0 else 'B',.14,v-.017,.86,v+.017)(pts,q)
+
+
 # --- dispatch ---
 SETS = {
- 'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(drawings={**AIRPORT,**PORT}, size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
- 'IslandVillage': (VILLAGE_SHEETS, VILLAGE_OPEN, set(), VILLAGE_TOPS, dict(drawings=BOATS, size=2048, metal=.15, alpha=True, alpha_set=VILLAGE_ALPHA, show_cols=5)),
+ 'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(repaint=dict.fromkeys(('TrafficLight','PipeRack'),rail_paint), drawings={**AIRPORT,**PORT}, size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
+ 'IslandVillage': (VILLAGE_SHEETS, VILLAGE_OPEN, set(), VILLAGE_TOPS, dict(repaint=dict.fromkeys(("FishRack","StickFence"),rail_paint), drawings=BOATS, size=2048, metal=.15, alpha=True, alpha_set=VILLAGE_ALPHA, show_cols=5)),
  'IslandWild': (WILD_SHEETS, WILD_OPEN, set(), WILD_TOPS, dict(drawings=HILL, size=1024, metal=.10, alpha=True, alpha_set=WILD_ALPHA, show_cols=4)),
 }
 

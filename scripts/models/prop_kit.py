@@ -58,12 +58,13 @@ def _apply_alpha(A, masks, alpha_items, size):
 
 def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=2048, metal=.4,
               alpha=False, alpha_set=(), fix_box=None, crop_detail=None, show=False, limit=.05,
-              edge=.3, show_cols=12, angle=40, ground=False, drawings=None):
+              edge=.3, show_cols=12, angle=40, ground=False, drawings=None, repaint=None, supplements=None):
     """Build one prop set from a dict of sheet_name -> [(PropName, size, shapes), ...]."""
     start()
     tops = tops or {}
     items, crops, extra = {}, {}, {}
     drawings = drawings or {}
+    repaint = repaint or {}
     for sname, row in sheets.items():
         s = Sheet(f'props/{sname}.webp', 2, limit)
         assert [len(q) for q in s.boxes] == [4, 4], (sname, s.boxes)
@@ -75,6 +76,12 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
                 continue
             f, d = s.boxes[0][i], s.boxes[1][i]
             if fix_box: f, d = fix_box(n, f, d)
+            if n in repaint:
+                additional = supplements(n) if supplements else views(sname,i)
+                for key,(rgb,mask) in additional:
+                    if key in 'FR': continue
+                    crops[n+key] = (rgb,0,0,mask.shape[1],mask.shape[0],1)
+                    extra[n+key] = mask
             items[n] = (height, shapes, *(s.cut(q, n in open_set) for q in (f, d)))
             if n in deep_set:
                 for rgb, m in items[n][2:]: rgb[~m] = (.13, .09, .06)
@@ -104,11 +111,13 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
                 return [A.uv(n+'F', ((u0+u1)/2+p.x/W*ku)*fw, ((v0+v1)/2+p.y/H*kv)*fh) for p in pts]
             return side(pts) if abs(q.x) > .72 else front(pts)
         pick = lambda uv: lambda pts, n_=None: [A.uv(n+'F', uv[0]*fw, uv[1]*fh)]*len(pts)
+        if n in repaint:
+            drawing = Drawing(m,A,n,fw,D*fh/H,fh,H/fh)
         for shape in shapes:
+            first = len(m.f)
             if callable(shape):
                 shape(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n)
-                continue
-            kind = shape[0]
+            kind = 'custom' if callable(shape) else shape[0]
             if kind in ('turn', 'loft'):
                 (u0, u1, v0, v1) = shape[1]; f = spans(fm, u0, u1, v0, v1); N = len(f); vs = [v0+(v1-v0)*(i+.5)/N for i in range(N)]
                 if kind == 'turn': table = [(v*H, (b-a)/2*W) for v, (a, b) in zip(vs, f)]
@@ -148,7 +157,16 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
                 m.face([at(u, v1, w0), at(u, v1, w1), at(u, v0, w1), at(u, v0, w0)],
                        lambda pts, _, w0=w0, w1=w1, v0=v0, v1=v1: [_alpha_px(A, n+'S', c, r) for c, r in ((w0, v1), (w1, v1), (w1, v0), (w0, v0))], True)
                 m.edge = saved
+            if n in repaint:
+                # Keep the measured silhouette, pivot and original triangulation.
+                for face in m.f[first:]:
+                    pts = [m.v[i] for i in face]
+                    normal = sum(((p-pts[0]).cross(pts[j+1]-pts[0])
+                                  for j,p in enumerate(pts[1:-1],1)),V()).normalized()
+                    uv = repaint[n](drawing,shape,pts,normal)
+                    for i,t in zip(face,uv): m.uv[i] = t
         ob = m.build(n, M, root, (0, 0, 0), angle=angle); total += m.tris
+        if n in repaint: drawing.unfold_edges(ob)
         if ground:
             # Translate after triangulation so rounding cannot change a diagonal.
             base = min(v.co.z for v in ob.data.vertices)

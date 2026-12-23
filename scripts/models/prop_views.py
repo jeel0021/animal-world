@@ -43,6 +43,7 @@ class Drawing:
         return V((x-self.w/2, y-self.d/2, z))*self.k
 
     def uv(self, key, x, y):
+        if key=='R' and self.name+'R' not in self.a.solid: key='S'
         n = self.name+key
         h, w = self.a.solid[n].shape
         return self.a.uv(n, x*w, y*h)
@@ -110,6 +111,7 @@ class Drawing:
 
     def strip(self, key, left, top, right, bottom):
         """Lay the long edge of a beam along an actual strip of its material."""
+        if key=='R' and self.name+'R' not in self.a.solid: key='S'
         h,w = self.a.solid[self.name+key].shape
         def paint(pts,q):
             edge = max((p-pts[i-1] for i,p in enumerate(pts)),key=lambda e:e.length)
