@@ -4,10 +4,12 @@ The origin is on the ground in the middle of the front wall, so a house is place
 from kit import *
 TOPS = (('tower_flats', 'tower_glass', 'tower_round', 'office'), ('mall', 'city_shops', 'metro_station', 'stadium'), ('village_house', 'village_hut', 'farm_barn', 'lake_house'), ('beach_house', 'beach_cafe', 'hill_lodge', 'watch_hut'),
     ('mahal', 'fort_gate', 'fort_tower', 'city_gate'), ('step_tower', 'lighthouse', 'hideout', 'dam'), ('factory', 'warehouse', 'blue_shed', 'storage_tank'), ('terminal', 'control_tower', 'hangar', 'chimney'),
-    ('port_crane', 'cargo_ship', 'airliner', 'small_plane'), ('shop_house', 'sweet_shop', 'garage', 'apartment'), ('haveli', 'chai_tapri'))   # cells of concept/buildings/top_1.webp and on, row by row
+    ('', '', '', ''), ('shop_house', 'sweet_shop', 'garage', 'apartment'), ('haveli', 'chai_tapri'))   # cells of concept/buildings/top_1.webp and on, row by row
 
 def top_view(name):
-    """The picture of a building from straight above, front at the bottom: file and box, or None while it is not drawn."""
+    """The picture of a building from straight above, front at the bottom: file and box, or None while it is not drawn. A picture of its own, <name>_top.webp, comes first."""
+    f = f'buildings/{name}_top.webp'
+    if (ROOT/'concept'/f).exists(): rgb = picture(f); m = painted(rgb, studio(rgb)); a, b = np.flatnonzero(m.sum(0) > 1), np.flatnonzero(m.sum(1) > 1); return f, (int(a[0]), int(b[0]), int(a[-1]+1), int(b[-1]+1))
     for i, row in enumerate(TOPS):
         f = f'buildings/top_{i+1}.webp'
         if name in row and (ROOT/'concept'/f).exists():

@@ -219,11 +219,12 @@ top_5.webp: mahal 17.4 x 11.7 | fort_gate 23.5 x 13.3 (open tower tops with a fl
 top_6.webp: step_tower 11.3 x 10.8 | lighthouse 7.7 x 7.9 | hideout 8.6 x 3.8 | dam 23.8 x 10.4
 top_7.webp: factory 24.2 x 19 | warehouse 19.6 x 8.9 | blue_shed 20 x 8.8 | storage_tank 9.3 x 9.3 (round lid with ribs and hatch, the curved yellow stair runs round the outside from the front left foot past the right side up to the top)
 top_8.webp: terminal 26.7 x 12.6 | control_tower 11.3 x 10.9 (eight-sided top) | hangar 25.4 x 21.7 (arched sheets, ribs across) | chimney 9.6 x 9.4 (open dark flue, round rail walks, ladder at the front)
-top_9.webp: port_crane 11.1 x 32.1 | cargo_ship 17.4 x 80 (bow at the bottom) | airliner 23 x 36 (nose at the bottom) | small_plane 9.1 x 8 (nose at the bottom)
+Four long things get a picture of their own, 1024 x 1536 upright, front at the bottom, filling
+the picture up to a margin of 40 px: port_crane_top.webp 11.1 x 32.1 | cargo_ship_top.webp
+17.4 x 80 | airliner_top.webp 23 x 36 | small_plane_top.webp 9.1 x 8
 top_10.webp: shop_house | sweet_shop | garage | apartment
 top_11.webp: haveli | chai_tapri (two cells only, the lower row stays grey)
 For 10 and 11 measure width in the front view and depth in the side view.
-In top_9 turn no item. Long ones may be small in width, keep the scale even.
 ```
 
 ## Batch 17 · Back and left side of all buildings, 42 pictures
