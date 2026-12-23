@@ -550,10 +550,25 @@ def watch_hut():
     plank, wood = h.swatch(235, 492, 445, 504), h.swatch(270, 364, 438, 373); leaf = h.swatch(486, 713, 555, 724); fore, rear_, ends = aim(h, 805, 716, 1500, 900, 176, 858, -65, 111), aim(h, 805, 560, 1500, 716, 176, 858, 111, 289), aim(h, 805, 560, 1500, 871, 176, 858, -65, 289)
     side, tile = (lambda q, n: ends(q)), (lambda q, n: (fore if sum(p.y for p in q)/len(q) < 111*h.s else rear_)(q))
     hip(h, (178, 856, -63, 287, 205), (352, 698, 111, 99), 7, (fore, side, rear_, side), plank, (212, 212), tile, 9, (3, 3))
-    beside = lambda paint: lambda q, n: paint([p-V((95*h.s, 0, 0)) for p in q], n)   # tiles go on under the knob
-    for d, paint in ((68, fore), (158, rear_)): put(h, [(485, 97.5+abs(111-d)*.602, d), (561, 97.5+abs(111-d)*.602, d), (561, 97.5, 111), (485, 97.5, 111)], beside(lambda q, n, paint=paint: paint(q)), (0, 0, 1))
-    h.m.tube([h.at(x, 98, 111) for x in (484, 562)], 9.8*h.s, 6, beside(tile))
-    column(h, 523, 111, [(37, 1), (48, 7), (57, 12), (66, 11), (74, 6)], 8, 523); column(h, 523, 111, [(73, 17), (83, 17)], sample=523); column(h, 523, 111, [(82, 26), (97, 26)], sample=523)
+    # The top view places the finial on the ridge. Continue the neighbouring
+    # four tile pitches underneath its square foot, without a second roof skin.
+    x, y, sx, sy, l, t, *_ = h.A.at['top']
+    i, j = round(x+(1118-l)*sx), round(y+(680-t)*sy)
+    w, v, shift = round(69*sx), round(63*sy), round(113*sx)
+    h.A.rgb[j:j+v, i:i+w] = h.A.rgb[j:j+v, i-shift:i-shift+w]
+    for name, rgb in ((h.name, h.A.rgb), (h.name+'_RMA', h.A.mask(metal=.25))):
+        im = bpy.data.images[name]
+        pixels = np.ones((h.A.size, h.A.size, 4), np.float32)
+        pixels[:, :, :3] = rgb[::-1]
+        im.pixels.foreach_set(pixels.ravel())
+        im.update()
+        im.pack()
+    column(h, 523, 111, [(37, 1), (48, 7), (57, 12), (66, 11), (74, 6)], 8, 523)
+    column(h, 523, 111, [(73, 17), (83, 17)], sample=523)
+    cap = h.swatch(499, 84, 546, 94)
+    # A saddle underneath the foot follows both slopes of the roof.
+    h.section(497, 549, [(85, 82), (137, 82), (137, 116), (111, 98), (85, 116)],
+              lambda q, n: h.A.face('front', [(h.cx+p.x/h.s, 82+(h.g-p.z/h.s-82)*.42) for p in q]) if abs(n.y) > .8 else cap(q, n), cap)
     X, D = (254, 450, 594.5, 779), (13, 217)
     # Cabin: posts, boarded header, corner brackets, rails with lattice over boards. The door stays open to the ladder.
     for x in X:
@@ -583,14 +598,13 @@ def watch_hut():
         for d, s in ((25, 1), (205, -1)): h.section(x-4, x+4, [(d+s*u, y+1) for u, y in curl], wood)
         for y, z in ((366, 377), (424, 435)): h.box(x-9, x+9, y, z, 25, 205, wood, None, h.side)
         h.solid(x-9, x+9, 363, 25, 205, 491)
-    # Rafter ends on every side and the stepped beams under the four roof corners.
+    # Short exposed tails sit in one course, tucked behind the tiled edge.
     for x in (253, 334, 429, 515, 595, 670, 778):
-        for d, e in ((-46, 8), (222, 270)): h.box(x-9, x+9, 211, 229, d, e, wood, h.front, None, h.front)
+        for d, e in ((-40, 8), (222, 264)):
+            h.box(x-9, x+9, 211, 229, d, e, wood, h.front, None, h.back)
     for d in (13, 111, 217):
-        for a, b in ((195, 250), (783, 838)): h.box(a, b, 211, 230, d-9, d+9, wood, None, h.side)
-    for x, o in ((254, -1), (779, 1)):
-        for d, s in ((13, -1), (217, 1)):
-            for y, r_, w in ((222, 60, 20), (244, 42, 24), (263, 26, 16)): h.timber((x, y, d), (x+o*r_, y, d+s*r_), 16, wood, w)
+        for a, b in ((207, 250), (783, 826)):
+            h.box(a, b, 211, 229, d-9, d+9, wood, None, h.side)
     # Deck on a beam frame with beam ends.
     plinth(h, 226, 807, 491, 506, -22, 246, h.front, h.side, plank, 2, 10); h.box(246, 788, 505, 541, -9, 231, plank, h.front, h.side, h.back if h.far else h.front)
     for x, y in ((259, 535), (312, 524), (403, 524), (611, 524), (723, 524), (773, 535)):
