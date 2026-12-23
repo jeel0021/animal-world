@@ -68,6 +68,22 @@ SPECS = [
     ('cargo_ship',    80,   'open',    1.10, dict(sub='ship', by='len')),
     ('airliner',      36,   'open',    0.90, dict(sub='airliner', by='len')),
     ('small_plane',   9,    'open',    0.65, dict(sub='plane', by='len')),
+    # Old City, white city, airport, fort
+    ('tile_house_a',  8,    'gable',   0.65, dict(eave=.24)),
+    ('tile_house_b',  9,    'gable',   0.70, dict(eave=.22)),
+    ('tile_house_low', 5,   'gable',   0.55, dict(eave=.37)),
+    ('keeper_house',  5,    'gable',   0.50, dict(eave=.34)),
+    ('plant_tower',   32,   'flat',    0.60, {}),
+    ('tower_spire',   95,   'flat',    1.20, {}),
+    ('tower_slant',   68,   'flat',    1.10, {}),
+    ('tower_fins',    55,   'flat',    1.10, {}),
+    ('tower_slab',    48,   'flat',    1.00, {}),
+    ('office_wing',   30,   'flat',    0.90, {}),
+    ('office_small',  15,   'flat',    0.75, {}),
+    ('civic_hall',    11,   'flat',    0.80, {}),
+    ('air_service',   8,    'flat',    0.55, {}),
+    ('air_cargo',     11,   'gable',   0.70, dict(eave=.36)),
+    ('fort_ruin',     9,    'flat',    0.50, {}),
     ('metro_station', 12,   'open',    0.90, dict(sub='metro')),
 ]
 
