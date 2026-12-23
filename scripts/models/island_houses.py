@@ -278,6 +278,18 @@ def lighthouse():
     X, D = 464, 133; r = lambda y: float(np.interp(y, [315, 909], [91.5, 136.5])); base = [(990, 155), (966, 154), (964, 150), (938, 149), (936, 146), (914, 144.5), (909, 136.5)]; R = lambda y: np.interp(y, [315, 909, 914, 936, 938, 964, 966, 990], [91.5, 136.5, 144.5, 146, 149, 150, 154, 155])
     def ready(rgb):
         raw = rgb.copy(); more = dict(stone=(raw[978:989, 428:500], 1), red=(raw[596:650, 370:436], 1), step=(raw[965:976, 432:498], 1), gate=(raw[805:991, 396:534], 1), pane=(raw[318:782, 437:492], 1), cap=(raw[36:320, 380:548], 1.3))
+        # Sample the paving between two posts. Repeat the radial joints without the railing.
+        plan = picture('buildings/top_6.webp')
+        v, u = np.mgrid[-150:150, -150:150]
+        theta = np.arctan2(u, v) % (math.pi/12) + math.pi/24
+        radius = np.interp(np.hypot(u, v), (84, 146), (121, 143))
+        joints = sample(plan, 1153+radius*np.sin(theta), 243-.96*radius*np.cos(theta))
+        stone = tiles(raw, 925, 858, 937, 937, 300, 300)
+        # Keep the dark mortar lines while using the jamb's finer stone grain across each slab.
+        mortar = np.minimum(1., joints.mean(2, keepdims=True)/.48)
+        more['paving'] = ((stone*.58+joints*.42)*mortar, 1.4)
+        more['jamb'] = (stone[:106, :48], 2)
+        more['moulding'] = (raw[117:135, 441:488], 3)
         heal(rgb, (396, 800, 533, 992), 606, raw, None, 2)
         for x in (464, 1070):
             for a, b in ((318, 410), (434, 528), (556, 648), (686, 780)): heal(rgb, (x-28, a, x+28, b), -54, None, None, 3)
@@ -299,7 +311,15 @@ def lighthouse():
     band(r(316), 316, 92, 287, 'wall', 316+0) if False else [h.m.face([P(r(316), a, 316), P(r(316), b, 316), P(92, b, 287), P(92, a, 287)], red) for a, b in zip(ph, ph[1:])]
     under = [h.m.face([P(92, a, 287), P(92, b, 287), P(118, b, 287), P(118, a, 287)], step, True) for a, b in zip(ph, ph[1:])]
     band(118, 287, 119, 281, 'rim', 267, 90); band(119, 281, 122, 280, 'rim', 267, 90); band(122, 280, 122, 267, 'rim', 267, 90)
-    floor = h.disc(X, D, 1153, 242, [(0, 0), (73, 119), (122, 141)]); [h.m.face([P(122, a, 267), P(122, b, 267), P(71.6, b, 267), P(71.6, a, 267)], floor, True) for a, b in zip(ph, ph[1:])]
+    def floor(q, n):
+        return [h.A.uv('paving', 150+1.2*(p.x/h.s+h.cx-X), 150-1.2*(p.y/h.s-D)) for p in q]
+    # Bridge the sixteen rim panels to the twelve faces of the lantern without gaps.
+    for quadrant in range(4):
+        start = 90*quadrant
+        outside = [P(122, start-11.25+22.5*i, 267) for i in range(5)]
+        inside = [P(73, start-15+30*i, 267) for i in range(4)]
+        for i, j, k, l in ((0, 1, 0, 1), (1, 2, 1, 2), (2, 3, 2, 2), (3, 4, 2, 3)):
+            h.m.face([outside[i], outside[j], inside[l]]+([inside[k]] if k != l else []), floor, True)
     for i in range(16):
         p = i*22.5; w = 8; q = math.radians(p); o, t = V((math.sin(q), -math.cos(q), 0)), V((math.cos(q), math.sin(q), 0)); c = h.at(X, 0, D); c.z = 0; pt = lambda e, k, y: c+(o*k+t*e)*h.s+V((0, 0, (h.g-y)*h.s))
         prof = [(116, 286.5), (112, 297), (101, 305), (99, 317)]
@@ -311,7 +331,13 @@ def lighthouse():
         x, y, d = h.ring(X, D, 114, k[i], 268); h.rod((x, y, d), (x, 221, d), 6, red); h.m.lathe(h.at(x, 223, d), (0, 0, 1), [(0, .02), (6*h.s, 5.5*h.s), (11*h.s, .001)], 4, red)
     for y in (228, 248): h.pipe([h.ring(X, D, 114, p, y) for p in k], 1.9, 3, red)
     # Lantern, dome, ball and spike
-    band(73, 267, 73, 217, 'drum', 211, 30, 12, -15); band(73, 217, 75, 215, 'drum', 211, 30, 12, -15); band(75, 215, 75, 209, 'glass', 121, 90, 12) if False else [h.m.face([P(q, a*30-15, y), P(q, a*30+15, y), P(e, a*30+15, z), P(e, a*30-15, z)], red, True) for q, y, e, z in ((75, 215, 75, 209), (75, 209, 68, 209), (68, 135, 76, 133), (76, 133, 76, 122)) for a in range(12)]
+    band(73, 267, 73, 217, 'drum', 211, 30, 12, -15); band(73, 217, 75, 215, 'drum', 211, 30, 12, -15); [h.m.face([P(q, a*30-15, y), P(q, a*30+15, y), P(e, a*30+15, z), P(e, a*30-15, z)], red, True) for q, y, e, z in ((75, 215, 75, 209), (75, 209, 68, 209)) for a in range(12)]
+    # Project the stepped metal lip from its own narrow strip above the lantern glass.
+    for i in range(12):
+        a, b = i*30-15, i*30+15
+        for q, y, e, z in ((68, 135, 74, 134), (74, 134, 74, 130), (74, 130, 76, 129), (76, 129, 76, 122)):
+            h.quad([P(q, a, y), P(q, b, y), P(e, b, z), P(e, a, z)], 'moulding',
+                   [(3, y-118), (43, y-118), (43, z-118), (3, z-118)])
     for i in range(12):   # each pane is a 30 degree slice of the picture, the lamp stands in the middle one
         a = i*30-15; j = (i % 3)-1; j = j if i % 3 != 2 else 1; u = [(math.sin(math.radians(v))*68+464) for v in ((-16.5, 17.5) if i % 3 == 0 else (17.5, 48) if i % 3 == 1 else (-47, -16.5))]; h.m.face([P(68, a, 209), P(68, a+30, 209), P(68, a+30, 135), P(68, a, 135)], lambda q, n: [h.A.uv('cap', e[0]-380, e[1]-36) for e in ((u[0], 206), (u[1], 206), (u[1], 134), (u[0], 134))], True)
     dome = h.disc(X, D, 1153, 242, [(0, 0), (15, 28), (38, 62), (56, 92), (68, 110), (76, 114)]); prof = [(76, 122), (68, 121), (62, 108), (49, 93), (31, 82), (15, 77)]
@@ -325,13 +351,20 @@ def lighthouse():
             line = [(-24, foot), (24, foot), (24, foot-10), (22, foot-12), (22, top+17), (11, top+2), (-11, top+2), (-22, top+17), (-22, foot-12), (-24, foot-10)]; line = [line[i] for i in (0, 1, 2, 4, 5, 6, 7, 9)]
             f, b = [[c+(o*(r(foot)*.9808+(4 if a else -.1-max(0, abs(e)-r(y)*.195)*.4))+t*e)*h.s+V((0, 0, (h.g-y)*h.s))-o*h.s*(foot-y)*.0757 for e, y in line] for a in (1, 0)]
             h.m.face(f, lambda q, n: [h.A.uv('pane', 27.5+e*.96, y+(1 if y < foot-30 else -1)-318) for e, y in line], True)
-            for i in range(8): j = (i+1) % 8; h.m.face([b[i], b[j], f[j], f[i]], stone, True)
+            for i in range(8):
+                j = (i+1) % 8
+                # On the narrow courses the sill spans three wall facets. Follow the two corners.
+                back = [b[i]]
+                if i == 0 and 24-r(foot)*.195 > 2:
+                    back.extend(h.at(*h.ring(X, D, r(foot)-.1, p+angle, foot)) for angle in (-11.25, 11.25))
+                h.m.face(back+[b[j], f[j], f[i]], stone, True)
+    jamb = h.swatch(1, 1, 47, 105, 'jamb')
     # The portal: steps, jambs, arch, keystone and the door set back
-    face = lambda q, n: [h.A.uv('gate', h.cx+p.x/h.s-396, h.g-p.z/h.s-805) for p in q]; box = lambda x0, x1, y0, y1, d0, d1: h.box(x0, x1, y0, y1, d0, d1, stone, face)
+    face = lambda q, n: [h.A.uv('gate', h.cx+p.x/h.s-396, h.g-p.z/h.s-805) for p in q]; box = lambda x0, x1, y0, y1, d0, d1: h.box(x0, x1, y0, y1, d0, d1, jamb, face)
     box(399, 530, 977, 990, -48, 0); box(405, 523, 964, 978, -35, 0)
     for a, b, s in ((413, 432, 0), (498, 517, 0)): box(a, b, 850, 943, -24, 14); box(a-3, b+2, 942, 965, -27, 14); box(a-(6 if a < 464 else 1), b+(1 if a < 464 else 5), 834, 856, -29, 14)
     outer, inner = [(417, 835), (434, 821), (453, 815), (476, 815), (495, 821), (512, 835)], [(431, 853), (440, 845), (455, 839), (473, 839), (489, 845), (498, 853)]
-    for i in range(5): g = [inner[i], inner[i+1], outer[i+1], outer[i]]; f, k = [[h.at(*p, d) for p in g] for d in (-24, 10)]; h.m.face(f, face, True); h.m.face(k[::-1], stone, True); [h.m.face([f[(j+1) % 4], f[j], k[j], k[(j+1) % 4]], stone, True) for j in range(4)]
+    for i in range(5): g = [inner[i], inner[i+1], outer[i+1], outer[i]]; f, k = [[h.at(*p, d) for p in g] for d in (-24, 10)]; h.m.face(f, face, True); h.m.face(k[::-1], jamb, True); [h.m.face([f[(j+1) % 4], f[j], k[j], k[(j+1) % 4]], jamb, True) for j in range(4)]
     box(453, 476, 809, 830, -29, 14); h.m.face([h.at(x, y, -18.5) for x, y in [(431.4, 964.5), (498.6, 964.5), (498.6, 852.5), (489.3, 844.4), (473, 838.4), (455, 838.4), (439.7, 844.4), (431.4, 852.5)]], face, True)
     h.solid(354, 574, 291, 20, 242); h.solid(398, 530, 100, 65, 197, 291); h.solid(399, 530, 964, -35, 10); h.solid(399, 530, 977, -48, -35)
     return h
