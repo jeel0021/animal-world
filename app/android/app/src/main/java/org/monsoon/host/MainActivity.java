@@ -33,6 +33,7 @@ public final class MainActivity extends ReactActivity implements GodotHost {
     private boolean replacement;
     private GodotFragment fragment;
     private JungleCityPlugin plugin;
+    private AppUpdate update;
     final ControlSlot slot = new ControlSlot();
     final ConcurrentLinkedQueue<String> commands = new ConcurrentLinkedQueue<>();
     private String snapshot;
@@ -84,6 +85,8 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         fragment = new GodotFragment();
         getSupportFragmentManager().beginTransaction().add(layer.getId(), fragment).commitNow();
         immersive();
+        update = new AppUpdate(this);
+        update.offer(() -> playing);
     }
 
     private void immersive() {
@@ -179,6 +182,7 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         super.onResume();
         slot.resume();
         requestRate(rate);
+        if (update != null) update.resume();
     }
 
     @Override protected void onPause() {
