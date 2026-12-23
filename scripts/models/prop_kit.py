@@ -76,7 +76,7 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
                 continue
             f, d = s.boxes[0][i], s.boxes[1][i]
             if fix_box: f, d = fix_box(n, f, d)
-            if n in repaint:
+            if n in repaint or callable(shapes):
                 additional = supplements(n) if supplements else views(sname,i)
                 for key,(rgb,mask) in additional:
                     if key in 'FR': continue
@@ -111,8 +111,12 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
                 return [A.uv(n+'F', ((u0+u1)/2+p.x/W*ku)*fw, ((v0+v1)/2+p.y/H*kv)*fh) for p in pts]
             return side(pts) if abs(q.x) > .72 else front(pts)
         pick = lambda uv: lambda pts, n_=None: [A.uv(n+'F', uv[0]*fw, uv[1]*fh)]*len(pts)
-        if n in repaint:
+        detailed = callable(shapes)
+        if n in repaint or detailed:
             drawing = Drawing(m,A,n,fw,D*fh/H,fh,H/fh)
+        if detailed:
+            shapes(drawing)
+            shapes = ()
         for shape in shapes:
             first = len(m.f)
             if callable(shape):
@@ -166,7 +170,7 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
                     uv = repaint[n](drawing,shape,pts,normal)
                     for i,t in zip(face,uv): m.uv[i] = t
         ob = m.build(n, M, root, (0, 0, 0), angle=angle); total += m.tris
-        if n in repaint: drawing.unfold_edges(ob)
+        if n in repaint or detailed: drawing.unfold_edges(ob)
         if ground:
             # Translate after triangulation so rounding cannot change a diagonal.
             base = min(v.co.z for v in ob.data.vertices)

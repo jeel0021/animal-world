@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd()/'scripts/models'))
 from prop_kit import *
+from prop_details import pipe_rack, traffic_light
 from airport_props import AIRPORT
 from water_boats import BOATS
 from hill_props import HILL
@@ -144,11 +145,7 @@ ROAD_SHEETS = {
   ]),
  ],
  'road_city': [
-  ('TrafficLight', 5.0, [
-   box(.06, .94, 0, .35, .28, .95),
-   cyl(.50, .35, .94, .60, .14, 6, (.50, .55)),
-   box(.16, .84, .94, 1, .34, .88),
-  ]),
+  ('TrafficLight', 5.0, traffic_light),
   ('HighwayLamp', 8.0, [
    turn_low(.02, .28, .12, 1, .5, segs=6, eps=.04),
    tube(.075, (.15, .5), (.15, .13, .5), (.18, .05, .5), (.35, .025, .5), (.78, .025, .5)),
@@ -191,15 +188,7 @@ ROAD_SHEETS = {
  ],
  'props_port': [(n,None,[]) for n in PORT],
  'props_factory': [
-  ('PipeRack', ('W', 5.0), [
-   box(0, 1, .02, .10, .15, .85),
-   box(.02, .08, .10, .96, .15, .85),
-   box(.92, .98, .10, .96, .15, .85),
-   box(.66, .72, .10, .96, .15, .85),
-   hcyl_x(.06, .92, .24, .50, .065, 5, (.35, .24)),
-   hcyl_x(.06, .92, .48, .50, .065, 5, (.35, .48)),
-   hcyl_x(.06, .92, .72, .50, .065, 5, (.35, .72)),
-  ]),
+  ('PipeRack', ('W', 5.0), pipe_rack),
   ('GasCage', 2.0, [
    box(0, 1, 0, .08, 0, 1),
    box(.04, .96, .08, .93, .06, .94),
@@ -525,17 +514,17 @@ WILD_TOPS = dict(
 
 def rail_paint(d,shape,pts,q):
     # Read the visible side of each beam including the exposed end grain.
-    if not callable(shape) or d.name=='TrafficLight' or abs(q.x)>.7:
+    if not callable(shape) or abs(q.x)>.7:
         if q.z<-.7 and d.name+'U' not in d.a.at:
             return d.strip('F',.035,.34,.074,.58)(pts,q)
         return d.paint(pts,q)
     height = 1-sum(p.z for p in pts)/len(pts)/d.k/d.h
-    courses = {'PipeRack':(.29,.53,.77),'FishRack':(.122,.493,.767),
+    courses = {'FishRack':(.122,.493,.767),
                'StickFence':(.18,.33,.49,.64,.79)}
     v = min(courses[d.name],key=lambda h:abs(h-height))
     if d.name=='StickFence':
         v = (.18,.33,.64,.79)[min(range(4),key=lambda i:abs(height-(.16+.2*i)))]
-    if abs(q.z)>.7 and d.name!='PipeRack' and q.z>0:
+    if abs(q.z)>.7 and q.z>0:
         return d.strip('T',.19,.24 if d.name=='FishRack' else .38,
                        .81,.36 if d.name=='FishRack' else .62)(pts,q)
     return d.strip('F' if q.y<0 else 'B',.14,v-.017,.86,v+.017)(pts,q)
@@ -543,7 +532,7 @@ def rail_paint(d,shape,pts,q):
 
 # --- dispatch ---
 SETS = {
- 'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(repaint=dict.fromkeys(('TrafficLight','PipeRack'),rail_paint), drawings={**AIRPORT,**PORT}, size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
+ 'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(drawings={**AIRPORT,**PORT}, size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
  'IslandVillage': (VILLAGE_SHEETS, VILLAGE_OPEN, set(), VILLAGE_TOPS, dict(repaint=dict.fromkeys(("FishRack","StickFence"),rail_paint), drawings=BOATS, size=2048, metal=.15, alpha=True, alpha_set=VILLAGE_ALPHA, show_cols=5)),
  'IslandWild': (WILD_SHEETS, WILD_OPEN, set(), WILD_TOPS, dict(drawings=HILL, size=1024, metal=.10, alpha=True, alpha_set=WILD_ALPHA, show_cols=4)),
 }
