@@ -9,7 +9,7 @@ Low-end phones are the target, so detail lives in the painted texture and the me
 | Step | Do | Finished when |
 |---|---|---|
 | 1. Concept | Author approves one picture of the look | Approved image is in `concept/` |
-| 2. Source views | Image agent paints flat, evenly lit views that match each other | All views share scale, colours and details |
+| 2. All views | Image agent draws front, right, back, left and top, and bottom when it can be seen, see [source pictures](#source-pictures) | Lead has checked every view against the others. **No view missing, otherwise stop here** |
 | 3. Mesh and UV | By the [drawing rules](#drawing-rules), build to the measured outline in metres, origin on the ground, facing −Y in Blender | Silhouette matches the views, budget met |
 | 4. Material | Paint from the source views into one atlas plus one mask | No seams, smears or stray colours up close |
 | 5. Movement | Rig, pivots and sockets | Every moving part tested at its limits |
@@ -23,7 +23,7 @@ Do not skip ahead. A problem in step 2 costs one new picture. The same problem i
 
 Every object in the game is made like an engineer's drawing, not by eye. These rules hold for vehicles, buildings, props, nature, heroes, townspeople and outfits.
 
-1. **Views first.** Work from front, side, back and top views that line up. The same point has the same height in every view. If two views disagree, scale one to the other before you measure.
+1. **Views first.** Work from front, right, back, left and top views that line up, and bottom when it can be seen. The same point has the same height in every view. If two views disagree, scale one to the other before you measure.
 2. **One datum.** Origin on the ground, on the centre line, in metres. Measure everything from there, in picture pixels times one scale. Never nudge a part until it looks right.
 3. **Centre lines.** Wheels, pots, lamps and seats are placed by their centre and radius. The left side is the mirror of the right.
 4. **Shared edges.** Two pieces that meet use the very same points. Never butt two loose plates together and hope. Look at each corner where three pieces meet: roof, side and back.
@@ -77,14 +77,39 @@ Anything seen beyond 40 m needs a lighter LOD. Repeated props use MultiMesh.
 
 ## Source pictures
 
-Save as lossless WebP. Plain light grey background, soft even light, no shadows on the ground, no text, no perspective.
+**Every object needs all its views before it is modelled.** This is the author's rule and has no exceptions for small, simple or symmetrical things. The image agent makes them with its image tool, drawn like an engineer's plan.
 
-- **Hero, 3 pictures** in `concept/heroes/`: `<name>_body` (front and back, arms slightly out, no tail), `<name>_head` (front, side, back, mouth closed), `<name>_parts` (hand back and palm, foot top, tail, ear, eye, cloth swatch).
-- **Vehicle, 2 pictures** in `concept/vehicles/`: `<name>_body` (side, front, back, top at one scale) and `<name>_parts` (wheel, handlebar or steering wheel, seat, lights, inside).
-- **Building, 1 picture** in `concept/buildings/`: front, side and roof at one scale, with a door for size.
-- **Small prop, 1 sheet for 4 props** in `concept/props/`: front view above, side view below, real size written in the prompt.
-- **Outfit, 2 pictures** in `concept/heroes/`: `<name>_<outfit>_body` and `<name>_<outfit>_side`. The body must match the hero's first pictures exactly.
-- **Map district, 1 picture** in `concept/map/`: mood image, plus a list of the buildings and props it needs.
+| View | What it shows | Which way it points |
+|---|---|---|
+| Front | the face with the door, lamp or eyes | as you stand before it |
+| Right | the side on your right hand when you look at the front | front points left |
+| Back | the far side | as you stand behind it |
+| Left | the other side | front points right |
+| Top | from straight above, no walls visible | front points down |
+| Bottom | from straight below, front points up | only when it can be seen from below: planes, boats, bridges, cranes, balconies, canopies, open roofs, things on legs, things that can tip over |
+
+Before a set of views is accepted, the lead checks:
+
+1. One scale. Front and back are equally wide, right and left equally deep, and top is as wide as the front and as deep as the side, within 2 percent.
+2. Every part has the same height, place, size and colour in every view that shows it. A stair in the front view is also in the side and top views.
+3. Flat and straight: no perspective, no shadow on the ground, no text. Flat #808080 background, no paint of exactly that grey on the object.
+4. Every opening shows real background through it when you can look through.
+5. Things that stand out (stairs, rails, ladders, pipes, balconies) can be measured: how far, how thick, how many steps.
+
+One wrong or missing view means the set goes back. Do not start the mesh.
+
+Files, all lossless WebP, 1536 x 1024. The first name holds front and right, `_back` holds back and left, `_top` holds top and bottom.
+
+- **Building, 3 pictures** in `concept/buildings/`: `<name>`, `<name>_back`, `<name>_top`. The tops of the first 42 buildings are together in `top_1` to `top_11`.
+- **Small props, 3 sheets for 4 props** in `concept/props/`: `<sheet>`, `<sheet>_back`, `<sheet>_top`, the same four columns in each, two rows. Real size written in the prompt.
+- **Vehicle, 4 pictures** in `concept/vehicles/`: `<name>_body` (front, right), `<name>_back`, `<name>_top` (top and bottom), `<name>_parts` (wheel, handlebar or steering wheel, seat, lights, inside).
+- **Hero and townsperson** in `concept/heroes/`: `<name>_body` (front and back, arms slightly out, no tail), `<name>_side` (right and left), `<name>_head` (front, right, back, left, top, mouth closed), `<name>_parts` (hand back and palm, foot top and sole, tail, ear, eye, cloth swatch).
+- **Outfit** in `concept/heroes/`: `<name>_<outfit>_body` and `<name>_<outfit>_side`, the same views. The body must match the hero's first pictures exactly.
+- **Tree, plant, rock**: like small props.
+- **Ground surface**: only seen from above, so one top view that tiles with itself.
+- **Map district** in `concept/map/`: mood image, plus a list of the buildings and props it needs.
+
+Things made before this rule keep their place in the game. Their missing views are ordered when they are next worked on.
 
 ## Material values
 

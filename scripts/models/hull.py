@@ -55,7 +55,7 @@ class Hull(House):
         for i in range(n):
             j = (i+1) % n; q = [b[i], b[j], a[j], a[i]]; o = V((b[j].y-b[i].y, -(b[j].x-b[i].x), 0)); o = o.normalized() if o.length else V((0, -1, 0))
             if round: p = (lambda pts, no: self.front(pts)) if abs(o.y) >= abs(o.x) else (lambda pts, no: self.turned(pts))
-            else: p = (lambda pts, no: self.front(pts), lambda pts, no: self.side(pts), lambda pts, no: self.front(pts) if no.z > .25 else self.back(pts), lambda pts, no: self.side(pts))[i]
+            else: p = (lambda pts, no: self.front(pts), lambda pts, no: self.side(pts), lambda pts, no: self.front(pts) if no.z > .25 else self.back(pts), lambda pts, no: self.side(pts, no))[i]
             self.m.face(q, p, not round)
         if top: self.m.face(a, self.flat, True)
         if foot: self.m.face(b[::-1], self.dark, True)

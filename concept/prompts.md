@@ -17,6 +17,17 @@ stylized-realistic, hand-painted surfaces, warm colours, worn edges.
 Only make pictures. Do not open Blender or Godot, run project scripts, edit or
 delete existing files, or commit. Do not start other agents.
 
+MUST: every object gets ALL its views, drawn like an engineer's plan with your image
+tool: front, right, back, left, top, and bottom when it can be seen from below. They come
+as three pictures of the same kind and layout:
+  <name>.webp       front and right (right side: front points left)
+  <name>_back.webp  back and left (left side: front points right)
+  <name>_top.webp   top (front points down) and bottom (front points up)
+All views of one thing have one scale. Each part has the same place, size and colour in
+every view. Open the first picture while you draw the next ones. Never mirror a view when
+the sides differ, never leave one out. Below, "front and side" always means the first
+picture; make the other two as well.
+
 Three kinds of picture. Each line of the batch says which kind:
 SHEET: 1536 x 1024. Exactly 4 items in 4 equal columns. Top row: exact FRONT view.
   Bottom row: exact RIGHT SIDE view of the same item directly below, same scale,
@@ -213,4 +224,43 @@ top_10.webp: shop_house | sweet_shop | garage | apartment
 top_11.webp: haveli | chai_tapri (two cells only, the lower row stays grey)
 For 10 and 11 measure width in the front view and depth in the side view.
 In top_9 turn no item. Long ones may be small in width, keep the scale even.
+```
+
+## Batch 17 · Back and left side of all buildings, 42 pictures
+
+```text
+Every building has front and right side in concept/buildings/<name>.webp, and its top in
+top_1.webp to top_11.webp. Make the two missing views, one picture for each building:
+concept/buildings/<name>_back.webp, 1536 x 1024, flat #808080.
+
+Same layout and exactly the same scale as <name>.webp: BACK view on the left half, with
+the same width, height and ground line as the front view there. LEFT side on the right
+half, with the same width, height and ground line as the right side there, but the front
+of the building points to the RIGHT.
+
+It must be the same building. Every ledge, floor line, roof edge, base and corner has the
+same height as in the front and side views and the same material, colour and wear. Corner
+things that can be seen from behind (posts, balcony ends, stairs, pipes, towers) are where
+they must be. Compare the outline: the back is the mirrored outline of the front, the left
+is the mirrored outline of the right, unless the top view shows a difference.
+
+The back is a real back, calmer than the front: a few windows in natural size, a service
+door, pipes, air vents, meter boxes, stains, whatever fits that building. No main entrance
+and no shop front. Towers and round things simply go on round. Gates, sheds and open
+things stay open and show the background through the opening. Ship: stern, and port side.
+Planes: tail, and the other side.
+
+The left side is not a copy: same ledges and floors, with small differences in windows,
+cracks and stains. Things that exist once (a stair, a ladder, a pipe) are only on the side
+where the top view and the front view put them.
+
+Names: tower_flats tower_glass tower_round office mall city_shops metro_station stadium
+village_house village_hut farm_barn lake_house beach_house beach_cafe hill_lodge watch_hut
+mahal fort_gate fort_tower city_gate step_tower lighthouse hideout dam factory warehouse
+blue_shed storage_tank terminal control_tower hangar chimney port_crane cargo_ship airliner
+small_plane shop_house sweet_shop garage apartment haveli chai_tapri
+
+Seen from below as well, one picture <name>_bottom.webp, 1536 x 1024, the thing in the
+middle, front points up: airliner, small_plane, port_crane, metro_station (underside of the
+upper floor), stadium (underside of the roof), blue_shed (underside of the roof).
 ```
