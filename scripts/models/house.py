@@ -13,18 +13,29 @@ def top_view(name):
         if name in row and (ROOT/'concept'/f).exists():
             rgb = picture(f); j = row.index(name); x, y = j % 2*768, j//2*512; m = painted(rgb, studio(rgb))[y:y+512, x:x+768]; a, b = np.flatnonzero(m.sum(0) > 1), np.flatnonzero(m.sum(1) > 1); return f, (int(x+a[0]), int(y+b[0]), int(x+a[-1]+1), int(y+b[-1]+1))
 
+def back_views(name):
+    """Back and left side of a building: file and two boxes, or None while they are not drawn."""
+    f = f'buildings/{name}_back.webp'
+    if (ROOT/'concept'/f).exists(): from hull import two_views; return f, [tuple(int(v) for v in b) for b in two_views(f)[2]]
+
 class House:
     def __init__(self, name, folder, picture, s, front, side, cx, ground, wall, plain, dark, span, detail=1.0, size=1024, reach=None):
         """s: metres per pixel. front, side: crops (left, top, right, bottom). plain: a clean patch of the side view for roofs and backs. dark: a dark pixel of the front view. span: left and right end of the wall in the front view, and its depth. reach: the whole footprint that the top picture shows, as left and right column and front and back depth."""
         self.span = span
         start(); self.name, self.folder, self.s, self.cx, self.g, self.w, self.plain = name, folder, s, cx, ground, wall, plain
-        top = top_view(Path(picture).stem) if reach else None; self.above = (*top[1], *reach) if top else None
-        self.A = Atlas(dict(front=(picture, *front, 1), side=(picture, *side, detail), **({'top': (top[0], *top[1], min(1.2, (reach[1]-reach[0])/(top[1][2]-top[1][0])))} if top else {})), size); self.M = material(name, self.A, metal=.25); self.root = pivot(name, (0, 0, 0)); self.m = Mesh(None); self.m.edge = .45; self.cols = 0
+        top = top_view(Path(picture).stem) if reach else None; self.above = (*top[1], *reach) if top else None; far = back_views(Path(picture).stem) if reach else None; self.far = (*far[1], reach) if far else None
+        self.A = Atlas(dict(front=(picture, *front, 1), side=(picture, *side, detail), **({'back': (far[0], *far[1][0], .7), 'left': (far[0], *far[1][1], detail)} if far else {}), **({'top': (top[0], *top[1], min(1.2, (reach[1]-reach[0])/(top[1][2]-top[1][0])))} if top else {})), size); self.M = material(name, self.A, metal=.25); self.root = pivot(name, (0, 0, 0)); self.m = Mesh(None); self.m.edge = .45; self.cols = 0
         self.dark = self.dot(*dark)
     def dot(self, px, py, crop='front'): return lambda pts, n=None: [self.A.uv(crop, px, py)]*len(pts)
     def at(self, px, py, d): return V(((px-self.cx)*self.s, d*self.s, (self.g-py)*self.s))
     def front(self, pts, n=None): return self.A.face('front', [(self.cx+p.x/self.s, self.g-p.z/self.s) for p in pts])
-    def side(self, pts, n=None): return self.A.face('side', [(self.w+p.y/self.s, self.g-p.z/self.s) for p in pts])
+    def behind(self, name, pts):
+        """The back or the left picture. Both are fitted to the footprint and stand on the same ground."""
+        (l, t, r, b), (x0, x1, d0, d1) = self.far[name == 'left'], self.far[2]; a, c = (d0, d1) if name == 'left' else (x0, x1); k = (r-l)/(c-a)
+        return self.A.face(name, [(r-((p.y/self.s if name == 'left' else self.cx+p.x/self.s)-a)*k, b-p.z/self.s*k) for p in pts])
+    def side(self, pts, n=None):
+        if self.far and n is not None and n.x < -.3: return self.behind('left', pts)
+        return self.A.face('side', [(self.w+p.y/self.s, self.g-p.z/self.s) for p in pts])
     def flat(self, pts, n=None):
         """Roofs: the top picture when there is one, otherwise the plain patch laid over the whole face at one even scale."""
         if self.above and (n is None or n.z > .2): return self.overhead(pts)
@@ -35,6 +46,7 @@ class House:
         l, t, r, b, x0, x1, d0, d1 = self.above; return self.A.face('top', [(l+(self.cx+p.x/self.s-x0)/(x1-x0)*(r-l), b-(p.y/self.s-d0)/(d1-d0)*(b-t)) for p in pts])
     def back(self, pts, n=None):
         """The back wall shows the side view again, spread over its width, so every ledge meets its neighbour at the corner."""
+        if self.far: return self.behind('back', pts)
         a, b, d = self.span; return self.A.face('side', [(self.w+2+(self.cx+p.x/self.s-a)/(b-a)*(d-4), self.g-p.z/self.s) for p in pts])
     def paint(self, top=None, sides=None, under=None, face=None):
         return lambda pts, n: (face or self.front)(pts) if n.y < -.25 else self.back(pts) if n.y > .7 else (sides or self.side)(pts, n) if abs(n.x) > .7 else (under or self.dark)(pts, n) if n.z < -.3 else (top or self.flat)(pts, n)
