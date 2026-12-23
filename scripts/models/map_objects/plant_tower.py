@@ -41,54 +41,81 @@ def plant_tower():
     TOP, BOT = 22.0, 1002.0
     s = H / (BOT - TOP)  # ~0.032653 m/px
 
-    W = 216.0          # outer width/depth of frame beams (px)
-    HW = W / 2.0       # 108 px
-    LEG_C = 89.0       # leg center offset from frame center (±89 px)
-    LEG_H = 12.5       # half-width of blue steel leg (25 px square)
-    FOOT_H = 21.0      # half-width of square rusty foot plate (42 px)
+    W = 208.0          # outer width/depth of frame beams (px, 208x208 square)
+    HW = W / 2.0       # 104 px
+    LEG_C = 86.0       # leg center offset from frame center (±86 px)
+    LEG_H = 11.0       # half-width of blue steel leg (22 px square)
+    FOOT_H = 23.0      # half-width of square rusty foot plate (46 px -> 218 px outer = 7.12 m, -1.4% vs Front)
     COL_H = 15.0       # half-width of base collar plate (30 px)
     BEAM_T = 22.0      # height of each horizontal frame beam (px)
-    BEAM_W = 24.0      # depth/width of horizontal frame beam (px)
-    DC = HW            # front-to-back center of tower (d = 108 px)
+    BEAM_W = 19.0      # depth/width of horizontal frame beam (px)
+    DC = HW            # front-to-back center of tower (d = 104 px)
     LEVELS = (84.0, 436.0, 788.0)  # top row of top, middle, bottom blue frame beams
 
     def P(x, py, d):
         return V((x * s, d * s, (BOT - py) * s))
 
-    # Build a crisp tiled grating image (5x5 patches of 4x4 mesh cells -> fine dark steel grid)
+    # Exact 52x52 periodic grating patch (err=0.081)
     top_img = picture('buildings/plant_tower_top.webp')
-    g_patch = top_img[375:429, 145:199].copy()
-    g_tile = np.tile(g_patch * 0.88, (5, 5, 1))
+    g_patch = top_img[250:302, 311:363].copy()
+    g_tile = np.tile(g_patch * 0.90, (5, 5, 1))
     g_mask = np.ones(g_tile.shape[:2], bool)
 
-    # Pre-tone top dome, central hatch, and grey pipe slightly so overhead sun matches the concept drawing
-    dome_patch = top_img[326:670, 222:566].copy() * 0.68
+    # Full riveted top dome (center 394,498, rim r=196) with outer corners cleaned of yellow ladder tip
+    dome_patch = top_img[294:702, 190:598].copy() * 0.80
+    yy, xx = np.ogrid[:dome_patch.shape[0], :dome_patch.shape[1]]
+    dist_t = np.sqrt((xx - 204.0) ** 2 + (yy - 204.0) ** 2)
+    dome_patch[dist_t > 200.0] = np.array([0.28, 0.28, 0.28])
     dome_mask = np.ones(dome_patch.shape[:2], bool)
-    cap_patch = top_img[466:530, 362:426].copy() * 0.80
+
+    # Full 8-seam bottom dome (center 1138,497, rim r=164), brightness-matched to cylinder steel
+    bot_dome_patch = np.clip(top_img[327:667, 968:1308].copy() * 1.06 + 0.04, 0.0, 1.0)
+    byy, bxx = np.ogrid[:bot_dome_patch.shape[0], :bot_dome_patch.shape[1]]
+    dist_b = np.sqrt((bxx - 170.0) ** 2 + (byy - 170.0) ** 2)
+    bot_dome_patch[dist_b > 168.0] = np.array([0.48, 0.46, 0.44])
+    bot_dome_mask = np.ones(bot_dome_patch.shape[:2], bool)
+
+    # Full bolted central hatch (center 394,498, rim r=50 -> 108x108 captures all 8 bolts)
+    cap_patch = top_img[444:552, 340:448].copy() * 0.80
     cap_mask = np.ones(cap_patch.shape[:2], bool)
+
     back_img = picture('buildings/plant_tower_back.webp')
-    grey_patch = back_img[825:955, 360:370].copy() * 0.85
+    grey_patch = back_img[825:955, 360:370].copy() * 0.86
     grey_mask = np.ones(grey_patch.shape[:2], bool)
 
-    # Tight, clean interior swatches (zero studio background or dark outline leakage!)
+    # Mirror-tiled square-ish swatches prevent UV stretching, leaning, and seam stripes
+    f_img = picture('buildings/plant_tower.webp')
+    y_strip = f_img[76:81, 434:470].copy()
+    yellow_tile = np.tile(np.vstack([y_strip, y_strip[::-1]]), (4, 1, 1))
+    yellow_mask = np.ones(yellow_tile.shape[:2], bool)
+    b_strip = back_img[840:910, 560:576].copy()
+    blue_beam_tile = np.hstack([b_strip, b_strip[:, ::-1], b_strip])
+    blue_beam_mask = np.ones(blue_beam_tile.shape[:2], bool)
+    fs_strip = f_img[990:999, 378:412].copy()
+    foot_side_tile = np.tile(np.vstack([fs_strip, fs_strip[::-1]]), (2, 1, 1))
+    foot_side_mask = np.ones(foot_side_tile.shape[:2], bool)
+
     crops = {
-        'tank_cyl':   ('buildings/plant_tower.webp',      450, 178, 526, 276, 1.3),
+        'tank_cyl':   ('buildings/plant_tower.webp',      450, 178, 526, 276, 1.2),
         'tank_seam':  ('buildings/plant_tower.webp',      450, 280, 525, 288, 1.1),
-        'tank_dome':  (dome_patch,                          0,   0, dome_patch.shape[1], dome_patch.shape[0], 0.9),
-        'grey_cap':   (cap_patch,                           0,   0, cap_patch.shape[1], cap_patch.shape[0], 1.0),
+        'tank_dome':  (dome_patch,                          0,   0, dome_patch.shape[1], dome_patch.shape[0], 0.62),
+        'bot_dome':   (bot_dome_patch,                      0,   0, bot_dome_patch.shape[1], bot_dome_patch.shape[0], 0.62),
+        'grey_cap':   (cap_patch,                           0,   0, cap_patch.shape[1], cap_patch.shape[0], 0.9),
         'blue_post':  ('buildings/plant_tower_back.webp', 559, 822, 577, 962, 1.3),
-        'blue_beam':  ('buildings/plant_tower.webp',      440,  90, 536, 101, 1.3),
-        'yellow':     ('buildings/plant_tower.webp',      438,  75, 530,  82, 1.5),
-        # Pure painted red from right view center (x=949..961 avoids blue post & black edge)
-        'red_pipe':   ('buildings/plant_tower.webp',      949, 235, 961, 365, 1.6),
+        'blue_beam':  (blue_beam_tile,                      0,   0, blue_beam_tile.shape[1], blue_beam_tile.shape[0], 1.2),
+        'yellow':     (yellow_tile,                         0,   0, yellow_tile.shape[1], yellow_tile.shape[0], 1.4),
+        'red_pipe':   ('buildings/plant_tower.webp',      950, 235, 961, 365, 1.6),
         'grey_pipe':  (grey_patch,                          0,   0, grey_patch.shape[1], grey_patch.shape[0], 1.5),
-        'foot_plate': ('buildings/plant_tower_top.webp',  838, 196, 892, 250, 1.1),
-        'grating':    (g_tile,                              0,   0, g_tile.shape[1], g_tile.shape[0], 1.1),
+        'foot_top':   ('buildings/plant_tower_top.webp',  838, 196, 892, 250, 1.1),
+        'foot_side':  (foot_side_tile,                      0,   0, foot_side_tile.shape[1], foot_side_tile.shape[0], 1.2),
+        'grating':    (g_tile,                              0,   0, g_tile.shape[1], g_tile.shape[0], 0.95),
         'dark_steel': ('buildings/plant_tower.webp',      444, 105, 520, 111, 1.0),
     }
     keep = tuple(crops.keys())
     A = Atlas(crops, size=1024, keep=keep, masks={
-        'grating': g_mask, 'tank_dome': dome_mask, 'grey_cap': cap_mask, 'grey_pipe': grey_mask
+        'grating': g_mask, 'tank_dome': dome_mask, 'bot_dome': bot_dome_mask,
+        'grey_cap': cap_mask, 'grey_pipe': grey_mask,
+        'yellow': yellow_mask, 'blue_beam': blue_beam_mask, 'foot_side': foot_side_mask,
     })
     M = material('PlantTower', A, metal=.32)
     root = pivot('PlantTower', (0, 0, 0))
@@ -101,10 +128,15 @@ def plant_tower():
     p_yellow     = _uv_swatch(A, 'yellow', 0.12)
     p_red        = _uv_swatch(A, 'red_pipe', 0.08)
     p_grey       = _uv_swatch(A, 'grey_pipe', 0.10)
-    p_foot       = _uv_swatch(A, 'foot_plate', 0.08)
-    p_cap        = _uv_swatch(A, 'grey_cap', 0.06)
+    p_foot_top   = _uv_swatch(A, 'foot_top', 0.08)
+    p_foot_side  = _uv_swatch(A, 'foot_side', 0.10)
     p_dark       = _uv_swatch(A, 'dark_steel', 0.12)
     p_seam       = _uv_swatch(A, 'tank_seam', 0.08)
+
+    def p_foot(pts, n=None):
+        if n and abs(n.z) > 0.7:
+            return p_foot_top(pts, n)
+        return p_foot_side(pts, n)
 
     def p_grating(pts, n=None):
         _, _, _, _, l, t, r, b = A.at['grating']
@@ -113,25 +145,44 @@ def plant_tower():
             l + min(max((p.x / s + HW) / W, 0.01), 0.99) * w,
             t + min(max(p.y / s / W, 0.01), 0.99) * h) for p in pts]
 
-    # Tank cylinder paint wrapped smoothly around circumference (seam-free mirrored)
     def p_dome_top(pts, n=None):
         _, _, _, _, dl, dt, dr, db = A.at['tank_dome']
-        dcx, dcy, dR = (dl + dr) / 2, (dt + db) / 2, min(dr - dl, db - dt) * 0.44
+        dcx, dcy, dR = (dl + dr) / 2, (dt + db) / 2, min(dr - dl, db - dt) * 0.48
         return [A.uv('tank_dome', dcx + (p.x / s / 67.0) * dR, dcy - ((p.y / s - DC) / 67.0) * dR) for p in pts]
 
-    def tank_paint(y_lo, y_hi):
+    def p_dome_bot(pts, n=None):
+        _, _, _, _, dl, dt, dr, db = A.at['bot_dome']
+        dcx, dcy, dR = (dl + dr) / 2, (dt + db) / 2, min(dr - dl, db - dt) * 0.48
+        return [A.uv('bot_dome', dcx + (p.x / s / 67.0) * dR, dcy + ((p.y / s - DC) / 67.0) * dR) for p in pts]
+
+    def p_hatch_top(pts, n=None):
+        if n and abs(n.z) > 0.6:
+            _, _, _, _, hl, ht, hr, hb = A.at['grey_cap']
+            hcx, hcy, hR = (hl + hr) / 2, (ht + hb) / 2, min(hr - hl, hb - ht) * 0.48
+            return [A.uv('grey_cap', hcx + (p.x / s / 18.2) * hR, hcy - ((p.y / s - DC) / 18.2) * hR) for p in pts]
+        return p_seam(pts, n)
+
+    def tank_paint(y_cyl_top, y_cyl_bot, bot_is_dome=False):
+        """Cylinder gets tank_cyl; upper shoulder & necks get clean light steel (zero leaning UV or hatch bolts);
+        lower tank bottom hemisphere keeps the full 8-seam dome & 8-bolt central cap seamlessly below y_cyl_bot."""
         _, _, _, _, l, t, r, b = A.at['tank_cyl']
         w, h = r - l, b - t
         def paint(pts, n=None):
-            if n and abs(n.z) > 0.72:
-                return p_dome_top(pts, n)
+            avg_py = BOT - (sum(p.z for p in pts) / len(pts)) / s
+            # Lower tank entire curved bottom + 8-bolt center cap gets p_dome_bot seamlessly
+            if bot_is_dome and avg_py > y_cyl_bot:
+                return p_dome_bot(pts, n)
+            # Upper/lower vertical necks & upper curved bevel shoulder get clean bright cylindrical steel (0% leans, no hatch bolts)
+            if avg_py < y_cyl_top - 4.0 or (not bot_is_dome and avg_py > y_cyl_bot + 4.0):
+                return p_grey(pts, n)
+            # Straight cylindrical wall wrapped smoothly around circumference
             ang = [math.atan2(p.x / s, p.y / s - DC) for p in pts]
             mid = sum(ang) / len(ang)
             out = []
             for p, a in zip(pts, ang):
                 da = (a - mid + math.pi) % (2 * math.pi) - math.pi
                 u = min(max(abs((mid + da) / math.pi), 0.02), 0.98)
-                v = min(max((BOT - p.z / s - y_lo) / max(y_hi - y_lo, 1.0), 0.02), 0.98)
+                v = min(max((BOT - p.z / s - y_cyl_top) / max(y_cyl_bot - y_cyl_top, 1.0), 0.02), 0.98)
                 out.append(A.uv('tank_cyl', l + u * w, t + v * h))
             return out
         return paint
@@ -156,6 +207,20 @@ def plant_tower():
         radii = [r * s for r in r_px] if isinstance(r_px, (list, tuple)) else r_px * s
         m.tube([P(*q) for q in pts], radii, sides, paint, caps=caps)
 
+    def add_square_curve(pts, thick, paint, caps=True):
+        """Square-aligned tube in the Y-Z plane (zero diamond 45° twist on ladder goosenecks)."""
+        p3 = [P(*q) for q in pts]
+        hw = s * thick * 0.5
+        rings = []
+        u = V((1, 0, 0))
+        for i, p in enumerate(p3):
+            t_in = (p - p3[i - 1]).normalized() if i > 0 else (p3[1] - p).normalized()
+            t_out = (p3[i + 1] - p).normalized() if i < len(p3) - 1 else (p - p3[-2]).normalized()
+            tang = (t_in + t_out).normalized()
+            v = tang.cross(u).normalized()
+            rings.append([p - u * hw - v * hw, p + u * hw - v * hw, p + u * hw + v * hw, p - u * hw + v * hw])
+        m.loft(rings, paint, caps=caps, flat=True)
+
     def add_lathe_z(x, d, profile, segs, paint, caps=True):
         m.lathe(P(x, BOT, d), (0, 0, 1), [((BOT - py) * s, max(rad * s, 0.004)) for py, rad in profile], segs, paint, caps=caps)
 
@@ -165,7 +230,7 @@ def plant_tower():
         return cur
 
     tc = 0
-    # 1. Four blue steel legs, base collars, and rusty foot plates
+    # 1. Four blue steel legs, base collars, and rusty foot plates (no redundant hidden top caps)
     for sx in (-1, 1):
         for sy in (-1, 1):
             lx = sx * LEG_C
@@ -173,7 +238,6 @@ def plant_tower():
             add_box(lx - FOOT_H, lx + FOOT_H, 984, BOT, ld - FOOT_H, ld + FOOT_H, p_foot)
             add_box(lx - COL_H, lx + COL_H, 968, 986, ld - COL_H, ld + COL_H, p_foot)
             add_box(lx - LEG_H, lx + LEG_H, LEVELS[0] + 2, 971, ld - LEG_H, ld + LEG_H, p_blue_post)
-            add_box(lx - 18, lx + 18, LEVELS[0] - 5, LEVELS[0] + 4, ld - 18, ld + 18, p_foot)
             _solid_box(root, M, f'Leg_{sx}_{sy}', P(lx - LEG_H - 2, BOT, ld - LEG_H - 2), P(lx + LEG_H + 2, LEVELS[0], ld + LEG_H + 2))
     tc = mark_tri('legs_feet', tc)
 
@@ -196,30 +260,30 @@ def plant_tower():
                 add_bar((sx * LEG_C, b_y1, DC + sy * (LEG_C - LEG_H + 3)),
                         (sx * LEG_C, b_y0, DC + sy * (LEG_C - LEG_H - b_in)), 11, p_blue_beam, depth=13)
 
-        # Diagonal diamond corner braces & bottom radial stubs (visible from below)
-        dc_off = 32.0
+        # Diagonal diamond corner braces & radial struts tying flush into the bottom dome rim
+        dc_off = 30.0
         bz = ly + BEAM_T * 0.52
         if li == 2:
             for sx in (-1, 1):
                 for sy in (-1, 1):
-                    add_bar((sx * (HW - 12), bz, DC + sy * dc_off),
-                            (sx * dc_off, bz, DC + sy * (HW - 12)), 13, p_blue_beam, depth=14)
+                    add_bar((sx * (HW - 6), bz, DC + sy * dc_off),
+                            (sx * dc_off, bz, DC + sy * (HW - 6)), 13, p_blue_beam, depth=14)
             for sx in (-1, 1):
-                add_bar((sx * (HW - 12), bz, DC), (sx * 44, bz, DC), 13, p_blue_beam, depth=14)
+                add_bar((sx * (HW - 6), bz, DC), (sx * 54, bz, DC), 13, p_blue_beam, depth=14)
             for sy in (-1, 1):
-                add_bar((0, bz, DC + sy * (HW - 12)), (0, bz, DC + sy * 44), 13, p_blue_beam, depth=14)
+                add_bar((0, bz, DC + sy * (HW - 6)), (0, bz, DC + sy * 54), 13, p_blue_beam, depth=14)
     tc = mark_tri('frames_braces', tc)
 
-    # 3. Top grating deck (14-sided opening matches 14-sided tank dome seamlessly, closed outer rim)
+    # 3. Top grating deck (16-sided hits all 4 square corners cleanly — zero diagonal corner gaps)
     top_y0, top_y1 = LEVELS[0] - 2, LEVELS[0] + 4
-    n_deck = 14
-    r_in = 62.5
+    n_deck = 16
+    r_in = 66.5
     outer_pts = []
     inner_pts = []
     for i in range(n_deck):
         ang = 2 * math.pi * i / n_deck
         ca, sa = math.cos(ang), math.sin(ang)
-        t_sq = (HW - 6) / max(abs(ca), abs(sa))
+        t_sq = (HW - 4) / max(abs(ca), abs(sa))
         outer_pts.append((ca * t_sq, DC + sa * t_sq))
         inner_pts.append((ca * r_in, DC + sa * r_in))
     for i in range(n_deck):
@@ -232,38 +296,49 @@ def plant_tower():
         m.face([P(ox1, top_y1, od1), P(ox1, top_y0, od1), P(ox0, top_y0, od0), P(ox0, top_y1, od0)], p_dark, True)
     tc = mark_tri('grating', tc)
 
-    # 4. Two stacked steel tanks (domed ends, bolted necks, closed seam rings, top hatch)
+    # 4. Two stacked steel tanks (10-sided smooth round via angle=62, clean necks, riveted domes)
     upper_prof = [
         (444, 15), (432, 15), (420, 42), (402, 60), (380, 67),
         (178, 67), (156, 60), (138, 42), (126, 16), (100, 16),
     ]
-    add_lathe_z(0, DC, upper_prof, 14, tank_paint(126, 426), caps=True)
-    add_lathe_z(0, DC, [(288, 70), (280, 70)], 14, p_seam, caps=True)
-    # Visible top dome & central bolted grey steel hatch flush with the 14-sided grating opening
-    add_lathe_z(0, DC, [(top_y0 + 2, 63.0), (top_y0 - 2, 63.0), (top_y0 - 5, 21)], 14, p_dome_top, caps=True)
-    add_lathe_z(0, DC, [(top_y0 - 4, 21), (top_y0 - 8, 21)], 12, p_cap, caps=True)
+    add_lathe_z(0, DC, upper_prof, 10, tank_paint(178, 380), caps=True)
+    add_lathe_z(0, DC, [(288, 70), (280, 70)], 10, p_seam, caps=True)
+    # Full riveted top dome (16 segs matches grating opening) & 8-bolt central steel hatch
+    add_lathe_z(0, DC, [(top_y0 + 2, 67.0), (top_y0 - 2, 67.0), (top_y0 - 5, 19.0)], 16, p_dome_top, caps=True)
+    add_lathe_z(0, DC, [(top_y0 - 4, 18.2), (top_y0 - 8, 18.2)], 10, p_hatch_top, caps=True)
 
     lower_prof = [
         (834, 14), (826, 20), (810, 42), (786, 60), (748, 67),
         (530, 67), (508, 60), (490, 42), (478, 16), (452, 16),
     ]
-    add_lathe_z(0, DC, lower_prof, 14, tank_paint(478, 814), caps=True)
-    add_lathe_z(0, DC, [(639, 70), (631, 70)], 14, p_seam, caps=True)
+    add_lathe_z(0, DC, lower_prof, 10, tank_paint(530, 748, bot_is_dome=True), caps=True)
+    add_lathe_z(0, DC, [(639, 70), (631, 70)], 10, p_seam, caps=True)
 
-    # Tank mounting brackets (2 heights per tank, 4 corners) — closed triangular bars
+    # Tank mounting brackets (2 heights per tank, 4 corners) — blue steel rectangular beams
     for by in (202, 340, 554, 692):
         for sx in (-1, 1):
             for sy in (-1, 1):
-                add_bar((sx * LEG_C, by, DC + sy * LEG_C), (sx * 43, by, DC + sy * 43), 9, p_dark, depth=10, sides=3)
+                add_bar((sx * LEG_C, by, DC + sy * LEG_C), (sx * 41, by, DC + sy * 41), 9, p_blue_beam, depth=10, sides=4)
     _solid_box(root, M, 'Tanks', P(-65, 818, DC - 65), P(65, LEVELS[0], DC + 65))
     tc = mark_tri('tanks_brackets', tc)
 
-    # 5. Yellow safety railings on all three levels (top, mid, bottom) — all closed manifold
-    R_OFF = 102.0
-    for ly in LEVELS:
-        y_kick = ly - 5.5
-        y_mid  = ly - 31.5
-        y_top  = ly - 57.5
+    # Pipe positions: proud outside front (d=0) and back (d=208) beam faces, full depth within 1.5% of Right view
+    RX, RD = 88.0, -1.8
+    GX, GD = 90.0, 209.8
+    R_PIPE = 6.4
+
+    # 5. Yellow safety railings on ALL three levels — closed continuous 4-sided rectangular bars
+    # Top level sits slightly lower (y_top=34) so both pipe elbows arch cleanly OVER the rail with zero clipping
+    R_OFF = 100.0
+    for li, ly in enumerate(LEVELS):
+        if li == 0:
+            y_kick = ly - 5.5
+            y_mid  = ly - 27.5
+            y_top  = ly - 50.0  # py = 34.0 (pipe elbows pass cleanly above at py = 22..33)
+        else:
+            y_kick = ly - 5.5
+            y_mid  = ly - 31.5
+            y_top  = ly - 57.5
         corners = [
             (-R_OFF, DC - R_OFF),
             ( R_OFF, DC - R_OFF),
@@ -272,55 +347,63 @@ def plant_tower():
         ]
         for i in range(4):
             (ax, ad), (bx, bd) = corners[i], corners[(i + 1) % 4]
-            add_bar((ax, y_top, ad), (bx, y_top, bd), 5.5, p_yellow, sides=3)
-            add_bar((ax, y_mid, ad), (bx, y_mid, bd), 4.5, p_yellow, sides=3)
-            add_bar((ax, y_kick, ad), (bx, y_kick, bd), 8.5, p_yellow, depth=5.0, sides=4)
+            add_bar((ax, y_top, ad), (bx, y_top, bd), 5.0, p_yellow, sides=4)
+            add_bar((ax, y_mid, ad), (bx, y_mid, bd), 4.0, p_yellow, sides=4)
+            add_bar((ax, y_kick, ad), (bx, y_kick, bd), 7.6, p_yellow, depth=4.6, sides=4)
             for k in range(4):
                 t = k / 4.0
                 px = ax + (bx - ax) * t
                 pd = ad + (bd - ad) * t
-                add_bar((px, ly + 2, pd), (px, y_top - 2, pd), 5.5, p_yellow, sides=3)
+                add_bar((px, ly + 2, pd), (px, y_top - 2, pd), 5.0, p_yellow, sides=4)
     tc = mark_tri('yellow_rails', tc)
 
-    # 6. Yellow ladder at front-left (ground to top rail, curving onto top deck)
-    LAD_L, LAD_R = -88.0, -61.0
-    LAD_D = -7.0
+    # 6. Yellow ladder at front-left — square-aligned goosenecks & 4-sided rungs
+    LAD_L, LAD_R = -84.0, -57.0
+    LAD_D = -5.0
     for lx in (LAD_L, LAD_R):
-        add_bar((lx, BOT, LAD_D), (lx, 26, LAD_D), 5.5, p_yellow, caps=True)
-        add_tube([(lx, 28, LAD_D), (lx, 24, LAD_D + 14), (lx, 31, LAD_D + 27), (lx, LEVELS[0] + 2, LAD_D + 27)],
-                 2.8, 4, p_yellow, caps=True)
-    n_rungs = 30
+        add_bar((lx, BOT, LAD_D), (lx, 32, LAD_D), 5.0, p_yellow, caps=True, sides=4)
+        add_square_curve([
+            (lx, 34, LAD_D),
+            (lx, 24.5, LAD_D + 6),
+            (lx, 24.5, LAD_D + 21),
+            (lx, 34, LAD_D + 26.5),
+            (lx, LEVELS[0] + 2, LAD_D + 26.5),
+        ], 4.8, p_yellow, caps=True)
+    n_rungs = 24
     for i in range(1, n_rungs):
-        ry = BOT + (28.0 - BOT) * i / n_rungs
-        add_bar((LAD_L, ry, LAD_D), (LAD_R, ry, LAD_D), 4.0, p_yellow, sides=3)
+        ry = BOT + (32.0 - BOT) * i / n_rungs
+        add_bar((LAD_L, ry, LAD_D), (LAD_R, ry, LAD_D), 3.6, p_yellow, sides=4)
     for ly in LEVELS:
         for lx in (LAD_L, LAD_R):
-            add_bar((lx, ly + 11, LAD_D + 1), (lx, ly + 11, 6), 5.0, p_dark, sides=3)
+            add_bar((lx, ly + 11, LAD_D + 1), (lx, ly + 11, 5), 4.6, p_blue_beam, sides=3)
     tc = mark_tri('ladder', tc)
 
-    # 7. Red pipe at front-right (ground to top deck via straight +Y elbow, clamps & flanges)
-    RX, RD = 88.0, 5.0
-    add_tube([(RX, BOT, RD), (RX, 44, RD), (RX, 31, RD + 10), (RX, 31, RD + 24), (RX, 44, RD + 31), (RX, LEVELS[0] + 2, RD + 31)],
-             10.2, 8, p_red, caps=True)
-    add_lathe_z(RX, RD, [(BOT, 14.5), (992, 14.5)], 6, p_red, caps=True)
-    add_lathe_z(RX, RD + 31, [(LEVELS[0] - 1, 16), (LEVELS[0] - 7, 16)], 8, p_red, caps=True)
-    for fy in (82, 218, 445, 574, 797, 974):
-        add_lathe_z(RX, RD, [(fy + 3, 14.0), (fy - 3, 14.0)], 6, p_red, caps=True)
-        add_bar((RX, fy, RD + 4), (RX, fy, 18), 8, p_dark, depth=9, sides=3)
+    # 7. Red pipe at front-right — proud outside front beam, arching cleanly OVER top rail onto grating flange
+    add_tube([
+        (RX, BOT, RD), (RX, 38, RD), (RX, 27.5, RD + 12),
+        (RX, 27.5, RD + 28), (RX, LEVELS[0] + 2, RD + 32)
+    ], R_PIPE, 6, p_red, caps=True)
+    add_lathe_z(RX, RD, [(BOT, 8.0), (990, 8.0)], 6, p_red, caps=True)
+    add_lathe_z(RX, RD + 32, [(LEVELS[0] - 1, 9.2), (LEVELS[0] - 6, 9.2)], 6, p_red, caps=True)
+    for fy in (82, 218, 445, 574, 797):
+        add_lathe_z(RX, RD, [(fy + 3, 8.2), (fy - 3, 8.2)], 6, p_red, caps=True)
+        add_bar((RX, fy, RD + 2), (RX, fy, 8), 7.0, p_blue_beam, depth=7.5, sides=3)
     tc = mark_tri('red_pipe', tc)
 
-    # 8. Grey pipe at back-right (tucked snugly against corner, straight -Y elbow onto top deck)
-    GX, GD = 99.0, W + 2.0
-    add_tube([(GX, BOT, GD), (GX, 44, GD), (GX, 31, GD - 10), (GX, 31, GD - 24), (GX, 44, GD - 34), (GX, LEVELS[0] + 2, GD - 34)],
-             9.5, 8, p_grey, caps=True)
-    add_lathe_z(GX, GD, [(BOT, 13.5), (992, 13.5)], 6, p_grey, caps=True)
-    add_lathe_z(GX, GD - 34, [(LEVELS[0] - 1, 15.5), (LEVELS[0] - 7, 15.5)], 8, p_grey, caps=True)
-    for fy in (82, 218, 445, 574, 797, 974):
-        add_lathe_z(GX, GD, [(fy + 3, 13.0), (fy - 3, 13.0)], 6, p_grey, caps=True)
-        add_bar((GX, fy, GD - 4), (GX - 12, fy, W - 14), 8, p_dark, depth=9, sides=3)
+    # 8. Grey pipe at back-right — proud outside back beam, arching cleanly OVER top rail onto grating flange
+    add_tube([
+        (GX, BOT, GD), (GX, 38, GD), (GX, 27.5, GD - 12),
+        (GX, 27.5, GD - 28), (GX, LEVELS[0] + 2, GD - 32)
+    ], R_PIPE, 6, p_grey, caps=True)
+    add_lathe_z(GX, GD, [(BOT, 8.0), (990, 8.0)], 6, p_grey, caps=True)
+    add_lathe_z(GX, GD - 32, [(LEVELS[0] - 1, 9.2), (LEVELS[0] - 6, 9.2)], 6, p_grey, caps=True)
+    for fy in (82, 218, 445, 574, 797):
+        add_lathe_z(GX, GD, [(fy + 3, 8.2), (fy - 3, 8.2)], 6, p_grey, caps=True)
+        add_bar((GX, fy, GD - 2), (GX - 6, fy, W - 8), 7.0, p_blue_beam, depth=7.5, sides=3)
     tc = mark_tri('grey_pipe', tc)
 
-    m.build('Body', M, root)
+    # angle=62 keeps all boxes/bars/rails/rungs (90 deg) razor sharp while smoothing 6-sided pipes/clamps (60 deg) & 10-sided tanks (36 deg)
+    m.build('Body', M, root, angle=62)
     class _Obj:
         pass
     h = _Obj()
