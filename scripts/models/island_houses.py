@@ -784,6 +784,7 @@ def fort_tower():
     # Door in its stone frame with a dark room behind it.
     room = h.swatch(410, 850, 485, 940)
     for a, o in ((-1, 1), (1, -1)): x, d = X+a*264*math.sin(math.radians(15)), D-264*math.cos(math.radians(15)); put(h, [(x, h.g, d), (x, h.g, 60), (x, 748, 60), (x, 748, d)], rock, (o, 0, 0)); put(h, [(x, 748, d), (X, 748, D-264), (X, 748, 60), (x, 748, 60)], rock, (0, 0, -1))
+    put(h, [(377, 770, 60), (513, 770, 60), (513, 748, 60), (377, 748, 60)], rock, (0, 1, 0))
     door = [(402, h.g), (402, 838), (406, 820), (420, 805), (434, 799), (447, 793), (460, 799), (474, 805), (488, 820), (492, 838), (492, h.g)]
     h.push([(357, h.g), (357, 842), (362, 840), (362, 768), (533, 768), (533, 840), (538, 842), (538, h.g)]+door[::-1], -24, 60, back='front', sides=lambda q, n: (room if abs(sum(p.x/h.s+h.cx for p in q)/len(q)-447) < 50 else rock)(q, n), top=rock, under=room)
     put(h, [(402, h.g, 60), (492, h.g, 60), (492, 790, 60), (402, 790, 60)], h.front, (0, -1, 0)); h.box(402, 492, h.g+.7, h.g+3, -24, 60, h.dark)
@@ -800,7 +801,7 @@ def fort_tower():
         t = math.radians(O+45*i); x, d = X+79*math.cos(t), D+79*math.sin(t); column(h, x, d, [(230, 11), (241, 10.5), (245, 7.5), (280, 7.5), (289, 10)], 6, 415)
     vault = arch(424, 474, 234, 203, ((0, 0), (.05, .3), (.18, .55), (.33, .8), (.5, 1))); vault += [(479, 236), (479, 191), (416, 191), (416, 236), vault[0]]
     for i in range(8): merlon(h, X, D, 45*i, 77, 8, vault, 448, warm)
-    h.m.loft([ring(h, X, D, r, y, 8, O) for y, r in ((192, 78), (194, 107), (187, 108), (176, 90), (156, 91), (153, 84))], facet(h, X, D, 447, warm, warm), caps=False, flat=True); h.m.face(ring(h, X, D, 80, 192.5, 8, O)[::-1], warm, True)
+    h.m.loft([ring(h, X, D, r, y, 8, O) for y, r in ((192, 78), (194, 107), (187, 108), (176, 90), (156, 91), (153, 84))], facet(h, X, D, 447, warm, warm), caps=False, flat=True); h.m.face(ring(h, X, D, 84, 153, 8, O), warm, True); h.m.face(ring(h, X, D, 80, 192.5, 8, O)[::-1], warm, True)
     crown = aim(h, 313, 683, 461, 837, X-79, X+79, D-79, D+79)
     def dome(q, n):
         if n.z > .75 and q[0].z/h.s < h.g-96: return crown(q)
