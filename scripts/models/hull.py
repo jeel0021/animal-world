@@ -34,6 +34,10 @@ class Hull(House):
             t = ((ys[i:j+1]-ys[i])/(ys[j]-ys[i]))[:, None]; off = np.abs(curve[i:j+1, 1:]-(curve[i, 1:]*(1-t)+curve[j, 1:]*t)).max(1); n = int(off.argmax())
             return [i, j] if off[n] <= eps else cut(i, i+n)[:-1]+cut(i+n, j) if 0 < n < j-i else [i, j]
         rows = cut(0, len(ys)-1); C = curve.copy(); C[-1, 0] = y1; C[0, 0] = y0
+        # A one-pixel colour change at the foundation must not lift the wall.
+        if y1 == self.g:
+            while len(rows) > 2 and y1-C[rows[-2], 0] < 3:
+                rows.pop(-2)
         for a, b in zip(rows, rows[1:]):
             t, u = C[a], C[b]
             if u[0]-t[0] < 3: continue
@@ -108,7 +112,11 @@ class Hull(House):
         ref = V((0, 1, 0)) if abs(axis.y) < .95 else V((1, 0, 0))
         u = axis.cross(ref).normalized()*self.s*width/2
         v = axis.cross(u).normalized()*self.s*(depth or width)/2
-        self.m.loft([[p-u-v, p+u-v, p+u+v, p-u+v] for p in (a, b)], paint, flat=True)
+        rings = [[p-u-v, p+u-v, p+u+v, p-u+v] for p in (a, b)]
+        for p, ring in zip((a, b), rings):
+            if p.z == 0:
+                for q in ring: q.z = 0
+        self.m.loft(rings, paint, flat=True)
 
     def box(self, x0, x1, y0, y1, d0, d1, paint, front=None, side=None, back=None):
         def face(q, n):
