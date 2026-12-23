@@ -3546,31 +3546,72 @@ def roller(h, x, d, r, half, px, py, tread, n=10, size=None):
 
 def airliner():
     """Group 3. Round fuselage, swept wings with winglets, flap fairings, open engines on pylons, tail and landing gear."""
+    def rear(rgb):
+        # The projecting wing, nacelle and tailplane have their own surfaces.
+        raw = rgb.copy()
+        heal(rgb, (902, 523, 992, 547), 147, raw, None, 1)
+        heal(rgb, (902, 546, 1238, 606), 0, np.tile(raw[:, 1240:1385], (1, 11, 1)), None, 1)
+        heal(rgb, (648, 511, 764, 546), 0, np.repeat(raw[:, 772:773], rgb.shape[1], 1))
     def ready(rgb):
         raw = rgb.copy(); heal(rgb, (1163, 524, 1242, 551), -147, raw, None, 1); clean = rgb.copy(); xs = np.arange(rgb.shape[1]); clean = clean[:, np.where((xs > 767) & (xs < 1260), 767+(xs-767) % 145, xs)]
         heal(rgb, (912, 547, 1246, 606), 0, clean, None, 1); heal(rgb, (1384, 510, 1500, 548), 0, np.repeat(raw[:, 1376:1377], rgb.shape[1], 1), None, 2)
-        return dict(skin=(tiles(raw, 815, 506, 1000, 523, 370, 136), .6), belly=(tiles(raw, 800, 576, 925, 598, 375, 132), .6), cowl=(raw[573:635, 929:1017], 1), orange=(raw[547:557, 800:900], 1), dark=(raw[626:650, 209:219].transpose(1, 0, 2), 1), metal=(raw[590:618, 1020:1044], 1))
-    h = Works('Airliner', 'airliner', 'airliner', 36*284/875, wall=637, ready=ready); h.cx = 307; s, m = h.s, h.m; skin, belly, orange, dark, metal = [h.grain(k) for k in ('skin', 'belly', 'orange', 'dark', 'metal')]; X, Y = V((1, 0, 0)), V((0, 1, 0))
+        under = picture('buildings/airliner_bottom.webp')
+        mask = painted(under, studio(under))
+        heal(under, (753, 139, 783, 202), (0, 72))
+        for x in (678, 816):
+            heal(under, (x, 437, x+43, 549), (0, 128), np.tile(under[:, 746:789], (1, 36, 1)))
+        for x in (622, 859): heal(under, (x, 407, x+55, 463), (0, 68))
+        return dict(port=(picture('buildings/airliner_back.webp')[573:635, 1132:1219], 1), under=(spread(under[72:953, 480:1056], 32, mask[72:953, 480:1056]), .64), skin=(tiles(raw, 815, 506, 1000, 523, 370, 136), .6), belly=(tiles(raw, 800, 576, 925, 598, 375, 132), .6), cowl=(raw[573:635, 929:1017], 1), orange=(raw[547:557, 800:900], 1), dark=(raw[626:650, 209:219].transpose(1, 0, 2), 1), metal=(raw[590:618, 1020:1044], 1))
+    h = Works('Airliner', 'airliner', 'airliner', 36*284/875, wall=637, ready=ready, rear=rear); h.cx = 307; s, m = h.s, h.m; skin, belly, orange, dark, metal = [h.grain(k) for k in ('skin', 'belly', 'orange', 'dark', 'metal')]; X, Y = V((1, 0, 0)), V((0, 1, 0))
     U = lambda x: 513+(x-307)*.9; W = lambda d: 1494-d*1.662
     def above(q, n=None): return [h.A.uv('top', U(p.x/s+h.cx), min(1488, W(p.y/s))) for p in q]
+    def below(q, n=None):
+        return [h.A.uv('under', 288+p.x/s*.83, 5+p.y/s*1.01) for p in q]
+    def aft(q, n=None):
+        return [h.A.uv('back', 305-p.x/s, h.g-p.z/s) for p in q]
     def nose(q): return [h.A.uv('front', h.cx+p.x/s*1.02, float(np.interp(h.g-p.z/s, (499, 546, 558, 605), (477, 543, 556, 601)))) for p in q]
     def body(q, n):
         y = sum(p.y for p in q)/len(q)/s
         if y < 72 and n.y < -.3 and abs(n.x) < .72: return nose(q)
-        if abs(n.x) > .6 or n.y > .8 or y < 69: return h.side(q, n)
+        if n.y > .8: return [h.A.uv('back', 305-p.x/s*.75, 545+(h.g-p.z/s-528)*.67) for p in q]
+        if y > 740 and n.z < -.42:
+            return [h.A.uv('under', 288+p.x/s*.56, 5+p.y/s*.967) for p in q]
+        if n.z < -.66: return below(q)
+        if y > 740 and abs(n.x) > .60:
+            return [h.A.uv('left' if n.x < 0 else 'side', (1511-p.y/s if n.x < 0 else 637+p.y/s), min(h.g-p.z/s, 567-max(0, p.y/s-796)*.5)) for p in q]
+        if abs(n.x) > .6 or y < 69: return h.side(q, n)
         return (above(q) if 87 < y < 660 else skin(q, n)) if n.z > 0 else belly(q, n)
     st = [(637.5, 562, 572, 5, 2), (643, 550, 583, 17, 2), (658, 536, 592, 30, 2), (680, 519, 598, 40, 2), (706, 505, 602, 48, 2), (742, 499.5, 604.5, 52, 2), (1236, 499.5, 604.5, 52, 2), (1300, 499.5, 597, 49, 2), (1370, 501, 582, 40, 2), (1440, 507, 562, 26, 2), (1489, 515, 540, 11, 2)]
     outward(h, hull_rings(h, st, 16), body, smooth=True)
     for (a, y, z, r, _), (b, yy, zz, rr, _) in zip(st, st[1:]): h.solid(h.cx-r, h.cx+r, min(y, yy), a-h.w, b-h.w, max(z, zz))
     # the belly fairing between the wings
-    outward(h, [[h.at(307+x*k, 562+(y-562)*u, d) for x, y in ((-51, 562), (-50.5, 590), (-38, 607), (38, 607), (50.5, 590), (51, 562))] for d, k, u in ((258, .7, .4), (278, .9, .8), (302, 1, 1), (490, 1, 1), (514, .9, .8), (532, .7, .4))], lambda q, n: h.side(q, n) if abs(n.x) > .5 else belly(q, n))
+    outward(h, [[h.at(307+x*k, 562+(y-562)*u, d) for x, y in ((-51, 562), (-50.5, 590), (-38, 607), (38, 607), (50.5, 590), (51, 562))] for d, k, u in ((258, .7, .4), (278, .9, .8), (302, 1, 1), (490, 1, 1), (514, .9, .8), (532, .7, .4))], lambda q, n: h.side(q, n) if abs(n.x) > .5 else below(q) if n.z < -.5 else belly(q, n))
+    def tyre(x, d, radius, half, px, py):
+        # Nine tread facets, with each shoulder meeting the hub on its own side.
+        def rubber(q, n):
+            if abs(n.x) < .8: return dark(q, n)
+            return [h.A.uv('side' if n.x > 0 else 'left', px+(p.y/s-d)*.94 if n.x > 0 else 2148-px-(p.y/s-d)*.94, py-(p.z/s-radius)*.94) for p in q]
+        profile = [(-half*s, radius*.86*s), (0, radius*s), (half*s, radius*.86*s)]
+        # Start the tread on the ground even with an odd number of facets.
+        centre = h.at(x, h.g-radius, d)
+        m.loft([[centre+V((dx, r*math.sin(t), -r*math.cos(t))) for t in (i*math.tau/9 for i in range(9))]
+                for dx, r in profile], rubber, True)
+        h.solid(x-half, x+half, h.g-2*radius, d-radius, d+radius)
     # wings and tail planes, painted by the top picture along their own chord
     def foil(rows, pu, pl, pt, tip=True):
         for o in (1, -1):
             def paint(q, n):
                 out = []
                 for p in q:
-                    x = abs(p.x/s); a, b = [float(np.interp(x, [r[0] for r in rows], [r[i] for r in rows])) for i in (2, 3)]; k = min(.97, max(.03, (p.y/s-a)/(b-a))); u = float(np.interp(x, *pu)); v = float(np.interp(x, *pl)); w = float(np.interp(x, *pt)); out.append(h.A.uv('top', 513+u*o, v+(w-v)*k))
+                    x = abs(p.x/s); a, b = [float(np.interp(x, [r[0] for r in rows], [r[i] for r in rows])) for i in (2, 3)]; k = min(.97, max(.03, (p.y/s-a)/(b-a))); u = float(np.interp(x, *pu)); v = float(np.interp(x, *pl)); w = float(np.interp(x, *pt))
+                    if n.z >= 0: out.append(h.A.uv('top', 513+u*o, v+(w-v)*k))
+                    elif len(rows) == 2:
+                        d = (x-16)/101
+                        out.append(h.A.uv('under', 288+o*x*1.19, 736+75*d+k*(54-32*d)))
+                    else:
+                        v = np.interp(x, (40,129,272), (328,385,468))
+                        w = np.interp(x, (40,129,272), (450,456,490))
+                        out.append(h.A.uv('under', 288+o*x*.985, v+(w-v)*k))
                 return out
             outward(h, [[h.at(307+o*x, y-t*e, a+(b-a)*c) for c, e in ((0, 0), (.1, .5), (.4, .6), (1, 0), (.4, -.4), (.1, -.36))] for x, y, a, b, t in rows], paint, True, tip)
             for (x, y, a, b, t), (xx, yy, aa, bb, tt) in zip(rows, rows[1:]): l, r = sorted((307+o*x, 307+o*xx)); h.solid(l, r, min(y, yy)-6, (a+aa)/2, (b+bb)/2, max(y, yy)+6)
@@ -3583,27 +3624,33 @@ def airliner():
         x = 307+o*129.5; c = 600; at = h.at(x, c, 293)
         def cowl(q, n, x=x, o=o):
             out = []
-            for p in q: a = math.atan2(p.z/s-(h.g-c), abs(p.x/s+h.cx-x)+.01)/1.5708; out.append(h.A.uv('cowl', max(2, p.y/s-292), 31-27*a))
+            for p in q: a = math.atan2(p.z/s-(h.g-c), abs(p.x/s+h.cx-x)+.01)/1.5708; out.append(h.A.uv('port', 85-(p.y/s-293), 31-27*a) if n.x < 0 else h.A.uv('cowl', max(2, p.y/s-292), 31-27*a))
             return out
-        m.lathe(at, Y, [(0, 26.5*s), (2*s, 29.5*s), (13*s, 31*s), (45*s, 32*s), (82*s, 28*s)], 14, cowl, False)
-        fan = lambda q, n, o=o, x=x: [h.A.uv('front', 177.5+(p.x/s+h.cx-x), 596.5-(p.z/s-(h.g-c))) for p in q]; ring = lambda r, d: [h.at(x+r*math.sin(t), c-r*math.cos(t), d) for t in (math.tau*i/14 for i in range(14))]
+        m.lathe(at, Y, [(0, 26.5*s), (2*s, 29.5*s), (13*s, 31*s), (45*s, 32*s), (82*s, 28*s)], 12, cowl, False)
+        fan = lambda q, n, o=o, x=x: [h.A.uv('front', (177.5 if o < 0 else 435)+(p.x/s+h.cx-x), 596.5-(p.z/s-(h.g-c))) for p in q]; ring = lambda r, d: [h.at(x+r*math.sin(t), c-r*math.cos(t), d) for t in (math.tau*i/12 for i in range(12))]
         A, B, C = ring(26.5, 293), ring(22.5, 296), ring(21.5, 306)
-        for i in range(14): j = (i+1) % 14; m.face([A[j], A[i], B[i], B[j]], fan, True); m.face([B[j], B[i], C[i], C[j]], metal, True)
+        for i in range(12): j = (i+1) % 12; m.face([A[j], A[i], B[i], B[j]], fan, True); m.face([B[j], B[i], C[i], C[j]], metal, True)
         m.face(C[::-1], fan, True); m.lathe(h.at(x, c, 306), -Y, [(0, 6*s), (8*s, .5*s)], 8, fan)
-        E, F = ring(28, 375), ring(20, 375.5)
-        for i in range(14): j = (i+1) % 14; m.face([F[j], F[i], E[i], E[j]], metal, True)
-        m.lathe(h.at(x, c, 374), Y, [(0, 20*s), (12*s, 19*s), (38*s, 13*s), (39*s, 6*s), (50*s, .5*s)], 10, metal)
+        def exhaust(q, n):
+            return [h.A.uv('back', (178 if o > 0 else 434)-(p.x/s+h.cx-x), 600-(p.z/s-(h.g-c))) for p in q]
+        E, F, G, H = ring(28, 375), ring(20, 375.5), ring(14, 410), ring(12, 399)
+        for ring1, ring2, paint in ((E, F, exhaust), (F, G, metal), (G, H, exhaust)):
+            for i in range(12):
+                j = (i+1)%12
+                m.face([ring2[j], ring2[i], ring1[i], ring1[j]], paint, True)
+        m.face(H, exhaust, True)
         h.section(x-4.5, x+4.5, [(312, 570), (330, 565), (400, 552), (440, 554), (455, 566), (418, 580), (376, 580)], belly, belly); h.solid(x-30, x+30, 566, 291, 410, 626)
         # main gear: leg, brace, door and four wheels
-        x = 307+o*81; h.pipe([(x, 562, 446), (x, 604, 449), (x, 638, 449)], [5, 4.5, 3], 6, metal); h.rod((x-o*2, 612, 449), (x-o*34, 574, 449), 4, metal, 4); h.box(x-8, x+8, 635, 642, 446, 452, metal); h.box(x-2.2, x+2.2, 636, 641, 434, 463, metal); h.box(x+o*6-1, x+o*6+1, 580, 614, 432, 458, metal)
-        for d, px in ((436, 1073.5), (461, 1098)):
-            for w in (-12, 12): roller(h, x+w, d, 14.5, 6.5, px, 639, dark)
+        x = 307+o*81; h.pipe([(x, 562, 446), (x, 604, 449), (x, 638, 449)], [5, 4.5, 3], 6, metal); h.rod((x-o*2, 612, 449), (x-o*34, 574, 449), 4, metal, 4); h.box(x-2.2, x+2.2, 636, 641, 431, 466, metal); h.box(x+o*6-1, x+o*6+1, 580, 614, 432, 458, metal)
+        for d, px in ((433, 1073.5), (464, 1098)):
+            h.rod((x-9, 639, d), (x+9, 639, d), 5, metal, 4)
+            for w in (-12, 12): tyre(x+w, d, 14.5, 6.5, px, 639)
     # fin
     F = [(1330, 499.5), (1365, 484), (1384, 468), (1449, 377), (1458, 371.5), (1493, 371.5), (1458, 512), (1340, 508)]; half = lambda y: float(np.interp(y, (371, 500), (1.6, 6)))
-    outward(h, [[h.at(307+o*half(y), y, c-637) for c, y in F] for o in (-1, 1)], lambda q, n: h.side(q, n) if abs(n.x) > .6 else [h.A.uv('front', h.cx+p.x/s*.8, 373+(h.g-p.z/s-371)*.78) for p in q] if n.y < 0 and n.z < .9 else skin(q, n))
+    outward(h, [[h.at(307+o*half(y), y, c-637) for c, y in F] for o in (-1, 1)], lambda q, n: h.side(q, n) if abs(n.x) > .6 else aft(q) if n.y > .4 else [h.A.uv('front', h.cx+p.x/s*.8, 373+(h.g-p.z/s-371)*.78) for p in q] if n.y < 0 and n.z < .9 else skin(q, n))
     # nose gear with its two doors
     h.pipe([(307, 598, 109), (307, 642, 109)], [4, 2.6], 6, metal); h.box(299, 315, 640, 644, 107, 111, metal); h.rod((307, 622, 109), (307, 602, 128), 3, metal, 4)
-    for o in (1, -1): roller(h, 307+o*8.5, 109, 11.5, 4.5, 746, 642, dark); h.box(307+o*11-1, 307+o*11+1, 600, 614, 97, 122, skin, None, h.side)
+    for o in (1, -1): tyre(307+o*8.5, 109, 11.5, 4.5, 746, 642); h.box(307+o*11-1, 307+o*11+1, 600, 614, 97, 122, skin, None, h.side)
     return h
 
 def small_plane():
