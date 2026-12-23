@@ -361,7 +361,9 @@ s[(hamlet > .64) & ~port] = S['grass']
 s[old] = S['paving']; s[area['city']] = np.where((g > r+12), S['grass'], S['concrete'])[area['city']]; s[area['industry']] = S['concrete']; s[area['port']] = S['concrete']; apron = inside([(400, 945), (590, 945), (590, 1012), (400, 1012)]); s[apron] = S['concrete']
 for x, y, a, c in LILIES: s[(((PX-x)/a)**2+((PZ-y)/c)**2 < 1.1) & (h < -2.5)] = S['lily']
 s[sandbar & (d < 39)] = S['sand']
-s[(stream < 13)] = S['mud']; s[(below_dam < 19) & ~lake] = S['gravel']; s[(falls < 44) & ~lake] = np.where((slope > .5) | (falls < 18), S['rock'], S['moss'])[(falls < 44) & ~lake]; s[(fort < 125)] = S['stone']; s[(near < 4) & (s != S['concrete']) & (s != S['paving'])] = S['gravel']
+s[(stream < 13)] = S['mud']; s[(below_dam < 19) & ~lake] = S['gravel']; s[(falls < 44) & ~lake] = np.where((slope > .5) | (falls < 18), S['rock'], S['moss'])[(falls < 44) & ~lake]; s[(fort < 110) & (ripple < -.18)] = S['moss']
+court = np.hypot(PX-516, PZ-116)*3
+s[(court < 17) | ((fort < 86) & (ripple > .64))] = S['stone']; s[(near < 4) & (s != S['concrete']) & (s != S['paving'])] = S['gravel']
 
 # ---------- buildings: kind, x, z, yaw (0 looks south), turned to the nearest road where that makes sense
 kinds, houses, taken = [], [], np.zeros((NZ*2, NX*2), bool)
@@ -372,9 +374,11 @@ SIZE = dict(shop_house=(5.4, 5.3, 8.2), haveli=(9.4, 7, 12), apartment=(9, 8, 14
     cricket_ground=(174, 174, .8), sea_wall=(6, .5, 1.2), city_wall=(12, 4.2, 8), city_wall_tower=(9, 9, 11), temple_tower=(24, 24, 34), tile_house_c=(10, 8.5, 12), plant_block=(36.4, 13.4, 28), pipe_yard=(12.4, 6.5, 6), grey_hall=(26.1, 11.1, 10), tug_boat=(4.9, 14, 10), fish_pier=(4.6, 16, 8))   # metres wide, deep and high, as built by scripts/models
 def claim(x, z, w, dep, yaw, test=True):
     m = max(w, dep)/2; a = np.arange(-w/2, w/2+2.5, 2.5); c = np.arange(-dep/2, dep/2+2.5, 2.5); u, v = np.meshgrid(a, c); X, Z = x+u*math.cos(yaw)+v*math.sin(yaw), z-u*math.sin(yaw)+v*math.cos(yaw); i, j = ((X-X0)/5).astype(int), ((Z-Z0)/5).astype(int)
-    if test and (taken[j, i].any()): return False
+    if test and reservations[j, i].any(): return False
     if not test: taken[j, i] = True
     return True
+reservations = taken
+natural = h.copy()
 levelled = np.zeros_like(land)
 def level(x, z, w, dep, yaw, fit=False):
     """Flat ground under a building, so no side of it sinks in or hangs in the air. Gives its height."""
@@ -395,7 +399,7 @@ def put(kind, x, z, yaw=0, y=None, force=False, road=3.0):
     w, dep, _ = SIZE[kind]; mx, mz = x-math.sin(yaw)*dep/2, z-math.cos(yaw)*dep/2   # the origin is the middle of the front wall
     if not force:
         i, j = int((mx-X0)/STEP), int((mz-Z0)/STEP)
-        if not (0 < i < NX-1 and 0 < j < NZ-1) or d[j, i] < 12 or to_lake[j, i] < max(w, dep)/2+6 or stream[j, i] < max(w, dep)/2+11 or below_dam[j, i] < max(w, dep)/2+17 or any_road[j-1:j+3, i-1:i+3].min() < max(w, dep)/2+road or h[j:j+2, i:i+2].min() < SEA+.7 or np.ptp(h[j:j+2, i:i+2]) > 3 or not claim(mx, mz, w, dep, yaw): return False
+        if not (0 < i < NX-1 and 0 < j < NZ-1) or d[j, i] < 12 or to_lake[j, i] < max(w, dep)/2+32 or stream[j, i] < max(w, dep)/2+11 or below_dam[j, i] < max(w, dep)/2+17 or any_road[j-1:j+3, i-1:i+3].min() < max(w, dep)/2+road or h[j:j+2, i:i+2].min() < SEA+.7 or np.ptp(h[j:j+2, i:i+2]) > 3 or not claim(mx, mz, w, dep, yaw): return False
         fit = kind in ('village_house', 'village_hut', 'farm_barn', 'lake_house', 'hill_lodge', 'watch_hut')
         if y is None and not level(mx, mz, w, dep, yaw, fit): return False
     claim(mx, mz, w, dep, yaw, False)
@@ -413,19 +417,63 @@ for q, r_ in zip(laid, ROADS):   # a gate where the two main roads cross the wal
     for k in np.flatnonzero(np.sign(far[1:]) != np.sign(far[:-1])): p = q[0][k]; t = q[0][min(k+3, len(far)-1)]-q[0][max(k-3, 0)]; t = t*np.sign(t @ (p-np.array([ox, oz])))/np.linalg.norm(t); put('city_gate', *(p+t*5), math.atan2(*t), force=True)
 z = -20-OLD[2]*3   # the Old City: rows of houses back to back, lanes of 6 m between them
 MIX = 'tile_house_b tile_house_a haveli tile_house_a tile_house_b shop_house tile_house_low tile_house_a apartment tile_house_b sweet_shop tile_house_a garage tile_house_b tile_house_low haveli tile_house_c tile_house_b tile_house_c'.split()
-while z < -20+OLD[2]*3:
-    for yaw, front in ((0, z), (math.pi, z-17)):
-        x = -OLD[2]*3+28; run = 0
-        while x < OLD[2]*3+28:
-            kind = MIX[rnd.integers(len(MIX))]; w = SIZE[kind][0]
-            if math.hypot(x-28, front+25) < OLD[2]*3-22: put(kind, x+w/2, front, yaw, road=2)
-            x += w+.3; run += w
-            if run > 60: x += 6; run = 0
-    z += 23.5
+# A block has two continuous frontages separated by a walking lane.
+# Test against earlier blocks, not the coarse grid of the adjoining house.
+# Reserve the main street frontage first. Set the door five metres
+# behind the kerb and face the local tangent even on the curved approach.
+city_start = len(houses)
+for road in roads:
+    if road['name'] not in ('north_south', 'west_east'): continue
+    line = road['p']
+    run = np.r_[0., np.linalg.norm(np.diff(line, axis=0),axis=1).cumsum()]
+    for sign in (-1,1):
+        reservations = taken.copy()
+        last = -100
+        for pos in np.arange(0,run[-1],.75):
+            if pos < last+5: continue
+            index = min(len(line)-2,max(1,np.searchsorted(run,pos)))
+            tangent = line[index+1]-line[index-1]
+            face = sign*np.array([-tangent[1], tangent[0]])/np.linalg.norm(tangent)
+            x,z = np.array([np.interp(pos, run, axis) for axis in line.T])-face*(road['wide']/2+5)
+            if math.hypot(x-ox,z-oz)>351 or max(abs(x),abs(z))<164: continue
+            name = MIX[int(pos//11+sign)%len(MIX)]
+            w,dep,_ = SIZE[name]
+            if pos < last+w/2+1.1: continue
+            mx,mz = np.array([x,z])-face*dep/2
+            angle = math.atan2(*face)
+            if not claim(mx,mz,w,dep,angle): continue
+            put(name,x,z,angle,force=True)
+            last = pos+w/2
+print('Frontage houses', len(houses)-city_start)
+reservations = taken.copy()
+for row, z in enumerate(np.arange(-385, 356, 34)):
+    for x0 in np.arange(-373+row%2*26, 408, 66):
+        lane = rnd.uniform(3.5, 5.9)
+        for yaw, front in ((0, z-lane/2), (math.pi, z+lane/2)):
+            x = x0
+            for _ in range(4):
+                kind = rnd.choice(MIX)
+                w = SIZE[kind][0]
+                if math.hypot(x+w/2-ox, front-oz) < OLD[2]*3-22:
+                    put(str(kind), x+w/2, front, yaw, road=2)
+                x += w+.08
+print('Old City houses', len(houses)-city_start)
+reservations = taken
 for x, y, rad, style in VILLAGES:
-    want = int(rad*rad*9*3.14/330); names = {'village': ['village_house', 'village_house', 'village_hut', 'farm_barn'], 'lake': ['lake_house', 'village_house'], 'beach': ['beach_house', 'beach_cafe', 'beach_house']}[style]; done = 0
-    for _ in range(want*14):
-        a, q = rnd.random()*6.283, math.sqrt(rnd.random())*rad; done += put(names[rnd.integers(len(names))], *W(x+q*math.cos(a), y+q*math.sin(a)), rnd.integers(4)*math.pi/2+rnd.normal()*.12)
+    want = int(rad*rad*9*math.pi/330)
+    names = {'village': ['village_house','village_house','village_hut','farm_barn'],
+             'lake': ['lake_house','village_house'],'beach': ['beach_house','beach_cafe']}[style]
+    done = 0
+    for _ in range(want*3):
+        # A short lane and a small open yard shared by two facing rows.
+        a, q = rnd.random()*math.tau, math.sqrt(rnd.random())*rad
+        vx, vz = W(x+q*math.cos(a), y+q*math.sin(a))
+        turn = rnd.integers(4)*math.pi/2+rnd.uniform(-.25,.25)
+        c, t = math.cos(turn), math.sin(turn)
+        for side in (1,-1):
+            for u in (-14, 0, 14):
+                if done >= want: break
+                done += put(str(rnd.choice(names)), vx+c*u-t*side*4, vz-t*u-c*side*4, turn+(0 if side==1 else math.pi))
         if done >= want: break
 for kind, spots in dict(plant_block=[(712, 876), (738, 878)], grey_hall=[(700, 962), (752, 1030), (795, 1022)], pipe_yard=[(775, 945), (756, 905), (800, 968)], tower_spire=[(741, 550)], tower_slant=[(686, 575), (714, 584)], tower_fins=[(790, 558), (779, 592), (740, 698), (641, 610)], tower_slab=[(646, 718), (640, 574)], office_wing=[(742, 604), (690, 812)], civic_hall=[(724, 655)],
         tower_glass=[(714, 552), (804, 588), (702, 704)], tower_round=[(757, 700), (775, 640), (672, 640)], tower_flats=[(684, 712), (778, 702), (806, 640), (684, 772), (806, 716)], office_small=[(800, 622), (816, 630), (660, 770), (655, 796), (672, 545), (766, 530), (690, 640), (650, 640), (700, 612)],
@@ -465,7 +513,7 @@ for x, y in ((884, 352), (888, 392), (862, 488), (905, 545), (930, 700), (445, 1
 p, y = next(q for q, r_ in zip(laid, ROADS) if r_[0] == 'ring'); t = np.gradient(p, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); px, py = (p[:, 0]-40)/3+491, (p[:, 1]+20)/3+684.5; on = (px > 780) & (py > 520) & (py < 800)
 for at in np.arange(run[on][0], run[on][-1], 6.0):   # the low wall of the sea promenade, on the outer side of the ring road
     k = [np.interp(at, run, v) for v in (p[:, 0], p[:, 1], y, t[:, 0], t[:, 1])]; n = np.array([-k[4], k[3]]); n = n if n[0] < 0 else -n
-    if min(math.hypot(k[0]-a, k[1]-b) for a, b in (W(831, 667), W(806, 473))) > 34: put('sea_wall', k[0]-n[0]*8.2, k[1]-n[1]*8.2, math.atan2(*n), y=k[2]-.12, force=True)
+    if min(math.hypot(k[0]-a, k[1]-b) for a, b in (W(831, 667), W(806, 473))) > 34: put('sea_wall', k[0]-n[0]*8.2, k[1]-n[1]*8.2, math.atan2(*n), y=k[2]-.22, force=True)
 fx, fz = W(535, 107)
 def walls(cx, cz, R, gates, towers, y=None, ruin=False, look='fort_wall', tower='fort_tower'):
     """A round wall of short pieces, open at the gates: (x, z, half the opening)."""
@@ -476,12 +524,67 @@ def walls(cx, cz, R, gates, towers, y=None, ruin=False, look='fort_wall', tower=
     for i in range(towers):
         a = (i+.5)*math.tau/towers; x, z = cx+math.sin(a)*(R+3), cz+math.cos(a)*(R+3)
         if min(math.hypot(x-p, z-q)-m for p, q, m in gates) > 8: put(tower, x, z, a, y=y, force=True)
-p, y = next(q for q, r_ in zip(laid, ROADS) if r_[0] == 'fort_road'); k = int(np.argmax(np.hypot(p[:, 0]-fx, p[:, 1]-fz) < 116)); t = p[k-3]-p[k+3]; yaw = math.atan2(*t); gx_, gz_ = p[k]+t/np.linalg.norm(t)*6; put('fort_gate', gx_, gz_, yaw, y=float(y[k])-.05, force=True); walls(fx, fz, 118, [(p[k][0], p[k][1], 11)], 10, ruin=True)
-for x, z, yaw in ((fx-38, fz-42, .4), (fx+46, fz-20, -1.1), (fx+8, fz-70, 0)): put('fort_ruin', x, z, yaw, force=True)
+p, y = next(q for q, r_ in zip(laid, ROADS) if r_[0] == 'fort_road'); k = int(np.argmax(np.hypot(p[:, 0]-fx, p[:, 1]-fz) < 79)); t = p[k-3]-p[k+3]; yaw = math.atan2(*t); gx_, gz_ = p[k]+t/np.linalg.norm(t)*6; put('fort_gate', gx_, gz_, yaw, y=float(y[k])-.05, force=True); walls(fx, fz, 80, [(p[k][0], p[k][1], 11)], 10, ruin=True)
+# Short surviving inner ramparts flank the open approach court.
+for u, v, yaw in [(-38,-36,.4),(39,-23,-1.1),(7,-57,0),(29,39,.3),(-17,46,-.3),(5,4,.22)]:
+    put('fort_ruin',fx+u,fz+v,yaw,force=True)
+for u,v,yaw in [(-38,-14,0),(-25,-14,0),(15,-34,1.52),(16,-21,1.52),
+                (52,3,1.64),(51,16,1.64),(-26,22,.1),(-13,22,.1),(14,54,.3)]:
+    put('fort_wall_broken',fx+u,fz+v,yaw,force=True)
 cross = [(float(x), float(z)) for q, r_ in zip(laid, ROADS) if r_[0] in ('west_east', 'north_south') for x, z in q[0] if abs(math.hypot(x-ox, z-oz)-OLD[2]*3+4) < 6]; walls(ox, oz, OLD[2]*3-4, [(x, z, 11) for x, z in cross], 16, look='city_wall', tower='city_wall_tower')
 a, c = np.array(W(638, 436)), np.array(W(737, 452)); n = 13; yaw = math.atan2(-(c-a)[1], (c-a)[0])
 for i in range(n): m = a+(c-a)*(i+.5)/n; put('dam', m[0], m[1], yaw, y=LAKE+2.5-20, force=True)
 
+# Match all neighbouring plots simultaneously. Each entry links one
+# foundation to a ground vertex. Shared vertices pull the two floors
+# towards a common level, without forming a staircase between houses.
+def blend_plots():
+    ids, vertices = [], []
+    fixed = {'tug_boat', 'cargo_ship', 'fish_pier', 'dam', 'cricket_ground',
+             'sea_wall', 'stadium', 'jet_bridge', 'airliner', 'small_plane',
+             'terminal', 'port_crane', 'fort_gate', 'fort_tower', 'fort_wall',
+             'fort_wall_broken', 'fort_ruin'}
+    for index, (k, x, _, z, angle) in enumerate(houses):
+        if kinds[k] in fixed: continue
+        width, depth, _ = SIZE[kinds[k]]
+        c, t = math.cos(angle), math.sin(angle)
+        i, j = int((x-X0)/STEP), int((z-Z0)/STEP)
+        n = int(math.hypot(width/2, depth)/STEP)+3
+        part = np.s_[j-n:j+n+1, i-n:i+n+1]
+        dx, dz = gx[part]-x, gz[part]-z
+        u, v = dx*c-dz*t, dx*t+dz*c+depth/2
+        rows, cols = np.nonzero((abs(u)<width/2+5)&(abs(v)<depth/2+5))
+        vertices.extend((rows+j-n)*NX+cols+i-n)
+        ids.extend([index]*len(rows))
+    ids, vertices = np.array(ids), np.array(vertices)
+    cells, slots = np.unique(vertices, return_inverse=True)
+    count = np.bincount(ids, minlength=len(houses)).clip(1)
+    weight = np.bincount(slots)
+    change = (np.hypot(PX-748, PZ-757)*3 > 114)&~port&(near>5)&~block&~lake&(d>5)&(stream>10)&(below_dam>16)&(falls>16)
+    free = change.flat[cells]
+    h[:] = natural
+    for _ in range(72):
+        levels = np.bincount(ids, h.flat[vertices], minlength=len(houses))/count
+        target = np.bincount(slots, levels[ids])/weight
+        h.flat[cells[free]] = target[free]
+    # Soften only the earth around the plots. Keep the road edges, shore,
+    # riverbeds, and original flat start block pinned to their elevations.
+    pad = np.zeros_like(block)
+    pad.flat[cells] = True
+    edge = step(.001, .16, blur(pad.astype(float), 12))*change*~pad*step(7, 13, near)
+    for _ in range(25):
+        average = sum(np.roll(h, n, axis) for n in (-1,1) for axis in (0,1))/4
+        h[:] += edge*(average-h)
+    for index in np.unique(ids):
+        k, x, _, z, angle = houses[index]
+        w, depth, _ = SIZE[kinds[k]]
+        u, v = np.array([-w/2,w/2,w/2,-w/2]), np.array([0,0,-depth,-depth])
+        corners = height(x+u*math.cos(angle)+v*math.sin(angle), z-u*math.sin(angle)+v*math.cos(angle))
+        houses[index] = (k,x,float(corners.min())+min(.38, np.ptp(corners)*.5)-.04,z,angle)
+
+blend_plots()
+h[block] = 0
+slope = np.hypot(*np.gradient(h, STEP))
 # ---------- rocks: on the grey places of the picture, wide side downhill
 sorts, things = ['Banyan', 'Neem', 'Palm', 'Gulmohar', 'JungleTree', 'Pine', 'Mangrove', 'Coconut', 'Boulder', 'CliffTall', 'CliffWide', 'SeaRock', 'Banana', 'Hibiscus', 'Reed', 'Bracken', 'Fern', 'Grass'], []
 N = {n: i for i, n in enumerate(sorts)}; FOOT = dict(CliffTall=4.5, CliffWide=5, SeaRock=3.2, Boulder=1.4); down = np.arctan2(-np.gradient(h, axis=1), -np.gradient(h, axis=0)); full = taken.copy(); shore = (d < 30) & (stony > .2)
@@ -489,18 +592,20 @@ def rock(kind, j, i, size, sink):
     size = round(size*4)/4; x, z = gx[j, i]+rnd.uniform(-2, 2), gz[j, i]+rnd.uniform(-2, 2); r = FOOT[kind]*size; a, b = int((x-X0)/5), int((z-Z0)/5); q = max(1, round(r*1.05/5))
     if any_road[j, i] < r+3.5 or full[max(b-q, 0):b+q+1, max(a-q, 0):a+q+1].any(): return False
     full[max(b-q, 0):b+q+1, max(a-q, 0):a+q+1] = True; ang = np.arange(8)*.785; y = float(height(x+r*.6*np.cos(ang), z+r*.6*np.sin(ang)).min()); things.append((N[kind], x, y-sink*size, z, down[j, i]+rnd.normal()*.35, size)); return True
+for j,i in np.argwhere((fort < 74) & (court > 19) & (rnd.random(h.shape) < .14)):
+    rock('Boulder',j,i,rnd.uniform(.65,1.6),.4)
 spots = np.argwhere((stream > 17) & (below_dam > 23) & (falls > 19) & ((falls < 61) | (stony > .34) | (slope > .95)) & (d > -10) & ~lake & ~block & ~built & (fort > 140)); rnd.shuffle(spots); heads = []
 for j, i in spots:   # crags: a broad rock in the middle and smaller ones leaning on it
-    high = PZ[j, i] < 300; near_sea = d[j, i] < 12; gap = 40 if high else 30
+    high = PZ[j, i] < 300; near_sea = d[j, i] < 12; gap = 57 if high else 30
     if any((j-a)**2+(i-c)**2 < (gap/STEP)**2 for a, c in heads[-900:]): continue
-    size = rnd.uniform(2.2, 3.6) if high else rnd.uniform(1.2, 2.2); kind = 'SeaRock' if near_sea or rnd.random() < .35 else 'CliffWide'; size *= 1.5 if kind == 'SeaRock' else 1
-    if not rock(kind, j, i, size, 1.6): continue
+    size = rnd.uniform(2.2, 3.6) if high else rnd.uniform(1.2, 2.2); kind = 'SeaRock' if near_sea or (not high and rnd.random() < .35) else 'CliffWide'; size *= 1.5 if kind == 'SeaRock' else 1
+    if not rock(kind, j, i, size, 2.45 if high else 1.6): continue
     heads.append((j, i)); mine = full.copy()
-    for k in range(rnd.integers(3, 6)):
+    for k in range(rnd.integers(2 if high else 3, 5 if high else 6)):
         a = rnd.random()*6.283; q = FOOT[kind]*size*rnd.uniform(.75, 1.15)/STEP; b, c = int(j+q*math.sin(a)), int(i+q*math.cos(a))
         if not (0 < b < NZ-1 and 0 < c < NX-1) or d[b, c] < -12: continue
         full[max(2*0, int((gz[b, c]-Z0)/5)-9):int((gz[b, c]-Z0)/5)+10, max(0, int((gx[b, c]-X0)/5)-9):int((gx[b, c]-X0)/5)+10] = taken[max(0, int((gz[b, c]-Z0)/5)-9):int((gz[b, c]-Z0)/5)+10, max(0, int((gx[b, c]-X0)/5)-9):int((gx[b, c]-X0)/5)+10]
-        rock(('CliffTall', 'CliffWide', 'SeaRock')[rnd.choice(3, p=(.35, .45, .2))], b, c, size*rnd.uniform(.45, .85)/(1.5 if kind == 'SeaRock' else 1), 1.3)
+        rock(('CliffTall', 'CliffWide', 'SeaRock')[rnd.choice(3, p=(.03, .84, .13) if high else (.35, .45, .2))], b, c, size*rnd.uniform(.45, .85)/(1.5 if kind == 'SeaRock' else 1), 2.15 if high else 1.3)
     full |= mine
 for j, i in np.argwhere((d < -9) & (d > -45) & (stony > .12) & (rnd.random((NZ, NX)) < .012)): rock('SeaRock', j, i, rnd.uniform(.7, 1.5), .8)
 # ---------- trees and plants: thick where the picture is dark green
@@ -513,7 +618,13 @@ def grow(where, density, names, road=6.0, sizes=(.8, 1.25), low=False):
         done[j, i] = True; things.append((N[names[rnd.integers(len(names))]], x, float(height(x, z))-.06, z, rnd.random()*6.28, rnd.uniform(*sizes)))
 wild = green & ~built; J = s == S['jungle']
 grow((falls > 20) & (falls < 52) & (slope < 1), .38, 'Bracken Fern Hibiscus Boulder', 4, low=True)
-grow(J, .29+.20*dark, 'JungleTree JungleTree JungleTree Coconut Coconut Banyan Neem JungleTree Coconut Palm Gulmohar JungleTree', 7, (.8, 1.35)); grow(J, .31, 'Bracken Bracken Fern Banana Bracken Hibiscus', 3, low=True)
+yard = (fort < 113) & (court > 18) & green
+grow(yard,.085,'Neem Gulmohar Banyan',8)
+grow(yard,.46,'Bracken Grass Hibiscus Fern Grass',4,low=True)
+meadow = (approach < 165) & (fort > 145) & (PZ < 276) & (PZ > 143)
+grow(meadow & green, .24, 'Neem Banyan Pine JungleTree', 9)
+grow(meadow, .33, 'Bracken Hibiscus Fern Boulder Bracken', 3, low=True)
+grow(J, .27+.20*dark, 'JungleTree JungleTree JungleTree Coconut Coconut Banyan Neem JungleTree Coconut Palm Gulmohar JungleTree', 7, (.8, 1.35)); grow(J, .31, 'Bracken Bracken Fern Banana Bracken Hibiscus', 3, low=True)
 grow(wild & north & ~J, .24*dark, 'Pine Neem JungleTree Pine Banyan Neem JungleTree Gulmohar'); grow(wild & north & ~J, .07, 'Bracken Fern Hibiscus Grass Boulder Fern', 3, low=True)
 grow(wild & wet, .14, 'Mangrove Mangrove Mangrove Coconut JungleTree'); grow((s == S['mud']) & wet, .07, 'Mangrove'); grow(((s == S['mud']) | wild) & wet, .20, 'Reed Reed Reed Banana Bracken', 3, low=True)
 grow(wild & ~north & ~wet, .20*dark, 'Neem Coconut Coconut Gulmohar JungleTree Neem Palm Coconut Banyan'); grow(wild & ~north, .06, 'Hibiscus Fern Grass Banana Bracken', 3, low=True)
@@ -530,7 +641,7 @@ def skirt(q):   # how deep the bank of a road must reach on both sides
 def pack(q): a, c = skirt(q); return dict(name=q['name'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c])), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
 lv = lambda x, y: min((np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).min(), float(v[np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).argmin()])) for p, v in laid)[1]
 def on_road(x, y): x, z = W(x, y); p = np.concatenate([p for p, _ in laid]); return p[np.hypot(p[:, 0]-x, p[:, 1]-z).argmin()]
-PLACES = [[n, *f(W(*c)), r*3, *f(on_road(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (500, 121)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (806, 473)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
+PLACES = [[n, *f(W(*c)), r*3, *f(on_road(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (516, 116)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (806, 473)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
     ('Suryanagar', (735, 660), 120, (720, 675)), ('Stadium', (755, 759), 50, (735, 812)), ('Beach island', (957, 640), 80, (957, 640)), ('Beach island', (957, 780), 80, (957, 740)), ('Industrial area', (770, 940), 100, (739, 960)), ('Airport', (485, 985), 130, (480, 915)), ('Runway', (488, 1039), 30, (330, 1039)), ('Wetlands', (210, 930), 130, (90, 895)), ('Fishing village', (822, 330), 45, (856, 330)), ('Southern islands', (460, 1265), 70, (447, 1275)), ('Southern islands', (600, 1335), 90, (562, 1325)), ('Lighthouse', (850, 1395), 70, (815, 1398)))]
 data = dict(origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*f(W(*c)), round(lv(*c), 2), rad] for c, rad in ROUND], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in kinds}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps([[p[0], round((p[4]-40)/3+491), round((p[5]+20)/3+684.5)] for p in PLACES]))   # for the map in the app, in picture pixels

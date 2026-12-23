@@ -386,6 +386,19 @@ func _far_trees() -> void:
 			add_child(part)
 
 
+## Far rocks and their near collision hulls share the same slope and roll.
+func _plant_basis(i: int, sort: String, at: Vector3) -> Basis:
+	var turn := Basis(Vector3.UP, _plants[i * 6 + 4])
+	if sort == "CliffWide" and at.z < -1173.5:
+		var rise := height(at.x + 5.0, at.z) - height(at.x - 5.0, at.z)
+		var run := height(at.x, at.z + 5.0) - height(at.x, at.z - 5.0)
+		var normal := Vector3(-rise, 18.0, -run).normalized()
+		turn = Basis(Quaternion(Vector3.UP, normal)) * turn
+		if i % 4 == 0:
+			turn = turn * Basis(Vector3.RIGHT, PI * 0.5)
+	return turn.scaled(Vector3.ONE * _plants[i * 6 + 5])
+
+
 ## Cliffs are part of the shape of the land, so they are never hidden.
 func _far_rocks() -> void:
 	var cells := {}
@@ -397,7 +410,7 @@ func _far_rocks() -> void:
 		var key := [sort, floori(at.x / 400.0), floori(at.z / 400.0)]
 		if not cells.has(key):
 			cells[key] = []
-		cells[key].append([Transform3D(Basis(Vector3.UP, _plants[i * 6 + 4]).scaled(Vector3.ONE * _plants[i * 6 + 5]), at)])
+		cells[key].append([Transform3D(_plant_basis(i, sort, at), at)])
 	for key: Array in cells:
 		var middle: Vector3 = cells[key][0][0].origin
 		for item: Array in cells[key]:
@@ -726,7 +739,7 @@ func _prepare(tile: Vector2i) -> void:
 	for i: int in _things.get(tile, PackedInt32Array()):
 		var sort: String = data.sorts[int(_plants[i * 6])]
 		var at := Vector3(_plants[i * 6 + 1], _plants[i * 6 + 2], _plants[i * 6 + 3])
-		_add(groups, sort, at, Transform3D(Basis(Vector3.UP, _plants[i * 6 + 4]).scaled(Vector3.ONE * _plants[i * 6 + 5]), at))
+		_add(groups, sort, at, Transform3D(_plant_basis(i, sort, at), at))
 	for i: int in _houses.get(tile, PackedInt32Array()):
 		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
 		_add(groups, data.kinds[int(_built[i * 5])], at, Transform3D(Basis(Vector3.UP, _built[i * 5 + 4]), at))
