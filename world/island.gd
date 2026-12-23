@@ -4,6 +4,7 @@ extends Node3D
 ## with real houses, trees and solid ground. Everything that takes time is prepared on another thread.
 
 const Things := preload("res://scripts/things.gd")
+const Cover := preload("res://world/cover.gd")
 const PATH := "res://assets/island/"
 const TILE := 250.0
 const CHUNK := 500.0  ## far ground pieces
@@ -83,6 +84,9 @@ func _ready() -> void:
 	_sort()
 	_far_ground()
 	_far_things()
+	var cover := Cover.new()
+	cover.build(_built, data.kinds)
+	add_child(cover)
 	_water()
 	for road: Dictionary in data.roads:
 		_lay(road)

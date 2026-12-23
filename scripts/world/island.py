@@ -1,6 +1,6 @@
 """Turn the approved map picture into the island: ground height, surfaces, roads, water, trees and places for buildings.
 /Applications/Blender.app/Contents/Resources/*/python/bin/python3* scripts/world/island.py     (it only needs numpy and ffmpeg)
-Writes assets/island/ground.bin, things.bin and island.json for world/island.gd, and tmp/island.png to look at.
+Writes assets/island/ground.bin, cover.bin, things.bin and island.json for world/island.gd, and tmp/island.png to look at.
 Places are written in pixels of concept/map/island_map.webp. One pixel is 3 m, the crossroads (491, 684.5) is (40, -20) m, north is -z."""
 import json, math, subprocess, zlib
 import numpy as np
@@ -286,6 +286,9 @@ grow((s == S['sand']) & (d > 16), .05, 'Coconut', 5, (.75, 1.15)); grow(np.isin(
 grow((s == S['rock']) & north & (h > 8), .05, 'Pine Fern Bracken Boulder', 6, low=True)
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = np.where((np.abs(gx) < BLOCK) & (np.abs(gz) < BLOCK), h-3, h).astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
+# The land that hides things behind it (world/cover.gd): a point every 25 m, never above the ground the game shows, near (5 m) or far (50 m)
+far = hi[::10, ::10]; J, I = np.mgrid[:NZ, :NX]; j, i = np.minimum(J//10, far.shape[0]-2), np.minimum(I//10, far.shape[1]-2); v, u = J/10-j, I/10-i; a, b, c, e = far[j, i], far[j, i+1], far[j+1, i], far[j+1, i+1]
+low = np.pad(np.minimum(hi, np.where(u+v <= 1, a+(b-a)*u+(c-a)*v, e+(c-e)*(1-u)+(b-e)*(1-v))), 5, 'edge'); low = np.lib.stride_tricks.sliding_window_view(low, (11, 11))[::5, ::5].min((2, 3))-1; (OUT/'cover.bin').write_bytes(low.astype('<f4').tobytes())
 T = np.array(order, np.float32); H = np.array(houses, np.float32); (OUT/'things.bin').write_bytes(T.astype('<f4').tobytes()+H.astype('<f4').tobytes()); f = lambda a, n=2: [round(float(v), n) for v in np.ravel(a)]
 def skirt(q):   # how deep the bank of a road must reach on both sides
     t = np.gradient(q['p'], axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; o = q['wide']/2+2.6; return [np.minimum(height(q['p'][:, 0]+n*t[:, 1]*o, q['p'][:, 1]-n*t[:, 0]*o)-.25, q['y']-.5) for n in (1, -1)]
