@@ -70,6 +70,96 @@ def fort_tower():
     h.solid(199, 691, 377, 2, 494)
     return h
 
+def area(shape, poly):
+    """Group 3. Pixels of a picture inside a polygon of (px, py) points."""
+    ys, xs = np.mgrid[0:shape[0], 0:shape[1]]; m = np.zeros(shape[:2], bool)
+    for (a, b), (c, d) in zip(poly, poly[1:]+poly[:1]):
+        if b != d: m ^= ((ys < b) != (ys < d)) & (xs < (c-a)*(ys-b)/(d-b)+a)
+    return m
+
+def heal(rgb, poly, move, src=None, rows=None, soft=4):
+    """Group 3. Clean wall paint over a part that is now real: the same courses taken from a clean place `move` pixels aside, of the same picture or of the other view.
+    poly may be a box (left, top, right, bottom). rows: a function from the rows here to the rows there."""
+    if not isinstance(poly[0], tuple): l, t, r, b = poly; poly = [(l, t), (r, t), (r, b), (l, b)]
+    dx, dy = move if isinstance(move, tuple) else (move, 0); m = area(rgb.shape, poly).astype(np.float32); src = rgb.copy() if src is None else src
+    for _ in range(soft): m = (m+np.roll(m, 1, 0)+np.roll(m, -1, 0)+np.roll(m, 1, 1)+np.roll(m, -1, 1))/5
+    ys, xs = np.nonzero(m > .01); to = (rows(ys) if rows else ys)+dy; w = np.minimum(m[ys, xs]*1.6, 1)[:, None]; rgb[ys, xs] = rgb[ys, xs]*(1-w)+sample(src, xs+dx, to)*w
+
+def sample(rgb, x, y):
+    """Group 3. Colours between the pixels."""
+    x, y = np.clip(x, 0, rgb.shape[1]-1.001), np.clip(y, 0, rgb.shape[0]-1.001); i, j = np.asarray(x).astype(int), np.asarray(y).astype(int); u, v = (x-i)[..., None], (y-j)[..., None]
+    return rgb[j, i]*(1-u)*(1-v)+rgb[j, i+1]*u*(1-v)+rgb[j+1, i]*(1-u)*v+rgb[j+1, i+1]*u*v
+
+def straight(rgb, path, width):
+    """Group 3. A bent or leaning beam of the picture laid out as a straight strip, left to right."""
+    p = np.array(path, float); long = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); t = np.arange(int(long[-1])); c = np.stack([np.interp(t, long, p[:, i]) for i in (0, 1)], 1)
+    g = np.gradient(c, axis=0); g = np.stack([np.convolve(np.pad(g[:, i], 6, 'edge'), np.ones(13)/13, 'valid') for i in (0, 1)], 1); g /= np.linalg.norm(g, axis=1)[:, None]; o = np.arange(int(width))-(width-1)/2
+    return sample(rgb, c[None, :, 0]-g[None, :, 1]*o[:, None], c[None, :, 1]+g[None, :, 0]*o[:, None])
+
+class Works(Hull):
+    """Group 3. A building whose stairs, rails and pipes are real. ready(rgb) gets the picture in memory before it goes on the atlas: it heals the places where such a part was drawn and may return
+    more sheets of paint cut out of the same picture, name -> (rows of colour, detail). views: size of the two plain views on the atlas, small when the sheets carry the wall."""
+    def __init__(self, *a, ready=None, views=1, **k):
+        import house; plain = house.Atlas
+        def atlas(crops, size):
+            rgb = picture(crops['front'][0]); grey = studio(rgb); real = painted(rgb, grey); more = (ready(rgb) if ready else None) or {}; new, masks = {}, {}
+            for n, (f, l, t, r, b, d) in crops.items():
+                if n == 'top': new[n] = (f, l, t, r, b, d); continue
+                q = real[t:b, l:r]; masks[n] = object_mask(rgb[t:b, l:r], grey) | q; new[n] = (spread(rgb[t:b, l:r], 48, q), l, t, r, b, d*views)
+            for n, (c, d) in more.items(): masks[n] = np.ones(c.shape[:2], bool); new[n] = (c, 0, 0, c.shape[1], c.shape[0], d)
+            return plain(new, size, masks=masks)
+        house.Atlas = atlas
+        try: super().__init__(*a, **k)
+        finally: house.Atlas = plain
+    def save(self): self.m.build('Body', self.M, self.root, angle=55); save(self.name, self.folder)   # pipes with few sides still look round
+    def quad(self, pts, name, uv):
+        """A face with its own place on a sheet of paint."""
+        self.m.face(pts, lambda q, n: [self.A.uv(name, *p) for p in uv], True)
+    def grain(self, name, box=None, turn=False):
+        """Paint for beams, pipes and boards: the strip runs along the longest edge at its own scale, starting anywhere in it."""
+        l, t, r, b = box or self.A.at[name][4:]
+        def paint(pts, n=None):
+            u = max((p-pts[i-1] for i, p in enumerate(pts)), key=lambda e: e.length).normalized(); no = (pts[1]-pts[0]).cross(pts[-1]-pts[0]).normalized(); v = no.cross(u)
+            if turn: u, v = v, u
+            if u.x+u.y+u.z*.5 < 0: u, v = -u, -v
+            q = np.array([(p.dot(u), p.dot(v)) for p in pts])/self.s; q -= q.min(0); w, h = q.max(0); k, j = min(1, (r-l-2)/max(w, .01)), min(1, (b-t-2)/max(h, .01)); seed = abs(math.sin(pts[0].x*12.9+pts[0].y*78.2+pts[0].z*37.7)*43758.5) % 1
+            x, y = l+1+(r-l-2-w*k)*seed, t+1+(b-t-2-h*j)/2; return [self.A.uv(name, x+a*k, y+c*j) for a, c in q]
+        return paint
+    def rod(self, a, b, thick, paint, sides=4):
+        """A straight round bar without ends."""
+        self.pipe([a, b], thick/2, sides, paint)
+    def pipe(self, path, r, sides, paint, caps=False): self.m.tube([self.at(*p) for p in path], r*self.s, sides, paint, caps)
+    def skin(self, r, phi, n):
+        """Radius of a wall of n flat sides at an angle, so parts end inside it."""
+        return r*math.cos(math.pi/n)/math.cos(math.radians((phi % (360/n))-180/n))
+    def ring(self, x, d, r, phi, y): return (x+r*math.sin(math.radians(phi)), y, d-r*math.cos(math.radians(phi)))
+    def chip(self, x, d, r, phi, w, y0, y1, t, face, edge):
+        """A plate or clamp on a round wall. phi: 0 is the front, 90 the right side."""
+        q = math.radians(phi); out, along = V((math.sin(q), -math.cos(q), 0)), V((math.cos(q), math.sin(q), 0)); c = self.at(x, 0, d); c.z = 0
+        a, b = [[c+(out*k+along*e)*self.s+V((0, 0, (self.g-y)*self.s)) for e, y in ((-w/2, y1), (w/2, y1), (w/2, y0), (-w/2, y0))] for k in (r, r+t)]
+        self.m.face(b, face, True)
+        for i in range(4): j = (i+1) % 4; self.m.face([a[i], a[j], b[j], b[i]], edge, True)
+    def wedge(self, pts):
+        """A sloped or round thing you can walk on or against: the convex shape round the points."""
+        import bmesh; b = bmesh.new(); [b.verts.new(self.at(*p)) for p in pts]; bmesh.ops.convex_hull(b, input=b.verts); bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context='VERTS')
+        c = Mesh(lambda q, n: [(0, 0)]*len(q)); [c.face([v.co.copy() for v in f.verts]) for f in b.faces]; b.free(); self.cols += 1; c.build(f'Solid{self.cols}-convcolonly', self.M, self.root)
+    def flight(self, x, d, r0, r1, path, steps, tread, riser, side, rail, high, post, thick=6, band=20, sides=24):
+        """Stair round a tower. path: (phi, py) of the treads, phi 0 at the front, 90 at the right side. side: paint of the outer cheek, rail: of the bars."""
+        phis, rows = map(np.array, zip(*path)); at = lambda y: float(np.interp(-y, -rows, phis)); R = lambda r, p, y: self.at(*self.ring(x, d, r, p, y)); face = self.m.face; y = [rows[0]+(rows[-1]-rows[0])*i/steps for i in range(steps+1)]
+        o = r1-4
+        for i in range(steps):
+            a, b = at(y[i]), at(y[i+1]); m, k = self.skin(r0, a, sides)-1, self.skin(r0, b, sides)-1
+            face([R(m, a, y[i]), R(r1, a, y[i]), R(r1, a, y[i+1]), R(m, a, y[i+1])], riser, True); face([R(m, a, y[i+1]), R(r1, a, y[i+1]), R(r1, b, y[i+1]), R(k, b, y[i+1])], tread, True)
+            face([R(k, b, y[i+1]+5), R(o, b, y[i+1]+5), R(o, a, y[i+1]+5), R(m, a, y[i+1]+5)], riser, True); face([R(o, a, y[i]+5), R(m, a, y[i]+5), R(m, a, y[i+1]+5), R(o, a, y[i+1]+5)], riser, True)
+        n = max(2, round((phis[-1]-phis[0])/9)); p = np.linspace(phis[0], phis[-1], n+1); q = np.interp(p, phis, rows)
+        for (a, u), (b, v) in zip(zip(p, q), zip(p[1:], q[1:])):
+            lo, hi = band*.55, -band*.45
+            face([R(r1, a, u+lo), R(r1, b, v+lo), R(r1, b, v+hi), R(r1, a, u+hi)], side, True); face([R(o, a, u+hi), R(r1, a, u+hi), R(r1, b, v+hi), R(o, b, v+hi)], side, True)
+            face([R(o, b, v+lo), R(o, a, u+lo), R(o, a, u+hi), R(o, b, v+hi)], side, True); face([R(o, a, u+lo), R(o, b, v+lo), R(r1, b, v+lo), R(r1, a, u+lo)], side, True)
+            m = (a+b)/2; w = (u+v)/2; self.wedge([(*self.ring(x, d, r, e, z),) for r in (r0-6, r1) for e, z in ((a, u), (b, v), (a, u+26), (b, v+26))])
+        self.pipe([self.ring(x, d, r1-3, a, u-high) for a, u in zip(p, q)], thick*.62, 4, rail)
+        for a in np.linspace(phis[0]+.5, phis[-1], post): u = float(np.interp(a, phis, rows)); self.rod(self.ring(x, d, r1-3, a, u), self.ring(x, d, r1-3, a, u-high), thick, rail, 3)
+
 def lighthouse():
     h = Hull('Lighthouse', 'lighthouse', 'lighthouse', 25, wall=937)
     shaft(h, 464, 131, [(990, 155), (912, 145), (905, 135), (322, 92),
@@ -95,25 +185,43 @@ def chimney():
     return h
 
 def storage_tank():
-    h = Hull('StorageTank', 'storage_tank', 'storage_tank', 11, wall=842)
-    # Both elevations include the same stair. The far half uses clean steel
-    # below its upper landing and above the bottom flight.
-    def paint(q, n):
-        if abs(n.z) > .7: return h.flat(q, n)
-        def uv(p):
-            y = h.g-p.z/h.s
-            angle = math.atan2(p.x/h.s+h.cx-409, 296-p.y/h.s)
-            if n.y < 0:
-                return h.A.uv('front', 408+angle*189, max(172, y))
-            local = math.sin(angle-math.atan2(n.x, -n.y))
-            if upper: return h.A.uv('front', 342+local*286, max(172, y))
-            return h.A.uv('side', 1120+local*286, y)
-        upper = sum(h.g-p.z/h.s for p in q)/len(q) < 393
-        return [uv(p) for p in q]
-    h.m.loft([[h.at(409+r*math.sin(t), y, 296-r*math.cos(t))
-               for t in (i*math.tau/20 for i in range(20))]
-              for y, r in [(880, 310), (844, 310), (842, 299), (393, 299), (174, 299), (157, 290)]], paint)
-    h.solid(154, 666, 160, 39, 552)
+    X, D, R = 409, 296, 299; rows = [0, 156, 291, 455, 625, 844, 880, 1024]; there = [0, 172, 308, 461, 629, 842, 878, 1024]
+    def ready(rgb):
+        raw = rgb.copy(); more = dict(beam=(straight(raw, [(150, 765), (201, 715), (242, 685), (285, 657), (335, 625), (387, 597), (420, 577), (525, 520)], 19), 1),
+            bar=(raw[861:875, 110:164], 1), plate=(raw[646:697, 309:341], 1), pipe=(raw[242:412, 203:217].swapaxes(0, 1), 1), thin=(raw[352:486, 245:256].swapaxes(0, 1), 1),
+            clamp=(raw[223:237, 180:232], 1), tread=(raw[616:624, 292:311], 1), riser=(raw[616:624, 292:311]*.72, 1), sill=(raw[859:877, 108:165], 1))
+        heal(rgb, [(170, 600), (240, 543), (300, 512), (400, 462), (500, 412), (620, 347), (650, 325), (650, 545), (550, 625), (500, 640), (440, 675), (345, 735), (300, 745), (240, 795), (170, 840)], 700, raw, lambda y: np.interp(y, rows, there), 8)
+        heal(rgb, (176, 150, 274, 882), 92)
+        heal(rgb, [(870, 310), (905, 270), (975, 222), (1030, 188), (1080, 160), (1120, 135), (1204, 140), (1204, 278), (1150, 290), (1100, 325), (1010, 392), (975, 420), (926, 475), (880, 530)], -651, raw, lambda y: np.interp(y, there, rows), 8); heal(rgb, (1322, 160, 1445, 884), -118)
+        # The wall rolled out from 45 degrees left of the front to the back of the right side. The other half repeats it.
+        w = round(math.pi*R); p = np.radians(np.arange(-20, w+20)/w*180-45); y = np.arange(156, 881.)[:, None]; sag = np.clip((455-y)/300, 0, 1); a = sample(rgb, X+R*np.sin(p)[None], y+9*np.sin(p)**2*sag); b = sample(rgb, 1137+297*np.sin(p-math.pi/2)[None], np.interp(y, rows, there)+8*np.cos(p)**2*sag)
+        t = np.clip((np.arange(-20, w+20)-w/2)/40+.5, 0, 1)[None, :, None]; c = a*(1-t)+b*t; f = np.linspace(0, 1, 40)[None, :, None]; k = np.median(c, 0); k = np.stack([np.convolve(np.pad(k[:, i], 4, 'edge'), np.ones(9)/9, 'valid') for i in range(3)], 1); c = np.clip(c*(k.mean(0)/k)[None], 0, 1); c[:, :40] = c[:, -40:] = c[:, :40]*f+c[:, -40:]*(1-f); more['wall'] = (c[:, 20:-20], 1); return more
+    h = Works('StorageTank', 'storage_tank', 'storage_tank', 11, wall=842, ready=ready, views=.2)
+    n = 24; w = round(math.pi*R); ph = [i*360/n-180 for i in range(n+1)]; ring = lambda r, y: [h.at(*h.ring(X, D, r, p, y)) for p in ph]
+    def band(r, y, q, z, v0, v1):
+        a, b = ring(r, y), ring(q, z)
+        for i in range(n): u = ((ph[i]+45) % 180)/180*w; e = u+w/n*2; h.quad([a[i], a[i+1], b[i+1], b[i]], 'wall', [(u, v0-156), (e, v0-156), (e, v1-156), (u, v1-156)])
+    band(310, 880, 310, 844, 879, 846); band(310, 844, R, 842, 847, 842); band(R, 842, R, 182, 842, 183); band(R, 182, 304, 180, 184, 181); band(304, 180, 304, 158, 181, 160); band(304, 158, 292, 158, 162, 157); band(292, 158, 292, 170, 157, 168)
+    h.m.face(ring(292, 170)[:-1], h.flat, True); h.m.face(ring(310, 880)[:0:-1], h.dark, True)
+    beam, bar, pipe, thin = (h.grain(k) for k in ('beam', 'bar', 'pipe', 'thin')); clamp = h.grain('clamp'); plate = lambda q, n: [h.A.uv('plate', *p) for p in ((1, 50), (31, 50), (31, 1), (1, 1))]
+    h.flight(X, D, R, 339, [(-62, 866), (-38, 705), (0, 566), (45, 432), (66, 338), (90, 246), (92, 233)], 34, h.grain('tread'), h.grain('riser'), beam, bar, 90, 18)
+    # The landing at the top and the foot plate
+    P = lambda r, p, y: h.at(*h.ring(X, D, r, p, y))
+    for a, b, y, z, k in ((92, 104, 232, 250, 'beam'), (-68, -62, 858, 880, 'sill')):
+        g = h.grain(k); h.m.loft([[P(R-2, a, v), P(339, a, v), P(339, b, v), P(R-2, b, v)] for v in (z, y)], g, True, True, True)
+    end = [h.ring(X, D, 336, 92, 142), h.ring(X, D, 336, 103, 142), h.ring(X, D, 303, 103, 142)]; h.pipe(end, 3.7, 4, bar)
+    for r, p in ((336, 103), (320, 103), (303, 103), (336, 97)): h.rod(h.ring(X, D, r, p, 233), h.ring(X, D, r, p, 142), 6, bar, 3)
+    h.rod(h.ring(X, D, 336, -61.5, 870), h.ring(X, D, 336, -61.5, 776), 7, bar)
+    for p, y in ((-16.5, 646), (22, 533), (55, 398), (97, 252)): h.chip(X, D, h.skin(R, p, n)-1.2, p, 32, y, y+50, 6, plate, beam); h.rod(h.ring(X, D, 302, p, y+40), h.ring(X, D, 336, p, y-(18 if p < 90 else 6)), 9, beam)
+    # Two pairs of pipes: one beside the front, one towards the back of the right side
+    for p, q, e, top, foot, turn in ((-39, -30.5, 0, 165, 832, -9), (134, 146, 14, 166, 836, 9)):
+        a = lambda r, v, y: h.ring(X, D, r, v, y)
+        h.pipe([a(306, p-turn*.75, top-2), a(308, p-turn*.35, top-1), a(310, p-turn*.08, top+5), a(310, p, top+17), a(310, p, foot-12), a(312, p+turn*.3, foot+3), a(322, p+turn*.8, foot+4), a(328, p+turn, foot+18), a(328, p+turn, 880)], 18, 7, pipe, True); h.pipe([a(306, p-turn*.62, top-2), a(306, p-turn*.76, top-2)], 21, 8, clamp, True)
+        low = 632 if p < 0 else foot+4
+        h.pipe([a(296, q, top+34), a(304, q, top+34), a(306, q, top+44), a(306, q, low)], 7.5, 5, thin)
+        for y in (229+e, 425+e*.8, *((644,) if p > 0 else ())): h.chip(X, D, h.skin(R, p, n)-1.2, p, 52, y-7, y+7, 33, clamp, clamp)
+        for y in (340+e*.8, 495+e*.3, *((721,) if p > 0 else ())): h.chip(X, D, h.skin(R, q, n)-1.2, q, 28, y-6, y+6, 18, clamp, clamp)
+    h.wedge([h.ring(X, D, r, p, y) for p in ph[:-1:2] for r, y in ((302, 880), (302, 160))])
     return h
 
 def control_tower():
