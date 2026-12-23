@@ -54,22 +54,6 @@ def shaft(h, x, d, profile, count, side_x, side_radius, front_angle=math.pi/4):
     h.m.loft([[h.at(x+r*math.sin(t), y, d-r*math.cos(t))
                for t in (i*math.tau/count for i in range(count))] for y, r in profile], paint)
 
-def fort_tower():
-    h = Hull('FortTower', 'fort_tower', 'fort_tower', 17, wall=866)
-    shaft(h, 445, 248, [(960, 273), (919, 273), (910, 264), (754, 264),
-        (738, 274), (726, 264), (575, 264), (562, 274), (547, 264),
-        (410, 264), (395, 274), (377, 264)], 10, 1110, 240)
-    rock = h.swatch(995, 433, 1125, 528, 'side')
-    for i in range(10):
-        t = math.tau*i/10
-        a, b = 445+225*math.sin(t), 248-225*math.cos(t)
-        h.box(a-34, a+34, 281+(i%3)*10, 380, b-35, b+35, rock, h.front if i == 0 else None)
-    h.turret(446, 248, [(195, 94), (179, 94), (167, 79), (126, 69), (98, 32), (89, 10), (42, 3)], 6)
-    for x in (383, 509):
-        for d in (195, 301): h.box(x-10, x+10, 191, 379, d-10, d+10, h.swatch(371, 207, 384, 270))
-    h.solid(199, 691, 377, 2, 494)
-    return h
-
 def lighthouse():
     h = Hull('Lighthouse', 'lighthouse', 'lighthouse', 25, wall=937)
     shaft(h, 464, 131, [(990, 155), (912, 145), (905, 135), (322, 92),
@@ -177,27 +161,6 @@ def warehouse():
     h.box(48, 995, 339, h.g, 0, 418, h.flat, h.front, h.side, h.back)
     h.box(38, 1006, 290, 344, -12, 430, h.flat, h.front, h.side, h.front)
     h.solid(48, 995, 339, 0, 418)
-    return h
-
-def fort_gate():
-    h = Hull('FortGate', 'fort_gate', 'fort_gate', 24, wall=1210)
-    masonry = h.patch(1222, 307, 1310, 370, 'side')
-    for x in (157, 805):
-        h.turret(x, -110, [(959, 115), (882, 110), (868, 100),
-            (648, 98), (644, 108), (618, 108), (614, 98), (419, 98),
-            (416, 108), (391, 108), (386, 98), (201, 98), (166, 116),
-            (150, 116), (144, 99), (78, 99), (65, 13)], 12, sample=x)
-        h.solid(x-90, x+90, 78, -200, -20)
-    # The doors in the painting are open in play. Keep the arch and its reveals.
-    for a, b in ((218, 401), (564, 742)):
-        h.box(a, b, 248, h.g, -52, 274, masonry, h.front, h.side, h.front)
-        h.solid(a, b, 248, -52, 274)
-    h.push([(218, 249), (218, 178), (343, 226), (432, 165), (486, 165),
-            (552, 228), (660, 180), (742, 182), (742, 249)], -52, 274,
-           back='front', sides=masonry, top=masonry)
-    h.box(401, 564, 248, 727, -52, 274, masonry, h.front, None, h.front)
-    h.solid(401, 564, 248, -52, 274, 727)
-    h.box(332, 632, 299, 509, -83, -52, masonry, h.front)
     return h
 
 def city_gate():
@@ -683,6 +646,168 @@ def watch_hut():
         h.bar((478, y, lean(y)), (564, y, lean(y)), 11, lambda q, n: h.front(q) if n.y < -.8 else leaf(q, n))
         for x in (473, 569): h.timber((x, y-9, lean(y-9)), (x, y+9, lean(y+9)), 25, h.swatch(275, 640, 305, 660))
     h.solid(226, 808, 491, -22, 246, 541)
+    return h
+
+def drum(h, x, d, profile, top, under, window, clean, count=16):
+    """Group 2. Round tower. The front quarter wears the front picture. The quarter beside it goes on with it, mirrored at the seam, up to the middle of its window,
+    and from there round the back the calm half beside the column clean is used. window, clean: middle columns of the windows of this tower and of the calm one.
+    profile: (row, radius) from the foot up. top, under: paints of ledges seen from above and from below."""
+    def paint(q, n):
+        if abs(n.z) > .75: return (top if n.z > 0 else under)(q, n)
+        a, b = (lambda p: p.x/h.s+h.cx-x), (lambda p: p.y/h.s-d)
+        if abs(n.y) > abs(n.x): col = (lambda p: x+a(p)) if n.y < 0 else (lambda p: clean+abs(a(p)))
+        elif n.y < 0: col = lambda p: window-b(p)*(1 if n.x > 0 else -1)
+        else: col = lambda p: clean+abs(b(p))
+        return h.A.face('front', [(col(p), h.g-p.z/h.s) for p in q])
+    rings = [[h.at(x+r*math.cos(t), y, d+r*math.sin(t)) for t in (math.tau*i/count for i in range(count))] for y, r in profile]
+    h.m.loft(rings, paint, caps=False, flat=False); h.m.face(rings[0][::-1], h.dark, True)
+
+def facet(h, x, d, sample, top, under, view='front'):
+    """Group 2. Paint for a tower with flat sides or a turned part round x, d: every side wears the picture straight from the front, round its middle column sample."""
+    def paint(q, n):
+        if abs(n.z) > .8: return (top if n.z > 0 else under)(q, n)
+        k = math.hypot(n.x, n.y); return h.A.face(view, [(sample+((p.x/h.s+h.cx-x)*-n.y+(p.y/h.s-d)*n.x)/k, h.g-p.z/h.s) for p in q])
+    return paint
+
+def ring(h, x, d, radius, y, count, turn=0.0):
+    """Group 2. Corner points of a level ring, turn in degrees."""
+    return [h.at(x+radius*math.cos(t), y, d+radius*math.sin(t)) for t in (math.tau*i/count+math.radians(turn) for i in range(count))]
+
+def merlon(h, x, d, angle, radius, thick, outline, centre, stone, back=None):
+    """Group 2. Battlement on a round wall. outline: (column, row) as in the front picture round its middle column centre. angle: 0 looks to the front, 90 to the right."""
+    s, c = math.sin(math.radians(angle)), math.cos(math.radians(angle)); at = lambda u, y, r: (x+s*r+c*u, y, d-c*r+s*u)
+    def paint(q, n): return h.A.face('front', [(centre+((p.x/h.s+h.cx-x)*c+(p.y/h.s-d)*s), h.g-p.z/h.s) for p in q])
+    near, far = [at(u-centre, y, radius) for u, y in outline], [at(u-centre, y, radius-thick) for u, y in outline]
+    put(h, near, paint, (s, -c, 0)); put(h, far, back or paint, (-s, c, 0)); mid = sum((h.at(*p) for p in near+far), V())/(2*len(near))
+    for i in range(1, len(near)):
+        q = [near[i-1], near[i], far[i], far[i-1]]; put(h, q, stone, sum((h.at(*p) for p in q), V())/4-mid)
+
+def fort_gate():
+    h = Hull('FortGate', 'fort_gate', 'fort_gate', 24, wall=1210)
+    stone, rubble = h.swatch(268, 236, 330, 250), h.swatch(1160, 335, 1204, 383, 'side'); block = h.swatch(1222, 892, 1470, 955, 'side'); pale = h.swatch(335, 575, 341, 700); plaster = h.swatch(1225, 440, 1300, 560, 'side')
+    roof = aim(h, 812, 62, 1492, 449, 42, 918, -226, 273); top = lambda q, n: roof(q)
+    # Two round towers, open at the top, with a floor and a ring of battlements, some of them broken.
+    whole = [(124, 128.5), (124, 86), (134, 72), (151, 61), (168, 72), (180, 86), (180, 128.5)]; broken = [(124, 128.5), (124, 92), (139, 98), (150, 84), (163, 97), (180, 104), (180, 128.5)]; low = [(124, 128.5), (124, 111), (143, 104), (160, 116), (180, 112), (180, 128.5)]
+    for x, first in ((157, 0), (805, 1)):
+        deck = (lambda q, n, l=803 if x == 157 else 1326, x=x: aim(h, l, 273, l+175, 449, x-116, x+116, -227, 5)(q))
+        drum(h, x, -111, [(h.g, 114), (892, 111), (878, 109), (872, 102), (648, 101), (643, 104), (628, 108), (615, 108), (613, 101), (419, 101), (414, 104), (402, 108), (389, 108), (387, 101), (214, 101), (202, 104), (166, 104), (163, 116), (151, 116), (150, 99), (128, 99)], deck, stone, 161 if x == 157 else 816, 161)
+        ring = lambda r, y: [h.at(x+r*math.cos(i*math.tau/16), y, -111+r*math.sin(i*math.tau/16)) for i in range(16)]
+        h.m.loft([ring(99, 128), ring(83, 128), ring(83, 150)], stone, caps=False, flat=True); h.m.face(ring(83, 150), deck, True)
+        for i in range(10): merlon(h, x, -111, 36*i, 98, 13, (whole, broken, whole, low, whole, whole, broken, whole, whole, broken)[(i+4*first) % 10], 152, stone)
+        h.solid(x-90, x+90, 128, -200, -20)
+    # Curtain wall between the towers, with an open passage behind a scalloped stone arch.
+    F, I, B, N = -160, -125, 261, -45
+    side = [(284, 308, 650, 960, -22, 0), (308, 331, 650, 960, -46, 0), (337, 360, 735, 960, -75, 0), (360, 384, 735, 960, -98, 0)]; other = [(640, 662, 650, 960, 45, 0), (662, 686, 650, 960, 22, 0), (586, 612, 735, 960, 97, 0), (612, 637, 735, 960, 72, 0)]
+    facade(h, 'front', 240, 383, 248, h.g, F, side+[(346, 362, 322, 500, -16, 0), (362, 383, 322, 384, 0, 72), (362, 383, 446, 500, 0, -52)])
+    facade(h, 'front', 587, 722, 248, h.g, F, other+[(607, 623, 322, 500, -277, 0), (623, 641, 322, 500, -293, 0), (587, 607, 322, 384, 0, 72), (587, 607, 446, 500, 0, -52)])
+    facade(h, 'front', 383, 587, 248, 603, F, [(383, 431, 322, 384, 0, 72), (383, 431, 446, 500, 0, -52), (431, 447, 322, 500, -101, 0), (447, 518, 322, 384, 0, 72), (447, 518, 446, 500, 0, -52), (518, 534, 322, 500, -188, 0), (534, 587, 322, 384, 0, 72), (534, 587, 446, 500, 0, -52)])
+    half = [(383, 736), (381, 703), (397, 677), (408, 656), (423, 651), (432, 633), (455, 630), (464, 615), (485, 604)]; hole = half+[(970-x, y) for x, y in half[-2::-1]]
+    h.push([(329, 736), (329, 555), (642, 555), (642, 736)]+hole[::-1], F-12, I, back='front', sides=pale, top=stone, under=pale)
+    for a, b, y, z in ((380, 590, 600, 727), (383, 401, 727, h.g), (564, 587, 727, h.g)): put(h, [(a, z, I), (b, z, I), (b, y, I), (a, y, I)], h.front, (0, -1, 0))
+    for x, o in ((383, 1), (587, -1)): put(h, [(x, h.g, F), (x, h.g, I), (x, 735, I), (x, 735, F)], block, (o, 0, 0)); put(h, [(x, 735, F), (x, 735, I), (x, 603, I), (x, 603, F)], pale, (o, 0, 0))
+    for x, o in ((401, 1), (564, -1)):
+        tiled(h, [(x, h.g, I), (x, h.g, B), (x, 727, B), (x, 727, I)], 2, 3, block, (o, 0, 0))
+        leaf = lambda q, n, x=x, o=o: h.A.face('front', [((484 if o > 0 else 486)-o*(p.y/h.s-I-4), h.g-p.z/h.s+(727-735)*0) for p in q])   # the two doors stand open against the walls
+        h.box(*sorted((x, x+5*o)), 737, h.g, I+4, I+84, pale, None, leaf)
+    tiled(h, [(401, 727, I), (564, 727, I), (564, 727, B), (401, 727, B)], 2, 4, plaster, (0, 0, -1))
+    for x, o in ((240, -1), (722, 1)): put(h, [(x, h.g, F), (x, h.g, N), (x, 246, N), (x, 246, F)], h.dark, (o, 0, 0))
+    put(h, [(383, 603, F), (587, 603, F), (587, 603, I), (383, 603, I)], pale, (0, 0, -1))
+    for a, b, d, e in ((383, 587, F, I), (401, 564, I, B)): h.box(a, b, h.g+.7, h.g+4, d, e, h.dark)
+    for a, b, d, e in ((240, 402, F, N), (563, 722, F, N), (62, 401, N, B), (564, 899, N, B)): z = h.g+.7; put(h, [(a, z, d), (b, z, d), (b, z, e), (a, z, e)], h.dark, (0, 0, -1))   # closed below the ground
+    # Columns beside the arch.
+    for x, c in ((307, 307), (663, 663)):
+        column(h, x, F-17, [(650, 21), (658, 21), (672, 17), (683, 15), (692, 13), (780, 17), (805, 16), (816, 20), (830, 15), (843, 21), (852, 20)], 8, c)
+        for y, z, w in ((850, 886, 21), (884, 907, 24), (905, h.g, 27)): h.box(x-w, x+w, y, z, F-17-w, F, stone, h.front)
+    for x in (356, 616):
+        column(h, x, F-22, [(736, 19), (746, 19), (764, 15), (772, 14), (845, 16), (860, 13), (876, 18), (889, 14), (902, 19), (908, 19)], 8, x); h.box(x-23, x+23, 906, h.g, F-44, F, stone, h.front)
+    # Broken battlement over a cornice on corbels.
+    crest = [(240, 252), (240, 166), (275, 167), (303, 170), (304, 204), (319, 217), (336, 214), (338, 183), (364, 183), (367, 176), (390, 173), (400, 180), (415, 167), (430, 160), (447, 163), (457, 173), (472, 167), (489, 158), (510, 171), (526, 183), (529, 201), (547, 209), (566, 219), (590, 224), (606, 214), (613, 189), (627, 177), (648, 168), (671, 173), (690, 167), (722, 167), (722, 252)]
+    h.push(crest, F, F+26, back='front', sides=rubble, top=rubble, under=stone)
+    h.box(258, 706, 251, 267, F-15, F, stone, h.front)
+    for x in (269, 298, 327, 389, 423, 455, 485, 516, 547, 581, 614, 643, 673): wedge(h, x, F, (0, -1), 266, 290, 11, 13, h.front)
+    for a, b, y, z in ((258, 338, 506, 521), (632, 706, 506, 521), (250, 328, 615, 630), (643, 712, 615, 630)): h.box(a, b, y, z, F-8, F, stone, h.front)
+    # Balcony on four brackets.
+    h.box(345, 625, 290, 309, F-40, F, lambda q, n: top(q, n) if n.z > .5 else stone(q, n), h.front); h.section(329, 641, [(F, 305), (F-40, 305), (F-62, 311), (F-62, 319), (F-52, 325), (F, 325)], lambda q, n: h.front(q) if n.y < -.3 else stone(q, n), stone)
+    for x in (354, 439, 526, 616):
+        column(h, x, F-48, [(323, 7.5), (382, 7.5), (384, 11), (389, 10), (397, 7), (484, 7.5), (486, 9), (498, 9)], sample=x)
+        h.section(x-11, x+11, [(F-56, 514), (F, 514), (F, 555), (F-12, 553), (F-26, 535), (F-48, 527)], h.front, stone)
+    for a, b in ((361, 432), (446, 519), (533, 609)):
+        h.push([(a, 323)]+arch(a, b, 382, 346)+[(b, 323)], F-52, F-44, back='front', sides=stone, top=stone, under=stone); h.box(a, b, 447, 498, F-52, F-45, stone, h.front, None, h.front)
+    for x in (354, 616):
+        h.box(x-4, x+4, 447, 498, F-41, F, stone, None, lambda q, n: h.A.face('front', [(364+(p.y/h.s-F+41), h.g-p.z/h.s) for p in q])); h.box(x-5, x+5, 323, 345, F-41, F, stone)
+    h.box(338, 632, 497, 515, F-60, F, stone, h.front)
+    # Body behind the towers: a terrace, and the ruined part that steps down to the back as rubble.
+    L, R = 62, 899; steps = [(122, 246), (122, 264), (172, 264), (172, 281), (217, 281), (217, 304), (238, 304), (238, 328), (251, 328), (251, 392), (B, 392)]
+    crown = [(N, 158), (32, 158), (36, 178), (52, 190), (58, 203), (80, 208), (93, 213), (120, 215), (122, 248), (131, 257), (149, 263), (170, 266), (188, 278), (217, 280), (219, 298), (238, 306), (251, 330), (253, 357), (B, 392)]
+    for q in ([(240, 246, F+26), (722, 246, F+26), (722, 246, N), (240, 246, N)], [(L, 246, N), (R, 246, N), (R, 246, 122), (L, 246, 122)]): put(h, q, top, (0, 0, 1))
+    for (d, y), (e, z) in zip(steps, steps[1:]):
+        if y == z: put(h, [(L, y, d), (R, y, d), (R, y, e), (L, y, e)], top, (0, 0, 1))
+        else: tiled(h, [(L, z, d), (R, z, d), (R, y, d), (L, y, d)], 4 if z-y < 40 else 16, 1, block if z-y < 40 else rubble, (0, 1, 0))
+    for x, d, y, w in ((150, 134, 264, 13), (196, 128, 264, 8), (268, 186, 281, 15), (301, 180, 281, 9), (352, 226, 304, 9), (430, 133, 264, 10), (468, 188, 281, 12), (590, 131, 264, 14), (622, 183, 281, 10), (655, 228, 304, 10), (702, 186, 281, 14), (770, 134, 264, 12), (806, 184, 281, 11), (838, 244, 328, 8)):   # fallen stones
+        h.m.loft([[h.at(x+w*k*math.cos(t+x), z, d+w*k*.8*math.sin(t+x)) for t in (math.tau*i/5 for i in range(5))] for z, k in ((y+1, 1), (y-w*.7, .95), (y-w*1.2, .55))], rubble, flat=True)
+    for x, o in ((L, -1), (R, 1)):
+        a, b = sorted((x, x-28*o)); h.section(a, b, crown+[(p, y+4) for p, y in steps[::-1]]+[(N, 251)], rubble, lambda q, n: h.side(q, n))
+        put(h, [(x, h.g, N), (x, 246, N)]+[(x, y, p) for p, y in steps]+[(x, h.g, B)], h.side, (o, 0, 0))
+        for y, z, w, e, m in ((392, 419, 7, 7, stone), (615, 645, 7, 7, stone), (878, h.g, 13, 16, block)): h.box(*sorted((x, x+w*o)), y, z, N, B+e, m, h.side, h.side)
+        e, f = (L, 240) if o < 0 else (722, R); tiled(h, [(e, h.g, N), (f, h.g, N), (f, 246, N), (e, 246, N)], 2, 5, plaster, (0, -1, 0))
+        e, f = (L, 401) if o < 0 else (564, R); rear(h, e, f, 392, h.g, B, 1, 4, 258); h.box(e, f, 878, h.g, B-1, B+16, block)
+    rear(h, 401, 564, 392, 727, B, 1, 30, 193)
+    for y, z in ((392, 419), (615, 645)): h.box(L, R, y, z, B-1, B+6, lambda q, n: top(q, n) if n.z > .5 else h.dark(q, n)); rear(h, L, R, y, z, B+6.4, 3, 4, 258)
+    for a, b in ((L, 401), (564, R)): h.solid(a, b, 246, N, 120); h.solid(a, b, 335, 120, B)
+    for a, b in ((240, 401), (564, 722)): h.solid(a, b, 246, F, N)
+    h.solid(401, 564, 246, F, 120, 727); h.solid(401, 564, 335, 120, B, 727); h.solid(338, 632, 497, F-60, F, 515)
+    return h
+
+def fort_tower():
+    h = Hull('FortTower', 'fort_tower', 'fort_tower', 17, wall=866)
+    X, D, M = 445, 248, 24
+    rock, moss, warm = h.swatch(400, 612, 545, 640), h.swatch(400, 551, 540, 562), h.swatch(420, 179, 480, 186); floor = aim(h, 175, 557, 597, 979, X-273, X+273, D-273, D+273); half = 245/264
+    def wall(q, n):
+        """Front quarter from the front view, the other quarters from the side view, mirrored where they meet at the back."""
+        if abs(n.z) > .8: return (floor if n.z > 0 else h.dark)(q, n)
+        a, b = (lambda p: p.x/h.s+h.cx-X), (lambda p: p.y/h.s-D)
+        if n.y < 0 and abs(n.y) >= abs(n.x): return h.front(q)
+        if h.far: return h.behind('back', q) if abs(n.y) >= abs(n.x) else h.side(q, n)
+        off = a if abs(n.y) >= abs(n.x) else (lambda p: b(p)*(1 if n.x > 0 else -1)); return h.A.face('side', [(1113+off(p)*half, h.g-p.z/h.s) for p in q])
+    # Wall with its three ledges. The two front pieces of the lowest floor are left open for the door.
+    rows = [(h.g, 273), (912, 272), (905, 264), (748, 264), (742, 273), (734, 273), (728, 264), (570, 264), (564, 273), (554, 273), (548, 264), (407, 264), (400, 273), (377, 273), (373, 268), (341, 268)]
+    rings = [ring(h, X, D, r, y, M) for y, r in rows]
+    for k, (a, b) in enumerate(zip(rings, rings[1:])):
+        for i in range(M):
+            if k < 3 and i in (17, 18): continue
+            h.m.face([a[i], a[(i+1) % M], b[(i+1) % M], b[i]], wall)
+    inner, foot, half_way, core = (ring(h, X, D, r, y, M) for r, y in ((226, 341), (226, 370), (150, 370), (88, 370)))
+    h.m.loft([rings[-1], inner, foot], lambda q, n: rock(q, n) if abs(n.z) < .8 else moss(q, n), caps=False, flat=True)
+    def shifted(q, n):   # the painted pavilion in the middle of the sheet stays out of sight: slabs from further out lie there
+        u, v = sum(p.x/h.s+h.cx-X for p in q)/len(q), sum(p.y/h.s-D for p in q)/len(q); r = math.hypot(u, v)/60; return floor([p+V((u/r*h.s, v/r*h.s, 0)) for p in q])
+    h.m.loft([foot, half_way], lambda q, n: floor(q), caps=False, flat=True); h.m.loft([half_way, core], shifted, caps=False, flat=True); h.m.face(rings[0][::-1], h.dark, True)
+    # Door in its stone frame with a dark room behind it.
+    room = h.swatch(410, 850, 485, 940)
+    for a, o in ((-1, 1), (1, -1)): x, d = X+a*264*math.sin(math.radians(15)), D-264*math.cos(math.radians(15)); put(h, [(x, h.g, d), (x, h.g, 60), (x, 748, 60), (x, 748, d)], rock, (o, 0, 0)); put(h, [(x, 748, d), (X, 748, D-264), (X, 748, 60), (x, 748, 60)], rock, (0, 0, -1))
+    door = [(402, h.g), (402, 838), (406, 820), (420, 805), (434, 799), (447, 793), (460, 799), (474, 805), (488, 820), (492, 838), (492, h.g)]
+    h.push([(357, h.g), (357, 842), (362, 840), (362, 768), (533, 768), (533, 840), (538, 842), (538, h.g)]+door[::-1], -24, 60, back='front', sides=lambda q, n: (room if abs(sum(p.x/h.s+h.cx for p in q)/len(q)-447) < 50 else rock)(q, n), top=rock, under=room)
+    put(h, [(402, h.g, 60), (492, h.g, 60), (492, 790, 60), (402, 790, 60)], h.front, (0, -1, 0)); h.box(402, 492, h.g+.7, h.g+3, -24, 60, h.dark)
+    for a, b in ((354, 404), (490, 541)): h.box(a, b, 840, 851, -30, 20, moss, h.front); h.box(a, b, 931, h.g, -30, 20, rock, h.front)
+    # Broken battlements, each cut like one of the picture.
+    kinds = ([(427, 342), (427, 314), (429, 286), (432, 275), (463, 275), (471, 287), (473, 314), (473, 342)], 450), ([(336, 342), (336, 318), (346, 315), (346, 294), (352, 290), (388, 288), (390, 300), (390, 342)], 363), ([(502, 342), (503, 281), (537, 283), (540, 300), (554, 306), (555, 342)], 528), \
+        ([(578, 342), (582, 320), (583, 278), (625, 281), (636, 297), (643, 318), (648, 342)], 612), ([(222, 342), (226, 315), (238, 305), (240, 282), (255, 270), (284, 272), (294, 283), (296, 318), (312, 330), (330, 335), (330, 342)], 262)
+    for i, (turn, k) in enumerate(((-66, 2), (-43, 4), (-18.5, 1), (0, 0), (18, 2), (37.5, 3), (63, 1), (87, 0), (109, 3), (133, 2), (157, 0), (180, 1), (203, 3), (225, 2), (248, 0), (271, 1))):
+        merlon(h, X, D, turn, 266, 38, [(x, y-.6 if y == 342 else y) for x, y in kinds[k][0]], kinds[k][1], lambda q, n: moss(q, n) if n.z > .5 else rock(q, n))
+    # Pavilion: base, eight columns, eight scalloped arches, eave and dome.
+    O = 22.5; low = lambda y0, y1, r, s: h.m.loft([ring(h, X, D, r, y, 8, O) for y in (y1, y0)], facet(h, X, D, s, warm, h.dark), flat=True)
+    low(312, 371, 92, 487); low(288, 313, 86, 487)
+    for i in range(8):
+        t = math.radians(O+45*i); x, d = X+79*math.cos(t), D+79*math.sin(t); column(h, x, d, [(230, 11), (241, 10.5), (245, 7.5), (280, 7.5), (289, 10)], 6, 415)
+    vault = arch(424, 474, 234, 203, ((0, 0), (.05, .3), (.18, .55), (.33, .8), (.5, 1))); vault += [(479, 236), (479, 191), (416, 191), (416, 236), vault[0]]
+    for i in range(8): merlon(h, X, D, 45*i, 77, 8, vault, 448, warm)
+    h.m.loft([ring(h, X, D, r, y, 8, O) for y, r in ((192, 78), (194, 107), (187, 108), (176, 90), (156, 91), (153, 84))], facet(h, X, D, 447, warm, warm), caps=False, flat=True); h.m.face(ring(h, X, D, 80, 192.5, 8, O)[::-1], warm, True)
+    crown = aim(h, 313, 683, 461, 837, X-79, X+79, D-79, D+79)
+    def dome(q, n):
+        if n.z > .75 and q[0].z/h.s < h.g-96: return crown(q)
+        off = (lambda p: (p.x/h.s+h.cx-X)*(1 if n.y < 0 else -1)) if abs(n.y) >= abs(n.x) else (lambda p: (p.y/h.s-D)*(-1 if n.x > 0 else 1)); return h.A.face('front', [(447+off(p), h.g-p.z/h.s) for p in q])
+    h.m.loft([ring(h, X, D, r, y, 16) for y, r in ((154, 79), (140, 78), (125, 71), (111, 58), (101, 40), (97, 32), (93, 31), (85, 15), (79, 7))], dome, caps=False)
+    column(h, X, D, [(41, 1), (50, 4), (55, 4), (59, 6), (67, 10.5), (75, 6), (80, 7)], 8, 447)
+    h.solid(199, 691, 370, 2, 494); h.solid(375, 515, 288, 178, 318, 370)
     return h
 
 def village_house():
