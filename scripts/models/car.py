@@ -32,6 +32,21 @@ def finish(A, crop, l, t, r, b, density=400):
         return [A.uv(crop,(l+r)/2+x*scale,(t+b)/2+y*scale) for x,y in uv]
     return paint
 
+def mirror_shell(m, v, x, px, py, front, glass, trim):
+    """Tapered casing with a rolled lip and an inset reflector, inside the original envelope."""
+    outline = [(-.72,-1),(.72,-1),(1,-.72),(1,.72),(.72,1),(-.72,1),(-1,.72),(-1,-.72)]
+    def ring(d,k):
+        return [v.at(px+d,py+31*b*k,x+.09+.075*a*k) for a,b in outline]
+    def outside(q,n):
+        if n.y < -.6: return front(q,n)
+        if abs(n.x) > .6: return v.side(q)
+        return trim(q,n)
+    rings = [ring(d,k) for d,k in ((22,.78),(15,.97),(-18,1),(-22,.94),(-22,.82),(-20,.80))]
+    for a,b in zip(rings,rings[1:]):
+        for i in range(8): m.face([a[i-1],a[i],b[i],b[i-1]],outside)
+    m.face(rings[0][::-1],front,True)
+    m.face(rings[-1],glass,True)
+
 def skin(m, pts, paint, inside=None, out=None, gap=.005):
     """One sheet of metal: painted outside, lined inside. out: a direction pointing outwards."""
     pts = [V(p) for p in pts]; n = sum(((pts[i]-pts[0]).cross(pts[i+1]-pts[0]) for i in range(1, len(pts)-1)), V())
