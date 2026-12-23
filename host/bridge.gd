@@ -99,6 +99,7 @@ func _apply(bits: int) -> void:
 	if vehicle != null:
 		vehicle.steer_input = _axis(bits)
 		vehicle.throttle_input = _axis(bits >> 10)
+		vehicle.brake_input = bool(bits & (1 << 40))
 		vehicle.boost_held = bool(bits & (1 << 41))
 	else:
 		world.player.move_input = Vector2(_axis(bits >> 20), _axis(bits >> 30))
@@ -147,13 +148,15 @@ func _publish() -> void:
 	var v: Node = world.active_vehicle if driving else world._nearest_vehicle(12.0)
 	var state := {
 		"screen": screen, "driving": driving,
-		"foe": not driving and world.foe_near(), "grit": snappedf(p.reactions.grit / p.Reactions.GRIT, 0.05),
+		"foe": not driving and world.foe_near(), "grit": snappedf(maxf(0.0, p.reactions.grit) / p.Reactions.GRIT, 0.05),
+		"place": world.Ground.place(p.global_position), "rival": world.rival(),
 		"others": world.bystanders.map(func(person): return person._current_anim),
 		"near": not driving and world._nearest_vehicle(world.ENTER_REACH) != null,
 		"rocket": v != null and v.upgrades.rocket, "monster": v != null and v.upgrades.monster,
-		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.upgrades.heat if driving else 0, "backward": driving and v._speed < -0.3,
+		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.upgrades.heat if driving else 0, "gap": snappedf(v.wheel_gap() * 100.0, 0.1) if driving else 0.0, "miss": snappedf(p.contact.miss * 100.0, 0.1) if driving else 0.0, "backward": driving and v._speed < -0.3,
 		"weather": world.weather_mgr.current_mood, "quality": world.weather_mgr.current_quality,
 		"fps": Engine.get_frames_per_second(), "hero": p.current_char, "loading": world.loading,
 		"clip": p._current_anim, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),
+		"patrol": [roundi(world.patrol.vehicle.position.x), roundi(world.patrol.vehicle.position.z)] if world.patrol != null else null, "objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
 	}
 	host.call("publish", "state", JSON.stringify(state))

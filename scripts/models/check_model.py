@@ -26,7 +26,7 @@ else:
 n, m_ = im.size; ground = np.zeros((m_, n), bool)
 if built: mask = bpy.data.images[name+'_MASK']; px = np.empty(n*m_*4, np.float32); mask.pixels.foreach_get(px); ground = px.reshape(m_, n, 4)[..., 0] > .5
 px = np.empty(n*m_*4, np.float32); im.pixels.foreach_get(px); atlas = px.reshape(m_, n, 4)[..., :3].copy()
-if len(obs) > 6 and folder != 'heroes' and built:   # a set of things: stand them side by side
+if len(obs) > 6 and folder != 'heroes' and built and 'Body' not in bpy.data.objects:   # a set of things: stand them side by side. A vehicle has a Body and stays in one piece
     big = max(max(o.dimensions) for o in obs)
     for i, o in enumerate(obs): k = 1/max(o.dimensions); o.scale = (k, k, k); o.location = (i % 8*1.3, i//8*1.3, 0)
     bpy.context.view_layer.update()

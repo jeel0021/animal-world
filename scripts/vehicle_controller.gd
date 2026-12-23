@@ -7,12 +7,14 @@ const Vehicles := preload("res://scripts/vehicles.gd")
 const Upgrades := preload("res://scripts/vehicle_upgrades.gd")
 const COLUMN := Vector3(0.0, 0.6, -0.8)  ## the way a steering wheel faces, from scripts/models/car.py
 const REVERSE := 9.0
-const STEER := 0.45  ## radians the front wheels turn
+const HAND_TURN := 0.7  ## radians the steering wheel turns, as far as the shortest arms reach
+static var GLOW := {"Beacon_Red": _glow(Color(1.0, 0.16, 0.1)), "Beacon_Blue": _glow(Color(0.2, 0.45, 1.0))}
 const EDGE := 144.0  ## the test ground is 300 m wide
 
 var vehicle_kind := "motorcycle"
 var data: Dictionary
 var model: Node3D
+var turner_rest: Basis  ## the handlebar or steering wheel when it points straight ahead
 var seat_driver: Node3D
 var upgrades := Upgrades.new()
 var half_size := Vector3.ONE
@@ -21,7 +23,9 @@ var is_boosting := false
 
 var throttle_input := 0.0
 var steer_input := 0.0
+var brake_input := false
 var boost_held := false
+var patrolled := false  ## an officer drives it, see scripts/patrol.gd
 
 var audio_mgr: Node
 var weather_mgr: Node
@@ -36,6 +40,11 @@ var _front: Array[Node] = []
 var _wheels: Array[Node] = []
 var _hand_wheel: Node3D
 var _hand_basis: Basis
+var _slope := 0.0
+var _sink := 0.0
+var _settling := 0.5  # seconds until a dropped vehicle has come to rest
+var _beacons: Array[Node] = []  # red and blue glass on a police car
+var _beat := 0.0
 
 
 func _ready() -> void:
@@ -64,6 +73,11 @@ func _ready() -> void:
 	_hand_wheel = model.find_child("Wheel_Turn")
 	if _hand_wheel != null:
 		_hand_basis = _hand_wheel.basis
+	turner_rest = (model.find_child("Socket_Grip_L").get_parent() as Node3D).basis
+	add_to_group("grounded")
+	set_meta("patch", Vector2(data.box.x * 1.35, data.box.z * 1.2))
+	_beacons = model.find_children("Beacon_*", "MeshInstance3D", true, false)
+	_flash(0.0)
 	_build_dust()
 
 
@@ -89,14 +103,23 @@ func set_monster_tyres(on: bool) -> void:
 	upgrades.set_monster(on, model, data.wheel)
 
 
+## After it was put somewhere else.
+func stand_still() -> void:
+	_speed = 0.0
+	velocity = Vector3.ZERO
+	_settling = 0.5
+	reset_physics_interpolation()
+
+
 func honk() -> void:
 	audio_mgr.play_sfx(data.horn, -4.0)
 
 
 func _physics_process(delta: float) -> void:
-	var gas := throttle_input if has_driver else 0.0
-	var turn := steer_input if has_driver else 0.0
-	var brake := gas < 0.0 and _speed > 0.3  # the backward pedal stops first, then drives backward
+	var driven := has_driver or patrolled
+	var gas := throttle_input if driven else 0.0
+	var turn := steer_input if driven else 0.0
+	var brake := driven and brake_input or gas < 0.0 and _speed > 0.3  # the backward pedal stops first, then drives backward
 	var wet: bool = weather_mgr.current_mood == "monsoon"
 	var grip := 0.72 if wet else 1.0
 	var top: float = data.top * (1.18 if upgrades.monster else 1.0)
@@ -106,7 +129,8 @@ func _physics_process(delta: float) -> void:
 		_speed = move_toward(_speed, top, delta * 28.0)
 
 	var forward := -global_basis.z
-	if is_on_floor():
+	var grounded := is_on_floor()
+	if grounded:
 		if brake:
 			_speed = move_toward(_speed, 0.0, delta * 26.0 * grip)
 		elif not is_boosting:
@@ -127,10 +151,14 @@ func _physics_process(delta: float) -> void:
 		_air_time += delta
 		velocity.y -= 17.5 * delta
 	move_and_slide()
+	if grounded and not is_on_floor():
+		apply_floor_snap()  # climb the ramp, do not bounce off it. Past its end there is nothing to hold on to
 	global_position.x = clampf(global_position.x, -EDGE, EDGE)
 	global_position.z = clampf(global_position.z, -EDGE, EDGE)
 	_push_loose_things(forward)
 	_move_parts(delta, turn)
+	_sit_on_ground(delta)
+	_flash(delta if driven else 0.0)
 	_dust.emitting = is_on_floor() and absf(_speed) > 4.5
 	if has_driver:
 		var skid := is_on_floor() and absf(_speed) > 6.5 and (brake or (wet and absf(turn) > 0.5))
@@ -159,12 +187,71 @@ func _push_loose_things(forward: Vector3) -> void:
 func _move_parts(delta: float, turn: float) -> void:
 	_steer = lerpf(_steer, turn, minf(1.0, delta * 10.0))
 	for part: Node3D in _front:
-		part.rotation.y = _steer * STEER
+		part.rotation.y = _steer * data.steer
 	if _hand_wheel != null:
-		_hand_wheel.basis = Basis(COLUMN, _steer * 1.2) * _hand_basis
+		_hand_wheel.basis = Basis(COLUMN, _steer * HAND_TURN) * _hand_basis
 	model.rotation.z = -_steer * data.lean * clampf(absf(_speed) / 14.0, 0.0, 1.0)
 	for wheel: Node3D in _wheels:
 		wheel.rotate_object_local(Vector3.RIGHT, _speed / (data.wheel * (Upgrades.GROW if upgrades.monster else 1.0)) * delta)
+
+
+## Lays the model on what is under its front and rear wheels, so no wheel hangs in the air on a ramp or a step.
+func _sit_on_ground(delta: float) -> void:
+	if is_on_floor():
+		if absf(_speed) > 0.05 or _settling > 0.0:
+			_settling -= delta
+			var reach: float = half_size.z * 0.68
+			var front := _height_at(-reach)
+			var rear := _height_at(reach)
+			_slope = clampf(atan2(front - rear, reach * 2.0), -0.6, 0.6)
+			_sink = clampf((front + rear) / 2.0, -0.6, 0.3)
+			set_meta("ground", Plane(global_basis * Vector3(0.0, cos(_slope), sin(_slope)), global_position + Vector3.UP * _sink))
+	else:
+		_settling = 0.5
+		var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.5, global_position + Vector3.DOWN * 12.0, 1))
+		if below:
+			set_meta("ground", Plane(below.normal, below.position))
+		if _air_time > 0.3:  # a jump, not a small drop
+			_slope = move_toward(_slope, clampf(velocity.y * 0.03, -0.3, 0.3), delta)
+		_sink = move_toward(_sink, 0.0, delta)
+	model.rotation.x = lerpf(model.rotation.x, -_slope, minf(1.0, delta * 14.0))
+	model.position.y = lerpf(model.position.y, _sink + upgrades.lift, minf(1.0, delta * 14.0))
+
+
+## Largest distance in metres between a wheel and the ground under it. The app test reads this.
+func wheel_gap() -> float:
+	var worst := 0.0
+	for wheel: Node3D in _wheels:
+		var hub := wheel.global_position
+		var from := hub + Vector3.UP * 0.4
+		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 3.0, 1))
+		if hit:
+			worst = maxf(worst, absf(hub.y - data.wheel * (Upgrades.GROW if upgrades.monster else 1.0) - hit.position.y))
+	return worst
+
+
+func _height_at(z: float) -> float:
+	var from := global_position + global_basis * Vector3(0.0, 0.9, z)
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 2.0, 1))
+	return hit.position.y - global_position.y if hit else 0.0
+
+
+## The two halves of the light bar take turns while somebody drives.
+func _flash(delta: float) -> void:
+	if _beacons.is_empty():
+		return
+	_beat = fmod(_beat + delta, 0.8)
+	for i in 2:
+		_beacons[i].material_override = GLOW[_beacons[i].name] if (_beat < 0.4) == (i == 0) else null
+
+
+static func _glow(color: Color) -> StandardMaterial3D:
+	var paint := StandardMaterial3D.new()
+	paint.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	paint.albedo_color = color
+	paint.emission_enabled = true
+	paint.emission = color
+	return paint
 
 
 func _build_dust() -> void:

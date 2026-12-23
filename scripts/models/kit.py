@@ -143,6 +143,9 @@ def world(o): return o.location+(world(o.parent) if o.parent else V())
 def pivot(name, at, parent=None):
     o = bpy.data.objects.new(name, None); bpy.context.scene.collection.objects.link(o); o.parent = parent; o.location = V(at)-(world(parent) if parent else V()); return o
 
+def touch(root, seat, peg, turner, grip):
+    """Where a driver touches the vehicle, for the left side, mirrored about the seat: the ball of the foot, and the middle of the bar in the fist on the part that turns."""
+    for n, s in (('L', 1), ('R', -1)): pivot('Socket_Peg_'+n, V((seat.x+s*(peg.x-seat.x), peg.y, peg.z)), root); pivot('Socket_Grip_'+n, V((seat.x+s*(grip.x-seat.x), grip.y, grip.z)), turner)
 def start(): [bpy.data.objects.remove(o, do_unlink=True) for o in list(bpy.data.objects)]
 def material(name, atlas, **k):
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; c = t.nodes.new('ShaderNodeTexImage'); c.image = atlas.image(name, atlas.rgb, True); t.links.new(c.outputs[0], b.inputs['Base Color'])

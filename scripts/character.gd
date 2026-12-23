@@ -5,6 +5,7 @@ extends CharacterBody3D
 const Heroes := preload("res://scripts/heroes.gd")
 const Reactions := preload("res://scripts/reactions.gd")
 const UpperBody := preload("res://scripts/upper_body.gd")
+const Contact := preload("res://scripts/contact.gd")
 const WALK_SPEED := 1.6
 const RUN_SPEED := 4.2
 const PICK_UP := 16.0  ## m/s² when speeding up, so walking grows into running
@@ -12,6 +13,7 @@ const SLOW_DOWN := 26.0
 const STEPS := ["walk", "run", "sprint", "run_scared"]
 const GRAVITY := 18.0
 const EDGE := 145.0  ## the ground ends at 150 m
+const SEAT_Y_OFFSET := -0.625
 const HARD_LANDING := 11.0  ## m/s downwards
 
 var current_char := "Tiger"
@@ -19,6 +21,7 @@ var visual_root: Node3D
 var char_instance: Node3D
 var anim_player: AnimationPlayer
 var upper: UpperBody
+var contact: Contact
 var reactions := Reactions.new()
 var audio_mgr: Node
 var in_vehicle: Node3D = null
@@ -33,6 +36,8 @@ var _col := CollisionShape3D.new()
 
 func _ready() -> void:
 	add_to_group("characters")
+	add_to_group("grounded")
+	set_meta("patch", Vector2(0.95, 0.95))
 	collision_layer = 2
 	collision_mask = 1 | 2 | 4
 	var capsule := CapsuleShape3D.new()
@@ -59,10 +64,48 @@ func set_character(hero: String) -> void:
 	visual_root.add_child(char_instance)
 	anim_player = char_instance.get_node("Motion")
 	upper = UpperBody.new()
-	char_instance.find_children("*", "Skeleton3D", true, false)[0].add_child(upper)
+	contact = Contact.new()
+	var skeleton := char_instance.find_children("*", "Skeleton3D", true, false)[0]
+	skeleton.add_child(upper)
+	skeleton.add_child(contact)
+	if in_vehicle != null:
+		contact.hold(in_vehicle.model, in_vehicle.turner_rest)
 	reactions.stop()
 	_current_anim = ""
 	_play_anim(rest_clip)
+
+
+func mount_vehicle(veh: Node3D, seat_socket: Node3D, drive_anim: String) -> void:
+	in_vehicle = veh
+	_col.disabled = true
+	velocity = Vector3.ZERO
+	_walk = Vector3.ZERO
+	reactions.stop()
+	reactions.push = Vector3.ZERO
+	upper.stop()
+	get_parent().remove_child(self)
+	seat_socket.add_child(self)
+	position = Vector3(0.0, SEAT_Y_OFFSET, 0.0)
+	rotation = Vector3.ZERO
+	reset_physics_interpolation()
+	visual_root.rotation = Vector3.ZERO
+	anim_player.speed_scale = 1.0
+	contact.hold(veh.model, veh.turner_rest)
+	_play_anim(drive_anim)
+
+
+func dismount_vehicle(world_parent: Node3D, exit_pos: Vector3, exit_yaw: float) -> void:
+	get_parent().remove_child(self)
+	world_parent.add_child(self)
+	global_position = exit_pos
+	global_rotation = Vector3(0.0, exit_yaw, 0.0)
+	visual_root.rotation.y = PI
+	reset_physics_interpolation()
+	_col.disabled = false
+	in_vehicle = null
+	contact.let_go()
+	velocity = Vector3.ZERO
+	_play_anim("idle")
 
 
 func is_walking() -> bool:
@@ -100,6 +143,8 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 	if is_on_floor() and not _was_on_floor:
 		_land(falling, speed)
 	_was_on_floor = is_on_floor()
+	if is_on_floor():
+		set_meta("ground", Plane(get_floor_normal(), global_position))
 	if reactions.rank == Reactions.Rank.FREE:
 		_play_movement()
 

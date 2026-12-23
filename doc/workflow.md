@@ -40,12 +40,23 @@ This is automatic. Each model needs a stamp in `scripts/models/quality.json`. Th
 
 1. `python3 scripts/models/quality.py --fix` inspects everything new or changed. For one model use `sh scripts/models/inspect.sh <folder>/<Name>`.
 2. It measures background paint (under 0.4% of the surface), stretched paint (under 4%) and open edges.
-3. Open every `tmp/check_<Name>.png` yourself. It shows four corners in paint, the same corners with faults marked, and the UV map on the atlas. Red is background, orange is stretched, blue is an open edge. The numbers cannot see a wrong picture on a roof, so a pass without looking does not count.
+3. Open every `tmp/check_<Name>.png` yourself. It shows four corners in paint, the same corners with faults marked, and the UV map on the atlas. Red is background, orange is stretched, blue is an open edge. Every part must stand in its place in that picture, otherwise the check measured the wrong thing. The numbers cannot see a wrong picture on a roof, so a pass without looking does not count.
 4. Go round it corner by corner: do three pieces meet, does anything stick out, does each face wear the right picture?
 5. Fix it in the build script, never by hand in the .blend, and run the check again. When a fault could happen to other objects, fix it in `kit.py` so all of them gain.
 6. Look at it once more in the app, close up, on the emulator.
 
 Never raise a limit or edit `quality.json` to get past the check.
+
+## Contact, for everything a body uses or stands on
+
+Nothing floats and nothing only looks close. This holds for every hero, townsperson, vehicle and thing, without being asked.
+
+1. Fingers close round the bar, soles stand on the peg or floor, hips sit on the seat, and the tail goes through nothing. `check_motion.py` measures this for all six body sizes. The app does not build while a clip library or a vehicle has changed since that check.
+2. In the game `scripts/contact.gd` keeps hands and feet there while the bar turns, and for people with other arm lengths. Keep the turn of a bar within the shortest arms: `steer` in `vehicles.gd`.
+3. Wheels stand on the ground on slopes, after a drop and in a lean. A called vehicle never lands on another one.
+4. Whatever stands on the ground has a soft dark patch under it at every quality level (`scripts/ground_shadows.gd`). Things that move join the group `grounded` and hold a `patch` size.
+5. A new thing that people use, such as a chair, door or tool, gets named touch places first and its clip second.
+6. The app test reads `gap` (wheel to ground) and `miss` (hand or foot to its place) in centimetres. Look at a picture from the side as well.
 
 ## Budgets
 
@@ -102,7 +113,7 @@ Built by a script in `scripts/models/`, from the three pictures of the vehicle. 
 
 1. Look at it with `scripts/models/preview.py` from the side, front, rear and a corner.
 2. Keep these names, because game code finds them: `Socket_Seat_Driver`, `Socket_Rear`, `Steering` (`Steering_L` and `Steering_R` on four wheels), `Handlebar` or `Wheel_Turn`, `Socket_Wheel_*`, `Spin_*`, and `Glass` for windows.
-3. The seat, hands and feet must match the `GRIP_` places in `scripts/hero/animate.py`. Cars built with `car.py` always do. Otherwise change them and rebake all six sizes, then run `check_motion.py` and look at the driver from behind: a tail must not come through a door.
+3. Name where the driver touches it with `touch()` from `kit.py`: `Socket_Grip_L/R` in the middle of the bar on the part that turns, `Socket_Peg_L/R` under the ball of the foot, on something solid you can see. The riding clips read these places, so rebake all six sizes with `animate.py` after moving one. See Contact.
 4. Add one line in `scripts/vehicles.gd` and one button in `app/src/ui/phone.js`.
 
 ## Building and map tile

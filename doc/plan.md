@@ -15,7 +15,7 @@ One phase at a time. A phase starts when the one before it passes on the emulato
 | 4 | Drive across the whole island in plain grey shapes | Batch 2, done | map approved |
 | 5 | Drive the new bike, auto, car and jeep | Batch 3, done | built |
 | 6 | Explore one finished Old City block | Batches 4 and 7, done | built |
-| 7 | Meet townspeople, traffic and police | Batch 5, done | people walk the street, no traffic or police behaviour yet |
+| 7 | Meet townspeople, traffic and police | Batch 5, done | people walk the street and a police car patrols, no traffic or chase yet |
 | 8 | Earn money, do missions, own a garage | none yet | |
 | 9 | Explore every region finished | one batch per region | |
 | 10 | Install a smooth release build | store pictures | |

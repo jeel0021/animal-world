@@ -97,4 +97,4 @@ def wheel(c, name, socket):
 sf = pivot('Socket_Wheel_F', hub, steer); w = wheel(hub, 'F', sf)
 for s, n in ((1, 'RL'), (-1, 'RR')): c = at(257, 826, s*(W-.075)); w += wheel(c, n, pivot('Socket_Wheel_'+n, c, root))
 seat = at(872, 580); pivot('Socket_Seat_Driver', seat, root); pivot('Socket_Seat_Passenger', at(455, 523), root); pivot('Socket_Rear', at(66, 640), root)
-print('GRIP from seat', tuple(round(q, 3) for q in at(1064, 428, .27)-seat), 'FLOOR', round(Z(742)-seat.z, 3), 'parts', body, fork, w); save('AutoRickshaw', 'auto_rickshaw')
+touch(root, seat, V((.20, seat.y-.50, Z(742))), hb, at(1066, 428, .27)); print('PARTS', body, fork, w); save('AutoRickshaw', 'auto_rickshaw')

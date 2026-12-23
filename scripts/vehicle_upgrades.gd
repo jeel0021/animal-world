@@ -7,6 +7,7 @@ const GROW := 1.25  ## monster tyres are the vehicle's own tyres, made this much
 var rocket := false
 var monster := false
 var heat := 0.0
+var lift := 0.0  ## how much higher the body stands on monster tyres
 var overheated := false
 
 var _booster: Node3D
@@ -45,7 +46,8 @@ func set_monster(on: bool, model: Node3D, radius: float) -> void:
 	for socket: Node3D in _axles:
 		socket.position.y = _axles[socket] - extra
 		socket.scale = Vector3.ONE * (GROW if on else 1.0)
-	model.position.y = extra * 2.0
+	lift = extra * 2.0
+	model.position.y = lift
 
 
 ## Heats up or cools down. Returns true while the rocket pushes.

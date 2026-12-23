@@ -1,6 +1,6 @@
 # Picture prompts
 
-One batch at a time. Copy one box to the image agent. When the pictures are in the folder, delete that box from this page.
+The author allowed on 2026-12-23 that the working agent briefs the image agent directly. One batch at a time. Copy one box to the image agent. When the pictures are in the folder, delete that box from this page.
 
 Batches 1 to 8 are done. Their pictures are in `concept/heroes/`, `map/`, `ui/`, `vehicles/`, `buildings/`, `props/` and `people/`, and all were checked on 2026-12-22. The author approved the world look on 2026-12-22.
 

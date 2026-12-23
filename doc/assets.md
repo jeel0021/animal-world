@@ -2,7 +2,7 @@
 
 Every picture in `concept/` that still has to become something in the game. Tick a line only when the model is in the game and was seen in the app. Follow [workflow](workflow.md) for each.
 
-47 pictures were checked on 2026-12-22. In use: **47 of 47**.
+47 pictures were checked on 2026-12-22. In use: **47 of 47**. Later additions: police car, 3 pictures, in the game.
 
 | Order | Asset | Pictures | State |
 |---:|---|---:|---|

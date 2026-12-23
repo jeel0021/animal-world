@@ -10,7 +10,8 @@ We test the real app on the Android emulator, by touch. Do not open Godot or run
 4. Open the device in T3 Code with `device_open`, so the author can watch.
 5. `python3 scripts/tools/app_test.py <agent-device path>`. It taps through the whole app, checks the game's live state after each step, and must end in ALL PASS.
 6. Look at `tmp/test_*.png`. The script cannot see a broken pose or an ugly screen.
-7. Try the new thing yourself by touch, and add a step for it to `app_test.py`.
+7. Before giving out an APK, run the `soak` part too. It plays everything over and over in one run of the game and stops at the first restart.
+8. Try the new thing yourself by touch, and add a step for it to `app_test.py`.
 
 For heroes and clips, also run the Blender checks in [hero](hero.md).
 

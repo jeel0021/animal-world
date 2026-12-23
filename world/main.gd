@@ -10,6 +10,7 @@ const VehicleScript := preload("res://scripts/vehicle_controller.gd")
 const Vehicles := preload("res://scripts/vehicles.gd")
 const BystanderScript := preload("res://scripts/bystander.gd")
 const BumpsScript := preload("res://scripts/bumps.gd")
+const PatrolScript := preload("res://scripts/patrol.gd")
 const Commands := preload("res://scripts/commands.gd")
 const Heroes := preload("res://scripts/heroes.gd")
 const Ground := preload("res://world/old_city.gd")
@@ -31,6 +32,7 @@ var vehicles: Array[CharacterBody3D] = []
 var active_vehicle: CharacterBody3D = null
 var bystanders: Array[CharacterBody3D] = []  ## the two practice partners
 var people: Array[CharacterBody3D] = []  ## everyone else in the street
+var patrol: Node  ## the officer driving the police car, until somebody takes it
 
 var loading := 0.0  ## 0 to 1, the game can be played at 1
 
@@ -123,6 +125,7 @@ func _build_player_and_vehicles() -> void:
 	_create_vehicle("auto_rickshaw", Ground.SPAWN + Vector3(3.5, 0.0, -3.0), 0.0).set_rocket_booster(true)
 	_create_vehicle("hatchback", Ground.SPAWN + Vector3(7.0, 0.0, -3.0), 0.0)
 	_create_vehicle("jeep", Ground.SPAWN + Vector3(-7.0, 0.0, -3.0), 0.0)
+	_create_vehicle("police_car", Ground.PATROL[0], PI / 2.0)
 	bike.set_rocket_booster(bool(save_mgr.get_value("rocket_booster", false)))
 	bike.set_monster_tyres(bool(save_mgr.get_value("monster_tyres", false)))
 
@@ -134,6 +137,13 @@ func _build_bystanders() -> void:
 	for i in Ground.PEOPLE.size():
 		var entry: Array = Ground.PEOPLE[i]
 		people.append(_add_person("Person%d" % i, entry[0], entry[1], entry[2], entry[3], entry[4], entry[5] if entry.size() > 5 else null))
+	patrol = PatrolScript.new()
+	patrol.vehicle = vehicles.back()
+	patrol.officer = _add_person("Officer", "Lion", true, Ground.PATROL[0], 0.0)
+	patrol.route = Ground.PATROL
+	patrol.vehicles = vehicles
+	patrol.listener = player
+	add_child(patrol)
 	var bumps := BumpsScript.new()
 	bumps.vehicles = vehicles
 	add_child(bumps)
@@ -228,19 +238,29 @@ func _on_spawn_vehicle(kind: String) -> void:
 			break
 	var ref_node: Node3D = active_vehicle if active_vehicle != null else player
 	var fwd := -ref_node.global_transform.basis.z
-	var spawn_at: Vector3 = ref_node.global_position + fwd * (2.2 + Vehicles.VEHICLES[kind].box.z / 2.0)
+	var box: Vector3 = Vehicles.VEHICLES[kind].box
+	var ahead: float = 2.2 + box.z / 2.0 + (ref_node.half_size.z if active_vehicle != null else 0.0)
+	var spawn_at := _free_place(ref_node.global_position + fwd * ahead, ref_node.global_rotation.y, box, target_veh)
 	spawn_at.y = 0.25
 	if target_veh == null:
 		target_veh = _create_vehicle(kind, spawn_at, ref_node.global_rotation.y)
 	else:
 		if active_vehicle == target_veh:
 			_on_enter_exit()
+		_take_from_police(target_veh)
 		target_veh.global_position = spawn_at
 		target_veh.global_rotation = Vector3(0.0, ref_node.global_rotation.y, 0.0)
-		target_veh.reset_physics_interpolation()
+		target_veh.stand_still()
 	audio_mgr.play_sfx("wrench", -8.0)
 	save_mgr.set_value("vehicle", kind)
 	commands.say("Spawned %s" % Vehicles.VEHICLES[kind].say)
+
+
+func _take_from_police(v: CharacterBody3D) -> void:
+	if v.patrolled:
+		people.append(patrol.officer)
+		patrol.give_up(self)
+		patrol = null
 
 
 func _on_toggle_booster() -> void:
@@ -293,6 +313,7 @@ func _on_enter_exit() -> void:
 	if near == null:
 		commands.say("No vehicle nearby")
 		return
+	_take_from_police(near)
 	active_vehicle = near
 	player.mount_vehicle(near, near.seat_driver, near.get_drive_anim())
 	near.set_driver_active(true)
@@ -304,11 +325,45 @@ func foe_near() -> bool:
 	return (bystanders + people).any(func(person): return person.visible and person.global_position.distance_to(player.global_position) < FOE_REACH)
 
 
+## The nearest person who is hurt, as name and health, for the app. Null when there is none.
+func rival() -> Variant:
+	var best: CharacterBody3D = null
+	var reach := FOE_REACH
+	for person: CharacterBody3D in bystanders + people:
+		var far := person.global_position.distance_to(player.global_position)
+		if far < reach and person.visible and person.reactions.grit < person.Reactions.GRIT:
+			best = person
+			reach = far
+	return [best.current_char, snappedf(maxf(0.0, best.reactions.grit) / best.Reactions.GRIT, 0.05)] if best != null else null
+
+
+## The nearest place where nothing stands yet, so nothing ends up on top of something else.
+func _free_place(at: Vector3, yaw: float, size: Vector3, who: CollisionObject3D) -> Vector3:
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(size.x + 0.4, 1.0, size.z + 0.4)
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = shape
+	query.collision_mask = 1 | 2 | 4 | 8
+	if who != null:
+		query.exclude = [who.get_rid()]
+	var turn := Basis(Vector3.UP, yaw)
+	for ring in 6:
+		for step: Vector2 in [Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0), Vector2(1, -1), Vector2(-1, -1), Vector2(0, 1)]:
+			var place := at + turn * Vector3(step.x, 0.0, step.y) * ring * 1.6
+			query.transform = Transform3D(turn, Vector3(place.x, 0.75, place.z))
+			if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
+				return place
+	return at
+
+
 func _teleport_actor(pos: Vector3, yaw: float) -> void:
 	var actor := active_vehicle if active_vehicle != null else player
-	actor.global_position = pos + Vector3(0.0, 0.15, 0.0)
+	var box: Vector3 = active_vehicle.half_size * 2.0 if active_vehicle != null else Vector3(0.7, 1.7, 0.7)
+	actor.global_position = _free_place(pos, yaw, box, actor) + Vector3(0.0, 0.15, 0.0)
 	actor.global_rotation = Vector3(0.0, yaw, 0.0)
 	actor.velocity = Vector3.ZERO
+	if active_vehicle != null:
+		active_vehicle.stand_still()
 	actor.reset_physics_interpolation()
 	cam_rig.reset_behind_target()
 

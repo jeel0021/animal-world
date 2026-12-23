@@ -57,7 +57,7 @@ for s in (1, -1):
     seat(m, A, (s*.34, hip.y, hip.z), .24, 'seat', 104, 414, (558, 816), (820, 950), .50); m.box((s*.34-.2, hip.y-.28, v.z(678)), (s*.34+.2, hip.y+.14, hip.z-.14), DARK)
     seat(m, A, (s*.32, v.y(318), hip.z), .27, 'seat', 104, 414, (558, 816), (820, 950), .50); m.box((s*.32-.24, v.y(318)-.28, v.z(678)), (s*.32+.24, v.y(318)+.14, hip.z-.14), DARK)
 m.build('Body', M, root); body = m.tris; g.build('Glass', GLASS, root)
-c = hip+WHEEL_FROM_SEAT; s = steering_wheel(A, c, 'bar', 766, 239, 185); s.build('SteeringWheel', M, pivot('Wheel_Turn', c, root), c)
+c = hip+WHEEL_FROM_SEAT; tw = pivot('Wheel_Turn', c, root); s = steering_wheel(A, c, 'bar', 766, 239, 185); s.build('SteeringWheel', M, tw, c); touch(root, hip, hip+V((.13, -.52, FLOOR_FROM_SEAT)), tw, c+V((WHEEL_RADIUS, 0, 0)))
 make = lambda c, axis='x': (road_wheel(A, c, 146*v.s, .105, .62, ('wheel', 253, 238, 188), ('tyre', 89, 24, 706, 816), axis), M)
 spare = at(96, 478); q = make(spare, 'y')[0]; q.build('Spare', M, root)
 w = sockets(root, hip, at(1248, 707), at(370, 705), make, at(45, 640), TUB-.03); print('BUILT parts', body, s.tris, q.tris, w); save('Jeep', 'jeep')

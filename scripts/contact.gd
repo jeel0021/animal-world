@@ -1,0 +1,95 @@
+extends SkeletonModifier3D
+## Keeps a driver's hands and feet on the vehicle. The riding clips already hold it for the six hero bodies, so this
+## only has work to do while the bar turns, or when somebody has longer or shorter arms than the clip was made for.
+## Every vehicle names the places: Socket_Grip_L/R in the middle of the bar, Socket_Peg_L/R under the ball of the foot.
+
+const FINGERS := ["Index", "Middle", "Ring", "Pinky"]
+
+var _grips := {}  # side -> Node3D
+var _pegs := {}
+var _turner: Node3D  # the bar or wheel that carries both grips
+var _turner_rest: Basis
+var _bones := {}
+var miss := 0.0  ## metres that a hand or foot is short of its place. The app test reads this.
+var _balls := {}  # side -> ball of the foot seen from the foot bone
+
+
+func _ready() -> void:
+	var skeleton := get_skeleton()
+	for bone in skeleton.get_bone_count():
+		_bones[skeleton.get_bone_name(bone)] = bone
+	for side in ["L", "R"]:
+		var ball := skeleton.get_bone_global_rest(_bones["Toes" + side]).origin
+		_balls[side] = skeleton.get_bone_global_rest(_bones["Foot" + side]).affine_inverse() * Vector3(ball.x, 0.0, ball.z)
+	active = false
+
+
+func hold(model: Node3D, turner_rest: Basis) -> void:
+	for side in ["L", "R"]:
+		_grips[side] = model.find_child("Socket_Grip_" + side)
+		_pegs[side] = model.find_child("Socket_Peg_" + side)
+	_turner = _grips.L.get_parent()
+	_turner_rest = turner_rest
+	active = true
+
+
+func let_go() -> void:
+	active = false
+
+
+func _process_modification_with_delta(_delta: float) -> void:
+	var skeleton := get_skeleton()
+	var here := skeleton.global_transform.affine_inverse()
+	var column := (here * (_turner.get_parent() as Node3D).global_transform).basis.orthonormalized()
+	var turn := column * _turner.basis * _turner_rest.inverse() * column.inverse()
+	miss = 0.0
+	for side in ["L", "R"]:
+		var foot := skeleton.get_bone_global_pose(_bones["Foot" + side])
+		_reach("UpperLeg" + side, "LowerLeg" + side, "Foot" + side, here * _pegs[side].global_position - foot.basis * _balls[side], foot.basis)
+		var hand := skeleton.get_bone_global_pose(_bones["Hand" + side])
+		var fist := _fist(side) - hand.origin
+		_reach("UpperArm" + side, "LowerArm" + side, "Hand" + side, here * _grips[side].global_position - turn * fist, turn * hand.basis)
+
+
+## Middle of the bar that the closed fingers go round. The bar touches the first two joints of every finger.
+func _fist(side: String) -> Vector3:
+	var skeleton := get_skeleton()
+	var middle := Vector3.ZERO
+	for finger: String in FINGERS:
+		var a := skeleton.get_bone_global_pose(_bones[finger + side]).origin
+		var b := skeleton.get_bone_global_pose(_bones[finger + "2" + side]).origin
+		var c := skeleton.get_bone_global_pose(_bones[finger + "3" + side]).origin
+		var first := b - a
+		var second := c - b
+		var bend := maxf(first.angle_to(second), 0.2)
+		var half := first.length() / 2.0
+		var next := second.length() / 2.0
+		var m := (half + next) / tan(bend)
+		var away := (m + sqrt(m * m + 4.0 * half * next)) / 2.0
+		middle += a + first / 2.0 + (second - second.project(first)).normalized() * away
+	return middle / FINGERS.size()
+
+
+## Turns two bones so that the end arrives, with the elbow or knee pointing the way it already does.
+func _reach(upper: String, lower: String, end: String, target: Vector3, end_basis: Basis) -> void:
+	var skeleton := get_skeleton()
+	var top := skeleton.get_bone_global_pose(_bones[upper])
+	var mid := skeleton.get_bone_global_pose(_bones[lower])
+	var tip := skeleton.get_bone_global_pose(_bones[end]).origin
+	var a := top.origin.distance_to(mid.origin)
+	var b := mid.origin.distance_to(tip)
+	var way := target - top.origin
+	var far := clampf(way.length(), absf(a - b) + 0.001, (a + b) * 0.999)
+	miss = maxf(miss, absf(way.length() - far))
+	way = way.normalized()
+	var old := (tip - top.origin).normalized()
+	var side := Quaternion(old, way) * (mid.origin - top.origin)
+	side = (side - side.project(way)).normalized()
+	var along := (a * a + far * far - b * b) / (2.0 * far)
+	var joint := top.origin + way * along + side * sqrt(maxf(0.0, a * a - along * along))
+	var goal := top.origin + way * far
+	top.basis = Basis(Quaternion((mid.origin - top.origin).normalized(), (joint - top.origin).normalized())) * top.basis
+	var bent := Basis(Quaternion((tip - mid.origin).normalized(), (goal - joint).normalized())) * mid.basis
+	skeleton.set_bone_global_pose(_bones[upper], top)
+	skeleton.set_bone_global_pose(_bones[lower], Transform3D(bent, joint))
+	skeleton.set_bone_global_pose(_bones[end], Transform3D(end_basis, goal))

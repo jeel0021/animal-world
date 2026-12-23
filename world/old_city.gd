@@ -4,6 +4,7 @@ extends Node3D
 ## North is -Z. A house stands at the middle of its front wall and looks along its yaw (0 is south, PI / 2 is east).
 
 const Things := preload("res://scripts/things.gd")
+const Shadows := preload("res://scripts/ground_shadows.gd")
 
 const SPAWN := Vector3(0.0, 0.1, 6.0)
 const PRACTICE := Vector3(-14.0, 0.1, 16.0)
@@ -21,6 +22,11 @@ const PEOPLE := [
 	["Goat", false, Vector3(-3.0, 0.1, -42.0), 0.0, "idle", Vector3(-3.0, 0.1, -110.0)],
 	["Buffalo", false, Vector3(1.0, 0.1, -84.0), 0.0, "idle", Vector3(1.0, 0.1, 24.0)],
 ]
+## The police drive this loop, on the left side of the road.
+const PATROL: Array[Vector3] = [
+	Vector3(20.0, 0.1, -17.2), Vector3(-20.0, 0.1, -17.2), Vector3(-58.0, 0.1, -17.0), Vector3(-63.0, 0.1, -20.2), Vector3(-58.0, 0.1, -23.0),
+	Vector3(-20.0, 0.1, -22.6), Vector3(28.0, 0.1, -22.6), Vector3(35.6, 0.1, -27.0), Vector3(36.5, 0.1, -60.0), Vector3(36.5, 0.1, -100.0),
+	Vector3(40.0, 0.1, -106.0), Vector3(44.0, 0.1, -100.0), Vector3(44.3, 0.1, -60.0), Vector3(44.3, 0.1, -26.0), Vector3(43.6, 0.1, -20.0), Vector3(36.0, 0.1, -17.2)]
 const HALF := 150.0  ## the block ends here
 const CELL := 40.0
 const TILE := 2.0  ## ground squares
@@ -39,6 +45,7 @@ var lamps: Array[OmniLight3D] = []
 
 var _body := StaticBody3D.new()
 var _cells := {}
+var _patches := SurfaceTool.new()  # ground shadows
 var _wires := PackedVector3Array()
 var _rnd := RandomNumberGenerator.new()
 
@@ -47,6 +54,7 @@ func _ready() -> void:
 	name = "OldCity"
 	_rnd.seed = 7
 	add_child(_body)
+	_patches.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_ground()
 	_square()
 	_bazaar()
@@ -66,6 +74,19 @@ static func surface_at(x: float, z: float) -> String:
 	if x > 6.0 and x < 34.0 and z < -24.0 and z > -120.0 or x < -6.0 and x > -16.0 and z < -24.0 and z > -120.0 or absf(x) < 32.0 and z >= -30.0 and z < 40.0 or x >= 46.0 and x < 58.0:
 		return "Dirt"
 	return "Grass"
+
+
+## The name of a place, for the app.
+static func place(at: Vector3) -> String:
+	if at.x >= 30.0 and at.x < 50.0:
+		return "Main road"
+	if at.z >= -26.0 and at.z < -15.0:
+		return "Cross road"
+	if absf(at.x) < 22.0 and at.z >= -15.0 and at.z < 32.0:
+		return "Old square"
+	if absf(at.x) < 8.0 and at.z < -26.0 and at.z > -120.0:
+		return "Bazaar"
+	return "Outskirts"
 
 
 ## Squares of the same surface in a row become one strip, so the ground has no overlaps and few triangles.
@@ -243,6 +264,13 @@ func _put(spot: Array) -> void:
 		_wall(place * box.get_center(), box.size * size, spot[3])
 	elif POLES.has(thing):
 		_wall(place * Vector3(0.0, 2.0, -0.79 if thing == "StreetLamp" else 0.0), Vector3(POLES[thing], 4.0, POLES[thing]) * size)
+	var bounds := Things.mesh(thing).get_aabb()
+	if at.y == 0.0 and bounds.size.y > 0.2 and thing != "Grass":
+		var wide := Vector2(bounds.size.x, bounds.size.z) * size
+		if POLES.has(thing):
+			wide = Vector2.ONE * float(POLES[thing]) * size * 3.0  # only the foot, not the arms or the crown
+		var foot := place * (Vector3(0.0, 0.0, -0.79 if thing == "StreetLamp" else 0.0) if POLES.has(thing) else bounds.get_center())
+		Shadows.patch(_patches, Vector3(foot.x, 0.0, foot.z), wide * 1.4, spot[3], 0.55)
 	if thing == "StreetLamp":
 		_light(place * Vector3(0.0, 5.7, 0.75))
 
@@ -313,11 +341,19 @@ func _toss(thing: String, at: Vector3, mass: float) -> void:
 	shape.position = bounds.get_center()
 	body.add_child(shape)
 	body.position = Vector3(at.x, 0.03, at.z)
+	body.add_to_group("grounded")
+	body.set_meta("patch", Vector2(bounds.size.x, bounds.size.z) * 1.4)
 	add_child(body)
 
 
-## Hands the collected things to the renderer: one mesh per set and cell, and all wires as one.
+## Hands the collected things to the renderer: one mesh per set and cell, all ground shadows as one and all wires as one.
 func _commit() -> void:
+	var dark := MeshInstance3D.new()
+	dark.mesh = _patches.commit()
+	dark.material_override = Shadows.paint()
+	dark.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(dark)
+	add_child(Shadows.new())
 	for key: Array in _cells:
 		var part := Things.merge(_cells[key], key[0])
 		if key[0] == "nature":

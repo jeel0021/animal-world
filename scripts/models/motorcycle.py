@@ -70,7 +70,7 @@ k = len(m.f)
 m.tube([at(640, 655, .085), at(490, 662, .092), at(345, 665, .098)], .017, 5, BLACK)   # swing arm
 m.tube([at(480, 470, .075), at(500, 540, .078), at(622, 702, .075)], .012, 5, BLACK)   # frame
 m.tube([at(433, 460, .125), at(420, 500, .125), at(419, 501, .125), at(372, 640, .118)], [.014, .036, .030, .022], 8, side)   # shock
-m.tube([at(772, 700, .13), at(772, 700, .165)], .010, 6, side); m.lathe(at(772, 700, .165), (1, 0, 0), [(0, .010), (.004, .018), (.095, .018), (.099, .008)], 8, lambda pts, n: [A.uv('back', 1118+(p.x-.165)/.095*30, 429-(p.z-Z(700))/.018*7) for p in pts])   # foot peg
+m.tube([at(772, 700, .13), at(772, 700, .165)], .010, 6, side); m.lathe(at(772, 700, .165), (1, 0, 0), [(0, .010), (.004, .022), (.128, .022), (.133, .010)], 8, lambda pts, n: [A.uv('back', 1118+(p.x-.165)/.128*30, 429-(p.z-Z(700))/.022*7) for p in pts])   # foot peg
 m.tube([at(300, 438, .112), at(246, 432, .112), at(217, 385, .108), at(214, 345, .092), at(231, 323, .055), at(236, 319, 0)], .0115, 6, side, False)   # grab rail
 m.tube([at(1022, 350, .03), at(965, 560, .05), at(918, 708, .055), at(690, 722, .06)], .015, 5, BLACK)
 m.mirror(k)
@@ -100,5 +100,5 @@ m.mirror(k); m.lathe(at(1050, 280), (0, .45, .9), [(-.02, .028), (.012, .032), (
 m.build('Fork', M, steer); fork = m.tris
 sf = pivot('Socket_Wheel_F', fr, steer); sr = pivot('Socket_Wheel_R', rear, root); w = wheel(fr, 'F', sf)+wheel(rear, 'R', sr)
 pivot('Socket_Seat_Driver', at(575, 377), root); pivot('Socket_Seat_Passenger', at(370, 347), root); pivot('Socket_Rear', at(150, 440), root)
-grip = at(916, 251, .27); print('GRIP from seat', tuple(round(q, 3) for q in grip-at(575, 377)), 'PEG', tuple(round(q, 3) for q in at(772, 700, .215)-at(575, 377)), 'parts', body_tris, fork, w)
+touch(root, at(575, 377), at(772, 700, .235)+V((0, 0, .022)), steer, at(916, 251, .27)); print('PARTS', body_tris, fork, w)
 save('Motorcycle', 'motorcycle')

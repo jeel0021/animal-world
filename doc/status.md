@@ -6,9 +6,14 @@ Updated 2026-12-23. Progress on the 47 pictures is in the [asset checklist](asse
 
 - Tiger and Tigress on HeroRig, one mesh and one material each, 77 bones, 32 shared clips. See [hero](hero.md).
 - Bear, SheBear, Stag and Doe are built, animated and added to the hero picker. All six heroes can be picked, stand at the start point and ride the rickshaw in the app.
-- The game opens on a plain test ground (`world/test_ground.gd`) with steps, a wall, a launch ramp, crates and lamps.
-- Walk, run, sprint, jump, land, roar, riding, weather, three quality levels, and save all run there. The HUD, phone menu, hero picker, pause and splash are in the app only, in our own minimal style. See [interface](interface.md).
-- The motorcycle, rickshaw, rocket and monster tyres are **stand-ins** from the old art. Delete each one when its new version is ready.
+- The game opens in one Old City block (`world/old_city.gd`) with houses, shops, trees and street things, a launch ramp and a small wall. Weather, three quality levels and saving work there.
+- Motorcycle, rickshaw, car and jeep from the pictures, with rocket and monster tyres. Three pedals: brake, backward, forward.
+- Ten townspeople. Some walk a route, others stand or talk. They sleep when they are more than 48 m away.
+- A police car patrols the cross road and the main road (`scripts/patrol.gd`). It stops for people and vehicles. Take it, or call it from the phone, and the officer steps out and comes after you on foot. He does not go back on patrol until the game restarts.
+- Hands, feet and wheels really touch: fists close round the bar and follow it, feet stand on the pegs, wheels follow the ground, and everything has a soft ground shadow at every quality level. See Contact in [workflow](workflow.md).
+- A slim status strip shows health, place, speed and the health of a rival.
+- Kurta for Tiger and zip jacket for Tigress in the hero picker.
+- The HUD, phone menu, hero picker, pause and splash are in the app only. See [interface](interface.md).
 - New app icon, splash and title are in place, made from `concept/ui/` by `scripts/tools/app_art.py`. The splash and title were seen in the app. The icon was not looked at on the phone's app list.
 
 - Phase 1 controls: drag to look, sprint, attack, guard, and buttons that work with several fingers at once.
@@ -27,23 +32,25 @@ Updated 2026-12-23. Progress on the 47 pictures is in the [asset checklist](asse
 
 ## Next
 
-Vehicles from the pictures, then the rest of the [asset checklist](assets.md) in its order.
+The author's feedback on this version. Then traffic and the police chase from phase 7 of the [plan](plan.md).
+
+## Fixed crash, 2026-12-23
+
+The game closed and started again whenever Android changed a system setting, for example text size or screen density. Android then rebuilds the screen, and Godot can only start once in a process, so our restart code ran. `AndroidManifest.xml` now lists these changes in `configChanges`, so the game goes on. Never shorten that list. The `phone` part of `app_test.py` checks it.
+
+A missing model file also closes the app at start, because the released engine does not stop at a missing scene.
 
 ## Tested
 
-The author's phone, 2026-12-23: version 0.5 works, steady 60 FPS at Low.
+The author's phone, 2026-12-23: version 0.5 works, steady 60 FPS at Low. The author reported that a later version closes after some time.
 
-Emulator Pixel_8_Pro, Android 17, 2026-12-23, `scripts/tools/app_test.py`: every part passes except the camera-behind-a-wall step, where the test run stopped short of the wall. Name one part to run only that part. It covers fighting, guard, dodge, scaring, a vehicle hitting a person, two fingers at once (run and sprint, run and jump, drive and steer), looking, attack, the camera behind a wall, opening, picking all six heroes and riding with each new one, joystick, weather, entering, driving and leaving the bike, phone, quality, hero picker, pause, and settings kept after a restart.
-
-The emulator mostly shows 60 FPS at Low and 30 at High, which are the set limits, with dips to about 30 at Low just after changing hero. From tap to play takes about 13 seconds there at Low and 16 at High. Nearly all of it is preparing shaders.
-
-Mac, 1280 × 720, Medium quality, 2026-12-22: hero on test ground 32 draw calls and 14,700 triangles. Riding with both vehicles in view 123 and 28,632. The stand-in vehicles cause most of it.
+The emulator (Pixel 8 Pro), 2026-12-23, this version: every part of `app_test.py` passes, 146 checks, including all vehicles, all heroes, wheels, hands and feet, the ramp, the phone settings and the police car. The soak part played 10 rounds in one run of the game without a restart, and memory stayed level.
 
 Also checked by hand: a 640 × 360 dp screen, and leaving the app while running (the hero stands still on return).
 
 ## Not tested
 
-Version 0.6 on a real phone, Realme C21Y, turning the camera with one finger while running with another, the new heroes on the motorcycle, and long play sessions.
+The current version on a real phone, including whether the crash the author saw is gone, and Realme C21Y.
 
 ## Removed
 

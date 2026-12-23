@@ -59,5 +59,5 @@ hip = at(777, 641, -.36); m.loft([[V((s*W*.9, y, z)) for y, z in ((v.y(1130), v.
 for s in (1, -1): seat(m, A, (s*.36, hip.y, hip.z), .25, 'seat', 104, 394, (586, 826), (822, 938), head=(488, 582)); m.box((s*.36-.2, hip.y-.28, v.z(790)), (s*.36+.2, hip.y+.14, hip.z-.14), TRIM)
 seat(m, A, (0, v.y(470), hip.z), .62, 'seat', 104, 394, (586, 826), (822, 938), .50); m.box((-.55, v.y(470)-.26, v.z(790)), (.55, v.y(470)+.14, hip.z-.14), TRIM)
 m.build('Body', M, root); body = m.tris; g.build('Glass', GLASS, root)
-c = hip+WHEEL_FROM_SEAT; s = steering_wheel(A, c, 'bar', 766, 230, 194); s.build('SteeringWheel', M, pivot('Wheel_Turn', c, root), c)
+c = hip+WHEEL_FROM_SEAT; tw = pivot('Wheel_Turn', c, root); s = steering_wheel(A, c, 'bar', 766, 230, 194); s.build('SteeringWheel', M, tw, c); touch(root, hip, hip+V((.13, -.52, FLOOR_FROM_SEAT)), tw, c+V((WHEEL_RADIUS, 0, 0)))
 w = sockets(root, hip, at(1260, 775), at(300, 775), lambda c: (road_wheel(A, c, 130*v.s, .085, .66, ('wheel', 254, 229, 186), ('tyre', 103, 20, 796, 856)), M), at(45, 690), W-.10); print('parts', body, s.tris, w); save('Hatchback', 'hatchback')

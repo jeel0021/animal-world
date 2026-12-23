@@ -4,7 +4,7 @@ import bpy, math, sys
 from pathlib import Path
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree as T
-root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero')); from specs import RIDES, SIZES
+root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero')); from specs import RIDES, SAME, BAR, SIZES, places
 size = Path(bpy.data.filepath).stem.split('_')[1]; hero = SIZES[size]; sc = bpy.context.scene; rig = bpy.data.objects['HeroRig']; bad = []
 old = set(sc.objects); bpy.ops.import_scene.gltf(filepath=str(root/f'assets/heroes/{hero}.glb'), disable_bone_shape=True); new = set(sc.objects)-old
 h = next(o for o in new if o.type == 'MESH' and o.find_armature()); src = h.find_armature()
@@ -15,6 +15,7 @@ for m in h.modifiers:
     if m.type == 'ARMATURE': m.object = rig
 gn = {g.index: g.name for g in h.vertex_groups}; own = [gn[max(v.groups, key=lambda g: g.weight).group] for v in h.data.vertices]; idx = lambda *k: [i for i, n in enumerate(own) if n.startswith(k)]
 tail = [p.vertices[:] for p in h.data.polygons if all(own[v].startswith('Tail') for v in p.vertices)]; sole = {s: idx('Foot'+s, 'Toes'+s) for s in 'LR'}
+part = {n+s: idx(n+s, n+'2'+s, n+'3'+s) for n in ('Index', 'Middle', 'Ring', 'Pinky') for s in 'LR'}
 def pts():
     e = h.evaluated_get(bpy.context.evaluated_depsgraph_get()); return [e.matrix_world @ v.co for v in e.data.vertices]
 rest = None
@@ -28,7 +29,12 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
             if not o.parent: o.location += off
         bpy.context.view_layer.update(); solid = [o for o in obs if o.type == 'MESH' and o.name != 'Glass']
         trees = [(o.name, T.FromPolygons([o.matrix_world @ q.co for q in o.data.vertices], [q.vertices[:] for q in o.data.polygons])) for o in solid]
-    low = (9, 0); hit = {}; vel = []; prev = None; first = None; step = 0; grip = 0
+    low = (9, 0); hit = {}; vel = []; prev = None; first = None; step = 0; touch = {}; spot = {}
+    if veh:
+        spot = places(veh)
+        for other in SAME.get(clip, ()):
+            q = places(other); far = max((q[k]-spot[k]).length for k in spot if k.startswith(('Socket_Grip', 'Socket_Peg')))
+            if far > .002: bad.append((clip, other, 'is touched elsewhere', round(far, 3)))
     for f in range(1, N+1):
         sc.frame_set(f); p = pts(); z = min((q.z, own[i]) for i, q in enumerate(p) if not (lying and own[i].startswith(('Coat', 'Tail0', 'Tail1', 'Tail2', 'Tail3')))); low = min(low, z)
         if first is None: first = p
@@ -39,17 +45,22 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
                 if c: vel += [(p[i].y-prev[i].y)*24 for i in c]
         for n, t in trees:
             if t.overlap(T.FromPolygons(p, tail)): hit[n] = hit.get(n, 0)+1
-        if trees:
+        if veh and f % 8 == 1:   # every finger lies on the bar and the ball of the foot stands on its rest, in millimetres
             for s in 'LR':
-                c = rig.matrix_world @ rig.pose.bones['Middle2'+s].head; grip = max(grip, min((t.find_nearest(c)[3] or 9) for _, t in trees))
+                c, e = spot['Socket_Grip_'+s], spot['Socket_Peg_'+s]; a = [rig.pose.bones[n+s].head for n in ('Index', 'Pinky')]; axis = (a[0]-a[1]).normalized()
+                for n in ('Index', 'Middle', 'Ring', 'Pinky'): touch.setdefault('finger', []).append((min(((p[i]-c)-axis*(p[i]-c).dot(axis)).length for i in part[n+s])-BAR[clip])*1000)
+                touch.setdefault('foot', []).append((min(p[i].z for i in sole[s] if abs(p[i].y-e.y) < .03)-e.z)*1000)
         prev = p
     loop = max((a-b).length for a, b in zip(first, prev)); msg = f'{clip:14} frames {N:3} lowest {low[0]*1000:6.1f} mm {low[1]:7} max step {step:.3f} end gap {loop:.4f}'
     if clip in ('walk', 'run', 'sprint', 'run_scared'):
         vel.sort(); m = vel[len(vel)//2]; msg += f' ground speed {m:.2f} m/s, slide p10-p90 {vel[len(vel)//10]:.2f}..{vel[len(vel)*9//10]:.2f}'
-    if trees: msg += f' finger to surface {grip*1000:.0f} mm tail hits {hit}'
+    if trees: msg += ' '+' '.join(f'{k} gap {min(v):.0f}..{max(v):.0f} mm' for k, v in touch.items())+f' tail hits {hit}'
     if act.use_cyclic and loop > .002: bad.append((clip, 'loop'))
     if low[0] < -.021 and not veh: bad.append((clip, 'ground', low))
+    for k, v in touch.items():
+        if min(v) < -11 or max(v) > 6: bad.append((clip, k+' does not touch', round(min(v)), round(max(v))))
     if hit: bad.append((clip, 'tail', hit))
     print('MOTION', size, msg)
     for o in obs: bpy.data.objects.remove(o, do_unlink=True)
 print('MOTION', size, 'ISSUES' if bad else 'PASSED', bad)
+sys.path.insert(0, str(root/'scripts/models')); import quality; quality.stamp(f'HeroMotion_{size}', not bad, str(bad)[:200] if bad else 'touches every vehicle')

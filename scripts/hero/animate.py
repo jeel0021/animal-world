@@ -6,7 +6,7 @@ import bpy, sys, math, json
 from pathlib import Path
 from mathutils import Vector as V, Quaternion as Q, Matrix as M
 root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero'))
-from specs import SPECS, SLIM
+from specs import SPECS, SLIM, RIDES, BAR, places
 from rig import build, hand_frame, FINGERS, TAIL_REST, tail_curve
 key, size = sys.argv[-2:]; S = SPECS[key]; FPS = 24
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
@@ -38,7 +38,7 @@ def pose(over):
         put('Lid'+sd, E(S.get('lid_open', 80)*p['lid'])); put('Ear'+sd, E(p['ear'], 0, 0)); put('Eye'+sd, I); put('Brow'+sd, E(p['brow']))
         # leg: pivot on the ball or heel, then solve hip and knee
         fx, fy, lift, pit, yaw = p['foot'+sd]; an, ball = H0['Foot'+sd], V((H0['Toes'+sd].x, H0['Toes'+sd].y, 0)); heel = V((an.x, S['foot']['heel'], 0)); piv = ball if pit > 0 else heel
-        Df = E(0, sg*yaw) @ E(pit); tgt = piv+Df @ (an-piv)+V((sg*fx, -fy, lift))*K if not p.get('pegs') else V((sg*p['pegs'][0], p['pegs'][1], p['pegs'][2]+an.z))
+        Df = E(0, sg*yaw) @ E(pit); tgt = piv+Df @ (an-piv)+V((sg*fx, -fy, lift))*K if not p.get('pegs') else V((sg*p['pegs'][0], *p['pegs'][1:]))+Df @ (an-ball)
         if 'step'+sd in p:   # recorded step: where the ball of the foot is, how high the foot is off the ground, which way the knee points
             (bx, by, up_), pit, way = p['step'+sd]; lift = up_; Df = E(0, sg*5) @ E(pit); tgt = V((sg*bx, by, up_-min(0, (Df @ (heel-ball)).z)))+Df @ (an-ball)
         solve(put, D, P, 'UpperLeg'+sd, 'LowerLeg'+sd, tgt, E(p.get('knee', 0)) @ V((sg*(.10+p.get('splay', 0)), -1, .15)) if 'step'+sd not in p else V((sg*way[0], *way[1:])), BACK, 'Foot'+sd); put('Foot'+sd, d=Df)
@@ -51,8 +51,8 @@ def pose(over):
         put('Shoulder'+sd, E(0, 0, -sg*p['shrug'])); a = p['arm'+sd]; UA, LA, HA = 'UpperArm'+sd, 'LowerArm'+sd, 'Hand'+sd
         hd = (T0[HA]-H0[HA]).normalized(); wd = (H0['Index'+sd]-H0['Pinky'+sd]); wd = (wd-hd*wd.dot(hd)).normalized()
         if isinstance(a, dict):
-            solve(put, D, P, UA, LA, V((sg*a['at'][0], a['at'][1], a['at'][2])), V((sg*a['pole'][0], *a['pole'][1:])), FWD, HA)
-            Dh = frame(V((sg*a['dir'][0], *a['dir'][1:])), V((sg*a['thumb'][0], *a['thumb'][1:]))) @ frame(hd, wd).inverted()
+            Dh = frame(V((sg*a['dir'][0], *a['dir'][1:])), V((sg*a['thumb'][0], *a['thumb'][1:]))) @ frame(hd, wd).inverted(); hold, wrap = fist(sd, a['bar'])
+            solve(put, D, P, UA, LA, V((sg*a['at'][0], *a['at'][1:]))-Dh @ hold, V((sg*a['pole'][0], *a['pole'][1:])), FWD, HA)
         elif a[0] == 'way':   # recorded arm: direction of the upper and the lower arm
             u, l = (V((sg*q[0], q[1], q[2])).normalized() for q in a[1:]); aim(put, D, UA, LA, u, l, FWD, HA); Dh = D[LA]
         else:
@@ -65,7 +65,7 @@ def pose(over):
             for j in range(k):
                 b = n+(str(j+1) if j else '')+sd
                 if n == 'Thumb': put(b, Q(hd, math.radians(sg*(p['thumb']*1.1 if not j else 0))) @ Q(cx, math.radians(c*.35+4)))
-                else: put(b, Q(cx, math.radians(c*(1+.05*(i-2))*(.85, 1.1, .75)[j])))
+                else: put(b, Q(cx, wrap[n][j] if isinstance(a, dict) else math.radians(c*(1+.05*(i-2))*(.85, 1.1, .75)[j])))
     w, ph = p['tailw']
     for i in range(8):   # each bone lags the one before it, and the tip travels furthest
         k = (i+1.5)/8; put(f'Tail{i}', d=E(tail_curve(p['tail'], i)-tail_curve(TAIL_REST, i)+w*.3*k*sin(2*ph-i*.55), p['hipsR'][1]*.6+tail_curve(p['taz'], i)+w*1.6*k*sin(ph-i*.55)))
@@ -73,6 +73,23 @@ def pose(over):
         if n not in L: put(n, I)
     basis = {n: RQ[n].inverted() @ L[n] @ RQ[n] for n in ORDER}
     return basis, RQ['Hips'].inverted() @ (P['Hips']-H0['Hips']), P, D
+FISTS = {}
+def fist(sd, bar):
+    """The four fingers closed round a bar of this radius: the middle of the bar seen from the wrist, and the turn of every finger joint."""
+    if (sd, bar) in FISTS: return FISTS[sd, bar]
+    HA = 'Hand'+sd; hd = (T0[HA]-H0[HA]).normalized(); wd = H0['Index'+sd]-H0['Pinky'+sd]; wd = (wd-hd*wd.dot(hd)).normalized(); palm = hd.cross(wd)
+    if palm.x*(1 if sd == 'L' else -1) > 0: palm = -palm
+    flat = lambda v: V((v.dot(hd), v.dot(palm))); way = lambda t: V((cos(t), sin(t))); half = {f[0]: f[5]*S['hand']['scale'] for f in S['hand']['fingers']}; F = {}
+    for n, _ in FINGERS[1:]:
+        q = [H0[n+sd], H0[n+'2'+sd], H0[n+'3'+sd], T0[n+'3'+sd]]; seg = [flat(b-a) for a, b in zip(q, q[1:])]; F[n] = (flat(q[0]-H0[HA]), [v.length for v in seg], [math.atan2(v.y, v.x) for v in seg], bar+half[n]*.65)
+    mid = lambda n, t: F[n][0]+way(t)*F[n][1][0]*.5+way(t+pi/2)*F[n][3]   # the bar touches the first joint in its middle
+    c = sum((mid(n, math.radians(CLOSE)) for n in F), V((0, 0)))/4; wrap = {}
+    for n, (k, l, rest, r) in F.items():
+        t = min((math.radians(i) for i in range(0, 91)), key=lambda t: (mid(n, t)-c).length); want = [t]
+        for i in (1, 2): want.append(want[-1]+math.atan(l[i-1]/2/r)+math.atan(l[i]/2/r))
+        off = [w-q for w, q in zip(want, rest)]; wrap[n] = [off[0], off[1]-off[0], off[2]-off[1]]
+    side = sum((H0[n+sd]-H0[HA] for n in F), V())/4; FISTS[sd, bar] = hd*c.x+palm*c.y+wd*side.dot(wd), wrap; return FISTS[sd, bar]
+CLOSE = 40   # degrees the first finger joint bends over the bar
 def aim(put, D, up, lo, u, l, side, end):
     u0, l0 = H0[lo]-H0[up], H0[end]-H0[lo]; h = u.cross(l).normalized()
     put(up, d=frame(u, h) @ frame(u0, u0.cross(side)).inverted()); put(lo, d=frame(l, h) @ frame(l0, l0.cross(side)).inverted())
@@ -114,27 +131,26 @@ def gait(name, N, tail, reach=1, lift=1, lean=0, swing=1, wide=.62, out=.14, cro
         return o
     return at
 SEAT = V((0, 0, .70)); hipz = H0['Hips'].z
-def seated(sock, peg, extra):
-    d = V((0, -.86, -.51)); w = V(sock)-d*(.088 if not FEM else .078)+V((0, 0, .030))
-    def at(f):
+def seated(clip, hand, thumb, extra):
+    """hand: the way the fingers point. thumb: along the bar to the thumb side. All for the left hand."""
+    at = places(RIDES[clip]); c = at['Socket_Grip_L']; peg = tuple(at['Socket_Peg_L'])
+    def at_(f):
         t = 2*pi*f/48; j = .0035*sin(t*2)-.0025*sin(t*4)
-        arm = dict(at=(w.x, w.y, w.z+j*.4), dir=tuple(d), thumb=(-1, .05, 0), pole=(.75, .45, -.75))
+        arm = dict(at=tuple(c), dir=hand, thumb=thumb, bar=BAR[clip], pole=extra.get('pole', (.75, .45, -.75)))
         o = dict(abs=1, hips=(0, extra.get('back', 0), SEAT.z-hipz+j), hipsR=(extra['lean'][0], 0, 0), spine=(extra['lean'][1]+.6*sin(t), 0, 0), chest=(extra['lean'][2], 0, .5*sin(t)), neck=(-sum(extra['lean'])*.45, 0, 0), head=(-sum(extra['lean'])*.5, 1.5*sin(t), 0),
-                 pegs=peg, armL=arm, armR=arm, curl=74, thumb=26, breath=.8*sin(t), tail=extra['tail'], taz=extra['taz'], tailw=(extra.get('wag', 4), t), lid=blink(f, 30), splay=extra.get('splay', .25), shrug=0)
+                 pegs=peg, armL=arm, armR=arm, curl=74, thumb=extra.get('thumb', 26), breath=.8*sin(t), tail=extra['tail'], taz=extra['taz'], tailw=(extra.get('wag', 4), t), lid=blink(f, 30), splay=extra.get('splay', .25), shrug=0)
         return o
-    return at
-# hand and foot places from the seat of each model in scripts/models, with the seat at .625
-GRIP_BIKE, GRIP_AUTO, GRIP_CAR = (.27, -.552, .829), (.27, -.426, .962), (.185, -.42, .915)
-bike = seated(GRIP_BIKE, (.225, -.22, .12), dict(lean=(14, 12, 10) if not FEM else (17, 15, 12), tail=(14, 4, 10, 48), taz=(0, 0, 8, 16)))
-auto = seated(GRIP_AUTO, (.20, -.40, .28), dict(lean=(9, 10, 9) if not FEM else (13, 14, 11), tail=(4, 4, -56, 14), taz=(84, 98, 100, 66), wag=2, splay=.12))
-car = seated(GRIP_CAR, (.13, -.42, .28), dict(lean=(-2, 3, 5) if not FEM else (0, 5, 6), tail=(4, 4, -56, 14), taz=(-84, -98, -100, -66), wag=2, splay=.10))   # the tail lies between the seats, not through the door
+    return at_
+bike = seated('drive_bike', (.30, -.83, -.47), (-.825, -.565, 0), dict(lean=(14, 12, 10) if not FEM else (17, 15, 12), tail=(14, 4, 10, 48), taz=(0, 0, 8, 16)))
+auto = seated('drive_auto', (.22, -.85, -.47), (-.94, -.34, 0), dict(lean=(9, 10, 9) if not FEM else (13, 14, 11), tail=(4, 4, -56, 14), taz=(84, 98, 100, 66), wag=2, splay=.12, back=-.045 if size == 'Bear' else 0))
+car = seated('drive_car', (0, -.8, -.6), (0, -.6, .8), dict(lean=(2, 1, 4) if not FEM else (0, 5, 6), tail=(20, 17, 8, 12), taz=(-84, -98, -100, -66), wag=2, splay=.10, back={'Bear': -.035, 'Male': -.02}.get(size, 0)))   # the tail lies over the next seat, not through the door
 def idle(f):
     t = 2*pi*f/72; fem = 1 if FEM else 0
     return dict(hips=((.012+.012*fem)*sin(t), 0, -.012-.003*sin(2*t)), hipsR=(0, 0, (1.2+1.3*fem)*sin(t)), spine=(1, 0, -(.8+.9*fem)*sin(t)), chest=(0, 1.5*sin(t), -.5*sin(t)), breath=1.6*sin(2*t), head=(1.2*sin(2*t+.6), 5*sin(t+.5), 1.5*sin(t)),
                 armL=(3+2*sin(2*t), 8, 17+2*sin(2*t), 0), armR=(3+2*sin(2*t+.4), 8, 17+2*sin(2*t+.4), 0), footL=(0, .0, 0, 0, 7), footR=(0, .0, 0, 0, 7), lid=blink(f, 20, 52, 57), ear=6*max(0, sin(3*t))**6, tail=(-34, -54, -24, 46+10*sin(2*t)), taz=(0, 3*sin(t), 7*sin(t-.6), 12*sin(t-1.2)), tailw=(8, t), curl=20)
 def sit(f):
     t = 2*pi*f/48; arm = lambda sg: (24, 6, 62, 0)
-    return dict(abs=1, hips=(0, 0, SEAT.z-hipz), hipsR=(-6, 0, 0), spine=(4, 0, 0), chest=(4, 1.5*sin(t), 0), head=(1, 10*sin(t), 0), pegs=(.17, -.40, .16), splay=.05, armL=arm(1), armR=arm(-1), curl=24, breath=1.2*sin(t), lid=blink(f, 12), tail=(4, 4, -56, 14), taz=(70, 94, 96, 66), tailw=(2, t))
+    return dict(abs=1, hips=(0, 0, SEAT.z-hipz), hipsR=(-6, 0, 0), spine=(4, 0, 0), chest=(4, 1.5*sin(t), 0), head=(1, 10*sin(t), 0), pegs=(.17, -.50, .16), splay=.05, armL=arm(1), armR=arm(-1), curl=24, breath=1.2*sin(t), lid=blink(f, 12), tail=(4, 4, -56, 14), taz=(70, 94, 96, 66), tailw=(2, t))
 def enter(f):
     u = smooth(f/20) if f <= 20 else smooth((40-f)/20); return ('blend', idle(0), auto(0), u)
 def blended(a, b, u):

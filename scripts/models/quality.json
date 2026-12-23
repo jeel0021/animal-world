@@ -5,9 +5,9 @@
   "note": "background 0.00%, pulled 0.0%, open edge 3.42 m"
  },
  "AutoRickshaw": {
-  "mark": "c2a30000adbfec55",
+  "mark": "a95413059e5e0f35",
   "passed": true,
-  "note": "background 0.12%, pulled 1.5%, open edge 12.14 m"
+  "note": "background 0.00%, pulled 1.5%, open edge 12.14 m"
  },
  "Bear": {
   "mark": "5ca4a87203560de7",
@@ -45,19 +45,49 @@
   "note": "background 0.01%, pulled 0.1%, open edge 0.00 m"
  },
  "Hatchback": {
-  "mark": "6f517c8340cdec2d",
+  "mark": "97e63244976c67f6",
   "passed": true,
-  "note": "background 0.17%, pulled 3.1%, open edge 3.79 m"
+  "note": "background 0.00%, pulled 3.0%, open edge 3.79 m"
  },
  "Haveli": {
   "mark": "1dd5637b1de85bd6",
   "passed": true,
   "note": "background 0.01%, pulled 0.0%, open edge 5.90 m"
  },
- "Jeep": {
-  "mark": "1dcd4f2afcb870a8",
+ "HeroMotion_Bear": {
+  "mark": "fe460d7280927dc7",
   "passed": true,
-  "note": "background 0.01%, pulled 3.3%, open edge 4.34 m"
+  "note": "touches every vehicle"
+ },
+ "HeroMotion_Doe": {
+  "mark": "45cb92925ea2a3df",
+  "passed": true,
+  "note": "touches every vehicle"
+ },
+ "HeroMotion_Female": {
+  "mark": "121511a25f1f3ff0",
+  "passed": true,
+  "note": "touches every vehicle"
+ },
+ "HeroMotion_Male": {
+  "mark": "bcb918f49a860032",
+  "passed": true,
+  "note": "touches every vehicle"
+ },
+ "HeroMotion_SheBear": {
+  "mark": "66eef75b6635e15a",
+  "passed": true,
+  "note": "touches every vehicle"
+ },
+ "HeroMotion_Stag": {
+  "mark": "a2ce5755c57e487d",
+  "passed": true,
+  "note": "touches every vehicle"
+ },
+ "Jeep": {
+  "mark": "e56bb9aed016d9de",
+  "passed": true,
+  "note": "background 0.00%, pulled 2.5%, open edge 4.34 m"
  },
  "Langur": {
   "mark": "41c736af606d9b1e",
@@ -75,14 +105,19 @@
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "Motorcycle": {
-  "mark": "8e656e648e140974",
+  "mark": "0bab242a9a246eb8",
   "passed": true,
-  "note": "background 0.11%, pulled 1.1%, open edge 0.00 m"
+  "note": "background 0.04%, pulled 1.1%, open edge 0.00 m"
  },
  "Nature": {
   "mark": "0a8700a5d9022db5",
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, open edge 138.59 m"
+ },
+ "PoliceCar": {
+  "mark": "eefdef112ad354c1",
+  "passed": true,
+  "note": "background 0.00%, pulled 1.5%, open edge 4.73 m"
  },
  "Props": {
   "mark": "0904cf0051c08780",

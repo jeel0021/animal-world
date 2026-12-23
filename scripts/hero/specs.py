@@ -128,3 +128,13 @@ class Specs(dict):
     def __missing__(self, key): self[key] = globals()[key](); return self[key]
 SPECS = Specs(tiger=tiger, tigress=tigress)
 RIDES = {'drive_bike': 'motorcycle/Motorcycle', 'drive_auto': 'auto_rickshaw/AutoRickshaw', 'drive_car': 'jeep/Jeep'}   # the model each driving clip is checked on
+SAME = {'drive_car': ('hatchback/Hatchback', 'police_car/PoliceCar')}   # other vehicles that use the clip: they must be touched in the same places
+BAR = dict(drive_bike=.019, drive_auto=.021, drive_car=.014)   # radius of what the hands hold
+def places(vehicle):
+    """Named places of a finished vehicle, measured from under its driver's seat, which stands .625 high."""
+    import json, struct
+    from pathlib import Path
+    from mathutils import Vector as V
+    raw = Path(f'assets/{vehicle}.glb').read_bytes(); nodes = json.loads(raw[20:20+struct.unpack('<I', raw[12:16])[0]])['nodes']; at = {}
+    def walk(i, o): n = nodes[i]; t = n.get('translation', (0, 0, 0)); o = o+V((t[0], -t[2], t[1])); at[n['name']] = o; [walk(k, o) for k in n.get('children', ())]
+    [walk(i, V()) for i in set(range(len(nodes)))-{k for n in nodes for k in n.get('children', ())}]; seat = at['Socket_Seat_Driver']-V((0, 0, .625)); return {k: v-seat for k, v in at.items()}

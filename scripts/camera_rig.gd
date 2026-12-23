@@ -48,6 +48,7 @@ func set_target(node: CharacterBody3D, distance: float, height: float, driving: 
 	_distance = distance
 	_height = height
 	_driving = driving
+	camera.v_offset = -0.4 if driving else 0.0  # the wheels stay clear of the status strip
 
 
 func reset_behind_target() -> void:

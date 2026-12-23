@@ -20,7 +20,8 @@ Colours and sizes live in `theme.js`. Use `round`, `control`, `pill` and `label`
 - Guard appears only near other people. Hold it to block, tap it quickly to jump out of the way.
 - Dragging on empty screen in the right 60% turns the camera.
 - Right thumb acts: the main action is the large circle in the corner, the others sit around it.
-- In a vehicle there are two equal pedals side by side: forward and backward. Backward stops the vehicle first, then drives it backward. No gear lever and no extra brake button.
+- In a vehicle there are three equal pedals side by side: brake, backward, forward. Brake only stops. Backward stops the vehicle first, then drives it backward. No gear lever.
+- The status strip sits at the bottom between the thumbs: one slim glass pill with the hero's face, health as ten slanted stripes and a number, and the name of the place. Stripes turn marigold at 30% or less. Speed stands inside it in a vehicle. Rocket heat and the health of a hurt rival stand above it. The camera keeps the vehicle clear of the strip. Show only real values, never a made-up number. It lives in `status.js`.
 - Top corners hold only pause, camera and phone. The middle of the screen stays empty.
 - Show a control only when it does something. Enter appears near a vehicle, Boost only with a rocket. Everything else goes in the phone.
 

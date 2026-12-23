@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Play the real app on the emulator by touch and check the game's live state after every step.
-Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [heroes] [menus]
-With no part named it runs them all.
+Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [outfits] [menus] [phone] [police] [soak]
+With no part named it runs them all except soak, the long one.
 Screenshots go to tmp/test_*.png. Look at them: this script cannot judge how things look."""
 import json, os, re, subprocess, sys, time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
@@ -45,8 +45,12 @@ def expect(name, wait=4, **want):
         time.sleep(.2)
 
 def box(name):
-    out = run(DEVICE, "get", "attrs", f'label="{name}"', "--json").stdout
-    found = re.search(r'"rect":\s*(\{[^}]*\})', out)
+    for _ in range(6):   # a new screen may still be opening
+        out = run(DEVICE, "get", "attrs", f'label="{name}"', "--json").stdout
+        found = re.search(r'"rect":\s*(\{[^}]*\})', out)
+        if found:
+            break
+        time.sleep(.5)
     if not found:
         check(f"{name} found", False, out[:200])
         return {"x": 0, "y": 0, "width": 0, "height": 0}
@@ -133,10 +137,11 @@ def fight():
     def saw(name, found, *want):
         check(name, set(want) <= found, str(sorted(found)))
     practice()
-    seen = during("tap", *fists, *free, "--count", "8", "--hold-ms", "60", "--pause-ms", "300"); shot("fight")
+    seen = during("tap", *fists, *free, "--count", "8", "--hold-ms", "60", "--pause-ms", "300")
     saw("combo of two punches and a kick", clips(seen), "punch", "punch_2", "kick")
     saw("bear is hit from the front and falls", clips(seen, 0), "hit_front", "fall_back")
-    seen = watch(lambda: None, 4); saw("bear gets up", clips(seen, 0), "get_up")
+    check("the bear's health is shown", any(q["rival"] and q["rival"][0] == "Bear" for q in seen), str(seen[-1]))
+    seen = watch(lambda: shot("fight"), 4); saw("bear gets up", clips(seen, 0), "get_up")
     seen = watch(lambda: None, 7); saw("bear hits back", clips(seen, 0) | clips(seen), "punch", "hit_front"); shot("hit_back")
     practice(); guard = spot("Guard")
     seen = during("tap", *guard, *free, "--hold-ms", "1200"); saw("guard while held", clips(seen), "block"); expect("guard ends", clip="idle")
@@ -147,33 +152,57 @@ def fight():
 def ride():
     tap("Phone"); tap("Rain"); expect("monsoon", weather="monsoon"); tap("Start"); tap("Close"); expect("vehicle in reach", near=True)
     tap("Enter"); expect("enter vehicle", driving=True); shot("ride")
-    seen = during("tap", *spot("Accelerate"), *spot("Left"), "--hold-ms", "1500")
+    seen = during("tap", *spot("Forward"), *spot("Left"), "--hold-ms", "1500")
     check("drive and steer together", max(q["speed"] for q in seen) > 15 and abs(seen[-1]["yaw"]) > 5, str(seen[-1])); let_go("pedals let go")
-    tap("Accelerate", 2000); fast = state().get("speed", 0)
+    tap("Forward", 2000); fast = state().get("speed", 0)
     check("vehicle drives", fast > 20, f"{fast} km/h"); shot("drive")
-    tap("Horn"); tap("Brake", 2000); tap("Exit"); expect("leave vehicle", driving=False)
+    seen = watch(lambda: tap("Backward", 4000)); shot("backward")
+    check("backward pedal stops, then drives backward", not seen[0]["backward"] and min(q["speed"] for q in seen) < 20 and seen[-1]["backward"], str(seen[-1]))
+    seen = watch(lambda: tap("Forward", 2500)); check("forward pedal drives forward again", not seen[-1]["backward"] and seen[-1]["speed"] > 10, str(seen[-1]))
+    seen = watch(lambda: tap("Brake", 2500)); check("brake stops and does not drive backward", seen[-1]["speed"] == 0 and not any(q["backward"] for q in seen), str(seen[-1])); shot("brake")
+    tap("Horn"); tap("Backward", 1200); tap("Exit"); expect("leave vehicle", driving=False)
     tap("Phone"); tap("Start"); tap("Close"); tap("Enter"); expect("back on the vehicle", driving=True)
     tap("Phone"); tap("Practice"); tap("Close"); time.sleep(.5)   # the vehicle now stands in front of the bear
-    seen = watch(lambda: tap("Accelerate", 900), 1.5); shot("bump")
+    seen = watch(lambda: tap("Forward", 900), 1.5); shot("bump")
     check("vehicle knocks the bear away", bool(clips(seen, 0) & {"stumble", "fall_back", "fall_front"}), str(clips(seen, 0)))
     tap("Phone"); tap("Start"); tap("Close"); tap("Exit"); expect("vehicle back at start", driving=False)
 
+def touching(name, seen):
+    """Wheels on the ground, hands on the bar and feet on their rests, in centimetres. Bumps and kerbs allow a little more."""
+    check(f"{name} stands on its wheels", min(q["gap"] for q in seen[-3:]) <= 1.5 and max(q["gap"] for q in seen) < 8, str([q["gap"] for q in seen]))
+    check(f"{name} is held by hands and feet", max(q["miss"] for q in seen) <= 1, str(max(q["miss"] for q in seen)))
+
 def garage():
-    for name in ("Bike", "Auto", "Car", "Jeep"):   # every vehicle comes when called and drives, also on monster tyres
+    for name in ("Bike", "Auto", "Car", "Jeep", "Police"):   # every vehicle comes when called and drives, also on monster tyres
         tap("Phone"); tap("Stunt road"); tap(name); tap("Close"); expect(f"{name} comes", screen="play", near=True); shot(f"park_{name}")
-        tap("Enter"); expect(f"get in {name}", driving=True); shot(f"in_{name}")
-        seen = during("tap", *spot("Accelerate"), *spot("Left"), "--hold-ms", "1500"); shot(f"turn_{name}")
-        check(f"{name} drives", max(q["speed"] for q in seen) > 15, str(seen[-1]["speed"]))
+        tap("Enter"); expect(f"get in {name}", driving=True); shot(f"in_{name}"); touching(name, watch(lambda: None, 1.2))
+        seen = during("tap", *spot("Forward"), *spot("Left"), "--hold-ms", "1500"); shot(f"turn_{name}")
+        touching(name + " in a bend", seen); check(f"{name} drives", max(q["speed"] for q in seen) > 15, str(seen[-1]["speed"]))
         tap("Phone"); tap("Monster"); expect(f"{name} monster tyres", monster=True); tap("Close"); shot(f"monster_{name}")
         tap("Phone"); tap("Monster"); expect(f"{name} normal tyres", monster=False); tap("Close"); tap("Exit"); expect(f"leave {name}", driving=False)
     tap("Phone"); tap("Start"); tap("Bike"); tap("Close")   # leave one within reach for the next part
+
+def ramp():
+    """Full speed up the launch ramp: the wheels climb it, then the bike flies off its end and lands."""
+    tap("Phone"); tap("Stunt road"); tap("Bike"); tap("Close"); time.sleep(.6); tap("Enter"); expect("on the bike", driving=True)
+    seen = during("tap", *spot("Forward"), *free, "--hold-ms", "3500"); gaps = [q["gap"] for q in seen]; high = gaps.index(max(gaps))
+    check("bike flies off the ramp", max(gaps) > 100, str(gaps))
+    check("wheels stay on the ramp until its end", sum(12 < g < 100 for g in gaps[:high]) <= 2, str(gaps))   # one or two readings may fall right after the end
+    time.sleep(1); check("bike lands on its wheels", state()["gap"] < 1.5, str(state()["gap"])); tap("Brake", 1500); tap("Exit"); tap("Phone"); tap("Start"); tap("Bike"); tap("Close")
 
 def heroes():
     for name in ("Bear", "SheBear", "Stag", "Doe"):   # every hero loads, walks up to the vehicle and rides
         tap("Phone"); tap("Hero"); tap(name); time.sleep(.6); shot(f"pick_{name}"); tap(f"Play as {name}")
         expect(f"hero {name}", hero=name, screen="play")
         tap("Phone"); tap("Start"); tap("Close"); expect(f"{name} at start", screen="play", near=True); shot(name)
-        tap("Enter"); expect(f"{name} rides", driving=True); shot(f"ride_{name}"); tap("Exit"); expect(f"{name} gets off", driving=False)
+        tap("Enter"); expect(f"{name} rides", driving=True); shot(f"ride_{name}"); touching(name, during("tap", *spot("Left"), *free, "--hold-ms", "1200")); tap("Exit"); expect(f"{name} gets off", driving=False)
+
+def outfits():
+    for name, cloth, look in (("Tiger", "Kurta", "TigerKurta"), ("Tigress", "Zip jacket", "TigressJacket")):   # new clothes load, walk, ride and stay
+        tap("Phone"); tap("Hero"); tap(name); tap(cloth); time.sleep(.6); shot(f"pick_{look}"); tap(f"Play as {name}")
+        expect(f"wears {look}", hero=look, screen="play"); tap("Phone"); tap("Start"); tap("Close")
+        seen = during("tap", *stick, *free, "--hold-ms", "900"); check(f"{look} runs", "run" in clips(seen)); shot(look)
+        tap("Phone"); tap("Start"); tap("Close"); tap("Enter"); expect(f"{look} rides", driving=True); shot(f"ride_{look}"); tap("Exit"); expect(f"{look} gets off", driving=False)
 
 def menus():
     tap("Phone"); expect("phone opens", screen="phone"); shot("phone")
@@ -184,12 +213,58 @@ def menus():
     tap("Pause"); expect("pause", screen="pause"); tap("Resume"); expect("resume", screen="play")
     launch("restart keeps hero, weather, quality", hero="Tigress", weather="night", quality=2)
 
-parts = dict(move=move, fight=fight, ride=ride, garage=garage, heroes=heroes, menus=menus)
-for part in sys.argv[2:] or parts:
+def pid():
+    return run(*ADB, "shell", "pidof", "org.monsoon.world").stdout.strip()
+
+def memory():
+    text = run(*ADB, "shell", "dumpsys", "meminfo", "org.monsoon.world").stdout
+    return {k: round(int(re.search(k + r":?\s+(\d+)", text)[1]) / 1024) for k in ("Native Heap", "Graphics", "TOTAL PSS")}
+
+def phone():
+    """The phone's own changes: leaving and coming back, text size, screen density, dark mode. The game must go on."""
+    first = pid()
+    run(DEVICE, "home"); time.sleep(2); run(DEVICE, "open", "org.monsoon.world"); time.sleep(2)
+    check("still running after leaving", pid() == first)
+    for name, change, undo in (("text size", "settings put system font_scale 1.15", "settings put system font_scale 1.0"),
+                               ("density", "wm density 440", "wm density reset"), ("dark mode", "cmd uimode night yes", "cmd uimode night no")):
+        for step in (change, undo):
+            run(*ADB, "shell", *step.split()); time.sleep(1.5)
+        check(f"still running after {name}", pid() == first, f"{first} became {pid()}")
+    expect("still playing", screen="play")
+
+def police():
+    """The patrol drives its loop by itself. Taking the car puts the officer on the street."""
+    launch("app opens again"); tap("Phone"); tap("Sun"); tap("Stunt road"); tap("Close"); 
+    seen = watch(lambda: None, 60); way = [q["patrol"] for q in seen if q["patrol"]]; shot("patrol")
+    check("patrol drives round its loop", min(p[0] for p in way) < -50 and max(p[0] for p in way) > 30, str(way[::40]))
+    tap("Phone"); tap("Police"); tap("Close"); expect("police car comes", near=True, patrol=None); shot("police")
+    tap("Enter"); expect("in the police car", driving=True); tap("Forward", 1500); shot("police_drive"); tap("Exit")
+
+def soak():
+    """Ten rounds of everything, about eight minutes. Stops at the first problem. Memory must not keep growing."""
+    first = pid(); used = []
+    looks = [("Bear",), ("Tiger", "Kurta"), ("Stag",), ("Tigress", "Zip jacket"), ("Doe",), ("Tiger", "Jacket"), ("SheBear",)]
+    for turn in range(10):
+        hero, *cloth = looks[turn % len(looks)]
+        tap("Phone"); tap("Hero"); tap(hero); [tap(c) for c in cloth]; tap(f"Play as {hero}")
+        tap("Phone"); tap(("Sun", "Rain", "Night")[turn % 3]); tap(("Low", "Medium", "High")[turn // 2 % 3]); tap("Practice"); tap("Close")
+        during("tap", *spot("Attack"), *free, "--count", "8", "--hold-ms", "60", "--pause-ms", "300")
+        during("tap", *stick, *free, "--hold-ms", "4000")
+        tap("Phone"); tap("Start"); tap(("Bike", "Auto", "Car", "Jeep")[turn % 4]); tap("Close"); tap("Enter")
+        tap("Forward", 5000); tap("Backward", 3000); tap("Exit")
+        phone()
+        used.append(memory()); print(f"     round {turn + 1}, {state().get('fps')} FPS, {state().get('objects')} objects, MB {used[-1]}")
+        check("same run of the game", pid() == first, f"{first} became {pid()}")
+        if failed:
+            return
+    check("memory stays level", used[-1]["TOTAL PSS"] < used[4]["TOTAL PSS"] * 1.1, str(used))
+
+parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, outfits=outfits, menus=menus, phone=phone, police=police, soak=soak)
+for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
     print("--", part)
     parts[part]()
-bad = [l for l in log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E").splitlines()
-       if re.search(r"ERROR|FATAL|Exception", l)]
+bad = [l for l in log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E", "libc:F").splitlines()
+       if re.search(r"ERROR|FATAL|Exception|Fatal signal", l)]
 check("no errors in log", not bad, "\n".join(bad[:5]))
 print("ALL PASS" if not failed else f"{len(failed)} FAILED: {failed}")
 sys.exit(bool(failed))
