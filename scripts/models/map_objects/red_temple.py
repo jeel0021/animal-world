@@ -24,7 +24,7 @@ def red_temple():
              h.project('back',lambda x,y,z:(768-x,y)),
              h.project('left',lambda x,y,z:(1116-z,y))]
     plan = h.project('top',lambda x,y,z:(384+x,449-z))
-    stone = h.swatch(417,326,473,617,'top')
+    stone = h.swatch(423,335,467,606,'top')
     shade = h.swatch(354,819,414,884)
     def direction(n):
         if abs(n.x)>abs(n.y):
@@ -147,7 +147,7 @@ def red_temple():
             return [(x-c,r,y) for x,r,y in row]
         wall(0,-a,-bay,t,b,d,offset(front[:mid],384))
         wall(0,bay,a,t,b,d,offset(front[mid+1:],384))
-        reach = 12 if j==0 else 26
+        reach = [183,205,188,165][j]-d
         wall(0,-bay,bay,t-10,b,d+reach,offset(front[mid:mid+1],384))
         for s in (-1,1):
             line = [h.at(384+s*bay,y,z) for y,z in [(b,-d-reach),(b,-d),(t-10,-d),(t-10,-d-reach)]]
@@ -172,19 +172,49 @@ def red_temple():
             for x in (65,191,212,555,577,706):
                 for radius,head,foot in [(10,774,791),(7,791,899),(10,899,916)]:
                     h.brick(x-radius,x+radius,head,foot,-180,-171,relief)
+        # The two roof planes have their own clear paving, inside the rails.
+        def wing(p,n):
+            if n.z<.9:
+                return moulding(p,n)
+            def uv(x,y,z):
+                if x<384:
+                    return 423+(x-56)*.52,470-z*.83
+                return 1060+(x-608)*.52,470-z*.83
+            return h.project('top',uv)(p,n)
+
+        def cornice(p,n):
+            if n.z>.9 and j<=1:
+                return stone(p,n)
+            if j==0 and abs(n.x)>.5:
+                # The side elevation includes the set-back hall behind the
+                # wing. Use the uninterrupted carved band over the arches.
+                return h.project('side' if n.x>0 else 'left',
+                                 lambda x,y,z: (1191+.86*z if n.x>0 else 1116-.77*z,
+                                                752+(y-750)*.94))(p,n)
+            return skin(p,n)
         course([(t,a,d),(t-6,a+8,d+7),(t-13,a+19,d+20),
                 (t-19,a+24,d+24),(t-24,a+24,d+24),
                 (t-24,a-8,d-6),(top+10,a-8,d-6),
-                (top+9,a-3,d-1),(top+(3 if j==0 else 0),a-3,d-1)],moulding if j==0 else skin)
-        h.brick(384-bay-13,384+bay+13,t-33,t-23,-d-44,-d+2,relief)
-        h.brick(384-bay-4,384+bay+4,t-23,t-10,-d-32,-d+2,relief)
-        # A raised centre landing bridges the setback of the storey above.
+                (top+9,a-3,d-1),(top+(3 if j==0 else 0),a-3,d-1)],cornice)
+        # A continuous stepped return spans from the arch to the sill above.
+        # Its inner edge remains inside the storey even at the narrowest band.
+        nose = d+reach
+        sill = [216,200,178,151][j]
+        def band(p,n):
+            if abs(n.x)>.9:
+                return h.project('front',lambda x,y,z:(385+z+nose,y))(p,n)
+            return relief(p,n)
+        profile = [(t-10,bay+3,nose+10),(t-18,bay+5,nose+12),
+                   (t-26,bay+13,max(nose+21,sill+6)),
+                   (t-33,bay+13,max(nose+21,sill+6)),
+                   (t-33,bay+6,sill),(top,bay+6,sill)]
+        h.m.loft([[h.at(384+x,y,z) for x,z in
+                   [(-r,-f),(r,-f),(r,10-d),(-r,10-d)]] for y,r,f in profile],band)
         if j==0:
-            h.brick(161,607,top,top+42,-196,196,trim)
+            # Roof over the central hall. Meet the rear eave along its full width.
+            h.brick(161,607,top,t-24,-194,194,trim)
             for x in (63,608):
-                h.brick(x,x+97,top-2,top+5,-166,166,stone)
-        if j<3:
-            h.brick(384-bay-8,384+bay+8,top,top+16,-max(d+15,223-j*16),-max(d-1,196 if not j else d-1),relief)
+                h.brick(x,x+97,top-2,top+5,-166,166,wing)
 
     # A fluted bell. Every flute has its own crest and two recessed shoulders.
     def turn(profile,count,paint,rib=0):
@@ -212,22 +242,23 @@ def red_temple():
           (100,10),(92,14),(84,7),(78,10),(60,1)],10,skin)
     h.solid(302,466,177,-82,82,294)
 
-    for center in (296,472):
+    for center in (292,476):
         guardian(h,center)
     return h
 
 
 def guardian(h,c):
-    # The 1.6 m carving stands on a separate extension of the stair cheek.
-    k = 1.6/h.s/446
-    z0 = -344
+    # Fit the whole lion and plinth to the stair elevation, with the paws
+    # and seated haunches resting on the same capstone.
+    k = 80/446
+    z0 = -338
     def point(x,y,z):
-        return h.at(c+x*k,890+(y-33)*k,z0+z*k)
+        return h.at(c+x*k,885+(y-33)*k,z0+z*k)
     def paint(p,n):
         uv = []
         for v in p:
             x,y,z = h.pixel(v)
-            x,y,z = (x-c)/k,33+(y-890)/k,(z-z0)/k
+            x,y,z = (x-c)/k,33+(y-885)/k,(z-z0)/k
             if n.z>.8:
                 key,u,v = 'crown',192+x,256-z
             elif abs(n.y)>abs(n.x):
@@ -236,19 +267,24 @@ def guardian(h,c):
                 key,u,v = ('flank',192+z,y+512) if n.x>0 else ('mane',192-z,y+512)
             uv.append((u,v))
         return h.A.face(key,uv)
-    base = h.swatch(102,379,279,413,'face')
-    h.brick(c-17,c+17,890+446*k,965,-361,-327,base)
-    h.solid(c-17,c+17,890,-361,-327)
+    h.solid(c-19.5,c+19.5,885,-361,-315)
     h.m.loft([[point(a*x,y,b*z) for x,z in [(-1,-1),(1,-1),(1,1),(-1,1)]]
               for y,a,b in [(479,108,127),(454,108,127),(437,92,109),
                             (366,92,109),(359,102,122),(336,102,122)]],paint)
     def round_part(x,profile,n=8):
         h.m.loft([[point(x+a*cos(i*tau/n),y,z+b*sin(i*tau/n))
                    for i in range(n)] for y,z,a,b in profile],paint)
-    round_part(0,[(336,44,61,63),(259,37,84,81),(180,0,65,84),(124,-37,50,51)])
-    round_part(0,[(228,-53,32,35),(158,-52,76,47),(93,-58,69,52),(50,-48,48,43),(33,-42,19,18)])
-    round_part(0,[(129,-98,19,14),(112,-107,27,19),(96,-102,21,16)],6)
-    for x in (-43,43):
-        round_part(x,[(81,-61,14,11),(59,-58,16,14),(48,-56,8,7)],6)
-    for x in (-26,26):
-        round_part(x,[(337,-83,23,29),(318,-83,23,27),(305,-74,15,17),(184,-53,20,21)],6)
+    round_part(0,[(337,41,54,64),(312,44,64,65),(265,39,71,72),
+                  (213,12,63,75),(164,-16,54,62),(125,-32,48,52)],10)
+    # Full mane, narrower face and protruding muzzle.
+    round_part(0,[(249,-61,10,17),(206,-53,58,39),(164,-44,76,54),
+                  (119,-41,72,60),(78,-39,61,54),(50,-38,43,46),(33,-35,18,20)],12)
+    round_part(0,[(145,-85,20,17),(122,-94,35,20),(86,-86,38,24),
+                  (64,-76,32,24),(53,-67,17,13)],10)
+    round_part(0,[(139,-100,14,11),(117,-106,25,13),(103,-109,20,12),(94,-99,12,8)],8)
+    for sign in (-1,1):
+        round_part(sign*44,[(80,-61,14,11),(59,-58,16,14),(48,-56,8,7)],6)
+        round_part(sign*55,[(337,49,22,54),(309,65,30,46),(266,64,32,50),
+                            (238,54,25,43),(223,50,12,20)],8)
+        round_part(sign*26,[(337,-87,23,25),(325,-88,23,27),(314,-85,20,24),
+                            (302,-75,16,17),(256,-61,18,19),(195,-42,23,29)],8)
