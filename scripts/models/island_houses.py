@@ -143,9 +143,38 @@ def city_gate():
     return h
 
 def dam():
-    h = Hull('Dam', 'dam', 'dam', 22); w = h.w
-    for x in ((None, 284), (746, None)): h.bands(y1=290, x=x, d=(1398-w, None))
-    h.bands(y0=288, y1=312); h.bands(y0=312, x=(None, 298)); h.bands(y0=312, x=(740, None)); h.bands(y0=408, x=(298, 740), d=(max(0, 1244-w), None)); return h
+    h = Hull('Dam', 'dam', 'dam', 22, wall=1200)
+    concrete = h.swatch(1270, 529, 1451, 614, 'side')
+    steel = h.swatch(444, 440, 500, 475)
+    rail = h.swatch(435, 221, 466, 239)
+    for a, b in ((79, 296), (738, 944)):
+        h.section(a, b, [(44, 305), (265, 305), (265, h.g), (-132, h.g),
+                         (-132, 893), (44, 501)], concrete, concrete)
+        h.solid(a, b, 305, 44, 265)
+        h.solid(a, b, 706, -55, 44)
+        h.box(a, b, 94, 291, 57, 261, concrete, h.front, h.side, h.front)
+        h.box(a-6, b+6, 86, 103, 49, 271, concrete, h.front, h.side, h.front)
+        h.solid(a, b, 86, 57, 261, 291)
+    for a, b in ((79, 218), (217, 295), (738, 811), (811, 944)):
+        h.push([(a, 309), (b, 309), (b, h.g), (a, h.g)], 41, 45,
+               back='front', sides=concrete)
+    for a, b in ((169, 289), (746, 863)):
+        h.section(a, b, [(0, 307), (50, 307), (50, h.g), (-132, h.g),
+                         (-132, 892), (0, 461)], concrete, concrete)
+    h.box(51, 973, 290, 310, -13, 272, concrete, h.front, h.side, h.front)
+    h.solid(51, 973, 290, -13, 272, 310)
+    h.box(296, 738, 409, 671, 7, 50, steel, h.front, None, h.front)
+    h.solid(296, 738, 409, 7, 50, 671)
+    h.push([(295, 671), (739, 671), (739, h.g), (295, h.g)], 43, 265,
+           back='front', sides=concrete)
+    h.solid(295, 739, 671, 43, 265)
+    for x in (338, 697):
+        h.box(x-11, x+11, 289, 640, -3, 9, steel, h.front)
+    h.box(429, 627, 210, 291, 45, 113, steel, h.front)
+    for x in range(61, 966, 62): h.timber((x, 239, -3), (x, 291, -3), 4, rail)
+    for y in (240, 264, 275): h.timber((59, y, -3), (965, y, -3), 4, rail)
+    return h
+
 def terminal():
     h = Hull('Terminal', 'terminal', 'terminal', 14.5, wall=1078)
     roof = h.patch(1060, 258, 1500, 337, 'side')
@@ -163,8 +192,21 @@ def terminal():
     return h
 
 def hangar():
-    h = Hull('Hangar', 'hangar', 'hangar', 13); a, b, d = h.span; a, b = h.f[0]+2, h.f[2]-2; top = h.edge_top(a, b, 4); h.push(top+[(b, h.g), (678, h.g), (678, 488), (154, 488), (154, h.g), (a, h.g)], 0, d-8, top=h.flat, under=h.dark); h.push(top+[(b, h.g), (a, h.g)], d-8, d, top=h.flat, back=False); q = [h.at(x, y, d+.5) for x, y in ((b, h.g), (a, h.g))]
-    h.m.face(q+[h.at(x, y, d+.5) for x, y in top], lambda pts, n: h.back(pts), True); h.solid(a, 154, 420, 0, d); h.solid(678, b, 420, 0, d); h.solid(a, b, 250, 0, d, 488); h.solid(a, b, 250, d-10, d); return h
+    h = Hull('Hangar', 'hangar', 'hangar', 13, wall=852)
+    sheet = h.swatch(887, 539, 1048, 645, 'side')
+    iron = h.swatch(173, 442, 653, 474)
+    for a, b in ((34, 153), (678, 790)):
+        h.box(a, b, 475, h.g, 0, 655, iron, h.front, h.side, h.back)
+        h.solid(a, b, 475, 0, 655)
+    h.box(153, 678, 488, h.g, 646, 655, sheet, sheet, None, h.back)
+    h.solid(153, 678, 488, 646, 655)
+    top = h.edge_top(27, 796, 3)
+    for (a, y), (b, z) in zip(top, top[1:]):
+        h.push([(a, y+2), (b, z+2), (b, 489), (a, 489)], 0, 655,
+               back='front', sides=iron, under=iron, top=sheet)
+    h.solid(34, 790, 348, 0, 655, 488)
+    return h
+
 def factory():
     h = Hull('Factory', 'factory', 'factory', 11, wall=880)
     h.box(33, 827, 438, h.g, 0, 629, h.flat, h.front, h.side, h.back)
@@ -671,7 +713,7 @@ def metro_station():
     return h
 
 def build(n):
-    if n in PLAIN: h = Hull(PLAIN[n][0], n, n, PLAIN[n][1]); h.bands(eps=6 if n == 'tower_flats' else 4.5)
+    if n in PLAIN: h = Hull(PLAIN[n][0], n, n, PLAIN[n][1]); h.bands(eps=9 if n in ('tower_flats', 'hideout') else 4.5)
     else: h = globals()[n]()
     h.save()
     o = bpy.data.objects['Body']; print('HOUSE', n, h.m.tris, 'triangles', tuple(round(v, 1) for v in o.dimensions), 'y from', round(min(v.co.y for v in o.data.vertices), 2), 'metres per pixel', round(h.s, 5))

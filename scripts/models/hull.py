@@ -37,7 +37,7 @@ class Hull(House):
         # A one-pixel colour change at the foundation must not lift the wall.
         if y1 == self.g:
             while len(rows) > 2 and y1-C[rows[-2], 0] < 3:
-                rows.pop(-2)
+                C[-1, 1:] = C[rows.pop(-2), 1:]
         for a, b in zip(rows, rows[1:]):
             t, u = C[a], C[b]
             if u[0]-t[0] < 3: continue
