@@ -5,7 +5,7 @@ Places are written in pixels of concept/map/island_map.webp. One pixel is 3 m, t
 import json, math, subprocess, zlib
 import numpy as np
 from pathlib import Path
-ROOT = Path.cwd(); OUT = ROOT/'assets/island'; STEP = 5; X0, Z0, NX, NZ = -1500, -2250, 651, 951; SEA, LAKE, BLOCK = -3.0, 14.0, 150
+ROOT = Path.cwd(); OUT = ROOT/'assets/island'; STEP = 5; GAP = 4; X0, Z0, NX, NZ = -1500, -2250, 651, 951; SEA, LAKE, BLOCK = -3.0, 14.0, 150
 rnd = np.random.default_rng(7)
 def world(p): p = np.asarray(p, float); return np.stack([(p[..., 0]-491)*3+40, (p[..., 1]-684.5)*3-20], -1)
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', str(ROOT/'concept/map/island_map.webp'), '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-'], capture_output=True, check=True).stdout
@@ -37,7 +37,7 @@ def far_from(mask):   # metres to the nearest True cell
     pts = np.argwhere(mask & ~(np.roll(mask, 1, 0) & np.roll(mask, -1, 0) & np.roll(mask, 1, 1) & np.roll(mask, -1, 1))).astype(np.float32); out = np.empty((NZ, NX), np.float32); ii = np.arange(NX, dtype=np.float32)
     for j in range(NZ): out[j] = np.sqrt((((pts[:, 0]-j)**2)[:, None]+(pts[:, 1][:, None]-ii)**2).min(0))*STEP
     out[mask] = 0; return out
-def curve(points, gap=6.0, closed=False):
+def curve(points, gap=GAP, closed=False):
     """A smooth line through picture points, one place every few metres."""
     p = world(points); q = np.concatenate([p[-1:], p, p[:2]]) if closed else np.concatenate([2*p[:1]-p[1:2], p, 2*p[-1:]-p[-2:-1]]); out = []
     for i in range(1, len(q)-2):
@@ -111,17 +111,17 @@ for name, wide, points in ROADS:
     for q, qy in laid:   # every place close to an earlier road takes its height
         far = np.hypot(p[:, None, 0]-q[None, :, 0], p[:, None, 1]-q[None, :, 1]); n = far.argmin(1); hit = far.min(1) < 8; pin |= hit; goal[hit] = qy[n[hit]]
     on_block = (np.abs(p[:, 0]) <= BLOCK+2) & (np.abs(p[:, 1]) <= BLOCK+2); pin |= on_block; goal[on_block] = 0; span = wet.copy()
-    if name == 'ring': k = 14; pad = 60; y = np.tile(smooth(np.concatenate([y[-pad:], y, y[:pad]]), k)[pad:-pad], 1); y[-1] = y[0] = (y[0]+y[-2]+y[1])/3
+    if name == 'ring': k = 21; pad = 90; y = np.tile(smooth(np.concatenate([y[-pad:], y, y[:pad]]), k)[pad:-pad], 1); y[-1] = y[0] = (y[0]+y[-2]+y[1])/3
     else:
-        y = smooth(y, 10 if name != 'fort_road' else 12)
-    for _ in range(400):   # no steeper than one in nine, then back to the pins
+        y = smooth(y, 15 if name != 'fort_road' else 18)
+    for _ in range(800):   # no steeper than one in nine, then back to the pins
         y[pin] = goal[pin]; m = .11*np.linalg.norm(p[1]-p[0]); up = np.diff(y); e = np.clip(np.abs(up)-m, 0, None)*np.sign(up)*.5; y[:-1] += e; y[1:] -= e; y[1:-1] = .25*y[:-2]+.5*y[1:-1]+.25*y[2:]
     y[pin] = goal[pin]; y = np.where(on_block, 0, y)
     if span.any():   # the deck rises in the middle
         i = np.flatnonzero(span); cut = np.split(i, np.flatnonzero(np.diff(i) > 1)+1)
         for c in cut:
             if len(c) < 5: span[c] = False; continue
-            t = np.linspace(0, 1, len(c)); y[c] += 5*np.sin(math.pi*t)*min(1, len(c)/30)
+            t = np.linspace(0, 1, len(c)); y[c] += 5*np.sin(math.pi*t)*min(1, len(c)/45)
     laid.append((p, y)); roads.append(dict(name=name, wide=wide, p=p, y=y, bridge=span, block=(np.abs(p[:, 0]) < BLOCK-.5) & (np.abs(p[:, 1]) < BLOCK-.5)))
 near = np.full((NZ, NX), 1e9); level = np.zeros((NZ, NX)); any_road = np.full((NZ, NX), 1e9)
 for q in roads:
@@ -224,27 +224,35 @@ put('fort_gate', *[float(v) for v in (fx-R-2, fz+18)], -math.pi/2, force=True)
 a, c = np.array(W(638, 436)), np.array(W(737, 452)); n = 13; yaw = math.atan2(-(c-a)[1], (c-a)[0])
 for i in range(n): m = a+(c-a)*(i+.5)/n; put('dam', m[0], m[1], yaw, y=LAKE+2.5-20, force=True)
 
-# ---------- trees and plants
-sorts, things = ['Banyan', 'Neem', 'Palm', 'Gulmohar', 'JungleTree', 'Pine', 'Mangrove', 'Coconut', 'Boulder', 'CliffTall', 'CliffWide', 'SeaRock', 'Banana', 'Hibiscus', 'Reed', 'Bracken'], []
-dark = blur(((g > r+12) & (r < 105)).astype(float), 8); lum = 1
-for j in range(1, NZ-1, 10//STEP):
-    for i in range(1, NX-1, 10//STEP):
-        x, z = gx[j, i]+rnd.uniform(-4.5, 4.5), gz[j, i]+rnd.uniform(-4.5, 4.5); y, k, u = float(height(x, z)), s[j, i], rnd.random()
-        if d[j, i] < -8 or lake[j, i] or any_road[j, i] < 7 or block[j, i] or taken[int((z-Z0)/5), int((x-X0)/5)] or y < SEA-.5: 
-            if -40 < d[j, i] < -4 and stony[j, i] > .2 and u < .10: things.append((11, x, float(height(x, z))-.4, z, rnd.random()*6.28, rnd.uniform(.8, 1.8)))
-            continue
-        t = None
-        if k == S['jungle']: t = (4, 4, 4, 0, 2, 3, 4, 7)[int(u*60)] if u < .13 else (12 if u < .16 else 15 if u < .25 else None)
-        elif k in (S['grass'], S['moss']):
-            if PZ[j, i] < 480: t = (5, 5, 1, 1, 0, 5, 3)[int(u/.024)] if u < .16*dark[j, i] and u < .167 else 8 if u > .985 else 13 if u > .97 else None
-            else: t = (1, 7, 3, 2, 1, 0)[int(u/.02)] if u < .12*dark[j, i] and u < .12 else 13 if u > .985 else 12 if u > .975 else None
-            if area['city'][j, i] or area['airport'][j, i]: t = 2 if area['city'][j, i] and u < .03 else None
-        elif k == S['rock']: t = 9 if u < .025 else 10 if u < .055 else 8 if u < .09 else 5 if u < .10 and y > 10 else None
-        elif k == S['sand'] and d[j, i] > 26: t = 7 if u < .035 else 13 if u < .04 else None
-        elif k == S['mud']: t = 6 if u < .10 else 14 if u < .3 else None
-        elif k in (S['ripe'], S['green']): t = 7 if u < .004 else None
-        if area['wetland'][j, i] and k == S['grass']: t = 6 if u < .05 else 14 if u < .14 else 7 if u < .16 else 12 if u < .18 else None
-        if t is not None: things.append((t, x, y-.06, z, rnd.random()*6.28, rnd.uniform(.8, 1.25)))
+# ---------- rocks: on the grey places of the picture, wide side downhill
+sorts, things = ['Banyan', 'Neem', 'Palm', 'Gulmohar', 'JungleTree', 'Pine', 'Mangrove', 'Coconut', 'Boulder', 'CliffTall', 'CliffWide', 'SeaRock', 'Banana', 'Hibiscus', 'Reed', 'Bracken', 'Fern', 'Grass'], []
+N = {n: i for i, n in enumerate(sorts)}; FOOT = dict(CliffTall=4.5, CliffWide=5, SeaRock=3.2, Boulder=1.4); down = np.arctan2(-np.gradient(h, axis=1), -np.gradient(h, axis=0)); full = taken.copy(); shore = (d < 30) & (stony > .2)
+def rock(kind, j, i, size, sink):
+    size = round(size*4)/4; x, z = gx[j, i]+rnd.uniform(-2, 2), gz[j, i]+rnd.uniform(-2, 2); r = FOOT[kind]*size; a, b = int((x-X0)/5), int((z-Z0)/5); q = max(1, round(r*1.05/5))
+    if any_road[j, i] < r+3.5 or full[max(b-q, 0):b+q+1, max(a-q, 0):a+q+1].any(): return False
+    full[max(b-q, 0):b+q+1, max(a-q, 0):a+q+1] = True; ang = np.arange(8)*.785; y = float(height(x+r*.6*np.cos(ang), z+r*.6*np.sin(ang)).min()); things.append((N[kind], x, y-sink*size, z, down[j, i]+rnd.normal()*.35, size)); return True
+spots = np.argwhere(((stony > .34) | (slope > .95)) & (d > -10) & ~lake & ~block & ~built); rnd.shuffle(spots)
+for j, i in spots:
+    u = rnd.random(); high = PZ[j, i] < 300
+    if d[j, i] < 9: rock('SeaRock', j, i, rnd.uniform(.9, 2.1), .5)
+    elif high: rock('CliffTall' if u < .6 else 'CliffWide', j, i, rnd.uniform(1.2, 2.6) if u < .6 else rnd.uniform(1.3, 2.4), 1.2)
+    else: rock('CliffTall' if u < .4 else 'CliffWide', j, i, rnd.uniform(.8, 1.6), 1.0)
+for j, i in np.argwhere((d < -9) & (d > -45) & (stony > .12) & (rnd.random((NZ, NX)) < .012)): rock('SeaRock', j, i, rnd.uniform(.7, 1.5), .8)
+# ---------- trees and plants: thick where the picture is dark green
+dark = blur(((g > r+12) & (r < 105)).astype(float), 8); free = (d > 4) & ~lake & ~block & (h > SEA-.4); green = np.isin(s, [S['grass'], S['moss']]); north = PZ < 480; wet = area['wetland']; done = np.zeros((NZ, NX), bool)
+def grow(where, density, names, road=6.0, sizes=(.8, 1.25), low=False):
+    pick = where & free & ~done & (any_road > road) & (rnd.random((NZ, NX)) < density); names = names.split()
+    for j, i in np.argwhere(pick):
+        x, z = gx[j, i]+rnd.uniform(-2.4, 2.4), gz[j, i]+rnd.uniform(-2.4, 2.4)
+        if full[int((z-Z0)/5), int((x-X0)/5)] or (not low and taken[int((z-Z0)/5)-1:int((z-Z0)/5)+2, int((x-X0)/5)-1:int((x-X0)/5)+2].any()): continue
+        done[j, i] = True; things.append((N[names[rnd.integers(len(names))]], x, float(height(x, z))-.06, z, rnd.random()*6.28, rnd.uniform(*sizes)))
+wild = green & ~built; J = s == S['jungle']
+grow(J, .22+.16*dark, 'JungleTree JungleTree JungleTree Coconut Coconut Banyan Neem JungleTree Coconut Palm Gulmohar JungleTree', 7, (.8, 1.35)); grow(J, .34, 'Bracken Bracken Fern Banana Bracken Hibiscus', 3, low=True)
+grow(wild & north & ~J, .24*dark, 'Pine Neem JungleTree Pine Banyan Neem JungleTree Gulmohar'); grow(wild & north & ~J, .07, 'Bracken Fern Hibiscus Grass Boulder Fern', 3, low=True)
+grow(wild & wet, .10, 'Mangrove Mangrove Mangrove Coconut JungleTree'); grow((s == S['mud']) & wet, .07, 'Mangrove'); grow(((s == S['mud']) | wild) & wet, .20, 'Reed Reed Reed Banana Bracken', 3, low=True)
+grow(wild & ~north & ~wet, .20*dark, 'Neem Coconut Coconut Gulmohar JungleTree Neem Palm Coconut Banyan'); grow(wild & ~north, .06, 'Hibiscus Fern Grass Banana Bracken', 3, low=True)
+grow((s == S['sand']) & (d > 16), .05, 'Coconut', 5, (.75, 1.15)); grow(np.isin(s, [S['ripe'], S['green']]), .004, 'Coconut'); grow(area['farms'] & (s == S['grass']), .05, 'Coconut Neem Banana Palm'); grow(area['city'] & (s == S['grass']), .05, 'Neem Palm Gulmohar Palm', 4); grow(area['city'] & (s == S['grass']), .05, 'Hibiscus Grass', 3, low=True)
+grow((s == S['rock']) & north & (h > 8), .05, 'Pine Fern Bracken Boulder', 6, low=True)
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = np.where((np.abs(gx) < BLOCK) & (np.abs(gz) < BLOCK), h-3, h).astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
 T = np.array(order, np.float32); H = np.array(houses, np.float32); (OUT/'things.bin').write_bytes(T.astype('<f4').tobytes()+H.astype('<f4').tobytes()); f = lambda a, n=2: [round(float(v), n) for v in np.ravel(a)]
@@ -254,7 +262,7 @@ def pack(q): a, c = skirt(q); return dict(name=q['name'], wide=q['wide'], line=f
 lv = lambda x, y: min((np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).min(), float(v[np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).argmin()])) for p, v in laid)[1]
 PLACES = [[n, *f(W(*c)), r*3, *f(W(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (500, 121)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (806, 473)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
     ('Suryanagar', (735, 660), 120, (720, 675)), ('Stadium', (755, 759), 50, (735, 812)), ('Beach island', (957, 640), 80, (957, 640)), ('Beach island', (957, 780), 80, (957, 740)), ('Industrial area', (770, 940), 100, (739, 960)), ('Airport', (485, 985), 130, (480, 915)), ('Runway', (488, 1039), 30, (330, 1039)), ('Wetlands', (210, 930), 130, (90, 895)), ('Fishing village', (822, 330), 45, (856, 330)), ('Southern islands', (460, 1265), 70, (447, 1275)), ('Southern islands', (600, 1335), 90, (562, 1325)), ('Lighthouse', (850, 1395), 70, (815, 1398)))]
-data = dict(origin=[X0, Z0], step=STEP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*f(W(*c)), round(lv(*c), 2), rad] for c, rad in ROUND], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in kinds}, houses=len(H), sorts=sorts, things=len(T))
+data = dict(origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*f(W(*c)), round(lv(*c), 2), rad] for c, rad in ROUND], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in kinds}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps([[p[0], round((p[4]-40)/3+491), round((p[5]+20)/3+684.5)] for p in PLACES]))   # for the map in the app, in picture pixels
 (OUT/'island.json').write_text(json.dumps(data, separators=(',', ':')))
 COLOR = np.array([(88, 128, 48), (214, 178, 114), (84, 74, 38), (84, 56, 34), (104, 98, 92), (96, 104, 60), (120, 106, 92), (118, 74, 46), (48, 48, 52), (158, 150, 136), (160, 92, 68), (112, 104, 92), (170, 146, 44), (66, 96, 60), (92, 138, 44), (40, 84, 72)], float)
@@ -266,4 +274,4 @@ for k, x, y, z, yaw in houses: dot(x, z, (220, 100, 60) if SIZE[kinds[k]][2] < 1
 raw = b''.join(b'\0'+row.tobytes() for row in big); chunk = lambda n, c: len(c).to_bytes(4, 'big')+n+c+zlib.crc32(n+c).to_bytes(4, 'big')
 (ROOT/'tmp/island.png').write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR', big.shape[1].to_bytes(4, 'big')+big.shape[0].to_bytes(4, 'big')+b'\x08\x02\0\0\0')+chunk(b'IDAT', zlib.compress(raw, 6))+chunk(b'IEND', b''))
 from collections import Counter
-print('ISLAND', f'{land.sum()*STEP*STEP*1e-6:.2f} km2 land, height {h.min():.0f} to {h.max():.0f} m,', len(T), 'plants and rocks,', len(H), 'buildings,', f"{sum(len(q['p']) for q in roads)*6/1000:.1f} km road"); print(Counter(kinds[int(k)] for k in H[:, 0])); print({q['name']: (round(float(q['y'].min())), round(float(q['y'].max())), round(float(np.abs(np.diff(q['y'])).max()/6), 2), int(q['bridge'].sum())) for q in roads})
+print('ISLAND', f'{land.sum()*STEP*STEP*1e-6:.2f} km2 land, height {h.min():.0f} to {h.max():.0f} m,', len(T), 'plants and rocks,', len(H), 'buildings,', f"{sum(len(q['p']) for q in roads)*GAP/1000:.1f} km road"); print(Counter(sorts[int(t[0])] for t in things)); print(Counter(kinds[int(k)] for k in H[:, 0])); print({q['name']: (round(float(q['y'].min())), round(float(q['y'].max())), round(float(np.abs(np.diff(q['y'])).max()/GAP), 2), int(q['bridge'].sum())) for q in roads})

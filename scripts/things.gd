@@ -1,8 +1,8 @@
 extends RefCounted
-## Small things from the shared sets: assets/props/Props.glb and assets/nature/Nature.glb. Each set is one material.
+## Small things from the shared sets: assets/props/Props.glb, assets/nature/Nature.glb and assets/wild/Wild.glb. Each set is one material.
 ## Use merge() for things that never move and node() for things that do.
 
-const SETS := {"props": "res://assets/props/Props", "nature": "res://assets/nature/Nature"}
+const SETS := {"props": "res://assets/props/Props", "nature": "res://assets/nature/Nature", "wild": "res://assets/wild/Wild"}
 
 static var _meshes := {}
 static var _sets := {}

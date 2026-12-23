@@ -1,0 +1,78 @@
+"""A building measured by itself: at every height it is as wide as the front view and as deep as the side view.
+The rows where an outline changes become ledges, roofs and steps. House gives the paint and the special parts."""
+from house import *
+from cutout import runs, thin
+
+def two_views(path):
+    """The front view on the left and the side view on the right, as boxes, and the clean mask."""
+    rgb = picture(path); bg = np.median(np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]), 0); m = np.abs(rgb-bg).max(2) > .06; m &= np.roll(m, 1, 0) | np.roll(m, -1, 0); r = runs(m.sum(0) > 2, 3, 1); i = max(range(1, len(r)), key=lambda i: r[i][0]-r[i-1][1]+(-9999 if not .2 < r[i][0]/m.shape[1] < .85 else 0)); out = []
+    for a, b in ((r[0][0], r[i-1][1]), (r[i][0], r[-1][1])): y = np.flatnonzero(m[:, a:b].sum(1) > 1); out.append((a, y[0], b, y[-1]+1))
+    return rgb, m, out
+def middle(a, k): p = np.pad(a, k, 'edge'); return np.median(np.stack([p[i:i+len(a)] for i in range(2*k+1)]), 0)
+class Hull(House):
+    def __init__(self, name, folder, pic, H, wall=None, size=1024, detail=.8, dark=None):
+        """H: metres from the ground to the highest point. wall: column of the front wall in the side view, when it is not the usual left edge."""
+        rgb, m, (f, s) = two_views(f'buildings/{pic}.webp'); self.mask, self.f, self.s_ = m, f, s; g = max(f[3], s[3]); k = H/(g-min(f[1], s[1])); self.top = min(f[1], s[1])
+        ex = lambda b: np.array([(lambda r: (r[0]+b[0], r[-1]+b[0]+1) if len(r) else (np.nan, np.nan))(np.flatnonzero(m[y, b[0]:b[2]])) for y in range(m.shape[0])], float)
+        self.fx, self.sx = ex(f), ex(s); w = wall or float(np.nanmedian(self.sx[:, 0])); x0, x1 = np.nanmedian(self.fx, 0); d1 = float(np.nanmedian(self.sx[:, 1]))
+        lum = rgb.mean(2); best = None; q = max(24, int((s[2]-s[0])*.16))   # the calmest patch of the side view is the plain wall and roof
+        for y in range(s[1]+4, s[3]-q-4, max(4, q//4)):
+            for x in range(s[0]+4, s[2]-q-4, max(4, q//4)):
+                if m[y:y+q, x:x+q].all(): v = lum[y:y+q, x:x+q]; c = v.std()+max(0, .42-v.mean()); best = min(best or (9, 0, 0), (c, x, y))
+        _, px_, py_ = best or (0, s[0]+4, s[1]+4); l = lum[f[1]:f[3], f[0]:f[2]].copy(); l[~m[f[1]:f[3], f[0]:f[2]]] = 9; j, i = np.unravel_index(np.argmin(np.abs(l-.16)), l.shape)
+        super().__init__(name, folder, f'buildings/{pic}.webp', k, (max(f[0]-2, 0), max(f[1]-2, 0), f[2]+2, f[3]+2), (max(s[0]-2, 0), max(s[1]-2, 0), min(s[2]+2, m.shape[1]), s[3]+2), (x0+x1)/2, g, w, (px_, py_, px_+q, py_+q), dark or (f[0]+i, f[1]+j), (x0, x1, d1-w), detail, size)
+    def bands(self, y0=None, y1=None, eps=4.5, x=None, d=None, k=3, round=0, squash=1.0, back=True, solid=True):
+        """Skin between two rows. x, d: (left, right) in picture pixels where the outline should not be used. round: number of sides of a round tower."""
+        y0 = self.top if y0 is None else y0; y1 = self.g if y1 is None else y1; ys = np.arange(int(y0), int(y1)); lim = lambda e: np.stack([middle(np.interp(ys, np.flatnonzero(~np.isnan(e[:, i])), e[~np.isnan(e[:, i]), i]), k) for i in (0, 1)], 1)
+        fx, sx = lim(self.fx), lim(self.sx)-self.w
+        if x: fx = np.stack([np.maximum(fx[:, 0], x[0]) if x[0] is not None else fx[:, 0], np.minimum(fx[:, 1], x[1]) if x[1] is not None else fx[:, 1]], 1)
+        if d: sx = np.stack([np.maximum(sx[:, 0], d[0]) if d[0] is not None else sx[:, 0], np.minimum(sx[:, 1], d[1]) if d[1] is not None else sx[:, 1]], 1)
+        if round: self.axis = float(np.median(sx.mean(1))) if d is None else sum(d)/2; sx = np.repeat([[self.axis]*2], len(ys), 0)
+        curve = np.column_stack([ys, fx, sx]).astype(float)
+        def cut(i, j):   # keep the rows where any of the four edges bends
+            if j-i < 2: return [i, j]
+            t = ((ys[i:j+1]-ys[i])/(ys[j]-ys[i]))[:, None]; off = np.abs(curve[i:j+1, 1:]-(curve[i, 1:]*(1-t)+curve[j, 1:]*t)).max(1); n = int(off.argmax())
+            return [i, j] if off[n] <= eps else cut(i, i+n)[:-1]+cut(i+n, j) if 0 < n < j-i else [i, j]
+        rows = cut(0, len(ys)-1); C = curve.copy(); C[-1, 0] = y1; C[0, 0] = y0
+        for a, b in zip(rows, rows[1:]):
+            t, u = C[a], C[b]
+            if u[0]-t[0] < 3: continue
+            self.piece(t, u, round, a == rows[0] or abs(C[max(a-3, 0), 1:]-t[1:]).max() > 1, b == rows[-1] or abs(C[min(b+3, len(C)-1), 1:]-u[1:]).max() > 1)
+        self.rows = [int(ys[i]) for i in rows]; q = np.nanmedian(fx, 0); e = np.nanmedian(sx, 0) if not round else (self.axis-(q[1]-q[0])/2, self.axis+(q[1]-q[0])/2)
+        if solid: self.solid(q[0], q[1], y0, e[0], e[1], y1)
+        return self
+    def piece(self, t, u, round=0, top=True, foot=True):
+        """One band. t, u: (row, left, right, front, back) at its top and at its foot."""
+        a = [self.at(x, t[0], d) for x, d in ((t[1], t[3]), (t[2], t[3]), (t[2], t[4]), (t[1], t[4]))]; b = [self.at(x, u[0], d) for x, d in ((u[1], u[3]), (u[2], u[3]), (u[2], u[4]), (u[1], u[4]))]
+        if round:
+            ring = lambda q: [self.at((q[1]+q[2])/2+math.cos(w)*(q[2]-q[1])/2, q[0], (q[3]+q[4])/2+math.sin(w)*(q[2]-q[1])/2) for w in (2*math.pi*(i+.5)/round-math.pi/2 for i in range(round))]
+            a, b = ring(t), ring(u)
+        n = len(a)
+        for i in range(n):
+            j = (i+1) % n; q = [b[i], b[j], a[j], a[i]]; o = V((b[j].y-b[i].y, -(b[j].x-b[i].x), 0)); o = o.normalized() if o.length else V((0, -1, 0))
+            if round: p = (lambda pts, no: self.front(pts)) if abs(o.y) >= abs(o.x) else (lambda pts, no: self.turned(pts))
+            else: p = (lambda pts, no: self.front(pts), lambda pts, no: self.side(pts), lambda pts, no: self.front(pts) if no.z > .25 else self.back(pts), lambda pts, no: self.side(pts))[i]
+            self.m.face(q, p, not round)
+        if top: self.m.face(a, self.flat, True)
+        if foot and u[0] < self.g-2: self.m.face(b[::-1], self.dark, True)
+    def turned(self, pts):
+        """The front picture seen from the side, for round towers."""
+        mid = sum((p.y for p in pts), 0)/len(pts); c = getattr(self, 'axis', None)
+        c = (self.span[2]/2) if c is None else c; return [self.A.uv('front', self.cx+(p.y/self.s-c), self.g-p.z/self.s) for p in pts]
+    def copy(self, start, dx=0.0, dd=0.0):
+        """Repeat the faces made since start, moved by picture pixels."""
+        o = V((dx*self.s, dd*self.s, 0)); m = self.m
+        for f in range(start, len(m.f)): q = m.f[f]; k = len(m.v); m.v += [m.v[i]+o for i in q]; m.uv += [m.uv[i] for i in q]; m.f.append(tuple(range(k, k+len(q)))); m.flat.append(m.flat[f])
+    def edge_top(self, x0, x1, eps=3):
+        """The upper outline of the front view between two columns."""
+        xs = np.arange(int(x0), int(x1)); y = middle(np.array([np.flatnonzero(self.mask[:, x])[0] for x in xs], float), 4); p = list(zip(xs.astype(float), y)); return [(float(p[i][0]), float(p[i][1])) for i in thin(p, eps)]
+    def posts(self, xs, ds, half, y0, y1=None):
+        for x in xs:
+            for d in ds: self.block(x-half, x+half, y0, y1 or self.g, d-half, d+half, top=self.dark); self.solid(x-half, x+half, y0, d-half, d+half, y1 or self.g)
+    def push(self, outline, d0, d1, back=True, solid=False, **k):
+        """Front-view outline of (px, py) points pushed from depth d0 to d1."""
+        a = [self.at(x, y, d0) for x, y in outline]; b = [self.at(x, y, d1) for x, y in outline]; p = self.paint(**k)
+        if sum(a[i-1].x*a[i].z-a[i].x*a[i-1].z for i in range(len(a))) < 0: a.reverse(); b.reverse()
+        self.m.face(a, lambda q, n: self.front(q), True)
+        if back: self.m.face(b[::-1], (lambda q, n: self.front(q)) if back == 'front' else p, True)
+        for i in range(len(a)): self.m.face([a[i], a[i-1], b[i-1], b[i]], p, True)

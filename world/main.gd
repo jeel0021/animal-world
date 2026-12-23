@@ -78,6 +78,8 @@ func _ready() -> void:
 
 	island = Island.new()
 	add_child(island)
+	island.set_quality(weather_mgr.current_quality)
+	weather_mgr.quality_changed.connect(island.set_quality)
 	island.follow(Ground.SPAWN, true)
 	var ground := Ground.new()
 	add_child(ground)

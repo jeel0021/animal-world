@@ -15,10 +15,11 @@ const BANK := 6
 ## kind of building: model, when it is made. The others stand as plain boxes until then.
 const MODELS := {"shop_house": "shop_house/ShopHouse", "haveli": "haveli/Haveli", "apartment": "apartment/Apartment", "sweet_shop": "sweet_shop/SweetShop", "garage": "garage/Garage"}
 const COLORS := {"shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
-const CROWNS := {"Banyan": ["#3c5a1c", 6.0, 11.0], "Neem": ["#4a6e22", 4.2, 9.0], "Palm": ["#5b7d2a", 2.8, 9.0], "Gulmohar": ["#9c4a1e", 4.6, 8.5], "JungleTree": ["#3a5c1a", 5.0, 12.0], "Pine": ["#3d5c2c", 3.0, 9.5], "Mangrove": ["#4b701f", 3.6, 5.2], "Coconut": ["#5b7d2a", 2.8, 9.0]}
-## sort of plant: model used until its own is made, size of the solid trunk
-const STAND_IN := {"JungleTree": "Banyan", "Pine": "Neem", "Mangrove": "Gulmohar", "Coconut": "Palm"}
-const TRUNK := {"Banyan": 1.6, "Neem": 0.6, "Palm": 0.5, "Gulmohar": 0.6, "JungleTree": 1.6, "Pine": 0.6, "Mangrove": 1.0, "Coconut": 0.5, "Boulder": 1.4, "CliffTall": 4.0, "CliffWide": 5.0, "SeaRock": 2.6}
+const SETS := ["nature", "wild"]  ## trees far away are pictures from these
+const REACH := [55.0, 85.0, 120.0]  ## metres to which trees are real, for Low, Medium and High
+const ROCKS := ["CliffTall", "CliffWide", "SeaRock"]  ## seen from everywhere
+## size of the solid trunk
+const TRUNK := {"Banyan": 1.6, "Neem": 0.6, "Palm": 0.5, "Gulmohar": 0.6, "JungleTree": 1.6, "Pine": 0.6, "Mangrove": 1.0, "Coconut": 0.5}
 
 static var origin := Vector2.ZERO
 static var step := 10.0
@@ -49,7 +50,10 @@ var _centre := Vector2i(9999, 9999)
 var _steps: Array[Callable] = []
 var _solids := {}  # kind of building -> [[shape, transform], ...]
 var _meshes := {}
-var _posts := {}
+var _reaching: Array[ShaderMaterial] = []
+var _leaf := {}  # set -> how its near trees are painted
+var _reach: float = REACH[0]
+var _bodies := {}  # tile -> solid groups
 
 
 func _ready() -> void:
@@ -238,27 +242,103 @@ func _far_things() -> void:
 		boxes[key].append([Transform3D(turn * Basis.from_scale(size), at + turn * Vector3(0.0, size.y / 2.0, -float(data.sizes[kind][1]) / 2.0)), tint.lerp(Color.BLACK, (i * 7 % 10) * 0.016)])
 	for key: Vector2i in boxes:
 		add_child(_group(cube, paint, boxes[key]))
-	var leaf := ShaderMaterial.new()
-	leaf.shader = load(PATH + "Far.gdshader")
-	var crown := SphereMesh.new()
-	crown.radial_segments = 5
-	crown.rings = 2
-	crown.radius = 1.0
-	crown.height = 2.0
-	var crowns := {}
+	_far_trees()
+	_far_rocks()
+
+
+## Every tree of the island as a picture that turns to the camera, in groups of 500 m.
+func _far_trees() -> void:
+	var square := QuadMesh.new()
+	for folder: String in SETS:
+		var look: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/Far.json" % folder))
+		var paint := ShaderMaterial.new()
+		paint.shader = load(PATH + "FarTree.gdshader")
+		paint.set_shader_parameter("paint", (Things.paint(folder) as StandardMaterial3D).albedo_texture)
+		_reaching.append(paint)
+		var near := ShaderMaterial.new()
+		near.shader = load(PATH + "Tree.gdshader")
+		near.set_shader_parameter("paint", (Things.paint(folder) as StandardMaterial3D).albedo_texture)
+		_reaching.append(near)
+		_leaf[folder] = near
+		var cells := {}
+		for i in int(data.things):
+			var sort: String = data.sorts[int(_plants[i * 6])]
+			if not look.has(sort) or not TRUNK.has(sort):
+				continue
+			var key := Vector2i(floori(_plants[i * 6 + 1] / 500.0), floori(_plants[i * 6 + 3] / 500.0))
+			if not cells.has(key):
+				cells[key] = PackedInt32Array()
+			cells[key].append(i)
+		for key: Vector2i in cells:
+			var list: PackedInt32Array = cells[key]
+			var many := MultiMesh.new()
+			many.transform_format = MultiMesh.TRANSFORM_3D
+			many.use_colors = true
+			many.use_custom_data = true
+			many.mesh = square
+			many.instance_count = list.size()
+			var values := PackedFloat32Array()
+			values.resize(list.size() * 20)
+			var top := -100.0
+			var low := 1000.0
+			for k in list.size():
+				var i := list[k] * 6
+				var q: Array = look[data.sorts[int(_plants[i])]]
+				var size := _plants[i + 5]
+				var o := k * 20
+				values[o] = float(q[4]) * size
+				values[o + 3] = _plants[i + 1]
+				values[o + 5] = float(q[5]) * size
+				values[o + 7] = _plants[i + 2]
+				values[o + 10] = float(q[4]) * size
+				values[o + 11] = _plants[i + 3]
+				var shade := 0.72 + 0.28 * absf(sin(i * 1.7))
+				values[o + 12] = shade
+				values[o + 13] = shade
+				values[o + 14] = shade * 0.92
+				values[o + 15] = 1.0
+				for n in 4:
+					values[o + 16 + n] = q[n]
+				top = maxf(top, _plants[i + 2] + float(q[5]) * size)
+				low = minf(low, _plants[i + 2])
+			many.buffer = values
+			var part := MultiMeshInstance3D.new()
+			part.multimesh = many
+			part.material_override = paint
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			part.custom_aabb = AABB(Vector3(key.x * 500.0 - 12.0, low, key.y * 500.0 - 12.0), Vector3(524.0, top - low, 524.0))
+			add_child(part)
+
+
+## Cliffs are part of the shape of the land, so they are never hidden.
+func _far_rocks() -> void:
+	var cells := {}
 	for i in int(data.things):
 		var sort: String = data.sorts[int(_plants[i * 6])]
-		if not CROWNS.has(sort):
+		if not ROCKS.has(sort):
 			continue
-		var look: Array = CROWNS[sort]
-		var size := _plants[i * 6 + 5]
-		var at := Vector3(_plants[i * 6 + 1], _plants[i * 6 + 2] + float(look[2]) * size * 0.62, _plants[i * 6 + 3])
-		var key := Vector2i(floori(at.x / 750.0), floori(at.z / 750.0))
-		if not crowns.has(key):
-			crowns[key] = []
-		crowns[key].append([Transform3D(Basis(Vector3.UP, i).scaled(Vector3(look[1], float(look[2]) * 0.38, look[1]) * size), at), Color(look[0]).lerp(Color.BLACK, (i * 7 % 10) * 0.02)])
-	for key: Vector2i in crowns:
-		add_child(_group(crown, leaf, crowns[key]))
+		var at := Vector3(_plants[i * 6 + 1], _plants[i * 6 + 2], _plants[i * 6 + 3])
+		var key := [sort, floori(at.x / 400.0), floori(at.z / 400.0)]
+		if not cells.has(key):
+			cells[key] = []
+		cells[key].append([Transform3D(Basis(Vector3.UP, _plants[i * 6 + 4]).scaled(Vector3.ONE * _plants[i * 6 + 5]), at)])
+	for key: Array in cells:
+		var middle: Vector3 = cells[key][0][0].origin
+		for item: Array in cells[key]:
+			item[0].origin -= middle
+		var part := _group(Things.mesh(key[0]), Things.paint("wild"), cells[key], false)
+		part.position = middle
+		part.lod_bias = 0.6
+		add_child(part)
+
+
+## Low, Medium or High: how far trees are real.
+func set_quality(level: int) -> void:
+	_reach = REACH[clampi(level, 0, 2)]
+	for paint: ShaderMaterial in _reaching:
+		paint.set_shader_parameter("reach", _reach)
+	for part: GeometryInstance3D in get_tree().get_nodes_in_group("near_plants"):
+		part.visibility_range_end = _reach + CELL
 
 
 func _group(mesh: Mesh, paint: Material, items: Array, colors := true) -> MultiMeshInstance3D:
@@ -340,7 +420,7 @@ func _lay(road: Dictionary) -> void:
 	var lift: float = 0.02 + 0.012 * (data.roads.find(road) % 8)  # crossing roads must not flicker
 	var closed: bool = road.name == "ring"
 	var count := line.size()
-	var piece := 60
+	var piece := 90
 	for from in range(0, count - 1, piece):
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -355,10 +435,10 @@ func _lay(road: Dictionary) -> void:
 				var after := line[k + 1] if k < count - 1 else (line[1] if closed else line[k])
 				var way := after - before
 				var side := Vector3(-way.z, 0.0, way.x).normalized()
-				ends.append([line[k] + Vector3.UP * lift, side, k * 6.0, road.line[k * 5 + 3], road.line[k * 5 + 4], bridge.has(k)])
+				ends.append([line[k] + Vector3.UP * lift, side, k * float(data.gap), road.line[k * 5 + 3], road.line[k * 5 + 4], bridge.has(k)])
 			if ends[0][5] and ends[1][5]:
 				_bridge(tool, ends, half)
-				if i % 5 == 0:
+				if i % 8 == 0:
 					_pillar(tool, ends[0][0], ends[0][1], half)
 			else:
 				_strip(tool, ends, [-half, half], [0.0, 0.0], 0.0, half * 2.0)
@@ -473,14 +553,21 @@ func follow(at: Vector3, now := false) -> void:
 		_move_ground()
 		for old: Vector2i in _tiles.keys():
 			if maxi(absi(old.x - tile.x), absi(old.y - tile.y)) > reach + 1:
-				_tiles[old].queue_free()
-				_tiles.erase(old)
+				_drop(old)
 	for ring in reach + 1:
 		for j in range(-ring, ring + 1):
 			for i in range(-ring, ring + 1):
 				var next := tile + Vector2i(i, j)
 				if not _tiles.has(next) and not _waiting.has(next) and _waiting.size() < 2 and _inside(next):
 					_waiting[next] = WorkerThreadPool.add_task(_prepare.bind(next))
+
+
+func _drop(tile: Vector2i) -> void:
+	for solid: RID in _bodies.get(tile, []):
+		PhysicsServer3D.free_rid(solid)
+	_bodies.erase(tile)
+	_tiles[tile].queue_free()
+	_tiles.erase(tile)
 
 
 func _inside(tile: Vector2i) -> bool:
@@ -492,7 +579,8 @@ func _process(_delta: float) -> void:
 		if WorkerThreadPool.is_task_completed(_waiting[tile]):
 			_finish(tile)
 			break
-	if not _steps.is_empty():
+	var until := Time.get_ticks_usec() + 1500
+	while not _steps.is_empty() and Time.get_ticks_usec() < until:
 		_steps.pop_front().call()
 
 
@@ -566,17 +654,27 @@ func _finish(tile: Vector2i) -> void:
 	if made[0] != null:
 		body.shape_owner_add_shape(body.create_shape_owner(body), made[0])
 	for key: Array in made[1]:
-		_steps.append(_place.bind(body, key[0], made[1][key]))
+		_steps.append(_place.bind(tile, body, key[0], made[1][key]))
 
 
 ## One group of the same thing, with its solid parts.
-func _place(body: Variant, what: String, spots: Array) -> void:
-	if not is_instance_valid(body):
+func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> void:
+	if not is_instance_valid(body) or _tiles.get(tile) != body:
 		return
-	var solids := _solids_of(what)
+	var solid := RID()
 	for spot: Transform3D in spots:
-		for solid: Array in solids:
-			PhysicsServer3D.body_add_shape(body.get_rid(), solid[0].get_rid(), spot * solid[1])
+		var size := spot.basis.x.length()
+		for shape: Array in _solids_of(what, size):
+			if not solid.is_valid():
+				solid = PhysicsServer3D.body_create()
+				PhysicsServer3D.body_set_mode(solid, PhysicsServer3D.BODY_MODE_STATIC)
+				PhysicsServer3D.body_attach_object_instance_id(solid, body.get_instance_id())
+			PhysicsServer3D.body_add_shape(solid, shape[0].get_rid(), Transform3D(spot.basis.orthonormalized(), spot.origin) * shape[1])
+	if solid.is_valid():
+		PhysicsServer3D.body_set_space(solid, get_world_3d().space)
+		if not _bodies.has(tile):
+			_bodies[tile] = []
+		_bodies[tile].append(solid)
 	var look := _look_of(what)
 	if look.is_empty():
 		return
@@ -587,6 +685,9 @@ func _place(body: Variant, what: String, spots: Array) -> void:
 	var part := _group(look[0], look[1], items, false)
 	part.position = middle
 	part.visibility_range_end = look[2]
+	if TRUNK.has(what):
+		part.visibility_range_end = _reach + CELL
+		part.add_to_group("near_plants")
 	body.add_child(part)
 
 
@@ -598,14 +699,17 @@ func _look_of(what: String) -> Array:
 			_meshes[what] = [(scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, load(path + ".tres"), 170.0]
 			scene.free()
 		else:
-			var thing: String = STAND_IN.get(what, what)
-			_meshes[what] = [Things.mesh(thing), Things.paint(Things.set_of(thing)), 170.0 if TRUNK.has(what) else 70.0] if CROWNS.has(what) else []
+			_meshes[what] = []
+			if what in data.sorts and not ROCKS.has(what):
+				var kind := Things.set_of(what)
+				_meshes[what] = [Things.mesh(what), _leaf[kind] if TRUNK.has(what) else Things.paint(kind), 60.0]
 	return _meshes[what]
 
 
-func _solids_of(what: String) -> Array:
-	if _solids.has(what):
-		return _solids[what]
+func _solids_of(what: String, size: float) -> Array:
+	var key := what + str(snappedf(size, 0.25)) if ROCKS.has(what) or what == "Boulder" else what
+	if _solids.has(key):
+		return _solids[key]
 	var out := []
 	if MODELS.has(what):
 		var scene := (load("res://assets/" + MODELS[what] + ".glb") as PackedScene).instantiate()
@@ -618,20 +722,29 @@ func _solids_of(what: String) -> Array:
 			out.append([solid.shape, spot])
 		scene.free()
 	elif data.sizes.has(what):
-		var size: Array = data.sizes[what]
+		var room: Array = data.sizes[what]
 		var box := BoxShape3D.new()
-		box.size = Vector3(size[0], size[2], size[1])
+		box.size = Vector3(room[0], room[2], room[1])
 		if what != "city_gate" and what != "fort_gate":
-			out.append([box, Transform3D(Basis.IDENTITY, Vector3(0.0, size[2] / 2.0, -size[1] / 2.0))])
+			out.append([box, Transform3D(Basis.IDENTITY, Vector3(0.0, room[2] / 2.0, -room[1] / 2.0))])
 	elif TRUNK.has(what):
 		var post := BoxShape3D.new()
 		post.size = Vector3(TRUNK[what], 5.0, TRUNK[what])
-		if CROWNS.has(what):
-			out.append([post, Transform3D(Basis.IDENTITY, Vector3(0.0, 2.3, 0.0))])
-	_solids[what] = out
+		out.append([post, Transform3D(Basis.IDENTITY, Vector3(0.0, 2.3, 0.0))])
+	elif key != what:
+		var hull := ConvexPolygonShape3D.new()
+		var points := PackedVector3Array()
+		for point: Vector3 in (Things.mesh(what).create_convex_shape(true, true) as ConvexPolygonShape3D).points:
+			points.append(point * snappedf(size, 0.25))
+		hull.points = points
+		out.append([hull, Transform3D.IDENTITY])
+	_solids[key] = out
 	return out
 
 
 func _exit_tree() -> void:
 	for tile: Vector2i in _waiting:
 		WorkerThreadPool.wait_for_task_completion(_waiting[tile])
+	for tile: Vector2i in _bodies:
+		for solid: RID in _bodies[tile]:
+			PhysicsServer3D.free_rid(solid)

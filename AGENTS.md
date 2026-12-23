@@ -5,7 +5,7 @@ An Indian open-world action game for phones, in the spirit of GTA, with many pla
 ## Before you start
 
 1. Read [status](doc/status.md) and the [plan](doc/plan.md), then the doc for your job: [workflow](doc/workflow.md) for any asset, [hero](doc/hero.md) for characters, rig and animation, [map](concept/map.md) for the world, [coding](doc/coding.md) for scripts, [interface](doc/interface.md) for anything on screen, [testing](doc/testing.md) before calling anything done.
-2. Run `git status`. If someone else's changes are there, stop and ask. One agent edits at a time.
+2. Run `git status`. If someone else's changes are there, stop and ask. One agent edits a folder at a time. Helpers work in their own checkout, see Helpers.
 3. Run `sh scripts/tools/disk_check.sh`. If it says DISK STOP, stop.
 
 ## Rules
@@ -31,13 +31,15 @@ A script that will be used again goes in `scripts/`. Everything else goes in `tm
 
 **Interface.** Every button, menu, HUD, label, icon and splash is made in the app, in `app/src/ui/`, with its art in `app/assets/`. Never build interface in Godot. Godot draws only the 3D world and the 3D hero turntable. This is the author's final decision. The look is our own minimal style: smoked-glass circles and pills, thin cream line icons, one marigold accent. Follow [interface](doc/interface.md), and never copy another game or kit.
 
-**Images.** The image agent only makes pictures, from a prompt that the author passes on or the working agent sends itself. Mesh, UV, rig, materials, animation and code are built in this project. Prompts wait in [prompts](concept/prompts.md).
+**Images.** Pictures come first, for everything: concept, then model, then its place in the game. A picture is made from a prompt that the author passes on or the lead agent sends. Mesh, UV, rig, materials, animation and code are built in this project. Prompts wait in [prompts](concept/prompts.md).
 
 **Quality.** This applies to every object in the game, without being asked. Build by the drawing rules and pass the quality check in [workflow](doc/workflow.md): closed corners, clean mask, even UV, nothing sticking out. The app does not build while a model is unchecked. Look at its check picture from all four corners before calling it done, and never loosen the check to pass.
 
 **Contact.** Everything a body uses or stands on is really touched: hands, feet, hips, wheels and ground. Follow Contact in [workflow](doc/workflow.md) for every new thing.
 
 **Testing.** Test only the real app on the Android emulator, by touch, as in [testing](doc/testing.md). Do not open Godot or run the game on the Mac to test. This is the author's decision.
+
+**Helpers.** One lead agent plans, checks, tests and merges. Other agents take one task each from [tasks](doc/tasks.md) and keep its rules. Only the lead builds the app, uses the emulator and decides that something is done.
 
 **Phases.** Work on one phase of the [plan](doc/plan.md) at a time. Finish it, show the author, and wait for a yes.
 

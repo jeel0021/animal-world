@@ -82,7 +82,8 @@ void fragment() {
 		if (w.z > 0.02) col += w.z * coat(d, uv, ux, uy, near);
 		if (w.w > 0.02) col += w.w * coat(e, uv, ux, uy, near);
 	}
-	col *= 0.93 + 0.09 * sin(place.x * 0.043 + sin(place.z * 0.031) * 2.0) * sin(place.z * 0.037);
+	float patch_ = 0.5 + 0.25 * sin(place.x * 0.043 + sin(place.z * 0.031) * 2.0) * sin(place.z * 0.037) + 0.25 * sin(place.x * 0.0093 + 1.3 * sin(place.z * 0.0071)) * sin(place.z * 0.0117 + place.x * 0.004);
+	col *= mix(vec3(0.94, 0.80, 0.74), vec3(1.02, 1.0, 1.0), patch_);
 	ALBEDO = col * (1.0 - 0.28 * monsoon_wetness);
 	ROUGHNESS = mix(0.95, 0.6, monsoon_wetness);
 	SPECULAR = 0.25;
