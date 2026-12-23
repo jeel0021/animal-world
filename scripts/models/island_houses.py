@@ -361,13 +361,13 @@ def plinth(h, x0, x1, top, foot, d0, d1, front, side, sample, nx, nd, inner=None
         tiled(h, q(x0, x1, e, d1), nx, 1, sample, up)
         for l, r in ((x0, a), (b, x1)): tiled(h, q(l, r, c, e), 1, 2, sample, up)
 
-def gable(h, ridge, near, far, thick, paints, under, rows, line, count=6):
+def gable(h, ridge, near, far, thick, paints, under, rows, line, count=6, inset=0):
     """Group 2. Two roof slopes with a thick edge. ridge, near, far: (left, right, row, depth) of the upper face. paints from above: near slope, far slope, ridge tiles.
     under: sample for the boards below. rows: picture row of the tile ends at the eave. line: rows of the upper roof edge in the side view at the ridge, the near and the far eave."""
     for e, o, p, l in ((near, -1, paints[0], line[1]), (far, 1, paints[1], line[2])):
         def edge(q, n, e=e, l=l):
             k = lambda v: (v.y/h.s-ridge[3])/(e[3]-ridge[3])
-            return h.A.face('side', [(h.w+v.y/h.s, h.g-v.z/h.s+line[0]-ridge[2]+k(v)*(l-line[0]-e[2]+ridge[2])+2) for v in q])
+            return h.A.face('side', [(h.w+v.y/h.s-inset*o*k(v), h.g-v.z/h.s+line[0]-ridge[2]+k(v)*(l-line[0]-e[2]+ridge[2])+2) for v in q])
         t = lambda a, i, y=0: (a[i], a[2]+y, a[3])
         put(h, [t(e, 0), t(e, 1), t(ridge, 1), t(ridge, 0)], p, (0, 0, 1))
         tiled(h, [t(e, 0, thick), t(e, 1, thick), t(ridge, 1, thick), t(ridge, 0, thick)], count, 1, under, (0, 0, -1))
@@ -405,16 +405,30 @@ def cross(h, a, b, top, foot, thick, paint):
 
 def lake_house():
     h = Hull('LakeHouse', 'lake_house', 'lake_house', 7.4, wall=1140)
-    wood, plank = h.swatch(87, 670, 112, 772), h.swatch(502, 627, 800, 643); teal = h.swatch(1162, 520, 1446, 618, 'side')
-    gable(h, (104, 775, 214, 167), (31, 846, 346, -115), (31, 846, 334, 366), 14, (aim(h, 848, 734, 1459, 909, 31, 846, -115, 167), aim(h, 848, 547, 1455, 708, 31, 846, 167, 366)), plank, 341, (214, 366, 334), 4)
-    cap(h, 110, 770, 214, 167, 11, aim(h, 866, 707, 1438, 733, 122, 756, 155, 179))
-    for x in (112, 767): h.box(x-11, x+11, 207, 226, 156, 178, h.front, h.front, h.side); column(h, x, 167, [(190, 5), (199, 12), (209, 8)], 6, x)
-    for x, z in ((112, 54), (767, 823)):
-        for y, d in ((353, -100), (343, 352)): h.bar((x, 236, 167), (z, y+6, d), 12, wood)
-    for y, d in ((292, 56), (229, 167), (292, 273), (331, 318)): h.box(92, 787, y, y+20, d-7, d+7, wood)
+    wood, plank = h.swatch(87, 670, 112, 772), h.swatch(502, 627, 800, 643)
+    gable(h, (31, 846, 214, 167), (31, 846, 346, -115), (31, 846, 334, 366), 14, (aim(h, 848, 734, 1459, 909, 31, 846, -115, 167), aim(h, 848, 547, 1455, 708, 31, 846, 167, 366)), plank, 341, (212, 362, 331), 4, inset=6)
+    ridge = aim(h, 866, 707, 1438, 733, 43, 834, 155, 179)
+    def clay(q, n):
+        if abs(n.x) > .9: return h.side(q, n)
+        if n.z > .4: return ridge(q)
+        return h.A.face('front', [(124+(h.cx+p.x/h.s-43)*.79, h.g-p.z/h.s) for p in q])
+    h.m.tube([h.at(x, 214, 167) for x in (43, 834)], 11*h.s, 6, clay)
+    for x, sample in ((43, 112), (834, 767)):
+        end = moved(h, sample-x)
+        h.box(x-11, x+11, 207, 226, 156, 178, end, end, h.side)
+        column(h, x, 167, [(190, 5), (199, 12), (209, 8)], 6, sample)
+    for x in (54, 823):
+        for y, d in ((353, -100), (343, 352)): h.bar((x, 236, 167), (x, y+6, d), 12, wood)
+    for y, d in ((282, 56), (229, 167), (292, 273), (319, 318)): h.box(54, 823, y, y+20, d-7, d+7, wood)
     # Walls of painted boards. Behind posts, rails and baskets the boards of the side view go on.
-    clean = [(104, 340, 305, 372, across(h, 104, 20)), (340, 560, 305, 372, across(h, 340, 20)), (560, 775, 305, 372, across(h, 560, 20)), (104, 151, 372, 412, across(h, 104, 20)), (724, 775, 372, 412, across(h, 724, 235)),
-             (104, 168, 412, 518, across(h, 104, 20)), (104, 354, 518, 624, across(h, 104, 20)), (527, 775, 518, 624, across(h, 527, 20)), (700, 775, 490, 518, across(h, 700, 232))]
+    # Continue the boards behind the brackets from the neighbouring bay.
+    def boards(q, n):
+        return h.A.face('back', [(h.cx+p.x/h.s, h.g-p.z/h.s+230) for p in q])
+    def corner(q, n):
+        return h.A.face('front', [(141+(h.cx+p.x/h.s-104)*.47 if p.x < 0 else 717+(h.cx+p.x/h.s-724)*.47, h.g-p.z/h.s) for p in q])
+    lower = lambda q, n: h.A.face('back', [(h.cx+p.x/h.s, 534+(h.g-p.z/h.s-518)*.81) for p in q])
+    clean = [(104, 775, 305, 367, boards), (104, 151, 367, 412, corner), (724, 775, 367, 412, corner),
+             (104, 168, 412, 518, across(h, 104, 20)), (104, 354, 518, 624, lower), (527, 775, 518, 624, lower), (700, 775, 490, 518, across(h, 700, 232))]
     facade(h, 'front', 104, 775, 305, 624, 0, clean)
     for x in (104, 775): put(h, [(x, 624, 0), (x, 624, 325), (x, 321, 325), (x, 228, 167), (x, 304, 0)], h.side, (x-439, 0, 0))
     rear(h, 104, 775, 321, 624, 325, 2, 14, 311)
@@ -444,7 +458,31 @@ def lake_house():
     for a, b in ((82, 210), (210, 338), (548, 657), (657, 792)): cross(h, (a, -98), (b, -98), 541, 613, 10, wood)
     h.bar((722, 545, -98), (722, 620, -98), 9, wood)
     for x in (82, 792): cross(h, (x, -98), (x, 4), 541, 613, 10, wood)
-    h.box(174, 284, 539, 634, -120, -103, teal, h.front, None, h.front)
+    # The net is open between cords. The top turns over the handrail and
+    # the bottom gathers around two cork floats in front of the deck edge.
+    twine, rope = h.dot(214, 563), h.dot(154, 546)
+    def knot(i, j):
+        u, v = i/6, j/4
+        sag = 4*u*(1-u)
+        return h.at(228+(u-.5)*(103-17*v)+3*math.sin(i*3+v*4)*v, 538+v*(53+41*sag)+2*v*math.sin(i*4), -107-17*v-5*sag*v)
+    def cord(path, r=1.15, paint=twine):
+        h.m.tube(path, r*h.s, 3, paint, caps=False)
+    for sign in (-1, 1):
+        for k in range(-4, 11):
+            points = [knot(k+sign*j, j) for j in range(5) if 0 <= k+sign*j <= 6]
+            if len(points) > 1: cord(points)
+    for j in (0, 4): cord([knot(i, j) for i in range(7)], 1.8, rope)
+    for i in range(7):
+        x = 228+(i-3)*103/6
+        path = [h.at(x, 551, -90), h.at(x, 538, -92), knot(i, 0)]
+        if i in (0, 6): path.extend(knot(i, j) for j in range(1, 5))
+        cord(path, 1.6, rope)
+    # A second loose line curves down from the ties across the mesh.
+    cord([knot(i, 3.6*(1-((i-3)/3)**2))-V((0, 2*h.s, 0)) for i in range(7)], 1.4, rope)
+    for i, sample in ((1, 203), (4, 242)):
+        p = knot(i, 4)
+        x, y, d = h.cx+p.x/h.s, h.g-p.z/h.s, p.y/h.s-1
+        column(h, x, d, [(y-8, 3), (y, 8), (y+8, 3)], 6, sample, dy=(606 if i == 1 else 619)-y)
     cane, weave, box = h.swatch(118, 500, 168, 534), h.swatch(694, 508, 748, 536), h.swatch(692, 626, 800, 642)
     lath = lambda x, d, rings, paint, n=8: h.m.loft([[h.at(x+r*math.cos(t), y, d+r*math.sin(t)) for t in (math.tau*i/n for i in range(n))] for y, r in rings[::-1]], paint)
     lath(139, -45, [(537, 33), (621, 34)], cane); column(h, 139, -45, [(466, 4), (478, 11), (500, 24), (520, 31), (538, 33)], 8, 139, caps=False)
