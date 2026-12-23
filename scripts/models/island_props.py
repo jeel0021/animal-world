@@ -5,6 +5,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path.cwd()/'scripts/models'))
 from prop_kit import *
 from airport_props import AIRPORT
+from water_boats import BOATS
 
 # --- small geometry helpers (callable shapes for prop_kit) ---
 def cyl(u, v0, v1, w, r, segs=8, pick_uv=None):
@@ -418,41 +419,6 @@ def stove(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
                  for v,rx,ry in ((.22,.133,.235),(.04,.092,.174),(0,.075,.142))]
         m.loft(rests,lambda pts,q: clay(pts) if abs(q.z)>.7 else front(pts))
 
-def boat(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
-    fishing = n == 'FishingBoat'
-    # Stations from bow to stern. The keel returns inboard before the raised tips.
-    stations = [(0,.035,.53,.55), (.06,.19,.59,.83), (.16,.34,.63,.985),
-                (.32,.46,.66,1), (.5,.5,.67,1), (.68,.46,.66,1),
-                (.84,.34,.63,.99), (.94,.19,.59,.84), (1,.035,.54,.56)]
-    if not fishing:
-        stations = [(0,.035,.02,.10), (.055,.17,.17,.73), (.15,.33,.26,.98),
-                    (.32,.46,.29,1), (.5,.5,.30,1), (.68,.46,.29,1),
-                    (.85,.33,.26,.98), (.945,.17,.17,.73), (1,.035,.02,.10)]
-    def ring(depth, width, inset=0):
-        return [at(.5+sign*r*width, top+(bottom-top)*depth, w*(1-2*inset)+inset)
-                for sign in (1,-1) for w,r,top,bottom in (stations if sign==1 else stations[::-1])]
-    bottom, chine, lip = ring(1,.54), ring(.68,.81), ring(0,1)
-    inner, floor = ring(0,.89,.022), ring(.60,.72,.036)
-    # Split the curved keel and floor at each station so their ends rise together.
-    def planks(loop, uv, reverse=False):
-        for i in range(len(stations)-1):
-            quad = [loop[i],loop[i+1],loop[-2-i],loop[-1-i]]
-            m.face(quad[::-1] if reverse else quad, pick(uv))
-    planks(bottom, (.5,.95), True)
-    m.loft([bottom,chine,lip], side, caps=False)
-    m.loft([lip,inner], pick((.5,.58 if fishing else .205)), caps=False)
-    # The only exposed timber in the end view is the stem and gunwale.
-    wood = pick((.5,.044 if fishing else .24))
-    m.loft([inner,floor], wood, caps=False)
-    planks(floor, (.5,.88 if fishing else .356))
-    if fishing:
-        for a,b in ((0,.055),(.055,.65),(.65,.87)):
-            r = .075*W if a==0 else .052*W
-            def mast(pts,q):
-                if abs(q.z)>.7 or a==.65: return pick((.5,.04))(pts)
-                return [A.uv(n+'F', (.50+p.x/W*.65)*fm.shape[1], (1-p.z/H)*fm.shape[0]) for p in pts]
-            m.tube([at(.5,b,.57),at(.5,a,.57)],r,8,mast)
-
 def roof_y(pts_uv, w0, w1):
     """Gable prism along Y whose sloped roof faces take paint cleanly from the side view."""
     def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
@@ -499,21 +465,7 @@ VILLAGE_SHEETS = {
    box(.14, .86, .16, .92, .34, .66),
   ]),
  ],
- 'water_boats': [
-  ('FishingBoat', ('D', 6.0), [boat]),
-  ('Canoe', ('D', 4.0), [boat]),
-  ('FishingNet', ('W', 2.0), [
-   box(0, .08, 0, 1, .28, .72),
-   box(.92, 1, 0, 1, .28, .72),
-   hcyl_x(.04, .96, .84, .50, .025, 6, (.5, .84)),
-   fcard_alpha(.06, .94, .10, .86, .50),
-  ]),
-  ('Jetty', ('W', 3.0), [
-   box(0, 1, 0, .16, 0, 1),
-   *[box(u, u+.10, .16, 1, w, w+.16) for u in (.06, .45, .84) for w in (.08, .76)],
-   box(.08, .92, .22, .32, .12, .88),
-  ]),
- ],
+ 'water_boats': [(n,None,[]) for n in BOATS],
  'water_props': [
   ('LobsterBasket', .5, [
    turn_low(0, 1, .16, 1, .5, segs=10, eps=.045),
@@ -566,10 +518,6 @@ VILLAGE_TOPS = dict(
  WoodenGate=(.2, .8, .35, .55), Jetty=(.1, .9, .02, .12), FishCrates=(.1, .9, .08, .22),
  CoconutStall=(.15, .85, .04, .18), StrawUmbrella=(.2, .8, .1, .22),
 )
-
-def village_fix(n, f, d):
-    if n in ('FishingBoat', 'Canoe'): return d, f   # side view is on top, bow view is below
-    return f, d
 
 # =============================================================================
 # SET 3: IslandWild (jungle_props, hill_props) -> 8 props
@@ -663,7 +611,7 @@ WILD_TOPS = dict(
 # --- dispatch ---
 SETS = {
  'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(drawings=AIRPORT, size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
- 'IslandVillage': (VILLAGE_SHEETS, VILLAGE_OPEN, set(), VILLAGE_TOPS, dict(size=2048, metal=.15, alpha=True, alpha_set=VILLAGE_ALPHA, fix_box=village_fix, show_cols=5)),
+ 'IslandVillage': (VILLAGE_SHEETS, VILLAGE_OPEN, set(), VILLAGE_TOPS, dict(drawings=BOATS, size=2048, metal=.15, alpha=True, alpha_set=VILLAGE_ALPHA, show_cols=5)),
  'IslandWild': (WILD_SHEETS, WILD_OPEN, set(), WILD_TOPS, dict(size=1024, metal=.10, alpha=True, alpha_set=WILD_ALPHA, show_cols=4)),
 }
 

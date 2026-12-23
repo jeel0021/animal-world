@@ -4,7 +4,7 @@ from cutout import *
 
 def views(sheet, index):
     for suffix, keys in (('', 'FR'), ('_back', 'BL'), ('_top', 'TU')):
-        s = Sheet('props/'+sheet+suffix+'.webp',limit=.018)
+        s = Sheet('props/'+sheet+suffix+'.webp',limit=.05 if sheet=='water_boats' and index==2 else .018)
         for row, key in enumerate(keys):
             h, w = s.solid.shape
             x, y = index*w//4, row*h//2
