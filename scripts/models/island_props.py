@@ -1,0 +1,598 @@
+"""All 60 island props from concept/props batches 9 to 15, in three sets: IslandRoad, IslandVillage, IslandWild.
+blender -b --factory-startup --python-exit-code 1 -P scripts/models/island_props.py -- [IslandRoad|IslandVillage|IslandWild] [show]"""
+import sys
+from pathlib import Path
+sys.path.insert(0, str(Path.cwd()/'scripts/models'))
+from prop_kit import *
+
+# --- small geometry helpers (callable shapes for prop_kit) ---
+def cyl(u, v0, v1, w, r, segs=8, pick_uv=None):
+    """Vertical cylinder centred at (u, w), from v0 (top) to v1 (bottom), radius r in normalized width."""
+    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+        rx = r*W
+        rings = [[at(u, v, w)+V((rx*math.cos(t), rx*math.sin(t), 0)) for t in (2*math.pi*j/segs for j in range(segs))] for v in (v1, v0)]
+        m.loft(rings, pick(pick_uv) if pick_uv else paint)
+    return fn
+
+def turn_low(u0=0, u1=1, v0=0, v1=1, w=.5, segs=8, eps=.025):
+    """Low-poly lathe from front silhouette spans."""
+    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+        f = spans(fm, u0, u1, v0, v1); N = len(f)
+        vs = [v0+(v1-v0)*(i+.5)/N for i in range(N)]
+        table = [(v*H, (b-a)/2*W) for v, (a, b) in zip(vs, f)]
+        keep = thin(table, max(eps*H, .006))
+        c = (min(a for a, b in f)+max(b for a, b in f))/2
+        rings = []
+        for i in keep[::-1]:
+            v = v0 if i == 0 else v1 if i == N-1 else vs[i]
+            r = max(table[i][1], .004)
+            rings.append([at(c, v, w)+V((r*math.cos(t), r*math.sin(t), 0)) for t in (2*math.pi*j/segs for j in range(segs))])
+        m.loft(rings, paint)
+    return fn
+
+def loft_low(u0=0, u1=1, v0=0, v1=1, w0=0, w1=1, eps=.035):
+    """Low-poly 4-sided loft from front and side silhouettes (no bevel corners, keeps tris very low)."""
+    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+        f = spans(fm, u0, u1, v0, v1); N = len(f)
+        vs = [v0+(v1-v0)*(i+.5)/N for i in range(N)]
+        g = spans(sm, w0, w1, v0, v1)
+        g = [g[min(len(g)-1, int(i/N*len(g)))] for i in range(N)]
+        table = [(v*H, a*W, b*W, c*D, d*D) for v, (a, b), (c, d) in zip(vs, f, g)]
+        keep = thin(table, max(eps*H, .006))
+        rings = []
+        for i in keep[::-1]:
+            v = v0 if i == 0 else v1 if i == N-1 else vs[i]
+            (a, b), (y0, y1) = f[i], g[i]
+            rings.append([at(x, v, y) for x, y in ((a, y0), (b, y0), (b, y1), (a, y1))])
+        m.loft(rings, paint)
+    return fn
+
+def prism_x(pts_vw, u0=0, u1=1):
+    """Extrude a (w, v) polygon across width u0..u1."""
+    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+        l = [at(u0, v, w) for w, v in pts_vw]; r = [at(u1, v, w) for w, v in pts_vw]
+        m.face(l[::-1], side, True); m.face(r, side, True)
+        for i in range(len(pts_vw)):
+            m.face([l[i-1], l[i], r[i], r[i-1]], paint, True)
+    return fn
+
+def prism_y(pts_uv, w0=0, w1=1):
+    """Extrude a (u, v) polygon across depth w0..w1."""
+    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+        a = [at(u, v, w0) for u, v in pts_uv]; b = [at(u, v, w1) for u, v in pts_uv]
+        m.face(a, front, True); m.face(b[::-1], front, True)
+        for i in range(len(pts_uv)):
+            m.face([a[i], a[(i+1)%len(pts_uv)], b[(i+1)%len(pts_uv)], b[i]], paint, True)
+    return fn
+
+def hcyl_x(u0, u1, v, w, r, segs=8, p=None):
+    """Horizontal cylinder along X (for logs, wheels, rollers)."""
+    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+        R = r*H
+        m.lathe(at(u0, v, w), (1, 0, 0), [(0, .001), (0, R), ((u1-u0)*W, R), ((u1-u0)*W, .001)], segs,
+                lambda pts, q: side(pts) if abs(q.x) > .7 else (pick(p)(pts) if p else paint(pts, q)))
+    return fn
+
+def wheel_x(u0, u1, w, v, r, segs=10):
+    return hcyl_x(u0, u1, v, w, r, segs, (.08, .85))
+
+def slab_low(u0=0, u1=1, eps=.025):
+    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+        o = [(x/sm.shape[1], y/sm.shape[0]) for x, y in outline(sm, max(2.0, eps*sm.shape[0]))][::-1]
+        l, r = [at(u0, v, w) for w, v in o], [at(u1, v, w) for w, v in o]
+        m.face(l[::-1], side, True); m.face(r, side, True)
+        for i in range(len(o)): m.face([l[i-1], l[i], r[i], r[i-1]], paint, True)
+    return fn
+
+def cut_low(u0=0, u1=1, v0=0, v1=1, w0=0, w1=1, eps=.025):
+    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+        fh, fw = fm.shape[0], fm.shape[1]
+        c = fm[int(v0*fh):round(v1*fh), int(u0*fw):round(u1*fw)]
+        o = [(u0+x/fw, v0+y/fh) for x, y in outline(c, max(2.0, eps*fh))][::-1]
+        m.face([at(u, v, w0) for u, v in o], front, True); m.face([at(u, v, w1) for u, v in o[::-1]], front, True)
+        for a, b in zip(o, o[1:]+o[:1]):
+            m.face([at(*a, w0), at(*a, w1), at(*b, w1), at(*b, w0)], paint, False)
+    return fn
+
+def fcard_alpha(u0=0, u1=1, v0=0, v1=1, w=.5):
+    """Double-sided alpha card in the X-Z plane at depth w (no edge folding)."""
+    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+        saved = m.edge; m.edge = 0
+        x0, y0, sx, sy, l, t, r, b = A.at[n+'F']
+        uv = lambda u, v: ((x0+u*r*sx)/A.size, 1-(y0+v*b*sy)/A.size)
+        m.face([at(u0, v1, w), at(u1, v1, w), at(u1, v0, w), at(u0, v0, w)],
+               lambda pts, _: [uv(c, r_) for c, r_ in ((u0, v1), (u1, v1), (u1, v0), (u0, v0))], True)
+        m.edge = saved
+    return fn
+
+def scard_alpha(w0=0, w1=1, v0=0, v1=1, u=.5):
+    """Double-sided alpha card in the Y-Z plane at width u."""
+    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+        saved = m.edge; m.edge = 0
+        x0, y0, sx, sy, l, t, r, b = A.at[n+'S']
+        uv = lambda w_, v: ((x0+w_*r*sx)/A.size, 1-(y0+v*b*sy)/A.size)
+        m.face([at(u, v1, w0), at(u, v1, w1), at(u, v0, w1), at(u, v0, w0)],
+               lambda pts, _: [uv(c, r_) for c, r_ in ((w0, v1), (w1, v1), (w1, v0), (w0, v0))], True)
+        m.edge = saved
+    return fn
+
+# =============================================================================
+# SET 1: IslandRoad (road_edge, road_city, road_bridge, props_port, props_factory,
+#                    props_airport, props_waiting, props_city) -> 32 props
+# =============================================================================
+ROAD_SHEETS = {
+ 'road_edge': [
+  ('CrashBarrier', ('W', 3.0), [
+   box(0, 1, .02, .38, .12, .52),
+   box(.08, .16, .35, .94, .45, .85),
+   box(.84, .92, .35, .94, .45, .85),
+   box(.04, .20, .94, 1, .28, .98),
+   box(.80, .96, .94, 1, .28, .98),
+  ]),
+  ('RoadBlock', ('W', 1.0), [slab_low(0, 1, .02)]),
+  ('Milestone', .8, [cut_low(0, 1, 0, 1, 0, 1, .02)]),
+  ('RoadSign', 4.0, [
+   box(0, 1, 0, .48, .52, .72),
+   box(.08, .13, .47, .96, .42, .58),
+   box(.87, .92, .47, .96, .42, .58),
+   box(.03, .18, .96, 1, .25, .75),
+   box(.82, .97, .96, 1, .25, .75),
+  ]),
+ ],
+ 'road_city': [
+  ('TrafficLight', 5.0, [
+   box(.06, .94, 0, .35, .28, .95),
+   cyl(.50, .35, .94, .60, .14, 6, (.50, .55)),
+   box(.16, .84, .94, 1, .34, .88),
+  ]),
+  ('HighwayLamp', 8.0, [
+   turn_low(.02, .28, .12, 1, .5, segs=6, eps=.04),
+   tube(.075, (.15, .5), (.15, .13, .5), (.18, .05, .5), (.35, .025, .5), (.78, .025, .5)),
+   box(.75, .99, .025, .12, .22, .78),
+  ]),
+  ('BusStop', ('W', 4.0), [
+   box(0, 1, 0, .06, 0, 1),
+   box(.03, .97, .06, .94, .42, .96),
+   box(.12, .72, .62, .76, .08, .45),
+   box(.16, .24, .76, .98, .12, .30),
+   box(.60, .68, .76, .98, .12, .30),
+  ]),
+  ('Fountain', ('W', 4.0), [
+   box(0, 1, .62, 1, 0, 1),
+   box(.18, .82, .45, .62, .18, .82),
+   turn_low(.27, .73, 0, .45, .5, segs=10, eps=.025),
+  ]),
+ ],
+ 'road_bridge': [
+  ('BridgeRail', ('W', 4.0), [
+   box(0, 1, 0, .18, 0, 1),
+   box(0, 1, .82, 1, 0, 1),
+   *[box(u, u+.07, .18, .82, .08, .92) for u in (0, .185, .37, .555, .74, .93)],
+  ]),
+  ('BridgePillar', 8.0, [
+   box(0, 1, 0, .14, 0, 1),
+   box(.08, .92, .14, .22, .1, .9),
+   box(.20, .80, .22, 1, .16, .84),
+  ]),
+  ('MetroPillar', 8.0, [
+   cut_low(0, 1, 0, .45, 0, 1, .02),
+   box(.36, .64, .45, 1, .12, .88),
+  ]),
+  ('FuelPump', 2.0, [
+   box(.08, .82, 0, .93, 0, 1),
+   box(0, .88, .93, 1, 0, 1),
+   box(.82, .91, .28, .48, .35, .65),
+   tube(.028, (.92, .5), (.84, .32, .5), (.92, .48, .5), (.96, .75, .5), (.92, .88, .5), (.84, .82, .5), (.80, .58, .5)),
+  ]),
+ ],
+ 'props_port': [
+  ('Container', ('D', 6.0), [box(0, 1, 0, 1, 0, 1)]),
+  ('Forklift', ('D', 3.0), [
+   box(.08, .92, .50, .86, .35, .98),
+   box(.12, .88, .06, .50, .40, .86),
+   box(.12, .22, 0, .74, .20, .28),
+   box(.78, .88, 0, .74, .20, .28),
+   box(.12, .88, .12, .20, .20, .28),
+   box(.16, .28, .80, .86, 0, .28),
+   box(.72, .84, .80, .86, 0, .28),
+   wheel_x(0, .14, .30, .84, .16, 6),
+   wheel_x(.86, 1, .30, .84, .16, 6),
+   wheel_x(.02, .14, .84, .88, .12, 6),
+   wheel_x(.86, .98, .84, .88, .12, 6),
+  ]),
+  ('MooringPost', .6, [
+   box(0, 1, .76, 1, 0, 1),
+   turn_low(.12, .88, 0, .76, .5, segs=8, eps=.02),
+  ]),
+  ('PalletStack', 1.2, [box(0, 1, 0, 1, 0, 1)]),
+ ],
+ 'props_factory': [
+  ('PipeRack', ('W', 5.0), [
+   box(0, 1, .02, .10, .15, .85),
+   box(.02, .08, .10, .96, .15, .85),
+   box(.92, .98, .10, .96, .15, .85),
+   box(.66, .72, .10, .96, .15, .85),
+   hcyl_x(.06, .92, .24, .50, .065, 5, (.35, .24)),
+   hcyl_x(.06, .92, .48, .50, .065, 5, (.35, .48)),
+   hcyl_x(.06, .92, .72, .50, .065, 5, (.35, .72)),
+  ]),
+  ('GasCage', 2.0, [
+   box(0, 1, 0, .08, 0, 1),
+   box(.04, .96, .08, .93, .06, .94),
+   box(.02, .10, .93, 1, .04, .22),
+   box(.90, .98, .93, 1, .04, .22),
+   box(.02, .10, .93, 1, .78, .96),
+   box(.90, .98, .93, 1, .78, .96),
+  ]),
+  ('MeshFence', ('W', 3.0), [
+   box(.02, .07, .02, .90, .30, .70),
+   box(.93, .98, .02, .90, .30, .70),
+   box(.48, .52, .08, .90, .35, .65),
+   box(.07, .93, .07, .12, .35, .65),
+   box(.07, .93, .85, .90, .35, .65),
+   box(0, .10, .89, 1, 0, 1),
+   box(.90, 1, .89, 1, 0, 1),
+   fcard_alpha(.07, .93, .12, .85, .50),
+  ]),
+  ('TransformerBox', 2.0, [
+   box(0, 1, .92, 1, 0, 1),
+   box(.04, .96, .28, .92, .08, .92),
+   box(0, 1, .21, .28, 0, 1),
+   turn_low(.13, .31, 0, .21, .5, segs=6, eps=.06),
+   turn_low(.41, .59, 0, .21, .5, segs=6, eps=.06),
+   turn_low(.69, .87, 0, .21, .5, segs=6, eps=.06),
+  ]),
+ ],
+ 'props_airport': [
+  ('StairsTruck', ('D', 6.0), [
+   box(.04, .96, .62, .86, .02, .96),
+   box(.08, .92, .40, .66, .05, .30),
+   prism_x([(.25, .62), (.38, .02), (.96, .62), (.82, .62)], .06, .94),
+   box(.08, .92, .0, .22, .02, .38),
+   wheel_x(0, .14, .22, .86, .14, 6),
+   wheel_x(.86, 1, .22, .86, .14, 6),
+   wheel_x(0, .14, .78, .86, .14, 6),
+   wheel_x(.86, 1, .78, .86, .14, 6),
+  ]),
+  ('BaggageTug', ('D', 5.0), [
+   box(.06, .94, .42, .84, .02, .38),
+   box(.12, .88, .12, .44, .10, .34),
+   box(.08, .92, .68, .75, .38, .50),
+   box(.06, .94, .48, .86, .50, .98),
+   box(.10, .90, .28, .48, .54, .94),
+   wheel_x(0, .16, .12, .86, .13, 6),
+   wheel_x(.84, 1, .12, .86, .13, 6),
+   wheel_x(0, .16, .30, .86, .13, 6),
+   wheel_x(.84, 1, .30, .86, .13, 6),
+   wheel_x(0, .16, .58, .87, .12, 6),
+   wheel_x(.84, 1, .58, .87, .12, 6),
+   wheel_x(0, .16, .88, .87, .12, 6),
+   wheel_x(.84, 1, .88, .87, .12, 6),
+  ]),
+  ('RunwayLight', .5, [
+   box(0, 1, .82, 1, 0, 1),
+   turn_low(.12, .88, 0, .82, .5, segs=8, eps=.02),
+  ]),
+  ('WindSock', 5.0, [
+   box(0, .26, .92, 1, 0, .26),
+   turn_low(.06, .20, .0, .92, .13, segs=6, eps=.05),
+   fcard_alpha(.18, 1, .03, .28, .13),
+   scard_alpha(.18, 1, .03, .28, .13),
+  ]),
+ ],
+ 'props_waiting': [
+  ('WaitSeats', ('W', 2.0), [
+   box(0, 1, .60, .68, .05, .85),
+   box(.03, .97, .06, .62, .62, .94),
+   box(.06, .14, .68, .96, .18, .72),
+   box(.86, .94, .68, .96, .18, .72),
+   box(.02, .18, .96, 1, .10, .80),
+   box(.82, .98, .96, 1, .10, .80),
+   box(0, .05, .42, .62, .12, .82),
+   box(.95, 1, .42, .62, .12, .82),
+  ]),
+  ('LuggageTrolley', 1.2, [
+   box(.06, .94, .70, .78, .06, .88),
+   box(.06, .94, .16, .70, .68, .82),
+   box(.04, .96, 0, .18, .66, .98),
+   wheel_x(0, .16, .14, .88, .12, 5),
+   wheel_x(.84, 1, .14, .88, .12, 5),
+   wheel_x(0, .16, .76, .88, .12, 5),
+   wheel_x(.84, 1, .76, .88, .12, 5),
+  ]),
+  ('QueuePost', 1.0, [
+   box(0, .52, .92, 1, 0, 1),
+   turn_low(.18, .34, 0, .92, .5, segs=6, eps=.05),
+   box(.32, 1, .06, .17, .38, .62),
+  ]),
+  ('FlightScreen', 2.5, [
+   box(0, 1, 0, .48, .32, .72),
+   box(.24, .34, .48, .94, .42, .62),
+   box(.66, .76, .48, .94, .42, .62),
+   box(.12, .88, .92, 1, .10, .92),
+  ]),
+ ],
+ 'props_city': [
+  ('FoodTruck', ('D', 5.0), [
+   box(.02, .98, .06, .84, .06, .96),
+   box(.08, .92, .16, .48, .0, .10),
+   box(0, .06, .28, .44, .16, .22),
+   box(.94, 1, .28, .44, .16, .22),
+   box(.20, .80, .0, .07, .40, .82),
+   wheel_x(.04, .18, .18, .86, .14, 10),
+   wheel_x(.82, .96, .18, .86, .14, 10),
+   wheel_x(.04, .18, .78, .86, .14, 10),
+   wheel_x(.82, .96, .78, .86, .14, 10),
+  ]),
+  ('NewsStand', ('W', 2.0), [
+   box(.06, .94, .56, 1, .12, .88),
+   box(.08, .92, .20, .56, .35, .86),
+   box(.04, .96, .48, .56, .08, .38),
+   prism_x([(.0, .20), (.50, .0), (1.0, .20)], 0, 1),
+  ]),
+  ('Planter', ('W', 2.0), [
+   box(0, 1, .50, 1, .08, .92),
+   fcard_alpha(0, 1, 0, .62, .28),
+   fcard_alpha(0, 1, 0, .62, .72),
+   scard_alpha(0, 1, 0, .62, .28),
+   scard_alpha(0, 1, 0, .62, .72),
+  ]),
+  ('Billboard', 8.0, [
+   box(0, 1, .12, .56, .42, .62),
+   box(.42, .58, .56, .94, .32, .72),
+   box(.32, .68, .94, 1, .12, .92),
+   box(.10, .16, 0, .12, .42, .62),
+   box(.34, .40, 0, .12, .42, .62),
+   box(.60, .66, 0, .12, .42, .62),
+   box(.84, .90, 0, .12, .42, .62),
+  ]),
+ ],
+}
+
+ROAD_OPEN = {'CrashBarrier', 'RoadSign', 'TrafficLight', 'HighwayLamp', 'BusStop', 'Fountain',
+             'BridgeRail', 'BridgePillar', 'MetroPillar', 'FuelPump', 'Forklift', 'PipeRack',
+             'GasCage', 'MeshFence', 'TransformerBox', 'StairsTruck', 'BaggageTug', 'WindSock',
+             'WaitSeats', 'LuggageTrolley', 'QueuePost', 'FlightScreen', 'NewsStand', 'Planter', 'Billboard'}
+ROAD_ALPHA = {'MeshFence', 'Planter', 'WindSock'}
+ROAD_TOPS = dict(
+ CrashBarrier=(.1, .9, .1, .28), RoadBlock=(.08, .92, .05, .25), Milestone=(.2, .8, .05, .15),
+ BusStop=(.1, .9, .01, .06), Fountain=(.15, .85, .66, .92), BridgeRail=(.1, .9, .03, .14),
+ BridgePillar=(.1, .9, .02, .11), MetroPillar=(.15, .85, .02, .11), Container=(.1, .9, .05, .25),
+ PalletStack=(.1, .9, .05, .25), GasCage=(.1, .9, .02, .07), TransformerBox=(.1, .9, .22, .27),
+ FoodTruck=(.25, .75, .48, .56), NewsStand=(.1, .9, .05, .18), Planter=(.1, .9, .54, .85),
+ QueuePost=(.2, .8, .07, .16), FlightScreen=(.1, .9, .1, .4), WaitSeats=(.1, .9, .61, .67),
+ Billboard=(.1, .9, .16, .52), StairsTruck=(.15, .85, .64, .84), Forklift=(.15, .85, .52, .80),
+)
+
+# =============================================================================
+# SET 2: IslandVillage (village_farm, village_home, water_boats, water_props,
+#                       beach_fun) -> 20 props
+# =============================================================================
+def _hull(beam_u, z_pts, side_w, w0=0, w1=1):
+    """Simple symmetric boat hull lofted along Y (side_w are fractions of D)."""
+    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+        rings = []
+        for w, bu, v_bot, v_top in zip(side_w, beam_u, z_pts[0], z_pts[1]):
+            u0, u1 = .5-bu/2, .5+bu/2
+            um = bu*.22
+            rings.append([
+                at(u0, v_top, w),
+                at(u0+um, v_bot, w),
+                at(u1-um, v_bot, w),
+                at(u1, v_top, w),
+                at(u1, v_top, w),
+            ])
+        # Build open hull shell + flat bottom
+        for a, b in zip(rings, rings[1:]):
+            for i in range(3):
+                m.face([a[i], a[i+1], b[i+1], b[i]], side, False)
+        # Transom/bow caps
+        m.face(rings[0][:4][::-1], front, True)
+        m.face(rings[-1][:4], front, True)
+        # Thwart / deck floor strip
+        for a, b in zip(rings, rings[1:]):
+            m.face([a[0], b[0], b[3], a[3]], pick((.5, .72)), True)
+    return fn
+
+VILLAGE_SHEETS = {
+ 'village_farm': [
+  ('BullockCart', ('D', 3.0), [
+   box(.16, .84, .54, .70, .38, .96),
+   box(.16, .24, .18, .54, .40, .94),
+   box(.76, .84, .18, .54, .40, .94),
+   box(.18, .82, .20, .54, .88, .96),
+   box(.44, .56, .62, .74, .0, .42),
+   wheel_x(.02, .14, .68, .72, .28, 12),
+   wheel_x(.86, .98, .68, .72, .28, 12),
+  ]),
+  ('Haystack', 2.0, [
+   turn_low(0, 1, .14, 1, .5, segs=10, eps=.045),
+   cyl(.5, 0, .20, .5, .035, 6, (.5, .08)),
+  ]),
+  ('WoodenPlough', ('W', 2.0), [
+   fcard_alpha(0, 1, 0, 1, .45),
+   fcard_alpha(0, 1, 0, 1, .55),
+   box(.40, .60, .34, .46, .22, .78),
+  ]),
+  ('StickFence', ('W', 2.0), [
+   box(.02, .10, 0, 1, .28, .72),
+   box(.90, .98, 0, 1, .28, .72),
+   *[hcyl_x(.06, .94, v, .50, .038, 6, (.5, v)) for v in (.16, .36, .56, .76)],
+  ]),
+ ],
+ 'village_home': [
+  ('StoneWell', 1.5, [
+   turn_low(0, 1, .46, 1, .5, segs=10, eps=.04),
+   box(.06, .16, 0, .48, .38, .62),
+   box(.84, .94, 0, .48, .38, .62),
+   hcyl_x(.04, .96, .10, .50, .045, 6, (.5, .10)),
+   turn_low(.36, .64, .30, .50, .5, segs=8, eps=.06),
+  ]),
+  ('ClayStove', .5, [loft_low(0, 1, 0, 1, 0, 1, .045)]),
+  ('GrainBasket', .5, [turn_low(0, 1, 0, 1, .5, segs=10, eps=.04)]),
+  ('WoodenGate', ('W', 2.0), [
+   box(0, .14, 0, 1, 0, 1),
+   box(.86, 1, 0, 1, 0, 1),
+   box(.14, .86, .16, .92, .34, .66),
+  ]),
+ ],
+ 'water_boats': [
+  ('FishingBoat', ('D', 6.0), [
+   _hull([.18, .76, 1.0, .82, .22],
+         [[.88, .98, .98, .98, .88], [.58, .62, .65, .62, .56]],
+         [0, .20, .50, .80, 1.0]),
+   cyl(.50, .0, .70, .48, .055, 6, (.50, .25)),
+  ]),
+  ('Canoe', ('D', 4.0), [
+   _hull([.12, .78, 1.0, .78, .12],
+         [[.65, .96, .98, .96, .65], [.22, .30, .35, .30, .22]],
+         [0, .22, .50, .78, 1.0]),
+  ]),
+  ('FishingNet', ('W', 2.0), [
+   box(0, .08, 0, 1, .28, .72),
+   box(.92, 1, 0, 1, .28, .72),
+   hcyl_x(.04, .96, .84, .50, .025, 6, (.5, .84)),
+   fcard_alpha(.06, .94, .10, .86, .50),
+  ]),
+  ('Jetty', ('W', 3.0), [
+   box(0, 1, 0, .16, 0, 1),
+   *[box(u, u+.10, .16, 1, w, w+.16) for u in (.06, .45, .84) for w in (.08, .76)],
+   box(.08, .92, .22, .32, .12, .88),
+  ]),
+ ],
+ 'water_props': [
+  ('LobsterBasket', .5, [
+   turn_low(0, 1, .16, 1, .5, segs=10, eps=.045),
+   tube(.025, (.5, .04), (.36, .18, .5), (.42, .05, .5), (.58, .05, .5), (.64, .18, .5)),
+  ]),
+  ('FishRack', ('W', 2.0), [
+   box(.05, .13, 0, 1, .32, .68),
+   box(.87, .95, 0, 1, .32, .68),
+   *[hcyl_x(0, 1, v, .50, .035, 6, (.5, v)) for v in (.16, .46, .76)],
+  ]),
+  ('Buoy', .8, [
+   turn_low(0, 1, .20, 1, .5, segs=10, eps=.04),
+   box(.42, .58, 0, .20, .38, .62),
+  ]),
+  ('FishCrates', 1.0, [box(0, 1, 0, 1, 0, 1)]),
+ ],
+ 'beach_fun': [
+  ('StrawUmbrella', 2.5, [
+   turn_low(0, 1, 0, .34, .5, segs=10, eps=.045),
+   cyl(.50, .34, .92, .50, .045, 6, (.50, .60)),
+   box(.34, .66, .92, 1, .30, .70),
+  ]),
+  ('DeckChair', 1.5, [
+   prism_x([(.04, .98), (.22, .62), (.68, .62), (.88, .12), (.94, .16), (.72, .72), (.26, .72), (.12, .98)], .08, .92),
+   box(0, .10, .52, .58, .12, .68),
+   box(.90, 1, .52, .58, .12, .68),
+  ]),
+  ('CoconutStall', 2.0, [
+   box(.06, .94, .58, 1, .12, .88),
+   box(.06, .14, .22, .58, .18, .32),
+   box(.86, .94, .22, .58, .18, .32),
+   box(.06, .14, .22, .58, .68, .82),
+   box(.86, .94, .22, .58, .68, .82),
+   prism_y([(0, .24), (.50, 0), (1, .24)], 0, 1),
+   fcard_alpha(.14, .86, .18, .60, .50),
+  ]),
+  ('Surfboard', 2.0, [
+   cut_low(.12, .88, 0, 1, .26, .38, .02),
+   box(.04, .96, .94, 1, .04, .96),
+  ]),
+ ],
+}
+
+VILLAGE_OPEN = {'BullockCart', 'WoodenPlough', 'StickFence', 'StoneWell', 'WoodenGate',
+                'FishingBoat', 'Canoe', 'FishingNet', 'Jetty', 'LobsterBasket', 'FishRack',
+                'Buoy', 'StrawUmbrella', 'DeckChair', 'CoconutStall', 'Surfboard'}
+VILLAGE_ALPHA = {'FishingNet', 'LobsterBasket', 'WoodenPlough', 'CoconutStall'}
+VILLAGE_TOPS = dict(
+ BullockCart=(.25, .75, .58, .68), ClayStove=(.2, .8, .25, .38), GrainBasket=(.15, .85, .35, .55),
+ WoodenGate=(.2, .8, .35, .55), Jetty=(.1, .9, .02, .12), FishCrates=(.1, .9, .08, .22),
+ CoconutStall=(.15, .85, .04, .18), StrawUmbrella=(.2, .8, .1, .22),
+)
+
+def village_fix(n, f, d):
+    if n in ('FishingBoat', 'Canoe'): return d, f   # side view is on top, bow view is below
+    return f, d
+
+# =============================================================================
+# SET 3: IslandWild (jungle_props, hill_props) -> 8 props
+# =============================================================================
+WILD_SHEETS = {
+ 'jungle_props': [
+  ('RuinedPillar', 3.0, [
+   box(.06, .94, .82, 1, .06, .94),
+   box(.16, .84, .74, .82, .16, .84),
+   turn_low(.24, .76, .18, .74, .5, segs=8, eps=.045),
+   box(.18, .78, 0, .18, .18, .82),
+  ]),
+  ('MossyLog', ('W', 3.0), [
+   hcyl_x(0, 1, .50, .50, .48, 10),
+  ]),
+  ('RopeBridge', ('W', 3.0), [
+   box(0, .10, .06, 1, .0, .20),
+   box(0, .10, .06, 1, .80, 1),
+   box(.90, 1, .06, 1, .0, .20),
+   box(.90, 1, .06, 1, .80, 1),
+   box(.06, .94, .80, .90, .06, .94),
+   fcard_alpha(.06, .94, .12, .86, .10),
+   fcard_alpha(.06, .94, .12, .86, .90),
+  ]),
+  ('CampTent', 2.0, [
+   prism_y([(.04, .98), (.50, .06), (.96, .98)], .06, .94),
+   box(0, .08, .92, 1, .02, .12),
+   box(.92, 1, .92, 1, .02, .12),
+   box(0, .08, .92, 1, .88, .98),
+   box(.92, 1, .92, 1, .88, .98),
+  ]),
+ ],
+ 'hill_props': [
+  ('ViewBench', ('W', 1.5), [
+   box(.02, .98, .50, .58, .10, .70),
+   box(.02, .98, .08, .50, .68, .92),
+   box(0, .10, .58, 1, .08, .76),
+   box(.90, 1, .58, 1, .08, .76),
+   box(0, .08, .38, .52, .14, .70),
+   box(.92, 1, .38, .52, .14, .70),
+  ]),
+  ('Telescope', 1.5, [
+   box(.24, .76, .92, 1, .26, .74),
+   turn_low(.34, .66, .24, .92, .5, segs=6, eps=.05),
+   box(.36, .64, .16, .26, .34, .66),
+   hcyl_x(.30, .70, .12, .50, .12, 8, (.5, .12)),
+  ]),
+  ('StoneWall', ('W', 2.0), [
+   box(0, 1, .08, 1, .28, .96),
+   box(0, 1, 0, .08, .22, 1),
+   fcard_alpha(0, 1, .45, 1, .16),
+  ]),
+  ('TeaBasket', .6, [
+   turn_low(.06, .94, .14, 1, .5, segs=10, eps=.045),
+   tube(.024, (.10, .60), (.12, .24, .5), (.02, .60, .5), (.10, .86, .5), (.28, .90, .5)),
+   tube(.024, (.90, .60), (.88, .24, .5), (.98, .60, .5), (.90, .86, .5), (.72, .90, .5)),
+  ]),
+ ],
+}
+
+WILD_OPEN = {'RuinedPillar', 'RopeBridge', 'CampTent', 'ViewBench', 'Telescope', 'StoneWall', 'TeaBasket'}
+WILD_ALPHA = {'RopeBridge', 'StoneWall'}
+WILD_TOPS = dict(
+ RuinedPillar=(.25, .75, .35, .55), RopeBridge=(.15, .85, .81, .89),
+ ViewBench=(.1, .9, .51, .57), StoneWall=(.1, .9, .01, .07), TeaBasket=(.2, .8, .08, .18),
+)
+
+# --- dispatch ---
+SETS = {
+ 'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
+ 'IslandVillage': (VILLAGE_SHEETS, VILLAGE_OPEN, set(), VILLAGE_TOPS, dict(size=2048, metal=.15, alpha=True, alpha_set=VILLAGE_ALPHA, fix_box=village_fix, show_cols=5)),
+ 'IslandWild': (WILD_SHEETS, WILD_OPEN, set(), WILD_TOPS, dict(size=1024, metal=.10, alpha=True, alpha_set=WILD_ALPHA, show_cols=4)),
+}
+
+args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+wanted = [a for a in args if a in SETS] or list(SETS)
+show = 'show' in args
+for name in wanted:
+    sheets, op, dp, tp, kw = SETS[name]
+    build_set(name, 'island_props', sheets, op, dp, tp, show=show, **kw)
