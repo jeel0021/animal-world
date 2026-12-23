@@ -1,8 +1,8 @@
 extends RefCounted
-## Small things from the shared sets: assets/props/Props.glb, assets/nature/Nature.glb and assets/wild/Wild.glb. Each set is one material.
+## Shared sets for street props, plants, rocks and temple gardens. Each set uses one material.
 ## Use merge() for things that never move and node() for things that do.
 
-const SETS := {"props": "res://assets/props/Props", "nature": "res://assets/nature/Nature", "wild": "res://assets/wild/Wild"}
+const SETS := {"props": "res://assets/props/Props", "nature": "res://assets/nature/Nature", "wild": "res://assets/wild/Wild", "temple_props": "res://assets/temple_props/TempleProps"}
 
 static var _meshes := {}
 static var _sets := {}

@@ -18,7 +18,7 @@ const MODELS := [
 	"shop_house", "haveli", "apartment", "sweet_shop", "garage", "tower_glass", "tower_round",
 	"tower_flats", "office", "mall", "city_shops", "warehouse", "village_house", "village_hut",
 	"farm_barn", "lake_house", "beach_house", "beach_cafe", "hill_lodge", "watch_hut", "hideout",
-	"step_tower", "mahal", "fort_tower", "fort_gate", "city_gate", "dam", "stadium",
+	"step_tower", "mahal", "dome_hall", "red_temple", "round_dome", "fort_tower", "fort_gate", "city_gate", "dam", "stadium",
 	"factory", "blue_shed", "storage_tank", "chimney", "terminal", "hangar", "control_tower",
 	"lighthouse", "port_crane", "cargo_ship", "airliner", "small_plane", "metro_station",
 	"tile_house_a", "tile_house_b", "tile_house_low", "keeper_house", "plant_tower", "tower_spire",
@@ -27,7 +27,7 @@ const MODELS := [
 	"cricket_ground", "sea_wall", "city_wall", "city_wall_tower", "temple_tower", "tile_house_c",
 	"plant_block", "pipe_yard", "grey_hall", "tug_boat", "fish_pier",
 ]  ## each is assets/<name>/<Name>.glb, a missing one stands as a plain box
-const COLORS := {"city_wall": "#b08a63", "city_wall_tower": "#a98460", "temple_tower": "#b0764a", "tile_house_c": "#c9824f", "plant_block": "#b5ab9a", "pipe_yard": "#a9a59c", "grey_hall": "#8f9296", "shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
+const COLORS := {"dome_hall": "#e3d3ae", "red_temple": "#b75a3b", "round_dome": "#58534b", "city_wall": "#b08a63", "city_wall_tower": "#a98460", "temple_tower": "#b0764a", "tile_house_c": "#c9824f", "plant_block": "#b5ab9a", "pipe_yard": "#a9a59c", "grey_hall": "#8f9296", "shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
 const SETS := ["nature", "wild"]  ## trees far away are pictures from these
 const REACH := [55.0, 85.0, 120.0]  ## metres to which trees are real, for Low, Medium and High
 const HOUSE_REACH := 150.0  ## metres to which small buildings are full models
@@ -386,6 +386,19 @@ func _far_trees() -> void:
 			add_child(part)
 
 
+## Far rocks and their near collision hulls share the same slope and roll.
+func _plant_basis(i: int, sort: String, at: Vector3) -> Basis:
+	var turn := Basis(Vector3.UP, _plants[i * 6 + 4])
+	if sort == "CliffWide" and at.z < -1173.5:
+		var rise := height(at.x + 5.0, at.z) - height(at.x - 5.0, at.z)
+		var run := height(at.x, at.z + 5.0) - height(at.x, at.z - 5.0)
+		var normal := Vector3(-rise, 18.0, -run).normalized()
+		turn = Basis(Quaternion(Vector3.UP, normal)) * turn
+		if i % 4 == 0:
+			turn = turn * Basis(Vector3.RIGHT, PI * 0.5)
+	return turn.scaled(Vector3.ONE * _plants[i * 6 + 5])
+
+
 ## Cliffs are part of the shape of the land, so they are never hidden.
 func _far_rocks() -> void:
 	var cells := {}
@@ -397,7 +410,7 @@ func _far_rocks() -> void:
 		var key := [sort, floori(at.x / 400.0), floori(at.z / 400.0)]
 		if not cells.has(key):
 			cells[key] = []
-		cells[key].append([Transform3D(Basis(Vector3.UP, _plants[i * 6 + 4]).scaled(Vector3.ONE * _plants[i * 6 + 5]), at)])
+		cells[key].append([Transform3D(_plant_basis(i, sort, at), at)])
 	for key: Array in cells:
 		var middle: Vector3 = cells[key][0][0].origin
 		for item: Array in cells[key]:
@@ -726,7 +739,7 @@ func _prepare(tile: Vector2i) -> void:
 	for i: int in _things.get(tile, PackedInt32Array()):
 		var sort: String = data.sorts[int(_plants[i * 6])]
 		var at := Vector3(_plants[i * 6 + 1], _plants[i * 6 + 2], _plants[i * 6 + 3])
-		_add(groups, sort, at, Transform3D(Basis(Vector3.UP, _plants[i * 6 + 4]).scaled(Vector3.ONE * _plants[i * 6 + 5]), at))
+		_add(groups, sort, at, Transform3D(_plant_basis(i, sort, at), at))
 	for i: int in _houses.get(tile, PackedInt32Array()):
 		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
 		_add(groups, data.kinds[int(_built[i * 5])], at, Transform3D(Basis(Vector3.UP, _built[i * 5 + 4]), at))
@@ -899,6 +912,10 @@ func _solids_of(what: String, size: float) -> Array:
 		box.size = Vector3(room[0], room[2], room[1])
 		if what != "city_gate" and what != "fort_gate":
 			out.append([box, Transform3D(Basis.IDENTITY, Vector3(0.0, room[2] / 2.0, -room[1] / 2.0))])
+	elif what == "StoneLion":
+		var lion := BoxShape3D.new()
+		lion.size = Vector3(0.92, 2.0, 1.1)
+		out.append([lion, Transform3D(Basis.IDENTITY, Vector3.UP)])
 	elif TRUNK.has(what):
 		var post := BoxShape3D.new()
 		post.size = Vector3(TRUNK[what], 5.0, TRUNK[what])
