@@ -54,7 +54,7 @@ class Hull(House):
             else: p = (lambda pts, no: self.front(pts), lambda pts, no: self.side(pts), lambda pts, no: self.front(pts) if no.z > .25 else self.back(pts), lambda pts, no: self.side(pts))[i]
             self.m.face(q, p, not round)
         if top: self.m.face(a, self.flat, True)
-        if foot and u[0] < self.g-2: self.m.face(b[::-1], self.dark, True)
+        if foot: self.m.face(b[::-1], self.dark, True)
     def turned(self, pts):
         """The front picture seen from the side, for round towers."""
         mid = sum((p.y for p in pts), 0)/len(pts); c = getattr(self, 'axis', None)

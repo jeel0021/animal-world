@@ -5,8 +5,10 @@ from pathlib import Path
 sys.path.insert(0, str(Path.cwd()/'scripts/models'))
 from hull import *
 
-PLAIN = dict(tower_glass=('TowerGlass', 66), tower_round=('TowerRound', 54), tower_flats=('TowerFlats', 39), office=('Office', 17), mall=('Mall', 13), city_shops=('CityShops', 11), warehouse=('Warehouse', 9),
-    village_house=('VillageHouse', 5.2), village_hut=('VillageHut', 4.6), beach_house=('BeachHouse', 8.6), hill_lodge=('HillLodge', 8.2), step_tower=('StepTower', 27), hideout=('Hideout', 6), farm_barn=('FarmBarn', 6.4), lake_house=('LakeHouse', 6.6), beach_cafe=('BeachCafe', 5.6))
+PLAIN = dict(tower_glass=('TowerGlass', 66), tower_round=('TowerRound', 54),
+             tower_flats=('TowerFlats', 39), warehouse=('Warehouse', 9),
+             step_tower=('StepTower', 27), hideout=('Hideout', 6))
+
 def mahal():
     h = Hull('Mahal', 'mahal', 'mahal', 24, wall=1000)
     h.box(121, 816, 336, h.g, 0, 411, h.flat, h.front, h.side, h.back)
@@ -356,6 +358,54 @@ def beach_cafe():
     steps(h, 460, 728, 731, -240, 55, 4)
     return h
 
+
+def office():
+    h = Hull('Office', 'office', 'office', 17, wall=1146)
+    h.bands(d=(0, None))
+    clay = h.swatch(1180, 727, 1241, 837, 'side')
+    h.box(385, 694, 694, 718, -53, 0, clay, h.front, h.side)
+    for a, b in ((121, 385), (699, 963)):
+        h.box(a, b, 847, h.g, -57, 0, clay, h.front, h.side)
+        h.solid(a, b, 847, -57, 0)
+    return h
+
+def mall():
+    h = Hull('Mall', 'mall', 'mall', 13, wall=1186)
+    h.bands(y0=254, d=(0, None), eps=6)
+    clay = h.swatch(1419, 480, 1482, 584, 'side')
+    h.box(327, 774, 242, 256, -36, 311, clay, h.front)
+    h.box(359, 743, 645, 662, -96, 0, clay, h.front, h.side)
+    for x in (372, 728): h.timber((x, 650, -82), (x, 548, 0), 5, clay)
+    for a, b in ((126, 309), (786, 966)):
+        h.box(a, b, 771, h.g, -42, 0, clay, h.front)
+        h.solid(a, b, 771, -42, 0)
+    for y in (446, 598):
+        for a, b in ((54, 331), (766, 1042)):
+            h.box(a, b, y, y+16, -34, 0, clay, h.front)
+    return h
+
+def city_shops():
+    h = Hull('CityShops', 'city_shops', 'city_shops', 11, wall=1127)
+    h.bands(d=(0, None), eps=6)
+    for a, b in ((113, 367), (411, 658), (697, 948)):
+        cloth = h.swatch(a+10, 724, b-10, 753)
+        h.section(a, b, [(0, 718), (-57, 750), (-57, 770), (-49, 770),
+                         (-49, 754), (0, 725)], cloth, cloth)
+    for a, b in ((111, 367), (410, 660), (699, 946)):
+        for y in (402, 608):
+            h.box(a, b, y, y+28, -30, 0, h.flat, h.front)
+    return h
+
+def village_hut():
+    h = Hull('VillageHut', 'village_hut', 'village_hut', 4.6, wall=1056)
+    h.bands(y1=471, eps=6)
+    h.box(105, 802, 465, 753, 0, 390, h.flat, h.front, h.side, h.back)
+    h.box(94, 813, 753, h.g, -51, 395, h.flat, h.front, h.side, h.back)
+    h.solid(105, 802, 465, 0, 390)
+    for x in (329, 580): h.box(x-14, x+14, 468, 753, -43, -14, h.flat, h.front)
+    steps(h, 358, 552, 755, -51, 32, 2)
+    return h
+
 def stadium():
     h = Hull('Stadium', 'stadium', 'stadium', 17, wall=919)
     stone = h.patch(93, 432, 253, 484)
@@ -385,7 +435,7 @@ def stadium():
     return h
 
 def build(n):
-    if n in PLAIN and n not in globals(): h = Hull(PLAIN[n][0], n, n, PLAIN[n][1]); h.bands(eps=6 if n in ('village_house', 'village_hut', 'tower_flats') else 4.5)
+    if n in PLAIN: h = Hull(PLAIN[n][0], n, n, PLAIN[n][1]); h.bands(eps=6 if n == 'tower_flats' else 4.5)
     else: h = globals()[n]()
     h.save()
     o = bpy.data.objects['Body']; print('HOUSE', n, h.m.tris, 'triangles', tuple(round(v, 1) for v in o.dimensions), 'y from', round(min(v.co.y for v in o.data.vertices), 2), 'metres per pixel', round(h.s, 5))
