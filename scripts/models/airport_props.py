@@ -62,26 +62,38 @@ def stairs(d):
 
 
 def tug(d):
-    steel = d.sample('U',.5,.5)
-    gold = d.sample('R',.82,.43)
+    steel = d.strip('U',.42,.13,.58,.32)
+    gold = d.strip('R',.619,.454,.972,.471)
+    cream = d.strip('F',.18,.47,.82,.52)
+    def bonnet(p,q):
+        if q.z>.5 and min(a.z for a in p)<76*d.k: return cream(p,q)
+        return d.paint(p,q)
     wheels(d,[(42,23,9,21),(141,23,9,21),(239,17,3,20),(320,17,3,20)])
     d.box(26,105,0,178,19,52)
     d.box(10,121,0,20,19,50)
     for y in (239,320):
-        d.box(23,108,y-6,y+6,16,35,steel)
-    d.section(18,113,[(5,46),(6,61),(39,77),(57,136),(108,136),(108,46)])
+        for x in (28,94):
+            d.box(x,x+9,y-6,y+6,16,35,steel)
+    d.section(18,113,[(5,46),(6,70),(39,77),(57,136),(108,136),(108,46)],bonnet)
     d.box(14,117,106,168,46,87,bevel=5)
     d.box(18,113,56,109,133,139)
     d.bar((65,83,138),(65,83,154),8,sides=8)
     for x in (0,116):
         d.box(x,x+15,48,57,89,113)
         d.bar((x+7,53,90),(x+(-6 if x else 21),53,85),2,steel)
-    d.bar((65,165,26),(65,224,26),5,steel,8)
-    d.box(15,116,209,349,33,43)
+    # Clevis and vertical pin at the tractor, drawbar running under the cart.
+    for z in (19,30):
+        d.box(56,75,169,190,z,z+5,steel)
+    d.bar((65,185,16),(65,185,38),4,steel,8)
+    d.bar((65,185,27),(65,224,27),5,steel,8)
+    cart = d.strip("R",.63,.49,.97,.71)
+    def tail(p,q):
+        return cart(p,q) if abs(q.y)>.7 else d.paint(p,q)
+    d.box(15,116,209,349,33,43,tail)
     d.box(57,73,207,241,23,36,steel)
     def load(pts,q):
         if abs(q.y)>.8:
-            return d.sample("R" if q.y<0 else "L",.81 if q.y<0 else .19,.32)(pts,q)
+            return d.strip("R",.793,.239,.959,.396)(pts,q)
         return d.paint(pts,q)
     for x in (20,111):
         d.box(x-4,x+4,211,347,40,80)
@@ -89,27 +101,40 @@ def tug(d):
         for y in (212,237,265,293,321,346):
             d.bar((x,y,42),(x,y,86),2,gold)
     for y in (210,344):
-        d.box(18,113,y,y+5,42,81)
+        d.box(18,113,y,y+5,42,81,tail)
         d.bar((18,y,85),(113,y,85),3,gold)
+        for x in (44,66,88):
+            d.bar((x,y+2,42),(x,y+2,85),2,gold)
     for x in (25,66):
         for y,z in ((217,104),(267,119),(299,124)):
             d.box(x,x+40,y,y+(49 if y==217 else 31 if y==267 else 43),43,z,load,bevel=5)
 
 
 def light(d):
-    brass = d.sample('F',.5,.89)
-    d.box(0,96,0,89,0,16,lambda p,q: brass(p,q) if abs(q.z)>.7 else d.paint(p,q),5)
-    def glass(pts,q):
-        if abs(q.z)>.45 and pts[0].z<120*d.k: return brass(pts,q)
-        if q.z>.4: return d.project('T',pts)
+    brass = d.strip('F',.07,.927,.93,.982)
+    dark = d.strip('F',.115,.886,.21,.922)
+    def base(pts,q):
+        if q.z<-.8: return d.sample('F',.3,.95)(pts,q)
+        if q.z>.8:
+            return [d.uv('F',.5+p.x/d.k/107,.954-p.y/d.k*.00075) for p in pts]
         return d.paint(pts,q)
-    profile = [(15,21),(39,18),(40,29),(60,30),(61,43),(68,43),
-               (69,37),(126,37),(149,31),(166,19),(177,5)]
-    d.m.lathe(d.p(48,44.5,0),(0,0,1),[(z*d.k,r*d.k) for z,r in profile],10,glass,True)
-    for x in (9,87):
-        d.bar((x,44,66),(x,44,132),2,brass,3)
-    for x in (9,87):
-        d.bar((x,44,130),(48,44,175),2,brass,3)
+    d.box(0,96,0,89,0,15,base)
+    for x in (12,84):
+        for y in (10,79):
+            d.bar((x,y,14),(x,y,24),5,dark,4)
+    def glass(pts,q):
+        if abs(q.z)>.5 and pts[0].z<120*d.k: return brass(pts,q)
+        if q.z>.58: return d.project('T',pts)
+        return d.paint(pts,q)
+    profile = [(14,21),(40,18),(42,30),(61,30),(65,39),
+               (131,37),(151,32),(166,21),(172,7)]
+    d.m.lathe(d.p(48,44.5,0),(0,0,1),[(z*d.k,r*d.k) for z,r in profile],8,glass,True)
+    # Two closed hoops meet at the crown, spanning front/back and left/right.
+    for dx,dy in ((1,0),(0,1)):
+        path = [d.p(48+dx*r,44.5+dy*r,z) for r,z in
+                [(-37,64),(-41,133),(-35,155),(-21,170),(0,175.268),
+                 (21,170),(35,155),(41,133),(37,64)]]
+        d.m.tube(path,2*d.k,3,dark)
 
 
 def sock(d):
