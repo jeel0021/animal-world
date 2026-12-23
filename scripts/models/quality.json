@@ -1,4 +1,19 @@
 {
+ "AirCargo": {
+  "mark": "87b8007c27fe393e",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.3%, inwards 0.0%, open edge 0.00 m"
+ },
+ "AirService": {
+  "mark": "797d4297ddcf9795",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.4%, open edge 0.00 m"
+ },
+ "Airliner": {
+  "mark": "c83059cda5dc7715",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.5%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+ },
  "Apartment": {
   "mark": "32f11c0931345e4f",
   "passed": true,
@@ -179,6 +194,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 2.3%, leaning 0.0%, inwards 0.3%, open edge 4.34 m"
  },
+ "JetBridge": {
+  "mark": "0f67c3d16fcb0bb8",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.1%, leaning 0.8%, inwards 0.0%, open edge 0.00 m"
+ },
  "KeeperHouse": {
   "mark": "1ad77853f3b7cd0f",
   "passed": true,
@@ -276,6 +296,11 @@
  },
  "ShopHouse": {
   "mark": "c505ce6c2a11f43a",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "SmallPlane": {
+  "mark": "ee8bff230b91c659",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
