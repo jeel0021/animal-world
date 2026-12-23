@@ -20,7 +20,7 @@ class Hull(House):
             for x in range(s[0]+4, s[2]-q-4, max(4, q//4)):
                 if m[y:y+q, x:x+q].all(): v = lum[y:y+q, x:x+q]; c = v.std()+max(0, .42-v.mean()); best = min(best or (9, 0, 0), (c, x, y))
         _, px_, py_ = best or (0, s[0]+4, s[1]+4); l = lum[f[1]:f[3], f[0]:f[2]].copy(); l[~m[f[1]:f[3], f[0]:f[2]]] = 9; j, i = np.unravel_index(np.argmin(np.abs(l-.16)), l.shape)
-        super().__init__(name, folder, f'buildings/{pic}.webp', k, (max(f[0]-2, 0), max(f[1]-2, 0), f[2]+2, f[3]+2), (max(s[0]-2, 0), max(s[1]-2, 0), min(s[2]+2, m.shape[1]), s[3]+2), (x0+x1)/2, g, w, (px_, py_, px_+q, py_+q), dark or (f[0]+i, f[1]+j), (x0, x1, d1-w), detail, size)
+        super().__init__(name, folder, f'buildings/{pic}.webp', k, (max(f[0]-2, 0), max(f[1]-2, 0), f[2]+2, f[3]+2), (max(s[0]-2, 0), max(s[1]-2, 0), min(s[2]+2, m.shape[1]), s[3]+2), (x0+x1)/2, g, w, (px_, py_, px_+q, py_+q), dark or (f[0]+i, f[1]+j), (x0, x1, d1-w), detail, size, (f[0], f[2], s[0]-w, s[2]-w))
     def bands(self, y0=None, y1=None, eps=4.5, x=None, d=None, k=3, round=0, squash=1.0, back=True, solid=True):
         """Skin between two rows. x, d: (left, right) in picture pixels where the outline should not be used. round: number of sides of a round tower."""
         y0 = self.top if y0 is None else y0; y1 = self.g if y1 is None else y1; ys = np.arange(int(y0), int(y1)); lim = lambda e: np.stack([middle(np.interp(ys, np.flatnonzero(~np.isnan(e[:, i])), e[~np.isnan(e[:, i]), i]), k) for i in (0, 1)], 1)
@@ -62,7 +62,7 @@ class Hull(House):
     def turned(self, pts):
         """The front picture seen from the side, for round towers."""
         mid = sum((p.y for p in pts), 0)/len(pts); c = getattr(self, 'axis', None)
-        c = (self.span[2]/2) if c is None else c; return [self.A.uv('front', self.cx+(p.y/self.s-c), self.g-p.z/self.s) for p in pts]
+        c = (self.span[2]/2) if c is None else c; return self.A.face('front', [(self.cx+(p.y/self.s-c), self.g-p.z/self.s) for p in pts])
     def copy(self, start, dx=0.0, dd=0.0):
         """Repeat the faces made since start, moved by picture pixels."""
         o = V((dx*self.s, dd*self.s, 0)); m = self.m
@@ -143,3 +143,35 @@ class Hull(House):
         rings = [[self.at(x+r*math.cos(t), y, d+r*math.sin(t))
                   for t in (2*math.pi*i/count for i in range(count))] for y, r in profile]
         self.m.loft(rings, paint)
+
+    # Real parts. Everything a body could climb, hold or bump into is built, never only painted. Points are (px, py, d).
+    def bar(self, a, b, thick, paint):
+        """Thin square bar with open ends, for rails and rungs that end inside something else."""
+        a, b = self.at(*a), self.at(*b); axis = (b-a).normalized(); ref = V((0, 0, 1)) if abs(axis.z) < .95 else V((0, 1, 0)); u = axis.cross(ref).normalized()*self.s*thick/2; v = axis.cross(u).normalized()*self.s*thick/2
+        self.m.loft([[p-u-v, p+u-v, p+u+v, p-u+v] for p in (a, b)], paint, caps=False, flat=True)
+    def rail(self, path, height, every, thick, paint, bars=2):
+        """Railing along the foot points of path: posts, a hand rail and level bars under it."""
+        for a, b in zip(path, path[1:]):
+            for i in range(bars): h = height*(i+1)/bars; self.bar((a[0], a[1]-h, a[2]), (b[0], b[1]-h, b[2]), thick, paint)
+        at = 0; ends = []
+        for k, (a, b) in enumerate(zip(path, path[1:])):
+            long = math.dist(a, b); n = max(1, round(long/every)); ends += [tuple(p+(q-p)*i/n for p, q in zip(a, b)) for i in range(n)]
+        for p in ends+[path[-1]]: self.bar(p, (p[0], p[1]-height-thick/2, p[2]), thick, paint)
+    def ladder(self, foot, top, width, every, thick, paint, along='x'):
+        """Two poles and rungs. along: the direction of the rungs, x across the front or d into the depth."""
+        w = (width/2, 0, 0) if along == 'x' else (0, 0, width/2); move = lambda p, s: tuple(q+s*e for q, e in zip(p, w)); n = max(1, round(math.dist(foot, top)/every))
+        for s in (1, -1): self.bar(move(foot, s), move(top, s), thick, paint)
+        for i in range(1, n): p = tuple(a+(b-a)*i/n for a, b in zip(foot, top)); self.bar(move(p, 1), move(p, -1), thick*.8, paint)
+    def spiral(self, x, d, r0, r1, a0, a1, y0, y1, steps, tread, side, rail=None, height=0, thick=4):
+        """Stair round a tower, from angle a0 to a1 in degrees: 0 is the building's right side, 90 its back, -90 its front. tread, side, rail: paints."""
+        p = lambda r, i: (x+r*math.cos(math.radians(a0+(a1-a0)*i/steps)), d+r*math.sin(math.radians(a0+(a1-a0)*i/steps))); rise = (y1-y0)/steps; turn = 1 if a1 > a0 else -1
+        def put(q, paint): q = [self.at(*e) for e in q]; self.m.face(q if turn > 0 else q[::-1], paint, True)
+        for i in range(steps):
+            y, z = y0+rise*(i+1), y0+rise*(i+1)-rise*1.6; (ax, ad), (bx, bd), (cx, cd), (ex, ed) = p(r0, i), p(r1, i), p(r1, i+1), p(r0, i+1)
+            put([(ax, y, ad), (bx, y, bd), (cx, y, cd), (ex, y, ed)], tread); put([(ex, z, ed), (cx, z, cd), (bx, z-rise, bd), (ax, z-rise, ad)], self.dark); put([(bx, z-rise, bd), (cx, z, cd), (cx, y, cd), (bx, y, bd)], side); put([(ax, z-rise, ad), (bx, z-rise, bd), (bx, y, bd), (ax, y, ad)], tread)
+        c, e, y = p(r1, steps), p(r0, steps), y1; put([(e[0], y, e[1]), (c[0], y, c[1]), (c[0], y-rise*1.6, c[1]), (e[0], y-rise*1.6, e[1])], tread)
+        if rail:
+            k = max(1, steps//10); path = [(p(r1, i)[0], y0+rise*max(i, .5), p(r1, i)[1]) for i in [*range(0, steps, k), steps]]
+            for a, b in zip(path, path[1:]):
+                for h in (height, height/2): self.bar((a[0], a[1]-h, a[2]), (b[0], b[1]-h, b[2]), thick, rail)
+            for q in path: self.bar(q, (q[0], q[1]-height, q[2]), thick, rail)

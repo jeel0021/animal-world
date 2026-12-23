@@ -30,47 +30,35 @@ A tester plays the app that is already installed on the emulator and reports wha
 5. Never write PASS for something you did not do in this run. Copy the last lines of every script as they are.
 6. Do not guess the cause and do not suggest that a fault is normal. The lead decides.
 
-## A · Buildings
+## D · Buildings to the quality of their pictures
 
-Owns `scripts/models/hull.py`, `scripts/models/island_houses.py`, and `assets/<name>/` and `blender/<name>/` for its buildings.
+The author looked at the island buildings and rejected them. The automatic check was green, so green is not enough. Three groups work at the same time, each owns only its group.
 
-Every picture in `concept/buildings/` from batches 10 to 15 becomes a finished model through `island_houses.py`. The simple ones are measured by `Hull.bands()` and already look right. Known faults:
+**Owns:** the functions of its own buildings in `scripts/models/island_houses.py` (group 1 also `houses.py`), and `assets/<name>/`, `blender/<name>/` for them. `kit.py`, `house.py`, `hull.py`, `exam.*` and all checks belong to the lead. A helper method you need goes above your functions in `island_houses.py`, with your group in its docstring.
 
-- `terminal`, `factory`: the front picture is slanted. `stadium`: rows of blue seats are torn, the roof has no trusses. `blue_shed`: dark smears on the roof, posts too pale.
-- `mahal`: the big dome is a drum and the small domes are pinched. Budget 1,200 triangles, it has 2,926.
-- `fort_gate`: the balcony picture is on the round towers, the towers need their own paint all round. The opening must stay at least 4 m wide and 5 m high, straight through. `city_gate`: opening at least 7 m wide and 6 m high.
-- `lake_house`: the ladder became wide stairs and the space under the floor is closed. It stands on posts with one narrow ladder. `watch_hut`: the open windows are filled with a white patch, the ladder is missing, legs lean slightly.
-- `beach_cafe`: a pale bar floats across the side. `beach_house`, `village_house`, `hill_lodge`, `farm_barn`, `lake_house`: porches and balconies are painted flat. Set the wall back and stand the posts in front, without painting a post twice.
-- `storage_tank`, `lighthouse`, `chimney`, `fort_tower`: a door, stair or ladder shows more than once around the tower. It may show once.
-- Steps, planters and awnings run the whole width of `office`, `mall`, `city_shops`, `hill_lodge`, `beach_house`, `village_hut`. Keep them as wide as in the front view.
+**What is ready:** `hull.py` has `bar`, `rail`, `ladder` and `spiral` for real rails, ladders and round stairs, `timber`, `box`, `section`, `swatch` and `turret`. `flat()` paints every upward face from the top picture `concept/buildings/top_*.webp` as soon as it exists, front at the bottom. Leaning paint and eaten blue-grey paint are mended at the source.
 
-Still to build: `port_crane`, `cargo_ship`, `airliner`, `small_plane`, `metro_station`.
+**A building is done when all of this is true:**
 
-Budgets: small house 350 triangles, tower or hall 500, landmark 1,200, ship, crane and airliner 1,500. One atlas of 1024 each. The origin is on the ground, in the middle of the front wall, front towards -Y. Every building has simple solid boxes (`solid()`) that match it. Doorways and passages stay open.
+1. Top: the roof is the roof of the top picture. Real parapet with thickness and a floor behind it, real slopes, hips, domes, sheets. Never wall paint, never blurry, never one empty colour.
+2. Everything that stands out in the picture stands out in the model: stairs, ladders, rails, pipes, balconies, canopies, posts, brackets, planters, pots, chimneys, awnings, drums. It is built, at its place, once, and touches what carries it. Its flat drawing on the wall behind is covered with clean wall paint, so nothing shows twice.
+3. Front and side renders lie on the picture: same outline within 2 percent, same windows and doors, straight lines straight.
+4. Sides of posts, steps, planters and beams wear their own material, not a slice of wall or window. The back wall is a sensible back: windows and ledges in natural proportions, not the side stretched wide. Split it into pieces of natural width.
+5. No light lines, slits, floating slabs or torn corners between parts. Parts go into each other by 2 to 4 cm.
+6. The paint is equally sharp everywhere a person can stand near. No piece is blown up.
+7. Triangles: small house 700, tower or hall 1,000, landmark 1,800, ship, crane, airliner 2,000. Spend them on what is seen, not on hidden faces. One atlas of 1024. A landmark may use 2048 when 1024 is visibly blurred, say so.
+8. Origin, size, direction, `solid()` boxes and open passages stay as they are: gates at least 4 x 5 m (`fort_gate`) and 7 x 6 m (`city_gate`). Real stairs that lead somewhere get solids too.
 
-Done when each one is stamped by `inspect.sh`, looked at from front left and back right beside its picture, and has no fault from the list.
+**How, one building at a time:** open the picture large and list its parts. Build. `sh scripts/models/exam.sh <name>` and open `tmp/ex/<name>.jpg`. Go through points 1 to 8 one by one, write down each fault, fix, look again. Expect three rounds or more. Then `sh scripts/models/inspect.sh <name>/<Model>`, commit, next. Do not judge from a small picture.
 
-## B · Small things
+### Group 1 · City
 
-Owns `scripts/models/props.py`, new `scripts/models/prop_kit.py`, new `scripts/models/island_props.py`, `assets/island_props/`, `blender/island_props/`.
+`tower_flats` the front is ruined: balconies, cornices and door lean; balconies need real floors, fronts and rails. `tower_glass` light lines at the ledges, glass paint on sloped ledges. `tower_round` the glass corner is a round drum in the picture, here it is steps, roof smeared. `office` planter boxes need green on top, canopy brackets, side windows cut off at the bottom. `mall` red roof slab floats, back stretched, canopy side. `city_shops` light lines, pots smeared, door lines bent, base flares. `metro_station` real stair flights with rails and side walls, thick columns with capitals, planter plants stand up, broken corner at the side glass. `stadium` rows of seats with gaps for the stairs, trusses like the picture, roof too white and empty. `shop_house`, `sweet_shop`, `garage`, `apartment`, `haveli`, `chai_tapri` are older models: give `House(..., reach=...)` the footprint so the new roof is used, make rails and stairs real, otherwise keep them.
 
-1. Move the engine of `props.py` into `prop_kit.py`, so a set is only a list of things. `props.py` must still give the same 48 props, same names and the same triangle count.
-2. Build the 60 things on the sheets of batches 9 to 15 in `island_props.py`: `road_edge`, `road_city`, `road_bridge`, `props_port`, `props_factory`, `props_airport`, `props_waiting`, `props_city`, `village_farm`, `village_home`, `water_boats`, `water_props`, `beach_fun`, `jungle_props`, `hill_props`. Names and real sizes are in `concept/prompts.md`.
+### Group 2 · Village, beach, hills, old stone
 
-They go in three sets, each one atlas and one material: `IslandRoad` (road, port, factory, airport, waiting, city), `IslandVillage` (village, water, beach), `IslandWild` (jungle, hill). If a sheet has flowers, nets or leaves, the set needs cut-out paint, see `flora.py`.
+`village_house` tiles three times too large, roof is hipped, gap under the porch roof, posts. `village_hut` thatch cut at the hips, posts. `farm_barn` hole under the gable, floating patch in the loft. `lake_house` tiles too large, roof gap, middle posts and porch rail missing, one narrow ladder. `beach_house` posts are flat boards, arches cut by gaps, shutters. `beach_cafe` back is a stretched pot, floor smeared, steps. `hill_lodge` balcony drawn twice, wavy back roof, planters. `watch_hut` arches above the windows, rope ties, real ladder, brackets slant. `mahal` cupolas on real posts with arches between, balconies. `fort_gate` the broken wall top is a zigzag slab: build the broken battlements and the rubble steps of the side view, tower tops are open with a floor, the passage has its arch. `fort_tower` broken battlements, pavilion posts and arches, door once. `city_gate` side band blown up, upper walls bent, finials round. `hideout` see-through lines, warped timber, red lid on the rock.
 
-Budgets: 20 to 150 triangles each, vehicles and boats 400. Origin on the ground in the middle. The long side of rails, fences, walls, jetties and bridge pieces is exactly the size in the prompt, so pieces join without a gap.
+### Group 3 · Industry, port, airport, towers
 
-Done when all sets are stamped, each thing was looked at beside its picture, and a table lists name, set, size and triangles.
-
-## C · Far buildings
-
-Owns new `scripts/models/far_houses.py`, `assets/far_houses/`, `blender/far_houses/`.
-
-From 100 m on, a building is a very light copy. Today that is a plain coloured box. Make one set `FarHouses`: one atlas of 2048 for all, one mesh per building, named exactly like the picture (`village_house`, `tower_glass`, `shop_house`, ...). Include all 34 buildings of batches 10 to 15 and the six of the Old City (`shop_house`, `sweet_shop`, `garage`, `apartment`, `haveli`, `chai_tapri`).
-
-- 10 to 40 triangles each, landmarks up to 80. The outline and main colours must match the near model at 100 m: pitched, hipped, thatched, domed, round and stepped shapes stay recognisable. Gates and sheds stay open.
-- Same origin, size and direction as the near model. Take the numbers from `houses.py` and `island_houses.py`. `two_views()` in `hull.py` finds the two views.
-- Give atlas space by how often and how large it is seen: towers and landmarks more, huts less. No dark or see-through edge at the joins.
-
-Done when the set is stamped and each one was looked at beside a render of its near model from the same place, 100 m away.
+`storage_tank` the stair is only painted: real `spiral` once round the tank with yellow side, treads, rail and brackets, two real pipes with clamps, lid with rim, no seam or repeated stains. `chimney` real rail walks on brackets, real caged ladder, open flue, base sides. `lighthouse` gallery rail, dome smear, door frame. `control_tower` eight-sided cab, gallery rails, lines at every floor. `step_tower` light lines between storeys, stray door piece on the back. `dam` tapered buttresses, real winch, rails on all sides, sharp concrete. `factory` sawtooth roofs in metal sheet, frames stand out. `warehouse` roof, real lamps, back at natural scale. `blue_shed` ribbed sheet roof, beams under it, braces. `hangar` arched ribbed roof, windows on the side at the height of the picture, inside walls sharp. `terminal` repeated roof seams. `port_crane` jib and braces are plain yellow: rivets and wear as in the picture, scalloped arches between the legs missing, drum is a box, ladder with landings, rails. `cargo_ship` bridge wings torn, round funnel, hooks, masts, rails, windows on the roof. `airliner` torn tail edge, fin front, oval windows, wheels, wing tips. `small_plane` the wing has a rounded section, struts meet wing and body, propeller, torn nose.

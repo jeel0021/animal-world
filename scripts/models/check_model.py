@@ -2,7 +2,7 @@
 blender -b --factory-startup --python-exit-code 1 -P scripts/models/check_model.py -- <folder>/<Name>
 Opens the .blend when there is one, otherwise the game model itself (heroes and old imports, which have no mask to compare). The result is stamped in quality.json.
 Writes tmp/check_<Name>.png: the UV layout on the atlas, then every corner in its paint and again with bad faces marked.
-Red: paint taken from the studio background. Orange: paint pulled long in one direction. Blue: an open edge with nothing behind it."""
+Red: paint taken from the studio background. Orange: paint pulled long in one direction. Violet: paint that leans on an upright wall. Blue: an open edge with nothing behind it."""
 import bpy, math, sys
 import numpy as np
 from pathlib import Path
@@ -30,9 +30,9 @@ if len(obs) > 6 and folder != 'heroes' and built and 'Body' not in bpy.data.obje
     big = max(max(o.dimensions) for o in obs)
     for i, o in enumerate(obs): k = 1/max(o.dimensions); o.scale = (k, k, k); o.location = (i % 8*1.3, i//8*1.3, 0)
     bpy.context.view_layer.update()
-B = [(a/7+.02, b/7+.02) for a in range(7) for b in range(7-a)]; total = back = pulled = 0; clear = built and im.channels == 4 and px[3::4].min() < .5   # leaf cards show the background on purpose, because it is cut away
+B = [(a/7+.02, b/7+.02) for a in range(7) for b in range(7-a)]; total = back = pulled = lean = 0; clear = built and im.channels == 4 and px[3::4].min() < .5   # leaf cards show the background on purpose, because it is cut away
 if clear: ground[:] = False
-worst = []; sheet = atlas*.55; marks = {}
+size_ = [max((o.matrix_world @ V(c))[i] for o in obs for c in o.bound_box)-min((o.matrix_world @ V(c))[i] for o in obs for c in o.bound_box) for i in range(3)]; worst = []; sheet = atlas*.55; marks = {}
 for o in obs:
     me = o.data; uv = me.uv_layers[0].data; mw = o.matrix_world; col = me.color_attributes.new('Mark', 'FLOAT_COLOR', 'CORNER'); flags = marks[o.name] = [0, 0]
     for f in me.polygons:
@@ -45,6 +45,9 @@ for o in obs:
             x = e.normalized(); y = e.cross(g).normalized().cross(x); J = np.array([[d1.x, d2.x], [d1.y, d2.y]]) @ np.linalg.inv(np.array([[e.dot(x), g.dot(x)], [0, g.dot(y)]])) if area > 1e-7 else np.eye(2); s = np.linalg.svd(J, compute_uv=False)
             if s[1] < s[0]/7 and area > .0015 and look() > .02:   # stretched plain cloth cannot be seen
                 pulled += area; mark = (1, .45, 0); flags[1] += area; worst.append((area*.5, 'pulled', o.name, f.center))
+            if area > .15 and folder not in ('heroes', 'flora') and abs(e.cross(g).normalized().z) < .3 and size_[2] > 3 and s[0] > 0 and look() > .02:   # on a wall, level lines and upright lines of the paint stay square
+                no = e.cross(g).normalized(); h_ = V((-no.y, no.x, 0)).normalized(); v_ = no.cross(h_); a_, b_ = J @ np.array([h_.dot(x), h_.dot(y)]), J @ np.array([v_.dot(x), v_.dot(y)]); q_ = abs(float(a_ @ b_))/max(float(np.linalg.norm(a_)*np.linalg.norm(b_)), 1e-9)
+                if q_ > .1 and s[1] > s[0]/7: lean += area; mark = mark or (.8, 0, .9); worst.append((area*.4, 'leaning', o.name, f.center))
         for k in i: col.data[k].color = (*(mark or (.42, .44, .46)), 1)
         for a in range(3):   # the UV edges on the atlas
             q, r = t[a]*full, t[(a+1) % 3]*full; m = int(max(abs(r.x-q.x), abs(r.y-q.y)))+1; ys, xs = np.linspace(q.y, r.y, m).astype(int).clip(0, m_-1), np.linspace(q.x, r.x, m).astype(int).clip(0, n-1); sheet[ys, xs] = (1, .1, .1) if mark else (.2, 1, .9)
@@ -60,9 +63,10 @@ for v in count.values():
     if len(v) == 1:
         j, a, b = v[0]; mid = (V_[a]+V_[b])/2; near = [q for q in tree.find_nearest_range(mid, tol) if q[2] != j]
         if not near and (V_[a]-V_[b]).length > size*.01: gaps.append((V_[a], V_[b])); length += (V_[a]-V_[b]).length
-worst.sort(key=lambda q: -q[0]); a, b = back/total*100, pulled/total*100; ok = a < .4 and b < 4
-print(f'CHECK {name} {"PASSED" if ok else "FAILED"}: {a:.2f}% of the surface shows background, {b:.1f}% is pulled long, {length:.2f} m of open edge')
-quality.stamp(name, bool(ok), f'background {a:.2f}%, pulled {b:.1f}%, open edge {length:.2f} m')
+worst.sort(key=lambda q: -q[0]); a, b = back/total*100, pulled/total*100; sheets = 'transparency' in (root/f'assets/{folder}/{name}.tres').read_text() if (root/f'assets/{folder}/{name}.tres').exists() else False   # leaves and nets are open sheets
+lean = lean/total*100; ok = a < .4 and b < 4 and lean < 1 and (sheets or length < 15)
+print(f'CHECK {name} {"PASSED" if ok else "FAILED"}: {a:.2f}% of the surface shows background, {b:.1f}% is pulled long, {lean:.1f}% leans, {length:.2f} m of open edge')
+quality.stamp(name, bool(ok), f'background {a:.2f}%, pulled {b:.1f}%, leaning {lean:.1f}%, open edge {length:.2f} m')
 if len(obs) > 6 and built: print('   by object, background and pulled in cm2:', ', '.join(f'{q[0]} {q[1][0]*1e4:.0f}/{q[1][1]*1e4:.0f}' for q in sorted(marks.items(), key=lambda q: -sum(q[1]))[:14]))
 for w in worst[:6]: print(f'   {w[1]:10} {w[2]:14} at {tuple(round(c, 2) for c in bpy.data.objects[w[2]].matrix_world @ w[3])} {w[0]*1e4:.0f} cm2')
 # pictures

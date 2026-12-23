@@ -38,6 +38,8 @@ Every object in the game is made like an engineer's drawing, not by eye. These r
 
 This is automatic. Each model needs a stamp in `scripts/models/quality.json`. The stamp is lost as soon as the model or its texture changes, and `build_app.py` refuses to build the app while a stamp is missing.
 
+A green check alone never means done. For buildings run `sh scripts/models/exam.sh <name>` and open `tmp/ex/<name>.jpg` at full size: front, side, top and two corners beside the pictures. Go through the list in [tasks](tasks.md), one building at a time. Every building needs a top picture before its roof is modelled, and stairs, rails, ladders and pipes are built, never only painted.
+
 1. `python3 scripts/models/quality.py --fix` inspects everything new or changed. For one model use `sh scripts/models/inspect.sh <folder>/<Name>`.
 2. It measures background paint (under 0.4% of the surface), stretched paint (under 4%) and open edges.
 3. Open every `tmp/check_<Name>.png` yourself. It shows four corners in paint, the same corners with faults marked, and the UV map on the atlas. Red is background, orange is stretched, blue is an open edge. Every part must stand in its place in that picture, otherwise the check measured the wrong thing. The numbers cannot see a wrong picture on a roof, so a pass without looking does not count.

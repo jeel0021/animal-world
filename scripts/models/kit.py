@@ -12,9 +12,17 @@ def picture(path):
     """Rows from the top, RGB 0..1 as painted."""
     im = bpy.data.images.load(str(ROOT/'concept'/path), check_existing=True); w, h = im.size
     px = np.empty(w*h*4, np.float32); im.pixels.foreach_get(px); return px.reshape(h, w, 4)[::-1, :, :3].copy()
-def object_mask(rgb):
+def studio(rgb): return np.median(np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]), 0)
+def near(m): return m | np.roll(m, 1, 0) | np.roll(m, -1, 0) | np.roll(m, 1, 1) | np.roll(m, -1, 1)
+def painted(rgb, grey):
+    """True on every painted pixel, also blue-grey steel and glass. The studio background is one perfectly flat colour, so only flat spots of exactly that colour are background, with the blurred pixel round them. Openings stay open."""
+    flat = np.abs(rgb-grey).max(2) <= .001
+    for _ in range(3): flat = ~near(~flat)
+    for _ in range(4): flat = near(flat)
+    return ~flat
+def object_mask(rgb, grey=None):
     """True where the picture shows the thing itself, False on the grey studio background. Closed gaps inside it count as the thing."""
-    m = np.abs(rgb-np.median(np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]), 0)).max(2) > .055; run = lambda q, a: np.maximum.accumulate(q, a) & np.flip(np.maximum.accumulate(np.flip(q, a), a), a); return m | (run(m, 0) & run(m, 1))
+    m = np.abs(rgb-(studio(rgb) if grey is None else grey)).max(2) > .055; run = lambda q, a: np.maximum.accumulate(q, a) & np.flip(np.maximum.accumulate(np.flip(q, a), a), a); return m | (run(m, 0) & run(m, 1))
 def spread(rgb, steps=48, solid=None):
     """Replace the grey studio background by the nearest paint, so no grey edge shows on the model."""
     if solid is None: solid = np.abs(rgb-np.median(np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]), 0)).max(2) > .055
@@ -50,7 +58,7 @@ class Atlas:
             if isinstance(f, np.ndarray): c = shrink(f, k*d); m = masks[n]   # already cut out and cleaned
             else:
                 if f not in src: src[f] = picture(f)
-                c = src[f][t:b, l:r]; m = np.ones(c.shape[:2], bool) if n in keep else object_mask(c); c = shrink(c if n in keep else spread(c), k*d)
+                c = src[f][t:b, l:r]; grey = studio(src[f]); real = painted(c, grey); m = np.ones(c.shape[:2], bool) if n in keep else object_mask(c, grey) | real; c = shrink(c if n in keep else spread(c, 48, real), k*d)
             x, y = place[n]; h, w = c.shape[:2]
             self.rgb[y:y+h+2*PAD, x:x+w+2*PAD] = np.pad(c, ((PAD, PAD), (PAD, PAD), (0, 0)), 'edge'); self.at[n] = (x+PAD, y+PAD, w/(r-l), h/(b-t), l, t, r, b); self.solid[n] = m; g = m[np.minimum((np.arange(h)*m.shape[0]/h).astype(int), m.shape[0]-1)][:, np.minimum((np.arange(w)*m.shape[1]/w).astype(int), m.shape[1]-1)]; self.ground[y+PAD:y+PAD+h, x+PAD:x+PAD+w] = ~g
         for d in range(3): g = self.ground; self.ground = g & np.roll(g, 1, 0) & np.roll(g, -1, 0) & np.roll(g, 1, 1) & np.roll(g, -1, 1)   # a bleed of three pixels round every shape is safe to touch
@@ -63,6 +71,14 @@ class Atlas:
             if a is not None and (c is None or abs(a-j) <= abs(c-i)): px = l+a+(2 if a > j else -1)
             elif c is not None: py = t+c+(2 if c > i else -1)
         return (x+(px-l)*sx)/self.size, 1-(y+(py-t)*sy)/self.size
+    def face(self, name, pts):
+        """Coordinates of a whole face. When one corner lies beside the thing and moves to the paint, every corner of the same column or row moves with it, so upright lines stay upright."""
+        x, y, sx, sy, l, t, r, b = self.at[name]; got = [self.uv(name, *p) for p in pts]; new = [[(u*self.size-x)/sx+l, ((1-v)*self.size-y)/sy+t] for u, v in got]
+        for a in (0, 1):
+            mid = sum(p[a] for p in pts)/len(pts)
+            for i, p in enumerate(pts):
+                same = [new[j][a] for j, q in enumerate(pts) if abs(q[a]-p[a]) < 1.5]; got[i] = (*got[i][:a], (min(same) if p[a] > mid else max(same)), *got[i][a+1:])
+        return [((x+(px-l)*sx)/self.size, 1-(y+(py-t)*sy)/self.size) for px, py in got]
     def image(self, name, rgb, srgb):
         im = bpy.data.images.new(name, self.size, self.size, alpha=self.alpha and srgb); im.colorspace_settings.name = 'sRGB' if srgb else 'Non-Color'
         a = np.ones((self.size, self.size, 4), np.float32); a[..., :3] = np.clip(rgb, 0, 1)[::-1]; a[..., 3] = 1 if not (self.alpha and srgb) else self.clear[::-1]; im.pixels.foreach_set(a.ravel()); im.pack(); return im

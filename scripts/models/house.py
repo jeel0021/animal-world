@@ -2,25 +2,40 @@
 Everything is measured in picture pixels. d is the depth in side-view pixels behind the front wall, negative towards the street.
 The origin is on the ground in the middle of the front wall, so a house is placed by its door line."""
 from kit import *
+TOPS = (('tower_flats', 'tower_glass', 'tower_round', 'office'), ('mall', 'city_shops', 'metro_station', 'stadium'), ('village_house', 'village_hut', 'farm_barn', 'lake_house'), ('beach_house', 'beach_cafe', 'hill_lodge', 'watch_hut'),
+    ('mahal', 'fort_gate', 'fort_tower', 'city_gate'), ('step_tower', 'lighthouse', 'hideout', 'dam'), ('factory', 'warehouse', 'blue_shed', 'storage_tank'), ('terminal', 'control_tower', 'hangar', 'chimney'),
+    ('port_crane', 'cargo_ship', 'airliner', 'small_plane'), ('shop_house', 'sweet_shop', 'garage', 'apartment'), ('haveli', 'chai_tapri'))   # cells of concept/buildings/top_1.webp and on, row by row
+
+def top_view(name):
+    """The picture of a building from straight above, front at the bottom: file and box, or None while it is not drawn."""
+    for i, row in enumerate(TOPS):
+        f = f'buildings/top_{i+1}.webp'
+        if name in row and (ROOT/'concept'/f).exists():
+            rgb = picture(f); j = row.index(name); x, y = j % 2*768, j//2*512; m = painted(rgb, studio(rgb))[y:y+512, x:x+768]; a, b = np.flatnonzero(m.sum(0) > 1), np.flatnonzero(m.sum(1) > 1); return f, (int(x+a[0]), int(y+b[0]), int(x+a[-1]+1), int(y+b[-1]+1))
 
 class House:
-    def __init__(self, name, folder, picture, s, front, side, cx, ground, wall, plain, dark, span, detail=1.0, size=1024):
-        """s: metres per pixel. front, side: crops (left, top, right, bottom). plain: a clean patch of the side view for roofs and backs. dark: a dark pixel of the front view. span: left and right end of the wall in the front view, and its depth."""
+    def __init__(self, name, folder, picture, s, front, side, cx, ground, wall, plain, dark, span, detail=1.0, size=1024, reach=None):
+        """s: metres per pixel. front, side: crops (left, top, right, bottom). plain: a clean patch of the side view for roofs and backs. dark: a dark pixel of the front view. span: left and right end of the wall in the front view, and its depth. reach: the whole footprint that the top picture shows, as left and right column and front and back depth."""
         self.span = span
         start(); self.name, self.folder, self.s, self.cx, self.g, self.w, self.plain = name, folder, s, cx, ground, wall, plain
-        self.A = Atlas(dict(front=(picture, *front, 1), side=(picture, *side, detail)), size); self.M = material(name, self.A, metal=.25); self.root = pivot(name, (0, 0, 0)); self.m = Mesh(None); self.m.edge = .45; self.cols = 0
+        top = top_view(Path(picture).stem) if reach else None; self.above = (*top[1], *reach) if top else None
+        self.A = Atlas(dict(front=(picture, *front, 1), side=(picture, *side, detail), **({'top': (top[0], *top[1], min(1.2, (reach[1]-reach[0])/(top[1][2]-top[1][0])))} if top else {})), size); self.M = material(name, self.A, metal=.25); self.root = pivot(name, (0, 0, 0)); self.m = Mesh(None); self.m.edge = .45; self.cols = 0
         self.dark = self.dot(*dark)
     def dot(self, px, py, crop='front'): return lambda pts, n=None: [self.A.uv(crop, px, py)]*len(pts)
     def at(self, px, py, d): return V(((px-self.cx)*self.s, d*self.s, (self.g-py)*self.s))
-    def front(self, pts, n=None): return [self.A.uv('front', self.cx+p.x/self.s, self.g-p.z/self.s) for p in pts]
-    def side(self, pts, n=None): return [self.A.uv('side', self.w+p.y/self.s, self.g-p.z/self.s) for p in pts]
+    def front(self, pts, n=None): return self.A.face('front', [(self.cx+p.x/self.s, self.g-p.z/self.s) for p in pts])
+    def side(self, pts, n=None): return self.A.face('side', [(self.w+p.y/self.s, self.g-p.z/self.s) for p in pts])
     def flat(self, pts, n=None):
-        """Roofs: the plain patch laid over the whole face at one even scale."""
+        """Roofs: the top picture when there is one, otherwise the plain patch laid over the whole face at one even scale."""
+        if self.above and (n is None or n.z > .2): return self.overhead(pts)
         l, t, r, b = self.plain; q = [(p.x if abs(n.x) < .7 else p.y, p.y if abs(n.z) > .5 else -p.z) for p in pts]; (u0, v0), (u1, v1) = map(min, zip(*q)), map(max, zip(*q))
         k = min((r-l)/max(u1-u0, .01), (b-t)/max(v1-v0, .01), 1/self.s); return [self.A.uv('side', l+(u-u0)*k, t+(v-v0)*k) for u, v in q]
+    def overhead(self, pts, n=None):
+        """The top picture seen from straight above, fitted to the whole footprint."""
+        l, t, r, b, x0, x1, d0, d1 = self.above; return self.A.face('top', [(l+(self.cx+p.x/self.s-x0)/(x1-x0)*(r-l), b-(p.y/self.s-d0)/(d1-d0)*(b-t)) for p in pts])
     def back(self, pts, n=None):
         """The back wall shows the side view again, spread over its width, so every ledge meets its neighbour at the corner."""
-        a, b, d = self.span; return [self.A.uv('side', self.w+2+(self.cx+p.x/self.s-a)/(b-a)*(d-4), self.g-p.z/self.s) for p in pts]
+        a, b, d = self.span; return self.A.face('side', [(self.w+2+(self.cx+p.x/self.s-a)/(b-a)*(d-4), self.g-p.z/self.s) for p in pts])
     def paint(self, top=None, sides=None, under=None, face=None):
         return lambda pts, n: (face or self.front)(pts) if n.y < -.25 else self.back(pts) if n.y > .7 else (sides or self.side)(pts, n) if abs(n.x) > .7 else (under or self.dark)(pts, n) if n.z < -.3 else (top or self.flat)(pts, n)
     def part(self, px0, px1, outline, **k):

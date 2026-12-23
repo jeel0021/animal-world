@@ -174,3 +174,43 @@ Save in concept/props/:
 8. hill_props.webp, SHEET: wooden view bench, 1.5 m / coin telescope on a post, 1.5 m /
    low stone wall piece, 2 m / tea basket, 60 cm
 ```
+
+## Batch 16 · Tops of all buildings, 11 pictures
+
+```text
+Every building has a front and a side picture in concept/buildings/<name>.webp but no top.
+Make the missing TOP view: what a bird sees looking straight down. It is an engineering
+plan drawing, painted in the same style, colours and wear as that building's own picture.
+
+TOPS sheet: 1536 x 1024, flat #808080 background, 2 x 2 equal cells of 768 x 512, one
+building in the middle of each cell, at least 24 px of grey round it, nothing crosses a
+cell. Exact orthographic view from straight above: no walls visible, no perspective, no
+shadow on the ground. The FRONT of the building points to the BOTTOM of the picture. The
+building's right side as seen from its front is on the right.
+
+Before you draw a building, open its picture and work out its roof from both views:
+flat terrace with parapet, pitched, hipped, thatched, sawtooth, arched, domed, stepped,
+open rail. Ridges, hips, eaves, chimneys, domes, stairs, ladders, pipes, balconies, canopies
+and planters sit exactly where the front and the side put them. Width : depth must match
+the numbers below (metres, width across the picture x depth down the picture).
+
+Roofs must be real, believable and rich, never an empty coloured slab. Flat roofs get a
+parapet edge, a laid surface (terracotta terrace tile, limewash with rain stains, concrete
+panels or metal sheets, as fits the building) and a few fitting fixed things that are low
+enough to be hidden behind the parapet from the front: roof hatch, vent, water pipe, low
+solar panel, drain. Do NOT add a thing that would stick out above the front view.
+
+top_1.webp: tower_flats 23.5 x 10 | tower_glass 34.1 x 20.3 | tower_round 29.2 x 18.3 | office 22.3 x 9.2
+top_2.webp: mall 22.8 x 9.3 | city_shops 13 x 5.5 | metro_station 20 x 6 (with its two stairs and planters) | stadium 20.2 x 15.5 (roof is a sheet roof, rows of blue seats show behind it)
+top_3.webp: village_house 9.3 x 6.1 | village_hut 6.5 x 4.2 | farm_barn 11 x 4.8 | lake_house 9.3 x 6.6
+top_4.webp: beach_house 10.1 x 5.8 | beach_cafe 9 x 4.8 | hill_lodge 10 x 5.4 | watch_hut 6.1 x 3.7
+top_5.webp: mahal 17.4 x 11.7 | fort_gate 23.5 x 13.3 (open tower tops with a floor behind the battlements) | fort_tower 9.6 x 10.1 | city_gate 20.8 x 11.7
+top_6.webp: step_tower 11.3 x 10.8 | lighthouse 7.7 x 7.9 | hideout 8.6 x 3.8 | dam 23.8 x 10.4
+top_7.webp: factory 24.2 x 19 | warehouse 19.6 x 8.9 | blue_shed 20 x 8.8 | storage_tank 9.3 x 9.3 (round lid with ribs and hatch, the curved yellow stair runs round the outside from the front left foot past the right side up to the top)
+top_8.webp: terminal 26.7 x 12.6 | control_tower 11.3 x 10.9 (eight-sided top) | hangar 25.4 x 21.7 (arched sheets, ribs across) | chimney 9.6 x 9.4 (open dark flue, round rail walks, ladder at the front)
+top_9.webp: port_crane 11.1 x 32.1 | cargo_ship 17.4 x 80 (bow at the bottom) | airliner 23 x 36 (nose at the bottom) | small_plane 9.1 x 8 (nose at the bottom)
+top_10.webp: shop_house | sweet_shop | garage | apartment
+top_11.webp: haveli | chai_tapri (two cells only, the lower row stays grey)
+For 10 and 11 measure width in the front view and depth in the side view.
+In top_9 turn no item. Long ones may be small in width, keep the scale even.
+```
