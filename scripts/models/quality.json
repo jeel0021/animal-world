@@ -15,14 +15,14 @@
   "note": "background 0.00%, pulled 1.5%, leaning 0.0%, inwards 0.9%, open edge 12.14 m"
  },
  "BeachCafe": {
-  "mark": "1600d579f1aff914",
+  "mark": "a41c8916af3f3eee",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.01%, pulled 0.0%, leaning 0.0%, inwards 0.1%, open edge 11.09 m"
  },
  "BeachHouse": {
-  "mark": "5e290026dac0acb0",
+  "mark": "6eeb4e47c296980c",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 7.83 m"
  },
  "Bear": {
   "mark": "5ca4a87203560de7",
@@ -55,9 +55,9 @@
   "note": "background 0.00%, pulled 0.5%, open edge 0.00 m"
  },
  "CityGate": {
-  "mark": "53273a0d0ba4d74e",
+  "mark": "cf5e9ddd52753d6a",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.4%, leaning 0.0%, inwards 0.0%, open edge 13.70 m"
  },
  "CityShops": {
   "mark": "65f53a32efb1e6fb",
@@ -90,19 +90,19 @@
   "note": "background 0.07%, pulled 0.5%, open edge 0.00 m"
  },
  "FarmBarn": {
-  "mark": "ea6cf75fa9f6db87",
+  "mark": "46f42ca15d36f8ba",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 14.04 m"
  },
  "FortGate": {
-  "mark": "56f88620c4553445",
+  "mark": "d12244135a923cc2",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.1%, leaning 0.4%, inwards 0.0%, open edge 0.00 m"
  },
  "FortTower": {
-  "mark": "3602cd431d5609cc",
+  "mark": "b1d40427399c2ac1",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.8%, inwards 0.0%, open edge 1.78 m"
  },
  "Fox": {
   "mark": "37a2ab44140a38f3",
@@ -165,14 +165,14 @@
   "note": "touches every vehicle"
  },
  "Hideout": {
-  "mark": "e02409265c3db14f",
+  "mark": "1f4ca99dfdd41e0a",
   "passed": true,
-  "note": "background 0.06%, pulled 0.2%, open edge 0.00 m"
+  "note": "background 0.02%, pulled 1.3%, leaning 0.2%, inwards 0.1%, open edge 7.09 m"
  },
  "HillLodge": {
-  "mark": "7234841bfd3e7545",
+  "mark": "badafea128d691ab",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 3.94 m"
  },
  "Jeep": {
   "mark": "ca9589de3c5b6130",
@@ -180,9 +180,9 @@
   "note": "background 0.00%, pulled 2.3%, leaning 0.0%, inwards 0.3%, open edge 4.34 m"
  },
  "LakeHouse": {
-  "mark": "7e06640bbed19b5a",
+  "mark": "2cfb97f6c8605616",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 7.43 m"
  },
  "Langur": {
   "mark": "891df961a65dc2a6",
@@ -205,9 +205,9 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Mahal": {
-  "mark": "adcd43a18194b70c",
+  "mark": "4131e00084f07335",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.3%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
  },
  "Mall": {
   "mark": "5a386a2fc5e014b2",
@@ -330,14 +330,14 @@
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "VillageHouse": {
-  "mark": "7c77a98f9dc4dcd1",
+  "mark": "c8685844ffd7c09a",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.4%, leaning 0.0%, inwards 0.0%, open edge 7.82 m"
  },
  "VillageHut": {
-  "mark": "d7c143b4390b4f89",
+  "mark": "9a9d007c788d4f63",
   "passed": true,
-  "note": "background 0.01%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Warehouse": {
   "mark": "e32ff307abd82b19",
@@ -345,9 +345,9 @@
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "WatchHut": {
-  "mark": "491472c8aa7f3860",
+  "mark": "1489446f59315cca",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.5%, leaning 0.0%, inwards 0.0%, open edge 11.29 m"
  },
  "Wild": {
   "mark": "b902629cfbd1cab6",
