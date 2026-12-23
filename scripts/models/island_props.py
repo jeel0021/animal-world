@@ -4,6 +4,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd()/'scripts/models'))
 from prop_kit import *
+from airport_props import AIRPORT
 
 # --- small geometry helpers (callable shapes for prop_kit) ---
 def cyl(u, v0, v1, w, r, segs=8, pick_uv=None):
@@ -263,43 +264,7 @@ ROAD_SHEETS = {
    turn_low(.69, .87, 0, .21, .5, segs=6, eps=.06),
   ]),
  ],
- 'props_airport': [
-  ('StairsTruck', ('D', 6.0), [
-   box(.04, .96, .62, .86, .02, .96),
-   box(.08, .92, .40, .66, .05, .30),
-   prism_x([(.25, .62), (.38, .02), (.96, .62), (.82, .62)], .06, .94),
-   box(.08, .92, .0, .22, .02, .38),
-   wheel_x(0, .14, .22, .86, .14, 6),
-   wheel_x(.86, 1, .22, .86, .14, 6),
-   wheel_x(0, .14, .78, .86, .14, 6),
-   wheel_x(.86, 1, .78, .86, .14, 6),
-  ]),
-  ('BaggageTug', ('D', 5.0), [
-   box(.06, .94, .42, .84, .02, .38),
-   box(.12, .88, .12, .44, .10, .34),
-   box(.08, .92, .68, .75, .38, .50),
-   box(.06, .94, .48, .86, .50, .98),
-   box(.10, .90, .28, .48, .54, .94),
-   wheel_x(0, .16, .12, .86, .13, 6),
-   wheel_x(.84, 1, .12, .86, .13, 6),
-   wheel_x(0, .16, .30, .86, .13, 6),
-   wheel_x(.84, 1, .30, .86, .13, 6),
-   wheel_x(0, .16, .58, .87, .12, 6),
-   wheel_x(.84, 1, .58, .87, .12, 6),
-   wheel_x(0, .16, .88, .87, .12, 6),
-   wheel_x(.84, 1, .88, .87, .12, 6),
-  ]),
-  ('RunwayLight', .5, [
-   box(0, 1, .82, 1, 0, 1),
-   turn_low(.12, .88, 0, .82, .5, segs=8, eps=.02),
-  ]),
-  ('WindSock', 5.0, [
-   box(0, .26, .92, 1, 0, .26),
-   turn_low(.06, .20, .0, .92, .13, segs=6, eps=.05),
-   fcard_alpha(.18, 1, .03, .28, .13),
-   scard_alpha(.18, 1, .03, .28, .13),
-  ]),
- ],
+ 'props_airport': [(n,None,[]) for n in AIRPORT],
  'props_waiting': [
   ('WaitSeats', ('W', 2.0), [
    box(0, 1, .60, .68, .05, .85),
@@ -373,7 +338,7 @@ ROAD_OPEN = {'CrashBarrier', 'RoadSign', 'TrafficLight', 'HighwayLamp', 'BusStop
              'BridgeRail', 'BridgePillar', 'MetroPillar', 'FuelPump', 'Forklift', 'PipeRack',
              'GasCage', 'MeshFence', 'TransformerBox', 'StairsTruck', 'BaggageTug', 'WindSock',
              'WaitSeats', 'LuggageTrolley', 'QueuePost', 'FlightScreen', 'NewsStand', 'Planter', 'Billboard'}
-ROAD_ALPHA = {'MeshFence', 'Planter', 'WindSock'}
+ROAD_ALPHA = {'MeshFence', 'Planter'}
 ROAD_TOPS = dict(
  CrashBarrier=(.1, .9, .1, .28), RoadBlock=(.08, .92, .05, .25), Milestone=(.2, .8, .05, .15),
  BusStop=(.1, .9, .01, .06), Fountain=(.15, .85, .66, .92), BridgeRail=(.1, .9, .03, .14),
@@ -697,7 +662,7 @@ WILD_TOPS = dict(
 
 # --- dispatch ---
 SETS = {
- 'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
+ 'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(drawings=AIRPORT, size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
  'IslandVillage': (VILLAGE_SHEETS, VILLAGE_OPEN, set(), VILLAGE_TOPS, dict(size=2048, metal=.15, alpha=True, alpha_set=VILLAGE_ALPHA, fix_box=village_fix, show_cols=5)),
  'IslandWild': (WILD_SHEETS, WILD_OPEN, set(), WILD_TOPS, dict(size=1024, metal=.10, alpha=True, alpha_set=WILD_ALPHA, show_cols=4)),
 }

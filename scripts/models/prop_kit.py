@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0, str(Path.cwd()/'scripts/models'))
 from cutout import *
+from prop_views import Drawing, views
 
 ALL = (0, 1, 0, 1)
 turn = lambda u0=0, u1=1, v0=0, v1=1, w=.5, segs=12: ('turn', (u0, u1, v0, v1), w, segs)
@@ -57,15 +58,21 @@ def _apply_alpha(A, masks, alpha_items, size):
 
 def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=2048, metal=.4,
               alpha=False, alpha_set=(), fix_box=None, crop_detail=None, show=False, limit=.05,
-              edge=.3, show_cols=12, angle=40, ground=False):
+              edge=.3, show_cols=12, angle=40, ground=False, drawings=None):
     """Build one prop set from a dict of sheet_name -> [(PropName, size, shapes), ...]."""
     start()
     tops = tops or {}
-    items, crops = {}, {}
+    items, crops, extra = {}, {}, {}
+    drawings = drawings or {}
     for sname, row in sheets.items():
         s = Sheet(f'props/{sname}.webp', 2, limit)
         assert [len(q) for q in s.boxes] == [4, 4], (sname, s.boxes)
         for i, (n, height, shapes) in enumerate(row):
+            if n in drawings:
+                for key,(rgb,mask) in views(sname,i):
+                    crops[n+key] = (rgb,0,0,mask.shape[1],mask.shape[0],1)
+                    extra[n+key] = mask
+                continue
             f, d = s.boxes[0][i], s.boxes[1][i]
             if fix_box: f, d = fix_box(n, f, d)
             items[n] = (height, shapes, *(s.cut(q, n in open_set) for q in (f, d)))
@@ -75,6 +82,7 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
                 det = crop_detail(n, k) if crop_detail else (.75 if k == 'S' else 1)
                 crops[n+k] = (rgb, 0, 0, m.shape[1], m.shape[0], det)
     masks = {n+k: v | (n in deep_set) for n, q in items.items() for k, v in (('F', q[2][1]), ('S', q[3][1]))}
+    masks.update(extra)
     A = Atlas(crops, size, masks=masks)
     if alpha: _apply_alpha(A, masks, set(alpha_set), size)
     M = material(name, A, metal=metal)
@@ -148,6 +156,14 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
                 for v in ob.data.vertices: v.co.z -= base
                 ob.data.update()
         print(f'PROP {n} {m.tris} triangles, {W:.2f} x {D:.2f} x {H:.2f} m')
+    for n,(draw,w,d,h,k,budget) in drawings.items():
+        mesh = Mesh(None)
+        draw(Drawing(mesh,A,n,w,d,h,k))
+        ob = mesh.build(n,M,root)
+        bpy.context.view_layer.update()
+        print('PROP',n,mesh.tris,tuple(round(x,4) for x in ob.dimensions))
+        assert mesh.tris <= budget, n
+        total += mesh.tris
     save(name, folder)
     if show:
         for i, ob in enumerate(root.children):
