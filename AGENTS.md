@@ -21,7 +21,7 @@ An Indian open-world action game for phones, in the spirit of GTA, with many pla
 | `assets/<name>/` | what the game loads: model, textures, material |
 | `world/` | ground, map tiles and world scenes |
 | `scripts/` | game code |
-| `scripts/hero/`, `scripts/tools/` | reusable build and check tools |
+| `scripts/hero/`, `scripts/models/`, `scripts/tools/` | reusable build and check tools: heroes, everything else that is modelled, app |
 | `app/` | the app: all interface code and interface art |
 | `host/` | the Godot side of the link between app and game |
 | `tmp/` | your one-off scripts, renders and logs. Ignored by git, can be wiped any time |

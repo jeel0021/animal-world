@@ -70,7 +70,12 @@ See [hero](hero.md). The rig and the clip library are finished, so a new hero is
 
 ## Vehicle
 
-Body is one mesh. Wheels and steering are separate nodes so they can turn. Keep these names, because game code finds them: `Socket_Seat_Driver`, `Socket_Rear`, `Steering`, `Spin_F`, `Spin_R` for bikes, `Spin_RL` and `Spin_RR` for a rear axle. The driver seat, handlebar and footrests must match the positions in `scripts/hero/animate.py`, or the clip must be rebaked for that vehicle. Run `check_motion.py` to prove hands reach and the tail clears.
+Built by a script in `scripts/models/`, from the three pictures of the vehicle. `kit.py` holds the shape and atlas tools, `car.py` the parts the car and jeep share. Copy the closest script, measure the new pictures in pixels, and run it. It writes the model, both textures, the material and the .blend.
+
+1. Look at it with `scripts/models/preview.py` from the side, front, rear and a corner.
+2. Keep these names, because game code finds them: `Socket_Seat_Driver`, `Socket_Rear`, `Steering` (`Steering_L` and `Steering_R` on four wheels), `Handlebar` or `Wheel_Turn`, `Socket_Wheel_*`, `Spin_*`, and `Glass` for windows.
+3. The seat, hands and feet must match the `GRIP_` places in `scripts/hero/animate.py`. Cars built with `car.py` always do. Otherwise change them and rebake all six sizes, then run `check_motion.py` and look at the driver from behind: a tail must not come through a door.
+4. Add one line in `scripts/vehicles.gd` and one button in `app/src/ui/phone.js`.
 
 ## Building and map tile
 

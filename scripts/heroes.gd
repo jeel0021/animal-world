@@ -9,7 +9,7 @@ const HEROES := {
 	"Stag": "Stag",
 	"Doe": "Doe",
 }
-const LOOPS := ["idle", "walk", "run", "sprint", "drive_bike", "drive_auto", "sit_passenger", "talk", "block", "scared", "run_scared", "hands_up"]
+const LOOPS := ["idle", "walk", "run", "sprint", "drive_bike", "drive_auto", "drive_car", "sit_passenger", "talk", "block", "scared", "run_scared", "hands_up"]
 ## Ground speed in m/s that each clip covers at normal playback, from scripts/hero/check_motion.py.
 const STRIDE := {
 	"Male": {"walk": 1.53, "run": 3.80, "sprint": 5.27, "run_scared": 4.61},

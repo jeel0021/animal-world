@@ -4,7 +4,7 @@ import bpy, math, sys
 from pathlib import Path
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree as T
-root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero')); from specs import SIZES
+root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero')); from specs import RIDES, SIZES
 size = Path(bpy.data.filepath).stem.split('_')[1]; hero = SIZES[size]; sc = bpy.context.scene; rig = bpy.data.objects['HeroRig']; bad = []
 old = set(sc.objects); bpy.ops.import_scene.gltf(filepath=str(root/f'assets/heroes/{hero}.glb'), disable_bone_shape=True); new = set(sc.objects)-old
 h = next(o for o in new if o.type == 'MESH' and o.find_armature()); src = h.find_armature()
@@ -19,14 +19,14 @@ def pts():
     e = h.evaluated_get(bpy.context.evaluated_depsgraph_get()); return [e.matrix_world @ v.co for v in e.data.vertices]
 rest = None
 for act in sorted(bpy.data.actions, key=lambda a: a.name):
-    if act.name not in 'idle walk run sprint jump_start jump_air jump_land drive_bike drive_auto enter_exit sit_passenger emote_roar emote_wave talk punch punch_2 kick block dodge pickup hit_front hit_back hit_left hit_right stumble fall_back fall_front get_up get_up_front scared run_scared hands_up'.split(): continue
+    if act.name not in 'idle walk run sprint jump_start jump_air jump_land drive_bike drive_auto drive_car enter_exit sit_passenger emote_roar emote_wave talk punch punch_2 kick block dodge pickup hit_front hit_back hit_left hit_right stumble fall_back fall_front get_up get_up_front scared run_scared hands_up'.split(): continue
     rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]; obs = []; trees = []; grips = []; clip = act.name; lying = clip.startswith(('fall', 'get_up')); N = int(act.frame_range[1])
-    veh = {'drive_bike': 'motorcycle', 'drive_auto': 'auto_rickshaw'}.get(clip)
+    veh = RIDES.get(clip)
     if veh:
-        b = set(sc.objects); bpy.ops.import_scene.gltf(filepath=str(root/f'assets/veh_{veh}/veh_{veh}.glb'), disable_bone_shape=True); obs = list(set(sc.objects)-b); off = V((0, 0, .625))-next(o for o in obs if o.name.startswith('Socket_Seat_Driver')).matrix_world.translation
+        b = set(sc.objects); bpy.ops.import_scene.gltf(filepath=str(root/f'assets/{veh}.glb'), disable_bone_shape=True); obs = list(set(sc.objects)-b); off = V((0, 0, .625))-next(o for o in obs if o.name.startswith('Socket_Seat_Driver')).matrix_world.translation
         for o in obs:
             if not o.parent: o.location += off
-        bpy.context.view_layer.update(); solid = [o for o in obs if o.type == 'MESH' and 'Col' not in o.name and ('LOD' not in o.name or 'LOD0' in o.name)]
+        bpy.context.view_layer.update(); solid = [o for o in obs if o.type == 'MESH' and o.name != 'Glass']
         trees = [(o.name, T.FromPolygons([o.matrix_world @ q.co for q in o.data.vertices], [q.vertices[:] for q in o.data.polygons])) for o in solid]
     low = (9, 0); hit = {}; vel = []; prev = None; first = None; step = 0; grip = 0
     for f in range(1, N+1):

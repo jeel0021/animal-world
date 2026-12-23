@@ -15,7 +15,7 @@ Each hero is one surface with one material.
 
 `scripts/hero/rig.py` holds one bone layout for every hero, 77 bones: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each hero's spec.
 
-`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 32 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
+`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 33 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
 
 `fit.py` measures a new hero from its pictures, with Tiger or Tigress as the template. You give a few landmark rows and widths, as in `bear()` in `specs.py`.
 
@@ -24,7 +24,7 @@ The tail rests on the centre line. `tail_k` in the spec sets its length, so the 
 | Use | Clips |
 |---|---|
 | Moving | idle, walk, run, sprint, jump_start, jump_air, jump_land |
-| Vehicles | enter_exit, drive_bike, drive_auto, sit_passenger |
+| Vehicles | enter_exit, drive_bike, drive_auto, drive_car, sit_passenger |
 | Fighting | punch, punch_2, kick, block, dodge |
 | Hurt | hit_front, hit_back, hit_left, hit_right, stumble, fall_back, fall_front, get_up, get_up_front |
 | Afraid | scared, run_scared, hands_up |

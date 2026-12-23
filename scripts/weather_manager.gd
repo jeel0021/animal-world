@@ -13,7 +13,6 @@ var world_env: WorldEnvironment
 var sun: DirectionalLight3D
 var rain_particles: CPUParticles3D
 var splash_particles: CPUParticles3D
-var headlight_mat: StandardMaterial3D
 var night_lights: Array[OmniLight3D] = []
 var grass_batches: Array[MultiMeshInstance3D] = []
 var camera_ref: Camera3D
@@ -39,9 +38,6 @@ func setup(env_node: WorldEnvironment, sun_node: DirectionalLight3D, cam: Camera
 	_env.tonemap_exposure = 0.82
 	_env.fog_enabled = true
 	world_env.environment = _env
-
-	if ResourceLoader.exists("res://assets/baked_shared/Headlight.tres"):
-		headlight_mat = load("res://assets/baked_shared/Headlight.tres") as StandardMaterial3D
 
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # rain follows the camera every frame
 	_build_rain_vfx()
@@ -180,8 +176,6 @@ func _set_rain(enabled: bool) -> void:
 
 
 func _set_night_lights(enabled: bool) -> void:
-	if headlight_mat != null:
-		headlight_mat.emission_energy_multiplier = 3.5 if enabled else 1.2
 	var max_lights := 3 if current_quality == 0 else (5 if current_quality == 1 else 6)
 	for i in range(night_lights.size()):
 		var l := night_lights[i]

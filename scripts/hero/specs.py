@@ -127,3 +127,4 @@ class Specs(dict):
     """Fitted heroes are measured only when a script asks for them."""
     def __missing__(self, key): self[key] = globals()[key](); return self[key]
 SPECS = Specs(tiger=tiger, tigress=tigress)
+RIDES = {'drive_bike': 'motorcycle/Motorcycle', 'drive_auto': 'auto_rickshaw/AutoRickshaw', 'drive_car': 'jeep/Jeep'}   # the model each driving clip is checked on

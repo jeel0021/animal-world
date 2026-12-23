@@ -23,6 +23,8 @@ module.exports = {
   hero: require('../../assets/icons/hero.xml'),
   bike: require('../../assets/icons/bike.xml'),
   auto: require('../../assets/icons/auto.xml'),
+  car: require('../../assets/icons/car.xml'),
+  jeep: require('../../assets/icons/jeep.xml'),
   wheel: require('../../assets/icons/wheel.xml'),
   sun: require('../../assets/icons/sun.xml'),
   rain: require('../../assets/icons/rain.xml'),

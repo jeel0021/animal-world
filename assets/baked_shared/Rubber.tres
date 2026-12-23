@@ -1,6 +1,6 @@
 [gd_resource type="StandardMaterial3D" format=3]
 
-[ext_resource type="Texture2D" path="res://assets/veh_motorcycle/textures/Workshop.webp" id="1_6tvrg"]
+[ext_resource type="Texture2D" path="res://assets/jugaad_rocket_booster/textures/Workshop.webp" id="1_6tvrg"]
 
 [resource]
 resource_name = "Rubber"

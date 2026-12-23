@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Play the real app on the emulator by touch and check the game's live state after every step.
-Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [heroes] [menus]
+Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [heroes] [menus]
 With no part named it runs them all.
 Screenshots go to tmp/test_*.png. Look at them: this script cannot judge how things look."""
 import json, os, re, subprocess, sys, time
@@ -89,6 +89,8 @@ def launch(name, **want):
     run(DEVICE, "open", "org.monsoon.world", "--relaunch", "--no-snapshot",
         "--launch-args", "--ez", "--launch-args", "jc_probe", "--launch-args", "true")
     expect(name, wait=45, screen="play", **want)
+    if failed and not state():
+        sys.exit("The game did not start:\n" + "\n".join(log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E").splitlines()[:12]))
     print(f"     playable after {time.time() - start:.0f} s")
 
 launch("app opens")
@@ -120,7 +122,7 @@ def move():
     tap("Jump"); shot("jump"); time.sleep(1)
     m = box("Move"); side = [str(round(m["x"] + m["width"] * .9)), str(round(m["y"] + m["height"] / 2))]
     tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # run round behind the test wall
-    during("tap", *stick, *free, "--hold-ms", "4700"); tap("Reset camera"); time.sleep(.4)
+    during("tap", *stick, *free, "--hold-ms", "5200"); tap("Reset camera"); time.sleep(.4)
     seen = during("tap", *side, *free, "--hold-ms", "3900")
     check("camera steps in front of a wall", min(q["arm"] for q in seen) < 2.5, str(seen[-1]["arm"])); shot("wall")
 
@@ -156,6 +158,16 @@ def ride():
     check("vehicle knocks the bear away", bool(clips(seen, 0) & {"stumble", "fall_back", "fall_front"}), str(clips(seen, 0)))
     tap("Phone"); tap("Start"); tap("Close"); tap("Exit"); expect("vehicle back at start", driving=False)
 
+def garage():
+    for name in ("Bike", "Auto", "Car", "Jeep"):   # every vehicle comes when called and drives, also on monster tyres
+        tap("Phone"); tap("Stunt road"); tap(name); tap("Close"); expect(f"{name} comes", screen="play", near=True); shot(f"park_{name}")
+        tap("Enter"); expect(f"get in {name}", driving=True); shot(f"in_{name}")
+        seen = during("tap", *spot("Accelerate"), *spot("Left"), "--hold-ms", "1500"); shot(f"turn_{name}")
+        check(f"{name} drives", max(q["speed"] for q in seen) > 15, str(seen[-1]["speed"]))
+        tap("Phone"); tap("Monster"); expect(f"{name} monster tyres", monster=True); tap("Close"); shot(f"monster_{name}")
+        tap("Phone"); tap("Monster"); expect(f"{name} normal tyres", monster=False); tap("Close"); tap("Exit"); expect(f"leave {name}", driving=False)
+    tap("Phone"); tap("Start"); tap("Bike"); tap("Close")   # leave one within reach for the next part
+
 def heroes():
     for name in ("Bear", "SheBear", "Stag", "Doe"):   # every hero loads, walks up to the vehicle and rides
         tap("Phone"); tap("Hero"); tap(name); time.sleep(.6); shot(f"pick_{name}"); tap(f"Play as {name}")
@@ -172,7 +184,7 @@ def menus():
     tap("Pause"); expect("pause", screen="pause"); tap("Resume"); expect("resume", screen="play")
     launch("restart keeps hero, weather, quality", hero="Tigress", weather="night", quality=2)
 
-parts = dict(move=move, fight=fight, ride=ride, heroes=heroes, menus=menus)
+parts = dict(move=move, fight=fight, ride=ride, garage=garage, heroes=heroes, menus=menus)
 for part in sys.argv[2:] or parts:
     print("--", part)
     parts[part]()

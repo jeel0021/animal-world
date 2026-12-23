@@ -89,22 +89,20 @@ func set_weather(mood: String) -> void:
 	_thunder_timer = randf_range(5.0, 12.0)
 
 
-func set_vehicle_audio(kind: String, active: bool, speed_ratio: float, boosting: bool, skidding: bool) -> void:
-	if not active:
-		if _engine.playing:
-			_engine.stop()
-		if _rocket.playing:
-			_rocket.stop()
-		if _skid.playing:
-			_skid.stop()
-		return
-	var key := "bike_engine" if kind == "motorcycle" else "auto_engine"
-	if _engine.stream != _streams.get(key):
-		_engine.stream = _streams.get(key)
-	if _engine.stream != null and not _engine.playing:
+func stop_vehicle() -> void:
+	for player in [_engine, _rocket, _skid]:
+		player.stop()
+
+
+## vehicle: its line in scripts/vehicles.gd. effort: 0 standing, 1 at top speed.
+func drive_vehicle(vehicle: Dictionary, effort: float, boosting: bool, skidding: bool) -> void:
+	var sound: AudioStream = _streams.get(vehicle.engine)
+	if _engine.stream != sound:
+		_engine.stream = sound
+	if sound != null and not _engine.playing:
 		_engine.play()
-	_engine.pitch_scale = clampf(0.75 + speed_ratio * 1.45, 0.72, 2.35)
-	_engine.volume_db = lerpf(-16.0, -7.0, clampf(speed_ratio, 0.0, 1.0))
+	_engine.pitch_scale = clampf(0.75 + effort * 1.45, 0.72, 2.35) * vehicle.pitch
+	_engine.volume_db = lerpf(-16.0, -7.0, clampf(effort, 0.0, 1.0))
 
 	if boosting:
 		if _rocket.stream != _streams.get("rocket_loop"):

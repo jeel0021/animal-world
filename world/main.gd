@@ -7,6 +7,7 @@ const WeatherMgrScript := preload("res://scripts/weather_manager.gd")
 const CameraRigScript := preload("res://scripts/camera_rig.gd")
 const PlayerScript := preload("res://scripts/player_controller.gd")
 const VehicleScript := preload("res://scripts/vehicle_controller.gd")
+const Vehicles := preload("res://scripts/vehicles.gd")
 const BystanderScript := preload("res://scripts/bystander.gd")
 const BumpsScript := preload("res://scripts/bumps.gd")
 const Commands := preload("res://scripts/commands.gd")
@@ -109,10 +110,11 @@ func _build_player_and_vehicles() -> void:
 	add_child(player)
 
 	var bike := _create_vehicle("motorcycle", Ground.SPAWN + Vector3(-3.0, 0.0, -3.0), 0.0)
-	var auto_v := _create_vehicle("auto_rickshaw", Ground.SPAWN + Vector3(3.5, 0.0, -3.0), 0.0)
+	_create_vehicle("auto_rickshaw", Ground.SPAWN + Vector3(3.5, 0.0, -3.0), 0.0).set_rocket_booster(true)
+	_create_vehicle("hatchback", Ground.SPAWN + Vector3(7.0, 0.0, -3.0), 0.0)
+	_create_vehicle("jeep", Ground.SPAWN + Vector3(-7.0, 0.0, -3.0), 0.0)
 	bike.set_rocket_booster(bool(save_mgr.get_value("rocket_booster", false)))
 	bike.set_monster_tyres(bool(save_mgr.get_value("monster_tyres", false)))
-	auto_v.set_rocket_booster(true)
 
 
 ## Two practice partners: a bear that hits back and a doe that runs away.
@@ -139,7 +141,6 @@ func _create_vehicle(kind: String, pos: Vector3, yaw: float) -> CharacterBody3D:
 	v.name = "Vehicle_" + kind
 	v.audio_mgr = audio_mgr
 	v.weather_mgr = weather_mgr
-	v.camera_ref = cam_rig.camera
 	v.position = pos
 	v.rotation.y = yaw
 	v.stunt_landed.connect(func(air_t: float, dist: float):
@@ -207,7 +208,7 @@ func _on_spawn_vehicle(kind: String) -> void:
 			break
 	var ref_node: Node3D = active_vehicle if active_vehicle != null else player
 	var fwd := -ref_node.global_transform.basis.z
-	var spawn_at := ref_node.global_position + fwd * 3.8
+	var spawn_at: Vector3 = ref_node.global_position + fwd * (2.2 + Vehicles.VEHICLES[kind].box.z / 2.0)
 	spawn_at.y = 0.25
 	if target_veh == null:
 		target_veh = _create_vehicle(kind, spawn_at, ref_node.global_rotation.y)
@@ -219,7 +220,7 @@ func _on_spawn_vehicle(kind: String) -> void:
 		target_veh.reset_physics_interpolation()
 	audio_mgr.play_sfx("wrench", -8.0)
 	save_mgr.set_value("vehicle", kind)
-	commands.say("Spawned %s" % ("Motorcycle" if kind == "motorcycle" else "Auto-Rickshaw"))
+	commands.say("Spawned %s" % Vehicles.VEHICLES[kind].say)
 
 
 func _on_toggle_booster() -> void:
@@ -227,7 +228,7 @@ func _on_toggle_booster() -> void:
 	if v == null:
 		commands.say("Move near a vehicle first")
 		return
-	var next_on := not bool(v.rocket_enabled)
+	var next_on := not bool(v.upgrades.rocket)
 	v.set_rocket_booster(next_on)
 	save_mgr.set_value("rocket_booster", next_on)
 	audio_mgr.play_sfx("wrench", -7.0)
@@ -239,7 +240,7 @@ func _on_toggle_monster() -> void:
 	if v == null:
 		commands.say("Move near a vehicle first")
 		return
-	var next_on := not bool(v.monster_enabled)
+	var next_on := not bool(v.upgrades.monster)
 	v.set_monster_tyres(next_on)
 	save_mgr.set_value("monster_tyres", next_on)
 	audio_mgr.play_sfx("wrench", -7.0)
@@ -259,7 +260,7 @@ func _nearest_vehicle(max_dist: float) -> CharacterBody3D:
 
 func _on_enter_exit() -> void:
 	if active_vehicle != null:
-		var exit_pos := active_vehicle.global_position + active_vehicle.global_transform.basis.x * -1.7 + Vector3(0.0, 0.2, 0.0)
+		var exit_pos: Vector3 = active_vehicle.global_position + active_vehicle.global_transform.basis.x * (active_vehicle.half_size.x + 0.7) + Vector3(0.0, 0.2, 0.0)
 		var yaw := active_vehicle.global_rotation.y
 		active_vehicle.set_driver_active(false)
 		player.dismount_vehicle(self, exit_pos, yaw)
@@ -275,8 +276,7 @@ func _on_enter_exit() -> void:
 	active_vehicle = near
 	player.mount_vehicle(near, near.seat_driver, near.get_drive_anim())
 	near.set_driver_active(true)
-	var dist := 4.4 if near.vehicle_kind == "motorcycle" else 5.6
-	cam_rig.set_target(near, dist, 1.55, true)
+	cam_rig.set_target(near, near.data.view, 1.55, true)
 	cam_rig.reset_behind_target()
 
 

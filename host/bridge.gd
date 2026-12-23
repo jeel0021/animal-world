@@ -47,7 +47,7 @@ func _command(cmd: Dictionary) -> void:
 	match cmd.get("action"):
 		"screen": _screen(str(value))
 		"spawn":
-			if value in ["motorcycle", "auto_rickshaw"]:
+			if world.Vehicles.VEHICLES.has(value):
 				commands.spawn_vehicle_requested.emit(value)
 		"rocket": commands.toggle_booster_requested.emit()
 		"monster": commands.toggle_monster_requested.emit()
@@ -151,8 +151,8 @@ func _publish() -> void:
 		"foe": not driving and world.foe_near(), "grit": snappedf(p.reactions.grit / p.Reactions.GRIT, 0.05),
 		"others": world.bystanders.map(func(person): return person._current_anim),
 		"near": not driving and world._nearest_vehicle(world.ENTER_REACH) != null,
-		"rocket": v != null and v.rocket_enabled, "monster": v != null and v.monster_enabled,
-		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.boost_heat if driving else 0,
+		"rocket": v != null and v.upgrades.rocket, "monster": v != null and v.upgrades.monster,
+		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.upgrades.heat if driving else 0,
 		"weather": world.weather_mgr.current_mood, "quality": world.weather_mgr.current_quality,
 		"fps": Engine.get_frames_per_second(), "hero": p.current_char, "loading": world.loading,
 		"clip": p._current_anim, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),

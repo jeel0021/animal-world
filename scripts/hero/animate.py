@@ -123,9 +123,11 @@ def seated(sock, peg, extra):
                  pegs=peg, armL=arm, armR=arm, curl=74, thumb=26, breath=.8*sin(t), tail=extra['tail'], taz=extra['taz'], tailw=(extra.get('wag', 4), t), lid=blink(f, 30), splay=extra.get('splay', .25), shrug=0)
         return o
     return at
-GRIP_BIKE, GRIP_AUTO = (.273, -.654, .933), (.273, -.615, .98)
-bike = seated(GRIP_BIKE, (.262, -.19, .217), dict(lean=(14, 12, 10) if not FEM else (17, 15, 12), tail=(14, 4, 10, 48), taz=(0, 0, 8, 16)))
-auto = seated(GRIP_AUTO, (.22, -.375, .224), dict(lean=(9, 10, 9) if not FEM else (13, 14, 11), tail=(4, 4, -56, 14), taz=(84, 98, 100, 66), wag=2, splay=.12, back=-.09))
+# hand and foot places from the seat of each model in scripts/models, with the seat at .625
+GRIP_BIKE, GRIP_AUTO, GRIP_CAR = (.27, -.552, .829), (.27, -.426, .962), (.185, -.42, .915)
+bike = seated(GRIP_BIKE, (.225, -.22, .12), dict(lean=(14, 12, 10) if not FEM else (17, 15, 12), tail=(14, 4, 10, 48), taz=(0, 0, 8, 16)))
+auto = seated(GRIP_AUTO, (.20, -.40, .28), dict(lean=(9, 10, 9) if not FEM else (13, 14, 11), tail=(4, 4, -56, 14), taz=(84, 98, 100, 66), wag=2, splay=.12))
+car = seated(GRIP_CAR, (.13, -.42, .28), dict(lean=(-2, 3, 5) if not FEM else (0, 5, 6), tail=(4, 4, -56, 14), taz=(-84, -98, -100, -66), wag=2, splay=.10))   # the tail lies between the seats, not through the door
 def idle(f):
     t = 2*pi*f/72; fem = 1 if FEM else 0
     return dict(hips=((.012+.012*fem)*sin(t), 0, -.012-.003*sin(2*t)), hipsR=(0, 0, (1.2+1.3*fem)*sin(t)), spine=(1, 0, -(.8+.9*fem)*sin(t)), chest=(0, 1.5*sin(t), -.5*sin(t)), breath=1.6*sin(2*t), head=(1.2*sin(2*t+.6), 5*sin(t+.5), 1.5*sin(t)),
@@ -202,7 +204,7 @@ CLIPS = {
  'run': (17, gait('run', 17, (-6, -18, -2, 30), lift=1.05, lean=4, swing=1.35), 1), 'sprint': (14, gait('run', 14, (-4, -16, 8, 42), reach=1.14, lift=1.3, lean=13, swing=1.6), 1),
  'jump_start': (10, keyed([(0, {}), (6, cr), (10, launch)]), 0), 'jump_air': (16, keyed([(0, launch), (7, fly), (16, {**fly, 'footL': (0, .10, .10, 8, 5), 'footR': (0, -.04, .08, 14, 5), 'armL': (24, 44, 30, 0), 'armR': (24, 44, 30, 0)})]), 0),
  'jump_land': (10, keyed([(0, {**fly, 'hips': (0, 0, -.02), 'footL': (0, .06, .0, 8, 5), 'footR': (0, -.02, .0, 8, 5), 'armL': (24, 44, 30, 0), 'armR': (24, 44, 30, 0)}), (4, {**cr, 'armL': (12, 30, 34, 0), 'armR': (12, 30, 34, 0)}), (10, {})]), 0),
- 'drive_bike': (48, bike, 1), 'drive_auto': (48, auto, 1), 'enter_exit': (40, enter, 0), 'sit_passenger': (48, sit, 1),
+ 'drive_bike': (48, bike, 1), 'drive_auto': (48, auto, 1), 'drive_car': (48, car, 1), 'enter_exit': (40, enter, 0), 'sit_passenger': (48, sit, 1),
  'emote_roar': (48, keyed([(0, {}), (10, rb(hips=(0, .02, -.05), hipsR=(10, 0, 0), spine=(10, 0, 0), chest=(12, 0, 0), head=(12, 0, 0), armL=(20, 20, 70, 0), armR=(20, 20, 70, 0), curl=60, lid=.5, tail=(-20, -44, -20, 40))),
    (17, rb(hips=(0, -.03, -.03), hipsR=(-6, 0, 0), spine=(-9, 0, 0), chest=(-12, 0, 0), neck=(4, 0, 0), head=(-6, 0, 0), jaw=27, armL=(38, 62, 72, 0), armR=(38, 62, 72, 0), curl=38, brow=8, ear=-24, lid=.25, tail=(-8, 14, 48, 70), taz=(0, -10, -18, -26), shrug=8, footL=(.04, 0, 0, 0, 12), footR=(.04, 0, 0, 0, 12))),
    (34, rb(hips=(0, -.03, -.035), hipsR=(-6, 0, 0), spine=(-8, 0, 0), chest=(-11, 0, 0), neck=(4, 6, 0), head=(-4, 8, 0), jaw=24, armL=(40, 66, 76, 0), armR=(40, 66, 76, 0), curl=44, brow=8, ear=-24, lid=.3, tail=(-8, 14, 48, 70), taz=(0, 10, 18, 26), shrug=8, footL=(.04, 0, 0, 0, 12), footR=(.04, 0, 0, 0, 12))), (48, {})]), 0),
