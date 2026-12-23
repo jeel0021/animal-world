@@ -8,7 +8,7 @@ The lead agent gives out these tasks, checks every result again and merges it. A
 2. Work only in your own checkout and only on the files your task owns. Need a change anywhere else? Do not make it. Describe it in your report.
 3. Never edit, by hand or by script, a check or its limits: `check_model.py`, `quality.py`, `quality.json`, `check_motion.py`, `app_test.py`, `lint.sh`. A check that fails means the model is wrong. If you believe the check is wrong, prove it in the report and leave the item open. Running a check may change `quality.json` in your checkout. Do not commit that file.
 4. Never make a thing pass by leaving a part out, hiding a face, shrinking it, swapping its picture, or painting it one flat colour.
-5. The picture in `concept/` is the law: same shape, parts, colours and proportions. If a picture is unclear or missing something, say so. Never invent, and never change a picture.
+5. No model without all its views: front, right, back, left, top, and bottom when it can be seen. A missing view goes back to the lead. The pictures in `concept/` are the law: same shape, parts, colours and proportions. If a picture is unclear or missing something, say so. Never invent, and never change a picture.
 6. Open every check picture and every render yourself. For each item write one line in the report: what you looked at, what was wrong, what you changed. "Passed" without that line counts as not done.
 7. Fix the build script, not the output. Running the script from a clean checkout must give the same result.
 8. No Godot window, no emulator, no app build, no downloads, no new tools or packages, no asset from the internet.
@@ -43,7 +43,7 @@ The author looked at the island buildings and rejected them. The automatic check
 1. Top: the roof is the roof of the top picture. Real parapet with thickness and a floor behind it, real slopes, hips, domes, sheets. Never wall paint, never blurry, never one empty colour.
 2. Everything that stands out in the picture stands out in the model: stairs, ladders, rails, pipes, balconies, canopies, posts, brackets, planters, pots, chimneys, awnings, drums. It is built, at its place, once, and touches what carries it. Its flat drawing on the wall behind is covered with clean wall paint, so nothing shows twice.
 3. Front and side renders lie on the picture: same outline within 2 percent, same windows and doors, straight lines straight.
-4. Sides of posts, steps, planters and beams wear their own material, not a slice of wall or window. The back wall is a sensible back: windows and ledges in natural proportions, not the side stretched wide. Split it into pieces of natural width.
+4. Sides of posts, steps, planters and beams wear their own material, not a slice of wall or window. The back wears the back picture and the left side the left picture, `<name>_back.webp`. `back()` and `side()` take them by themselves once the file is there and `reach` is set.
 5. No light lines, slits, floating slabs or torn corners between parts. Parts go into each other by 2 to 4 cm.
 6. The paint is equally sharp everywhere a person can stand near. No piece is blown up.
 7. Triangles: small house 700, tower or hall 1,000, landmark 1,800, ship, crane, airliner 2,000. Spend them on what is seen, not on hidden faces. One atlas of 1024. A landmark may use 2048 when 1024 is visibly blurred, say so.

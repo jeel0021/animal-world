@@ -33,6 +33,8 @@ A script that will be used again goes in `scripts/`. Everything else goes in `tm
 
 **Images.** Pictures come first, for everything: concept, then model, then its place in the game. A picture is made from a prompt that the author passes on or the lead agent sends. Mesh, UV, rig, materials, animation and code are built in this project. Prompts wait in [prompts](concept/prompts.md).
 
+**All views.** Must follow, for every object in the game, by the author's order. Before anything is modelled, the image agent draws it with its image tool as an engineering drawing: **front, right, back, left and top**, and the **bottom** whenever it can be seen from below. All views at one scale and matching each other. A view that is missing is ordered first. No agent guesses it, stretches another view over it, or mirrors a side instead. See [source pictures](doc/workflow.md#source-pictures).
+
 **Quality.** This applies to every object in the game, without being asked. Build by the drawing rules and pass the quality check in [workflow](doc/workflow.md): closed corners, clean mask, even UV, nothing sticking out. The app does not build while a model is unchecked. Look at its check picture from all four corners before calling it done, and never loosen the check to pass.
 
 **Contact.** Everything a body uses or stands on is really touched: hands, feet, hips, wheels and ground. Follow Contact in [workflow](doc/workflow.md) for every new thing.
