@@ -808,7 +808,7 @@ def casement(h, place, l, r, top, spring, apex, foot, paint, stone, thick, out, 
 
 def mahal():
     h = Hull('Mahal', 'mahal', 'mahal', 24, wall=1000, size=2048)
-    stone, dark, slabs = h.swatch(318, 516, 620, 521), h.swatch(434, 730, 500, 738), h.swatch(524, 194, 680, 266, 'top'); X0, X1, D0, D1 = 125, 811, 9, 407; body = (X0, X1, D0, D1); P = (296.5, 639.5)
+    stone, dark, slabs = h.swatch(318, 516, 620, 521), h.swatch(434, 730, 500, 738), h.swatch(524, 194, 680, 266, 'top'); X0, X1, D0, D1 = 125, 811, 9, 407; body = (X0, X1, D0, D1); P = (252, 466.5, 679.5) if h.far else (296.5, 639.5)
     def behind(q, n=None):
         """Without a back picture the back wears the side view twice, each time round its window."""
         if h.far: return h.back(q)
@@ -841,8 +841,13 @@ def mahal():
     for top, spring, apex, foot, xs in ((380, 425, 387, 501, ((168, 265), (672, 768))), (563, 617, 575, 692, ((168, 265), (672, 768))), (768, 822, 778, 907, ((157, 245), (269, 355), (582, 668), (695, 780)))):
         rows = (top, spring, apex, foot)
         for l, r in xs: casement(h, lambda u, y: (u, y, D0-5), l, r, *rows, h.front, stone, (0, 5), (0, -1, 0), lambda a, b, y, z: h.box(a, b, y, z, D0-11, D0, stone, h.front), foils)
-        for c in P: casement(h, lambda u, y: (u, y, D1+5), c-48, c+48, *rows, behind, stone, (0, -5), (0, 1, 0), lambda a, b, y, z: h.box(a, b, y, z, D1, D1+11, stone, None, None, behind), foils)
-        for x, o in ((X0, -1), (X1, 1)): casement(h, lambda u, y: (x+5*o, y, u), 156, 253, *rows, h.side, stone, (-5*o, 0), (o, 0, 0), lambda a, b, y, z: h.box(*sorted((x, x+11*o)), y, z, a, b, stone, None, h.side), foils)
+        for c in P:
+            if c == 466.5 and top == 768: continue   # a door stands there
+            casement(h, lambda u, y: (u, y, D1+5), c-48, c+48, *rows, behind, stone, (0, -5), (0, 1, 0), lambda a, b, y, z: h.box(a, b, y, z, D1, D1+11, stone, None, None, behind), foils)
+        for x, o in ((X0, -1), (X1, 1)): casement(h, lambda u, y: (x+5*o, y, u), *((163, 261) if h.far and o < 0 else (156, 253)), *rows, h.side, stone, (-5*o, 0), (o, 0, 0), lambda a, b, y, z: h.box(*sorted((x, x+11*o)), y, z, a, b, stone, None, h.side), foils)
+    if h.far:
+        for a, b, y, z, o in ((418, 432, 824, 944, 6), (499, 513, 824, 944, 6), (415, 516, 801, 812, 10), (418, 513, 811, 826, 6), (418, 432, 943, 978, 12), (499, 513, 943, 978, 12), (415, 516, 976, h.g, 16)): h.box(a, b, y, z, D1, D1+o+(8 if y > 940 else 0), stone, None, None, h.back)
+        put(h, [(432, 978, 416), (499, 978, 416), (499, 943, 416), (432, 943, 416)], h.back, (0, 1, 0))
     # Balconies: slab on four scrolled brackets, six columns, scalloped arches, lattice rails and a moulded roof.
     wear = lambda k: lambda q, n=None: h.A.face('side', [(h.w+p.y/h.s, h.g-p.z/h.s+k) for p in q])
     cover = aim(h, 243, 428, 528, 478, 299, 638, -57, 0)
@@ -873,7 +878,7 @@ def mahal():
     # Terrace: tiled floor, lattice parapet, posts with balls.
     F = 322; tiled(h, [(129, F, 14), (807, F, 14), (807, F, 397), (129, F, 397)], 4, 5, slabs, (0, 0, 1)); rail = lambda q, n: stone(q, n) if abs(n.z) > .5 else h.front(q) if abs(n.y) > .5 else h.side(q)
     for a, b, c, d in ((X0, X1, 6, 14), (X0, X1, 397, 405), (121, 129, 10, 401), (807, 815, 10, 401)): h.box(a, b, 290, 337, c, d, rail)
-    for x, d in [(x, 10) for x in (125.5, 228.5, 363, 574, 710, 811)]+[(x, 401) for x in (125.5, 320, 607, 811)]+[(x, d) for x in (125.5, 811) for d in (108, 303)]:
+    for x, d in [(x, 10) for x in (125.5, 228.5, 363, 574, 710, 811)]+[(x, 401) for x in ((125.5, 228.5, 363, 574, 710, 811) if h.far else (125.5, 320, 607, 811))]+[(x, d) for x in (125.5, 811) for d in (108, 303)]:
         s = x if x in (125.5, 228.5, 363, 574, 710, 811) else 363
         column(h, x, d, [(281, 8.7), (326, 8.7), (326.5, 11), (337, 11)], 4, s); column(h, x, d, [(267, 1), (271, 5.5), (277, 6.5), (282, 3)], 5, s, caps=False)
     # Great dome on its drum.
