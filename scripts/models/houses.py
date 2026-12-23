@@ -38,12 +38,62 @@ def shop_house():
     spare(h, 'room', room, .5); spare(h, 'plain', tiled(evened(art(h, 935, 540, 1224, 665), .6), 578), .6); spare(h, 'band', tiled(art(h, 128, 508, 186, 530), 592), .5)
     for a, b, q in ((150, 174, 128), (664, 688, 688)): stamp(h, tiled(art(h, q, 655, q+16, 722), 24), a, 655, b, 722)
     plaster, stone, wood, iron = h.swatch(960, 200, 1140, 280, 'side'), h.swatch(930, 951, 1400, 970, 'side'), h.swatch(200, 487, 632, 499), h.swatch(180, 585, 660, 592); strips = [(930, 1405), (1405, 1302)]
+    # The left elevation ends its plaster at column 1303. The pole and balcony belong to the projecting parts.
+    far = picture('buildings/shop_house_back.webp')
+    def left_wall(q, n):
+        if n.x > 0: return h.side(q, n)
+        return wear(h, 836, 127, 1302, 944, 'left')(q, n)
+    def reveal(q, n):
+        if n.x > 0: return h.side(q, n)
+        return [h.A.uv('left', 1250-p.y/h.s, g+1-p.z/h.s) for p in q]
+    # The raised belt uses the continuous stone strip, without the end of the balcony.
+    spare(h, 'belt', far[510:531, 121:712], .6)
+    stamp(h, far[477:501, 129:703], 129, 508, 703, 532, 'back')
+    stamp(h, far[477:501, 836:1302], 836, 508, 1302, 532, 'left')
+    def belt(q, n):
+        return h.side(q, n) if n.x > 0 else wear(h, 0, 0, 591, 21, 'belt')(q, n)
+    # Keep the original joinery separate from the plaster behind it.
+    col, row = there(h)
+    for name, l, t, r, b in (('door', 496, 642, 638, 945), ('shutter1', 222, 268, 355, 432),
+                             ('shutter2', 484, 268, 615, 432), ('grille', 216, 862, 265, 911)):
+        spare(h, name, far[t:b, l:r], .70)
+        stamp(h, far[t:b, 323:465] if name == 'door' else far[t:b, 360:480], l, t, r, b, 'back')
+    spare(h, 'eaves', far[147:189, 149:683], .72)
+    brackets = (167, 229, 289, 355, 418, 483, 546, 606, 665)
+    for x in brackets:
+        stamp(h, far[193:215, x-9:x+9], x-9, 167, x+9, 189, 'back')
+    stamp(h, far[189:206, 149:683], 149, 150, 683, 167, 'back')
+    # Four courses of boards, each sampled at its own depth from the strip visible in plan.
+    plan = picture('buildings/top_10.webp')
+    boards = np.concatenate([plan[433:459, 191:377], plan[433:459, 392:568]], 1)
+    spare(h, 'boards', np.concatenate([np.roll(boards, k, 1) for k in (0, 87, 195, 52)]), .95)
     # Walls, ground floor standing out, ledges and plinth.
-    slab(h, 127, 705, 126, 943.3, 0, 479, plaster, h.front, h.side, skip='tbu'); rear(h, 127, 705, 126, 943.3, 479, strips)
-    slab(h, 127, 705, 529.7, 655, -11, .3, plaster, place(h, 'plain', 127, 530, 'x'), h.side, skip='b')
-    for a, b in ((127, 196), (523, 546), (643, 705)): slab(h, a, b, 654.7, 943.3, -11, .3, plaster, h.front, h.side if b != 546 else plaster, skip='btu')
-    slab(h, 120, 712, 508, 530, -14, 486, stone, place(h, 'band', 120, 508, 'x'), h.side, skip='b'); rear(h, 120, 712, 508, 530, 486, strips)
+    slab(h, 127, 705, 126, 943.3, 0, 479, plaster, h.front, left_wall, skip='tbu'); rear(h, 127, 705, 126, 943.3, 479, strips)
+    slab(h, 127, 705, 529.7, 655, -11, .3, plaster, place(h, 'plain', 127, 530, 'x'), reveal, skip='b')
+    for a, b in ((127, 196), (523, 546), (643, 705)): slab(h, a, b, 654.7, 943.3, -11, .3, plaster, h.front, reveal if a == 127 else h.side if b != 546 else plaster, skip='btu')
+    slab(h, 120, 712, 508, 530, -14, 486, stone, place(h, 'band', 120, 508, 'x'), belt, wear(h, 0, 0, 591, 21, 'belt'))
     slab(h, 121, 711, 943, g, -20, 485, stone, h.front, h.side, skip='b'); rear(h, 121, 711, 943, g, 485, strips)
+    # Rear joinery. The shutters and door sit behind the inner edges of the stone frames.
+    for name, l, r, t, b, inset in (('shutter1', 222, 355, 268, 432, 14), ('shutter2', 484, 615, 268, 432, 14),
+                                    ('door', 496, 638, 642, 945, 15)):
+        base = 0 if name == 'door' else inset
+        def frame(u, v, w, z, depth, skip=''):
+            slab(h, col(w), col(u), row(v), row(z), 478.7, depth, stone,
+                 back=wear(h, u-l, v-t, w-l, z-t, name), skip='f'+skip)
+        frame(l+inset, t+inset, r-inset, b-base, 481, 'lrtu')
+        frame(l, t, r, t+inset, 488)
+        for a in (l, r-inset): frame(a, t+inset, a+inset, b-base, 488, 'tu' if base else 't')
+        if base: frame(l, b-base, r, b, 489)
+    # The round vent has a metal return and a grating facing the yard.
+    vent = h.swatch(2, 17, 6, 32, 'grille')
+    rings = [[h.at(col(240.5+24*math.cos(i*math.tau/16)), row(886.5+24*math.sin(i*math.tau/16)), d)
+              for i in range(16)] for d in (478.7, 485)]
+    h.m.loft(rings, lambda q, n: wear(h, 0, 0, 49, 49, 'grille')(q, n) if n.y > .9 else vent(q, n))
+    # Back ledge and its nine short timber brackets under the cornice.
+    slab(h, col(683), col(149), 149.7, row(167), 478.7, 491, wood, back=wear(h, 0, 0, 534, 20, 'eaves'), skip='ft')
+    for x in brackets:
+        slab(h, col(x+7), col(x-7), row(166), row(189), 478.7, 490, wood,
+             back=wear(h, x-156, 20, x-142, 42, 'eaves'), skip='ft')
     # Roof with its wall, cornice and hatch.
     roof = deck(h, 162, 38, 606, 429, 111, 720, -26, 492); slab(h, 111, 720, 126, 150, -26, 492, stone, h.front, h.side, skip='b', top=roof); rear(h, 111, 720, 126, 150, 492, strips)
     crown(h, 128, 703, 48, 126.3, -8, 484, (26, 27, 29, 30), 118, h.front, h.side, None, roof, plaster, roof); rear(h, 128, 703, 48, 126.3, 484, strips); slab(h, 497, 637, 109, 118.3, 267, 408, stone, top=roof, skip='u')
@@ -56,8 +106,8 @@ def shop_house():
         both(h, [h.at(c+x, y, -64) for x, y in k][::-1], h.front)
     for x, n in ((203, 1), (631, -1)):
         slab(h, x-5, x+5, 392, 480.3, -52.3, .3, wood, None, lattice, skip='fbu'); both(h, [h.at(x, y, d) for d, y in ((-52, 190), (0, 190), (0, 276), (-10, 262), (-25, 252), (-38, 262), (-46, 286), (-52, 300))], wear(h, 312, 192, 404, 290))
-    h.section(148, 684, [(.3, 146), (-98, 165), (-98, 184), (-74, 190), (.3, 190)], lambda q, n: wear(h, 180, 435, 590, 463, 'top')(q, n) if n.z > .5 else h.front(q) if n.y < -.8 else wood(q, n), h.side)
-    for a, b in ((210, 242), (402, 432), (590, 622)): h.section(a, b, [(.3, 506.7), (-68, 506.7), (-62, 532), (-34, 548), (-14, 576), (.3, 576)], h.front, h.side)
+    h.section(148, 684, [(.3, 146), (-98, 165), (-98, 184), (-74, 190), (.3, 190)], lambda q, n: wear(h, 0, 0, 362, 104, 'boards')(q, n) if n.z > .5 else h.front(q) if n.y < -.8 else wood(q, n), h.side)
+    for a, b in ((210, 242), (402, 432), (590, 622)): h.section(a, b, [(.3, 506.7), (-68, 506.7), (-62, 532), (-34, 548), (-14, 576), (.3, 576)], lambda q, n: h.front(q) if n.y < -.35 else wood(q, n), h.side)
     # Awning on its frame.
     awning(h, (168, 669, 592, -18), (168, 669, 632, -98, 656), 11, h.front, h.swatch(180, 600, 660, 618))
     for x in (168, 669): both(h, [h.at(x, y, d) for d, y in ((-18, 592), (-98, 632), (-101.4, 645), (-96, 657), (-87, 650), (-78, 656), (-70, 640), (-18, 624))], wear(h, 200, 606, 300, 654), wear(h, 200, 606, 300, 654))   # its end hangs over the bar and is open to the wall behind
