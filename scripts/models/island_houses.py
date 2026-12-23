@@ -559,6 +559,89 @@ def lake_house():
     h.solid(76, 799, 346, 0, 320, 621); h.solid(66, 808, 621, -120, 332, 647)
     return h
 
+def hip(h, eave, ridge, lip, paints, soffit, rows, tiles, radius=8, cells=(4, 3)):
+    """Group 2. Hipped tile roof. eave: (left, right, front, back, row), ridge: (left, right, depth, row). paints from above for front, right, back, left.
+    lip: rows of the edge under the tiles, rows: the picture rows it wears in front and side view, tiles: sample for the round tiles on ridge and hips."""
+    x0, x1, d0, d1, y = eave; a, b, d, z = ridge; E = [(x0, y, d0), (x1, y, d0), (x1, y, d1), (x0, y, d1)]; A, B = (a, z, d), (b, z, d)
+    for q, p in zip(([E[0], E[1], B, A], [E[1], E[2], B], [E[2], E[3], A, B], [E[3], E[0], A]), paints): put(h, q, p, (0, 0, 1))
+    for i, o in enumerate(((0, -1), (1, 0), (0, 1), (-1, 0))):
+        p, q = E[i], E[(i+1) % 4]; put(h, [p, q, (q[0], y+lip, q[2]), (p[0], y+lip, p[2])], moved(h, 0, rows[i % 2]-y-lip, 'side' if i % 2 else 'front'), (*o, 0))
+    tiled(h, [(p[0], y+lip, p[2]) for p in E], *cells, soffit, (0, 0, -1))
+    for p, q in [(A, B)]+[(A if e[0] == x0 else B, e) for e in E]: h.m.tube([h.at(p[0], p[1]-1, p[2]), h.at(q[0], q[1]-1, q[2])], radius*h.s, 5, tiles)
+
+def wedge(h, x, d, o, top, foot, wide, reach, paint):
+    """Group 2. Bracket under an eave or a ledge: it stands on the wall at x, d and leans out along o = (x, depth)."""
+    s, w = (o[1], o[0]), wide/2; p = lambda k, y, e: (x+s[0]*w*k+o[0]*e, y, d+s[1]*w*k+o[1]*e)
+    put(h, [p(-1, top, reach), p(1, top, reach), p(1, foot, .25*reach), p(-1, foot, .25*reach)], paint, (*o, 0)); put(h, [p(-1, foot, .25*reach), p(1, foot, .25*reach), p(1, foot, 0), p(-1, foot, 0)], paint, (0, 0, -1))
+    for k in (-1, 1): put(h, [p(k, top, 0), p(k, top, reach), p(k, foot, .25*reach), p(k, foot, 0)], paint, (s[0]*k, s[1]*k, 0))
+
+def leaves(h, x, y, d, count, long, high, paint, droop=.05, turn=0):
+    """Group 2. A plant of real leaves round one root. Each leaf is seen from both sides."""
+    for i in range(count):
+        t = math.tau*(i+turn)/count; k = (.7, 1, .85)[i % 3]; c, s = math.cos(t)*long*k, math.sin(t)*long*k; w = long*.2; u = high*(1.25-.45*k)
+        a, m, e = (x, y, d), (x+.5*c, y-.8*u, d+.5*s), (x+c, y-u*(1-droop), d+s); l, r_ = (m[0]-math.sin(t)*w, m[1]+w*.3, m[2]+math.cos(t)*w), (m[0]+math.sin(t)*w, m[1]+w*.3, m[2]-math.cos(t)*w)
+        for up in (1, -1):
+            if up < 0: m = (m[0], m[1]+3, m[2])   # the lower side lies a little deeper, so both sides stay
+            for q in ([a, r_, m], [a, m, l], [r_, e, m], [m, e, l]): put(h, q, paint, (-c*.2*up, -s*.2*up, up))
+
+def arch(l, r, spring, top, foils=((0, 0), (.02, .35), (.16, .52), (.3, .8), (.5, 1))):
+    """Group 2. Points of a scalloped arch from left to right: (column, row)."""
+    half = [(f, spring+(top-spring)*g) for f, g in foils]; return [(l+(r-l)*f, y) for f, y in half]+[(r-(r-l)*f, y) for f, y in half[-2::-1]]
+
+def beach_house():
+    h = Hull('BeachHouse', 'beach_house', 'beach_house', 8.6, wall=1201)
+    lime, clay, shade, red = h.swatch(276, 460, 284, 530), h.swatch(1222, 565, 1290, 640, 'side'), h.swatch(1222, 575, 1288, 636, 'side'), h.swatch(1212, 756, 1300, 826, 'side')
+    beam, stone, band = h.swatch(391, 299, 404, 327), h.swatch(90, 836, 238, 886), h.swatch(255, 537, 705, 556)
+    hip(h, (30, 915, -176, 305, 280), (265, 722, 94, 166), 14, (aim(h, 37, 233, 733, 417, 30, 915, -176, 94), aim(h, 585, 90, 733, 417, 722, 915, -176, 305), aim(h, 37, 57, 733, 233, 30, 915, 94, 305), aim(h, 37, 90, 184, 417, 30, 265, -176, 305)), beam, (294, 294), h.swatch(280, 163, 712, 172), 7, (3, 2))
+    for x in (265, 722): column(h, x, 94, [(135, 4), (143, 10), (151, 5), (156, 13), (170, 14)], 6, x)
+    # Walls: two wings in front, the recess of porch and balcony between them, two sides and the back.
+    for a, b in ((91, 256), (706, 853)):
+        for y, z in ((293, 534), (557, 835)): put(h, [(a, z, 0), (b, z, 0), (b, y, 0), (a, y, 0)], h.front, (0, -1, 0))
+    tiled(h, [(254, 534, 0), (708, 534, 0), (708, 293, 0), (254, 293, 0)], 7, 3, shade, (0, -1, 0)); tiled(h, [(254, 750, 0), (708, 750, 0), (708, 557, 0), (254, 557, 0)], 7, 3, shade, (0, -1, 0)); tiled(h, [(254, 835, 0), (708, 835, 0), (708, 748, 0), (254, 748, 0)], 4, 1, red, (0, -1, 0))
+    for a, b, y in ((305, 376, 364), (434, 520, 359), (585, 655, 364)):
+        put(h, [(a, 458, -2), (b, 458, -2), (b, y, -2), (a, y, -2)], h.front, (0, -1, 0)); put(h, [(a, 533, -2), (b, 533, -2), (b, 458, -2), (a, 458, -2)], moved(h, 0, -75), (0, -1, 0))
+    h.box(428, 534, 641, 833, -6, 0, h.swatch(430, 650, 434, 820), above(h, 827))
+    for x in (91, 853): put(h, [(x, 835, 0), (x, 835, 255), (x, 293, 255), (x, 293, 0)], h.side, (x-472, 0, 0))
+    rear(h, 91, 853, 293, 835, 255, 3, 4, 253)
+    for a, b, y, z in ((126, 234, 491, 503), (147, 237, 762, 772), (724, 830, 491, 503), (723, 813, 762, 772)): h.box(a, b, y, z, -9, 1, lime, h.front)
+    for x, o in ((91, -1), (853, 1)): h.box(*sorted((x, x+8*o)), 491, 503, 80, 188, lime, None, h.side)
+    # Red band round the house and the balcony floor.
+    h.box(81, 862, 533, 558, -8, 262, band, h.front, h.side, h.front); h.box(248, 711, 533, 558, -134, 2, band, h.front, h.side)
+    tiled(h, [(268, 558.3, -116), (695, 558.3, -116), (695, 558.3, 0), (268, 558.3, 0)], 4, 1, shade, (0, 0, -1))
+    # Porch below and balcony above: scalloped arches on real columns, one more arch at each side.
+    for top, spring, d, bays in ((293, 360, -121, ((284, 385, 333), (414, 544, 331), (574, 675, 333))), (556, 636, -127, ((284, 385, 582), (414, 546, 576), (576, 677, 582)))):
+        line = [(254, top), (254, spring)]
+        for l, r_, y in bays: line += arch(l, r_, spring, y)
+        h.push(line+[(708, spring), (708, top)], d, d+14, back='front', sides=h.side, under=clay, top=clay)
+        for x in (254, 694): h.section(x, x+14, [(d+13, top), (d+13, spring)]+[(p, y) for p, y in arch(-98, -4, spring, bays[0][2])]+[(1, spring), (1, top)], clay)
+    for x in (269, 399, 558, 689):
+        column(h, x, -112, [(358, 16), (368, 12), (444, 11), (457, 15)], 6, x, caps=False); column(h, x, -112, [(456, 15), (534, 15)], 4, x, caps=False); h.m.face([h.at(x+a, 456, -112+b) for a, b in ((-15, -15), (15, -15), (15, 15), (-15, 15))], lime, True)
+        column(h, x, -112, [(634, 20), (658, 15), (790, 14), (812, 20)], 6, x, caps=False); column(h, x, -112, [(810, 19), (834, 19)], 4, x)
+        h.solid(x-16, x+16, 300, -124, -92, 534); h.solid(x-16, x+16, 557, -124, -92, 834)
+    def rail(a, b, count):
+        (x, d), (z, e) = a, b
+        for y, t in ((463, 13), (525, 14)): h.bar((x, y, d), (z, y, e), t, lime)
+        for i in range(count): k = (i+.5)/count; h.bar((x+(z-x)*k, 468, d+(e-d)*k), (x+(z-x)*k, 520, d+(e-d)*k), 10, lime)
+    for a, b, n in ((283, 385, 5), (413, 544, 6), (572, 675, 5)): rail((a, -112), (b, -112), n)
+    for x in (264, 694): rail((x, -98), (x, 0), 5)
+    # Brackets under the eaves and the two small ledges of the wings.
+    for x in (264, 326, 396, 477, 556, 629, 696): wedge(h, x, -121, (0, -1), 293, 329, 14, 20, beam)
+    for x in (101, 177, 239, 725, 781, 844): wedge(h, x, 0, (0, -1), 293, 331, 14, 20, beam); wedge(h, x, 255, (0, 1), 293, 331, 14, 20, beam)
+    for x, o in ((91, -1), (853, 1)):
+        for d in (8, 69, 139, 199, 248): wedge(h, x, d, (o, 0), 293, 328, 14, 20, beam)
+        for d in (-108, -50): wedge(h, 254 if o < 0 else 708, d, (o, 0), 293, 328, 14, 20, beam)
+    for a, b, xs in ((98, 250, (125, 179, 228)), (710, 850, (735, 780, 824))):
+        h.box(a, b, 557, 571, -30, 1, h.swatch(102, 561, 246, 570), h.front)
+        for x in xs: wedge(h, x, 0, (0, -1), 570, 608, 15, 20, beam)
+    # Pots with real leaves.
+    green = h.swatch(345, 700, 362, 712)
+    for x in (334, 627): column(h, x, -44, [(769, 21), (786, 28), (802, 26), (833, 18)], 8, x, caps=False, dy=-4); h.m.face([h.at(x+20*math.cos(i*math.tau/8), 771, -44+20*math.sin(i*math.tau/8)) for i in range(8)], h.dark, True); leaves(h, x, 774, -44, 9, 50, 72, green)
+    plinth(h, 82, 861, 833, h.g, -138, 261, h.front, h.side, stone, 4, 2, (91, 853, 0, 255))
+    for i, (a, b, y, d) in enumerate(((376, 584, 833, -156), (366, 592, 850, -181), (351, 607, 869, -203))): h.box(a, b, y, h.g, d, -137, stone, above(h, 886)); h.solid(351, 607, y, d, d+25)
+    for y, z in ((534, 557), (834, h.g)): h.solid(81, 862, y, -135, 262, z)
+    for y, z in ((300, 534), (557, 834)): h.solid(90, 854, y, 0, 255, z)
+    return h
+
 def village_house():
     h = Hull('VillageHouse', 'village_house', 'village_house', 5.2, wall=1150)
     wood, dark = h.swatch(331, 492, 350, 632), h.swatch(150, 421, 215, 429); stone = h.swatch(76, 684, 304, 746); lime = h.swatch(196, 453, 296, 470); plaster = h.swatch(1246, 378, 1390, 440, 'side'); xs = (105, 338, 586, 820)
@@ -620,21 +703,6 @@ def hill_lodge():
         h.box(a, b, 829, h.g, -68, 0, stone, h.front)
         h.solid(a, b, 829, -68, 0)
     steps(h, 355, 611, 824, 0, 139, 4)
-    return h
-
-def beach_house():
-    h = Hull('BeachHouse', 'beach_house', 'beach_house', 8.6, wall=1201)
-    clay = h.swatch(1218, 336, 1282, 518, 'side')
-    h.bands(y0=161, y1=301, eps=6)
-    for x in (263, 722): h.box(x-10, x+10, 135, 167, 70, 90, clay, h.front)
-    xs = (269, 397, 559, 689)
-    for top, foot in ((300, 534), (557, 834)):
-        wall(h, 90, 854, top, foot, 255, [(x-20, x+20) for x in xs], clay)
-        porch(h, xs, 16, top, foot, -108, clay, 463 if top == 300 else None)
-    for y, z in ((534, 557), (834, h.g)):
-        h.box(81, 862, y, z, -135, 262, clay, h.front, h.side, h.back)
-        h.solid(81, 862, y, -135, 262, z)
-    steps(h, 350, 608, 837, -135, 69, 3)
     return h
 
 def farm_barn():
