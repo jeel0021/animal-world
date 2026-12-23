@@ -41,8 +41,44 @@ class Drawing:
         h, w = self.a.solid[n].shape
         return self.a.uv(n, x*w, y*h)
 
-    def sample(self, key, x, y):
-        return lambda pts, q: [self.uv(key, x, y)]*len(pts)
+    def unfold_edges(self, ob):
+        """A clipped silhouette can put three corners on a line. Unwrap those
+        triangles in their own plane on nearby solid paint in the same crop."""
+        mesh = ob.data
+        layer = mesh.uv_layers[0].data
+        patches = {}
+        for face in mesh.polygons:
+            loops = list(face.loop_indices)
+            a,b,c = [layer[i].uv.copy() for i in loops]
+            if abs((b-a).cross(c-a)) > 1e-12:
+                continue
+            u,v = (a+b+c)/3
+            for name,(x,y,sx,sy,l,t,r,bottom) in self.a.at.items():
+                if not name.startswith(self.name): continue
+                px,py = (u*self.a.size-x)/sx, ((1-v)*self.a.size-y)/sy
+                if -1 <= px <= r-l+1 and -1 <= py <= bottom-t+1:
+                    break
+            else:
+                raise ValueError((self.name,u,v))
+            if name not in patches:
+                mask = self.a.solid[name]
+                for radius in (5,3,2,1):
+                    windows = np.lib.stride_tricks.sliding_window_view(mask,(2*radius+1,)*2)
+                    rows,cols = np.where(windows.all(axis=(2,3)))
+                    if len(rows): break
+                patches[name] = rows+radius+.5,cols+radius+.5,radius
+            rows,cols,radius = patches[name]
+            i = ((rows-py)**2+(cols-px)**2).argmin()
+            pts = [mesh.vertices[j].co for j in face.vertices]
+            axis = max((p-pts[j-1] for j,p in enumerate(pts)),key=lambda e:e.length).normalized()
+            across = face.normal.cross(axis)
+            plane = np.array([(p.dot(axis),p.dot(across)) for p in pts])
+            plane -= (plane.min(0)+plane.max(0))/2
+            plane *= radius/np.abs(plane).max()
+            for j,(du,dv) in zip(loops,plane):
+                layer[j].uv = ((x+(cols[i]+du)*sx)/self.a.size,
+                               1-(y+(rows[i]+dv)*sy)/self.a.size)
+        mesh.update()
 
     def project(self, key, pts):
         def xy(p):

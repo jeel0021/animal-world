@@ -70,7 +70,7 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
         for i, (n, height, shapes) in enumerate(row):
             if n in drawings:
                 for key,(rgb,mask) in views(sname,i):
-                    crops[n+key] = (rgb,0,0,mask.shape[1],mask.shape[0],1)
+                    crops[n+key] = (rgb,0,0,mask.shape[1],mask.shape[0],1.75 if n=="Forklift" else 1)
                     extra[n+key] = mask
                 continue
             f, d = s.boxes[0][i], s.boxes[1][i]
@@ -158,8 +158,10 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
         print(f'PROP {n} {m.tris} triangles, {W:.2f} x {D:.2f} x {H:.2f} m')
     for n,(draw,w,d,h,k,budget) in drawings.items():
         mesh = Mesh(None)
-        draw(Drawing(mesh,A,n,w,d,h,k))
+        drawing = Drawing(mesh,A,n,w,d,h,k)
+        draw(drawing)
         ob = mesh.build(n,M,root)
+        drawing.unfold_edges(ob)
         bpy.context.view_layer.update()
         print('PROP',n,mesh.tris,tuple(round(x,4) for x in ob.dimensions))
         assert mesh.tris <= budget, n
