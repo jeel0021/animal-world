@@ -627,7 +627,7 @@ def factory():
 
 def blue_shed():
     """An open shed: eight steel posts on stone feet, beams, purlins and knee braces that carry a blue tin roof."""
-    def ready(rgb): raw = rgb.copy(); return dict(steel=(raw[466:642, 378:398].transpose(1, 0, 2), 1), beam=(raw[391:408, 140:328], 1), blue=(raw[338:383, 90:470], 1), under=(raw[338:383, 90:470]*np.array([.45, .45, .5]), .6), stone=(raw[666:690, 55:99], 1), lip=(raw[331:337, 100:400], 1), knee=(straight(raw, [(92, 451), (130, 412)], 9), 1.3))
+    def ready(rgb): raw = rgb.copy(); return dict(web=(tiles(raw, 145, 410, 322, 421, 956, 34), 1), flange=(tiles(raw, 145, 421, 322, 431, 956, 10), 1), steel=(raw[466:642, 378:398].transpose(1, 0, 2), 1), beam=(raw[391:408, 140:328], 1), blue=(raw[338:383, 90:470], 1), under=(raw[338:383, 90:470]*np.array([.45, .45, .5]), .6), stone=(raw[666:690, 55:99], 1), lip=(raw[331:337, 100:400], 1), knee=(straight(raw, [(92, 451), (130, 412)], 9), 1.3))
     h = Works('BlueShed', 'blue_shed', 'blue_shed', 7.5, wall=1080, ready=ready); steel, beam, blue, stone, lip, knee = [h.grain(n) for n in ('steel', 'beam', 'blue', 'stone', 'lip', 'knee')]; side = lambda q, n: h.side(q, n); L, R, F, B = 43, 1014, -13, 413
     rear = lambda q, n: h.back(q, n) if h.far else h.front(q); pick = lambda p: lambda q, n: h.front(q) if n.y < -.9 else rear(q, n) if n.y > .9 else side(q, n) if abs(n.x) > .9 else p(q, n)
     # Roof: tin with a turned-down skirt, open below, and a raised strip along the front and the back
@@ -647,10 +647,16 @@ def blue_shed():
             for y0, y1 in ((390, 407), (443, 463), (645, 663)): h.box(x-13.5, x+13.5, y0, y1, d-13, d+13, steel, h.front, side if i in (0, 3) else lambda q, n: [h.A.uv('front', 388+p.y/h.s-d, h.g-p.z/h.s) for p in q], behind)
             foot = lambda q, n, x=x: [h.A.uv('front', x+(p.x/h.s+h.cx-x)*.9, min(689, max(666, h.g-p.z/h.s))) for p in q]; h.box(x-25.5, x+25.5, 663, h.g, d-25.5, d+25.5, stone, foot, side, behind if h.far else foot); h.solid(x-13, x+13, 391, d-13, d+13)
             for m in (-1, 1):
-                if (i or m > 0) and (i < 3 or m < 0): h.rod((x+m*10, 457, d), (x+m*56, 407, d), 13, knee, 4)
-            m = 1 if d < 99 else -1; h.rod((x, 457, d+m*10), (x, 407, d+m*56), 13, knee, 4)
-    for x in posts: h.box(x-7, x+7, 391, 407, rows[0]+7, rows[1]-7, beam)
-    for d in (100, 200, 300): h.box(posts[0]-10, posts[3]+10, 374, 391.5, d-6, d+6, beam)
+                if (i or m > 0) and (i < 3 or m < 0): h.rod((x+m*10, 457, d), (x+m*61, 402, d), 13, knee, 4)
+            m = 1 if d < 99 else -1; h.rod((x, 457, d+m*10), (x, 402, d+m*61), 13, knee, 4)
+    # Long purlins bear on four transverse girders. Their webs reach the roof sheet.
+    web, flange = h.grain('web'), h.grain('flange')
+    for x in posts:
+        h.box(x-4, x+4, 374, 403, rows[0], rows[1], web)
+        h.box(x-10, x+10, 403, 407, rows[0]+7, rows[1]-7, flange)
+    for d in (13, 106, 200, 294, 387):
+        h.box(L+3, R-3, 340.5, 370, d-3, d+3, web)
+        h.box(L+3, R-3, 370, 374.5, d-9, d+9, flange)
     return h
 
 def hangar():
