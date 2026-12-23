@@ -1014,9 +1014,31 @@ def casement(h, place, l, r, top, spring, apex, foot, paint, stone, thick, out, 
     pane(h, [place(u, y) for u, y in pts], thick, paint, stone, out, False)
     if box: box(l-4, r+4, foot-.5, foot+9)
 
+def coping_ring(h, body, y, outer, inner, sample):
+    """Mitred stone courses. Keep the paving joints at the scale of the plan."""
+    a, b, c, d = body
+    def corners(w): return [(a-w, y, c-w), (b+w, y, c-w), (b+w, y, d+w), (a-w, y, d+w)]
+    outside, inside = corners(outer), corners(-inner)
+    l, t, r, z = sample
+    for i in range(4):
+        q = [outside[i-1], outside[i], inside[i], inside[i-1]]
+        count = max(1, round((V(q[1])-V(q[0])).length/(r-l)))
+        axis = (V(q[1])-V(q[0])).normalized()
+        width = (V(q[1])-V(q[0])).length/count
+        for j in range(count):
+            # Only the two corner cuts are diagonal. Interior joints are square.
+            def at(u, inset):
+                delta = min(max(u*width, inset), width*count-inset)
+                return V(q[0])+axis*delta+V((-axis.z, 0, axis.x))*inset
+            w = outer+inner
+            pts = [at(j, 0), at(j+1, 0), at(j+1, w), at(j, w)]
+            def paint(points, n):
+                return h.A.face('top', [(l+(p-pts[0]).dot(axis)*(r-l)/width, z if i < 2 else t) for i, p in enumerate(pts)])
+            put(h, pts, paint, (0, 0, 1))
+
 def mahal():
     h = Hull('Mahal', 'mahal', 'mahal', 24, wall=1000, size=2048)
-    stone, dark, slabs = h.swatch(318, 516, 620, 521), h.swatch(434, 730, 500, 738), h.swatch(524, 194, 680, 266, 'top'); X0, X1, D0, D1 = 125, 811, 9, 407; body = (X0, X1, D0, D1); P = (252, 466.5, 679.5) if h.far else (296.5, 639.5)
+    stone, dark = h.swatch(318, 516, 620, 521), h.swatch(434, 730, 500, 738); X0, X1, D0, D1 = 125, 811, 9, 407; body = (X0, X1, D0, D1); P = (252, 466.5, 679.5) if h.far else (296.5, 639.5)
     def behind(q, n=None):
         """Without a back picture the back wears the side view twice, each time round its window."""
         if h.far: return h.back(q)
@@ -1034,7 +1056,8 @@ def mahal():
     for x, o in ((X0, -1), (X1, 1)): put(h, [(x, 944, D0), (x, 944, D1), (x, 375, D1), (x, 375, D0)], h.side, (o, 0, 0))
     for a, b in ((X0, 468), (468, X1)): put(h, [(a, 944, D1), (b, 944, D1), (b, 375, D1), (a, 375, D1)], behind, (0, 1, 0))
     for y in (522, 714): girth(h, body, [(y+22, 0), (y+21, 4), (y+11, 4), (y+9, 10), (y, 10), (y-1, 0)], skin)
-    girth(h, body, [(376, 0), (375, 3), (368, 3), (367, 1), (350, 1), (348, 14), (346, 24), (336, 24), (336, -5)], skin)
+    girth(h, body, [(376, 0), (375, 3), (368, 3), (367, 1), (350, 1), (348, 14), (346, 24), (336, 24)], skin)
+    coping_ring(h, body, 336, 24, 5, (259, 438, 511, 465))
     # Pilasters on the four corners with their caps and bases, brackets under the cornice.
     for a, b, k in ((122, 144, 1), (792, 814, -1)):
         for c, d in ((6, 26), (390, 410)):
@@ -1084,15 +1107,23 @@ def mahal():
     for a, b in ((115, 398), (540, 820)): h.box(a, b, 943, h.g, -2, 60, base, h.front, h.side)
     h.box(115, 820, 943, h.g, 24, 415, base, None, h.side, behind)
     # Terrace: tiled floor, lattice parapet, posts with balls.
-    F = 322; tiled(h, [(129, F, 14), (807, F, 14), (807, F, 397), (129, F, 397)], 4, 5, slabs, (0, 0, 1)); rail = lambda q, n: stone(q, n) if abs(n.z) > .5 else h.front(q) if abs(n.y) > .5 else h.side(q)
+    # Take two full courses between joints, avoiding the cupola shadows.
+    F = 322
+    slabs = lambda q, n: h.A.face('top', [(526, 273), (639, 273), (639, 215), (526, 215)])
+    tiled(h, [(129, F, 14), (807, F, 14), (807, F, 397), (129, F, 397)], 5, 6, slabs, (0, 0, 1))
+    rail = lambda q, n: stone(q, n) if abs(n.z) > .5 else h.front(q) if abs(n.y) > .5 else h.side(q)
     for a, b, c, d in ((X0, X1, 6, 14), (X0, X1, 397, 405), (121, 129, 10, 401), (807, 815, 10, 401)): h.box(a, b, 290, 337, c, d, rail)
     for x, d in [(x, 10) for x in (125.5, 228.5, 363, 574, 710, 811)]+[(x, 401) for x in ((125.5, 228.5, 363, 574, 710, 811) if h.far else (125.5, 320, 607, 811))]+[(x, d) for x in (125.5, 811) for d in (108, 303)]:
         s = x if x in (125.5, 228.5, 363, 574, 710, 811) else 363
         column(h, x, d, [(281, 8.7), (326, 8.7), (326.5, 11), (337, 11)], 4, s); column(h, x, d, [(267, 1), (271, 5.5), (277, 6.5), (282, 3)], 5, s, caps=False)
     # Great dome on its drum.
-    X, D = 467.5, 204; rock = h.swatch(1040, 945, 1140, 985, 'side'); [tiled(h, [(a, F+1, c), (b, F+1, d), (b, 282.5, d), (a, 282.5, c)], n, 1, rock, o) for a, c, b, d, n, o in ((246, 62, 690, 62, 4, (0, -1, 0)), (246, 346, 690, 346, 4, (0, 1, 0)), (246, 62, 246, 346, 3, (-1, 0, 0)), (690, 62, 690, 346, 3, (1, 0, 0)))]; tiled(h, [(246, 282.5, 62), (690, 282.5, 62), (690, 282.5, 346), (246, 282.5, 346)], 3, 3, slabs, (0, 0, 1))
+    X, D = 467.5, 204
+    # Carry the carved drum down to the terrace without repeating its arches.
+    dome = quarter(h, X, D, X, stone, dark, .96)
+    def drum_paint(q, n):
+        return dome([h.at(h.cx+p.x/h.s, 252+(h.g-p.z/h.s-252)*30/(F-252), p.y/h.s) for p in q], n) if min(p.z for p in q) < (h.g-282)*h.s else dome(q, n)
     N = 16
-    h.m.loft([ring(h, X, D, r, y, N) for y, r in ((283, 139), (252, 138), (250, 148), (246, 148), (238, 141), (237, 133), (219, 133), (216, 136), (207, 131), (195, 131.5), (183, 130), (167, 127), (150, 119), (133, 108), (117, 94), (105, 76), (96, 57), (93, 61), (80, 33), (68, 17))], quarter(h, X, D, X, stone, dark, .96), caps=False)
+    h.m.loft([ring(h, X, D, r, y, N) for y, r in ((F, 139), (252, 138), (250, 148), (246, 148), (238, 141), (237, 133), (219, 133), (216, 136), (207, 131), (195, 131.5), (183, 130), (167, 127), (150, 119), (133, 108), (117, 94), (105, 76), (96, 57), (93, 61), (80, 33), (68, 17))], drum_paint, caps=False)
     column(h, X, D, [(10, .8), (23, 4), (30, 9.5), (37, 4), (41, 6), (52, 16), (61, 9), (68, 17)], 8, X, caps=False)
     # Four open cupolas on eight posts each, with arches, rails and a ribbed dome.
     for x, d, k, tip, foot in ((173, 55, 1, 116, 290), (760, 55, 1, 116, 290), (282, 350, .88, 123, 283), (655.5, 350, .88, 123, 283)):
