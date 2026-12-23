@@ -195,6 +195,7 @@ func _publish() -> void:
 		"clip": p._current_anim, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),
 		"patrol": [roundi(world.patrol.vehicle.position.x), roundi(world.patrol.vehicle.position.z)] if world.patrol != null else null, "objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
 		"draws": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), "tris": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
+		"pictures": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),  # MB
 		"cpu": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.1), "phys": snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 0.1),
 	}
 	host.call("publish", "state", JSON.stringify(state))

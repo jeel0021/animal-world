@@ -10,7 +10,8 @@ Measure first. Compare the same device, resolution, quality, weather and view. R
 - The phone renderer (Compatibility) has no deferred or Forward+ lighting, G-buffer, visibility buffer, mesh shaders, TAA or FSR 2. Do not plan with them. A depth pre-pass is off on phones on purpose, their chips do that job themselves.
 - Fewer materials beat fewer triangles. Share one atlas per district.
 - Batch repeated props with MultiMesh, grouped by area so hidden groups are skipped.
-- Use LODs and visibility ranges. Check for popping.
+- Use LODs and visibility ranges. Check for popping. In the first block things lower than a person end at 65 m, poles at 150 m, people at 90 m, vehicles at 170 m.
+- Never `load()` a model while somebody plays. `world/island.gd` reads buildings on another thread and forgets the ones no tile near the player needs. The test state `pictures` shows the picture memory in MB, it must fall again after a trip.
 - Import 3D textures as VRAM compressed with mipmaps. Embedded GLB images are discarded, and materials point to the WebP masters.
 - Cull back faces on closed meshes.
 - Low quality has no sun shadow, three night lights and short grass range. Keep those limits.

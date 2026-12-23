@@ -7,7 +7,10 @@ from car import *
 start(); F = 'vehicles/hatchback_side.webp'; E = 'vehicles/hatchback_ends.webp'; P = 'vehicles/hatchback_parts.webp'; W = .77; XS = .00349
 A = Atlas(dict(side=(F, 40, 120, 1496, 800, 1), front=(E, 34, 326, 532, 800, .85), back=(E, 576, 326, 1032, 800, .85), hood=(E, 1166, 84, 1398, 236, .7), roof=(E, 1214, 476, 1348, 682, .6), tyre=(E, 78, 786, 128, 862, .9), wheel=(P, 64, 34, 440, 422, .5), bar=(P, 570, 30, 962, 430, .3), seat=(P, 100, 484, 398, 942, .45)), keep=('hood', 'roof', 'tyre'))
 M = material('Hatchback', A, metal=.35); GLASS = bpy.data.materials.new('Glass'); v = View(A, .0025, 780, 905, XS, 1.33, 286, 804, 865); at = v.at
-DARK, TRIM, LINING, RACK = v.dot('side', 90, 690), v.dot('side', 400, 498), v.dot('seat', 150, 720), v.dot('side', 560, 134)
+DARK = finish(A,'front',76,682,193,717)
+TRIM = finish(A,'back',589,681,706,714)
+LINING = finish(A,'seat',149,642,350,793)
+RACK = finish(A,'side',451,128,744,139)
 root = pivot('Hatchback', (0, 0, 0)); m = Mesh(None); g = Mesh(lambda p, n: [(0, 0)]*len(p))
 def half(py):   # width of the body at a height
     q = ((228, .69), (450, .93), (560, .985), (640, .985), (800, .955))
@@ -51,8 +54,17 @@ strips([(1135, 442, 438), (1170, 447, 434), (1300, 477, 463), (1385, 506, 489), 
 strips([(205, 228, 227), (245, 228, 209), (400, 228, 203), (580, 228, 200), (760, 228, 202), (915, 228, 207), (952, 228, 226)], lambda pts, n: [A.uv('roof', 1281-p.x/W*92, 682-(v.px(p)-205)*.276) for p in pts], LINING)
 # roof rack, mirrors, plates under the car
 k = len(m.f); x = W*.52; m.tube([at(302, 184, x), at(316, 146, x), at(345, 133, x), at(825, 133, x), at(858, 150, x), at(868, 184, x), at(302, 184, x)], .014, 5, RACK, False)
-for q in (427, 767): m.box((x-.012, v.y(q+14), v.z(222)), (x+.03, v.y(q-14), v.z(160)), RACK); m.tube([at(q, 178, 0), at(q, 178, x)], .013, 5, RACK, False)
-m.box((half(420)-.03, v.y(1062), v.z(446)), (half(420)+.02, v.y(1040), v.z(430)), DARK); m.box((half(420)+.015, v.y(1064), v.z(446)), (half(420)+.165, v.y(1020), v.z(384)), lambda p, n: [A.uv('front', 510+(q.x-half(420)-.09)/.075*18, 499-(q.z-v.z(415))/.078*23) for q in p] if n.y < -.5 else DARK(p), .012); m.mirror(k)
+for q in (427, 767):
+    def bracket(p,n): return v.side(p) if abs(n.x)>.7 else RACK(p,n)
+    m.loft([[at(q+i*w,y,x+.009+j*d) for i,j in ((-1,-1),(1,-1),(1,1),(-1,1))]
+            for y,w,d in ((222,14,.021),(210,14,.021),(174,10,.017),(160,11,.019))],bracket,flat=True)
+    m.tube([at(q,178,0),at(q,178,x)],.013,5,RACK,False)
+    m.tube([at(q,175,x),at(q,133,x)],.012,6,RACK,False)
+x = half(420)
+m.box((x-.03,v.y(1062),v.z(446)),(x+.02,v.y(1040),v.z(430)),DARK,.009)
+def housing(q,n): return [A.uv('front',510+(p.x-x-.09)/.075*18,499-(p.z-v.z(415))/.078*23) for p in q]
+mirror_shell(m,v,x,1042,415,housing,finish(A,'front',366,382,417,443),finish(A,'side',1022,393,1059,437))
+m.mirror(k)
 q = W-.27; m.box((-q, v.y(1385), v.z(800)), (q, v.y(1125), v.z(520)), DARK); m.box((-q, v.y(450), v.z(800)), (q, v.y(118), v.z(610)), DARK); m.box((-W*.95, v.y(1131), v.z(799)), (W*.95, v.y(444), v.z(785)), TRIM)
 # inside
 hip = at(777, 641, -.36); m.loft([[V((s*W*.9, y, z)) for y, z in ((v.y(1130), v.z(450)), (v.y(1010), v.z(462)), (v.y(990), v.z(490)), (v.y(1020), v.z(560)), (v.y(1130), v.z(600)))] for s in (-1, 1)], TRIM)

@@ -20,6 +20,8 @@ const ENTER_REACH := 6.8  ## metres
 const HORN_REACH := 7.0
 const AWAKE_REACH := 48.0  ## people further away sleep
 const SLEEP_REACH := 180.0  ## vehicles further away stand still, because the ground there is not loaded
+const PEOPLE_SEEN := 90.0  ## from here a person is less than ten points tall
+const VEHICLES_SEEN := 170.0
 const FOE_REACH := 7.0  ## the app shows the guard button within this
 
 var save_mgr: Node
@@ -83,6 +85,10 @@ func _ready() -> void:
 	island.follow(Ground.SPAWN, true)
 	var ground := Ground.new()
 	add_child(ground)
+	var houses: Array = ground.houses.filter(func(house: Array) -> bool: return house[0] in Island.MODELS)
+	island.join_far(houses)
+	for house: Array in houses:
+		island.near_house(house[2], house[0])
 	weather_mgr.night_lights = ground.lamps
 	weather_mgr.apply_weather(weather_mgr.current_mood)
 	var clock := Timer.new()
@@ -202,7 +208,15 @@ func _add_person(title: String, who: String, brave: bool, at: Vector3, yaw: floa
 	person.player = player
 	person.audio_mgr = audio_mgr
 	add_child(person)
+	_seen_within(person, PEOPLE_SEEN)
 	return person
+
+
+## Draws somebody or something only within this distance.
+func _seen_within(who: Node, far: float) -> void:
+	for part: GeometryInstance3D in who.find_children("*", "GeometryInstance3D", true, false):
+		if part.visibility_range_end == 0.0:
+			part.visibility_range_end = far
 
 
 func _create_vehicle(kind: String, pos: Vector3, yaw: float) -> CharacterBody3D:
@@ -217,6 +231,7 @@ func _create_vehicle(kind: String, pos: Vector3, yaw: float) -> CharacterBody3D:
 		commands.say("STUNT! %.1f m  (%.1fs air)" % [dist, air_t], 2.8)
 	)
 	add_child(v)
+	_seen_within(v, VEHICLES_SEEN)
 	vehicles.append(v)
 	return v
 

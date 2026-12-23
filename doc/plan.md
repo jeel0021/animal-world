@@ -73,6 +73,10 @@ One phase at a time. A phase starts when the one before it passes on the emulato
 ## Phase 10 · Release
 
 - Tune on real phones, reduce the download, add sound, settings, icon and store page.
+- Updates come through the Play Store without a server (`AppUpdate.java`). At the start the app asks Play for a newer version, Play shows its own update screen, installs it and opens the game again. Nobody is interrupted while playing, and a refused or failed update never blocks the game.
+- Every release needs a higher `versionCode` in `app/android/app/build.gradle`, the same app id and the same signing key. It works only for copies installed from the Play Store.
+- Before the first upload: the author's own signing key instead of the debug key, an app bundle (`.aab`), and the author's yes to the app id. `com.multicodegenius.junglecity`, from the author's web address, is temporary. The id can never change after that upload.
+- Test the update with two versions through Play's internal app sharing. The emulator with an installed APK can only show that the game starts normally without Play's answer.
 - Pass: 30 minutes of play on a low-end phone without a crash, overheating or a drop below 30 FPS.
 
 ## How each phase ends

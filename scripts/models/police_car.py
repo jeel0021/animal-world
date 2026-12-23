@@ -13,7 +13,7 @@ for x in range(696, 902): ends_[480:672, x] = ends_[480:672, 901+abs((x-901) % 3
 ends_[386:402, 770:816] = ends_[386:402, 850:896]                                         # foot of the aerial
 ends_[474:544, 1208:1356] = ends_[546:616, 1208:1356]; ends_[708:802, 1268:1300] = ends_[708:802, 1310:1342]   # light bar and aerial from above
 def cut(sheet, l, t, r, b): c = sheet[t:b, l:r]; m = object_mask(c); return spread(c), m
-crops = dict(side=(F, 90, 220, 1445, 796, 1), front=(E, 64, 394, 512, 728, .85), back=(E, 572, 394, 1010, 728, .85), hood=(E, 1157, 77, 1410, 228, .7), roof=(E, 1184, 424, 1382, 800, .6), tyre=(E, 82, 722, 130, 760, .9), wheel=(P, 88, 28, 412, 360, .5), bar=(P, 582, 26, 910, 362, .3), seat=(P, 114, 380, 386, 800, .45), light=(P, 384, 864, 640, 990, .5), lamp=(E, 79, 434, 129, 484, .9))
+crops = dict(guard=(F,1402,487,1482,750,1), casing=(F,980,398,1034,460,1), side=(F, 90, 220, 1445, 796, 1), front=(E, 64, 394, 512, 728, .85), back=(E, 572, 394, 1010, 728, .85), hood=(E, 1157, 77, 1410, 228, .7), roof=(E, 1184, 424, 1382, 800, .6), tyre=(E, 82, 722, 130, 760, .9), wheel=(P, 88, 28, 412, 360, .5), bar=(P, 582, 26, 910, 362, .3), seat=(P, 114, 380, 386, 800, .45), light=(P, 384, 864, 640, 990, .5), lamp=(E, 79, 434, 129, 484, .9))
 for n, sheet in dict(side=side, front=ends_, back=ends_).items(): f, l, t, r, b, d = crops[n]; rgb, ART[n] = cut(sheet, l, t, r, b); crops[n] = (rgb, l, t, r, b, d)
 for n in ('hood', 'roof'): f, l, t, r, b, d = crops[n]; crops[n] = (ends_[t:b, l:r], l, t, r, b, d); ART[n] = np.ones((b-t, r-l), bool)
 A = Atlas(crops, keep=('tyre',), masks=ART); M = material('PoliceCar', A, metal=.25); GLASS = bpy.data.materials.new('Glass')
@@ -22,7 +22,9 @@ class Sheet(View):   # the front and back pictures are drawn a little lower than
     def front(self, pts, n=None): return [self.A.uv('front', 287+p.x/XS, np.interp(self.py(p), *zip(*self.FRONT))) for p in pts]
     def back(self, pts, n=None): return [self.A.uv('back', 791-p.x/XS, np.interp(self.py(p), *zip(*self.BACK))) for p in pts]
 v = Sheet(A, .0028, 772, 892, XS, 1, 0, 0, 0); at = v.at
-DARK, TRIM, LINING = v.dot('side', 130, 690), v.dot('side', 425, 506), v.dot('seat', 160, 640)
+DARK = finish(A,'side',1341,652,1410,700)
+TRIM = finish(A,'back',582,647,650,676)
+LINING = finish(A,'seat',162,513,338,673)
 root = pivot('PoliceCar', (0, 0, 0)); m = Mesh(None); g = Mesh(lambda p, n: [(0, 0)]*len(p))
 def half(py):   # width of the body at a height
     q = ((250, .73), (465, .91), (560, .95), (640, .985), (788, .955))
@@ -67,12 +69,23 @@ skin(m, [at(1098, 466, half(466)), at(1116, 444, half(444)), at(1135, 469, half(
 strips([(1116, 444, 441), (1135, 469, 444), (1290, 489, 463), (1360, 504, 485), bend(504, 1394, 1360)], lambda pts, n: [A.uv('hood', 1283-p.x/W*124, 80+(1394-v.px(p))*.52) for p in pts])
 strips([(199, 272, 271), (222, 250, 243), (262, 250, 233), (400, 250, 231), (600, 250, 231), (760, 250, 232), (905, 250, 237), (930, 250, 245), (948, 260, 259)], lambda pts, n: [A.uv('roof', 1283-p.x/W*132, 426+(948-v.px(p))*.498) for p in pts], LINING)
 # mirrors, search lamp, aerial, bull bar, plates under the car
-k = len(m.f); x = half(430); m.box((x-.03, v.y(1034), v.z(462)), (x+.02, v.y(1010), v.z(446)), DARK); m.box((x+.015, v.y(1036), v.z(462)), (x+.165, v.y(992), v.z(400)), lambda p, n: [A.uv('front', 492+(q.x-x-.09)/.075*14, 507-(q.z-v.z(431))/.087*17) for q in p] if n.y < -.5 else DARK(p), .012)
-BAR = [(1412, 510), (1432, 500), (1448, 508), (1456, 530), (1464, 575), (1467, 614), (1464, 665), (1458, 702), (1444, 732), (1414, 740)]; IRON = v.dot('side', 1380, 680)
-m.tube([at(a, b, .405) for a, b in BAR], .026, 6, IRON, False)
+k = len(m.f); x = half(430)
+m.box((x-.03,v.y(1034),v.z(462)),(x+.02,v.y(1010),v.z(446)),DARK,.009)
+def housing(q,n): return [A.uv('front',492+(p.x-x-.09)/.075*14,507-(p.z-v.z(431))/.087*17) for p in q]
+def casing(q,n): return [A.uv('casing',1007+v.px(p)-1014,429+(v.py(p)-431)*.86) for p in q]
+mirror_shell(m,v,x,1014,431,housing,finish(A,'front',350,444,399,480),finish(A,'front',478,490,505,521),casing)
+BAR = [(1412, 510), (1432, 500), (1448, 508), (1456, 530), (1464, 575), (1467, 614), (1464, 665), (1458, 702), (1444, 732), (1414, 740)]; IRON = finish(A,'front',215,567,355,579)
+def guard(q,n):
+    if abs(n.x) > .45: return [A.uv('guard',v.px(p),v.py(p)) for p in q]
+    return [A.uv('front',387+(p.x-.405)*290,np.interp(v.py(p),[500,577,631,740],[574,625,647,710])) for p in q]
+m.tube([at(a, b, .405) for a, b in BAR], .026, 6, guard, False)
 for a, b in ((1461, 577), (1466, 631)): m.tube([at(1405, b, .405), at(a, b, .405)], .018, 5, IRON, False)
 m.mirror(k)
-for a, b in ((1442, 503), (1467, 614), (1465, 654), (1444, 732)): m.tube([at(a, b, -.405), at(a, b, .405)], .024, 6, IRON, False)
+# Each crossbar uses its own rolled highlight and chipped paint.
+for a,b,y in ((1442,503,573),(1467,614,626),(1465,654,647),(1444,732,710)):
+    def crossbar(q,n):
+        return [A.uv('front',287+p.x*194,y-(p.z-v.z(b))*275) for p in q]
+    m.tube([at(a,b,-.405),at(a,b,.405)],.024,6,crossbar,False)
 c = at(1041, 372, -.80); m.lathe(c, (0, -1, 0), [(-.075, .001), (-.065, .045), (-.02, .076), (.035, .082), (.045, .074)], 12, DARK); m.lathe(c, (0, -1, 0), [(.040, .076), (.056, .045), (.060, .001)], 12, disc(A, 'lamp', 104, 459, 22, c, .080, 'y')); m.tube([c+V((0, 0, -.07)), at(1041, 426, -.775)], .014, 5, DARK, False)
 m.tube([at(295, 238, 0), at(295, 226, 0), at(295, 222, 0), at(295, 154, 0), at(295, 148, 0)], [.034, .026, .011, .007, .011], 6, DARK)
 q = W-.28; m.box((-q, v.y(1358), v.z(786)), (q, v.y(1079), v.z(530)), DARK); m.box((-q, v.y(468), v.z(786)), (q, v.y(150), v.z(620)), DARK); m.box((-W*.95, v.y(1082), v.z(787)), (W*.95, v.y(466), v.z(772)), TRIM)

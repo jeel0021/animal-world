@@ -1,8 +1,18 @@
 {
- "Airliner": {
-  "mark": "2316df1b6767276c",
+ "AirCargo": {
+  "mark": "87b8007c27fe393e",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.3%, inwards 0.0%, open edge 0.00 m"
+ },
+ "AirService": {
+  "mark": "797d4297ddcf9795",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.4%, open edge 0.00 m"
+ },
+ "Airliner": {
+  "mark": "c83059cda5dc7715",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.5%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
  },
  "Apartment": {
   "mark": "32f11c0931345e4f",
@@ -10,14 +20,14 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m"
  },
  "AutoRickshaw": {
-  "mark": "0b6043a750969644",
+  "mark": "b5fccaf8f48a7e2b",
   "passed": true,
-  "note": "background 0.00%, pulled 1.5%, leaning 0.0%, inwards 0.9%, open edge 12.14 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.9%, open edge 12.14 m, plain 0%"
  },
  "BeachCafe": {
-  "mark": "a41c8916af3f3eee",
+  "mark": "88e9106e1eff4bc6",
   "passed": true,
-  "note": "background 0.01%, pulled 0.0%, leaning 0.0%, inwards 0.1%, open edge 11.09 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "BeachHouse": {
   "mark": "6eeb4e47c296980c",
@@ -30,9 +40,9 @@
   "note": "background 0.00%, pulled 3.5%, leaning 0.0%, inwards 0.4%, open edge 0.72 m"
  },
  "BlueShed": {
-  "mark": "73292c016760d60a",
+  "mark": "997802730a7a5b1a",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Buffalo": {
   "mark": "62903d48b6cc66e1",
@@ -40,9 +50,9 @@
   "note": "background 0.18%, pulled 0.5%, leaning 0.0%, inwards 0.0%, open edge 0.15 m"
  },
  "CargoShip": {
-  "mark": "da19b8a61f2fde34",
+  "mark": "8f635314a9e67641",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.8%, leaning 0.7%, inwards 0.1%, open edge 0.00 m"
  },
  "ChaiTapri": {
   "mark": "a67199402d7f79d8",
@@ -50,9 +60,9 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Chimney": {
-  "mark": "1196d40a9b29aaef",
+  "mark": "05f80688875201d1",
   "passed": true,
-  "note": "background 0.00%, pulled 0.5%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.1%, leaning 0.2%, inwards 0.1%, open edge 0.00 m"
  },
  "CityGate": {
   "mark": "cf5e9ddd52753d6a",
@@ -64,15 +74,35 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.8%, leaning 0.2%, inwards 0.1%, open edge 2.32 m"
  },
- "ControlTower": {
-  "mark": "fd16b3b7a6835b3a",
+ "CityWall": {
+  "mark": "abdd16225eb4d26b",
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m",
+  "passed": true
+ },
+ "CityWallTower": {
+  "mark": "037b839c17d8f800",
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m",
+  "passed": true
+ },
+ "CivicHall": {
+  "mark": "3a9fbc5380ef2f64",
   "passed": true,
-  "note": "background 0.00%, pulled 0.6%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "ControlTower": {
+  "mark": "693c281b45b8f032",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "CricketGround": {
+  "mark": "637bc4ac74a46f95",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Dam": {
-  "mark": "612c96235b1c3f2f",
+  "mark": "890613787073c4cd",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.2%, inwards 0.0%, open edge 7.69 m"
  },
  "Doe": {
   "mark": "afdc8f6c87e65d90",
@@ -80,29 +110,44 @@
   "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.1%, open edge 0.00 m"
  },
  "Factory": {
-  "mark": "869d06544c3ab076",
+  "mark": "f927a6aa4bcf5783",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 7.19 m"
  },
  "FarHouses": {
-  "mark": "3b17d122529ad130",
+  "mark": "c1783bffb9238f8f",
   "passed": true,
-  "note": "background 0.07%, pulled 0.5%, open edge 0.00 m"
+  "note": "background 0.15%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "FarmBarn": {
   "mark": "46f42ca15d36f8ba",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 14.04 m"
  },
+ "FishPier": {
+  "mark": "53c7251b030ad10f",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
  "FortGate": {
   "mark": "d12244135a923cc2",
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, leaning 0.4%, inwards 0.0%, open edge 0.00 m"
  },
+ "FortRuin": {
+  "mark": "0b76936788bdb570",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.4%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+ },
  "FortTower": {
   "mark": "b1d40427399c2ac1",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.8%, inwards 0.0%, open edge 1.78 m"
+ },
+ "FortWallBroken": {
+  "mark": "8b26fa5aea048b78",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.3%, leaning 0.2%, inwards 0.0%, open edge 0.00 m"
  },
  "Fox": {
   "mark": "37a2ab44140a38f3",
@@ -119,15 +164,20 @@
   "passed": true,
   "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m"
  },
- "Hangar": {
-  "mark": "3358b38e71a95d7a",
+ "GreyHall": {
+  "mark": "67ad81417f954198",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "Hangar": {
+  "mark": "ad378b58a8d7739d",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
  },
  "Hatchback": {
-  "mark": "4955aca3af6b8bf6",
+  "mark": "f045b0f7febfe227",
   "passed": true,
-  "note": "background 0.00%, pulled 2.3%, leaning 0.0%, inwards 0.8%, open edge 2.22 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.8%, open edge 2.22 m, plain 1%"
  },
  "Haveli": {
   "mark": "4cef970ff7472fa8",
@@ -135,39 +185,39 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "HeroMotion_Bear": {
-  "mark": "0969dcfa12bb16cf",
+  "mark": "a29698bdc4769e63",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Doe": {
-  "mark": "e7183a0571eeec93",
+  "mark": "5be1c23fd99a5560",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Female": {
-  "mark": "73279f83479e33bd",
+  "mark": "bc86bff629296204",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Male": {
-  "mark": "a4ec7bee42f7ef78",
+  "mark": "fbc79e888aa0fe5c",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_SheBear": {
-  "mark": "454f61dc09afc9bf",
+  "mark": "94c5b466435da52f",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Stag": {
-  "mark": "eff8627e7838e682",
+  "mark": "2e68222e3e8f9bf3",
   "passed": true,
   "note": "touches every vehicle"
  },
  "Hideout": {
-  "mark": "1f4ca99dfdd41e0a",
+  "mark": "fef1adbd8b8ec582",
   "passed": true,
-  "note": "background 0.02%, pulled 1.3%, leaning 0.2%, inwards 0.1%, open edge 7.09 m"
+  "note": "background 0.01%, pulled 1.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "HillLodge": {
   "mark": "badafea128d691ab",
@@ -175,9 +225,19 @@
   "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 3.94 m"
  },
  "Jeep": {
-  "mark": "ca9589de3c5b6130",
+  "mark": "5ff358fc4859bb02",
   "passed": true,
-  "note": "background 0.00%, pulled 2.3%, leaning 0.0%, inwards 0.3%, open edge 4.34 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.3%, open edge 2.50 m, plain 1%"
+ },
+ "JetBridge": {
+  "mark": "0f67c3d16fcb0bb8",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.1%, leaning 0.8%, inwards 0.0%, open edge 0.00 m"
+ },
+ "KeeperHouse": {
+  "mark": "1ad77853f3b7cd0f",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "LakeHouse": {
   "mark": "2cfb97f6c8605616",
@@ -190,9 +250,9 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Lighthouse": {
-  "mark": "966bc40d13353d52",
+  "mark": "a5ea85dcde745437",
   "passed": true,
-  "note": "background 0.04%, pulled 0.3%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Lion": {
   "mark": "4b1855bc212c7bd1",
@@ -234,20 +294,50 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
  },
- "PoliceCar": {
-  "mark": "50dc16c9bd6f5d0f",
+ "OfficeSmall": {
+  "mark": "e9ab347c8cd973f1",
   "passed": true,
-  "note": "background 0.00%, pulled 0.8%, leaning 0.0%, inwards 0.8%, open edge 2.91 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "OfficeWing": {
+  "mark": "8803069086e38e5c",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "PipeYard": {
+  "mark": "40eda5da16ea684e",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "PlantBlock": {
+  "mark": "5368188da0edf424",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.9%, inwards 0.0%, open edge 0.00 m"
+ },
+ "PlantTower": {
+  "mark": "5e423839422099cc",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "PoliceCar": {
+  "mark": "c8b3f476f8e86b2b",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.8%, open edge 2.91 m, plain 0%"
  },
  "PortCrane": {
-  "mark": "c0ce59f1b31d67ce",
+  "mark": "365fe36dcfbfb87e",
   "passed": true,
-  "note": "background 0.06%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.2%, leaning 0.5%, inwards 0.0%, open edge 0.00 m"
  },
  "Props": {
   "mark": "0904cf0051c08780",
   "passed": true,
   "note": "background 0.18%, pulled 0.5%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "SeaWall": {
+  "mark": "654b10967c03c3f2",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "SheBear": {
   "mark": "0da08955ee28f56f",
@@ -260,9 +350,9 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "SmallPlane": {
-  "mark": "ab01d848785fe88a",
+  "mark": "ee8bff230b91c659",
   "passed": true,
-  "note": "background 0.00%, pulled 0.5%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Stadium": {
   "mark": "02e9f2218d9a194f",
@@ -275,24 +365,29 @@
   "note": "background 0.00%, pulled 1.3%, leaning 0.0%, inwards 0.2%, open edge 0.00 m"
  },
  "StepTower": {
-  "mark": "98be7c575d2d3684",
+  "mark": "8aad0d499a9365bb",
   "passed": true,
-  "note": "background 0.00%, pulled 0.1%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.4%, inwards 0.0%, open edge 12.54 m"
  },
  "StorageTank": {
-  "mark": "bde0335081549742",
+  "mark": "142767cc6ebe96db",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 6.50 m"
  },
  "SweetShop": {
   "mark": "39a620fb4bc9d659",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.6%, inwards 0.0%, open edge 0.00 m"
  },
+ "TempleTower": {
+  "mark": "1a4e270e2247c7be",
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m",
+  "passed": true
+ },
  "Terminal": {
-  "mark": "d8f330b2573bb832",
+  "mark": "7075b5ce2880ba6d",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 9.01 m"
  },
  "Tiger": {
   "mark": "f439f9c1203ab912",
@@ -314,6 +409,31 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.5%, open edge 0.00 m"
  },
+ "TileHouseA": {
+  "mark": "eb90095fd661f33d",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TileHouseB": {
+  "mark": "e5385b52c6cb82fd",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TileHouseC": {
+  "mark": "23583e01d6f037d4",
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m",
+  "passed": true
+ },
+ "TileHouseLow": {
+  "mark": "844c8f9095ef577f",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TowerFins": {
+  "mark": "21c1267f49e1dd76",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
  "TowerFlats": {
   "mark": "7b2300ae8997b89a",
   "passed": true,
@@ -329,10 +449,25 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "TowerSlab": {
+  "mark": "20c30feed4b8e010",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
  "TowerSlant": {
   "mark": "9f83de08de34489b",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TowerSpire": {
+  "mark": "798dcdc20a028e7f",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TugBoat": {
+  "mark": "56e612eb0543f0b1",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.9%, inwards 0.0%, open edge 0.00 m"
  },
  "VillageHouse": {
   "mark": "c8685844ffd7c09a",
@@ -345,9 +480,9 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Warehouse": {
-  "mark": "e32ff307abd82b19",
+  "mark": "dbb54b74f6a51d3b",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 13.91 m"
  },
  "WatchHut": {
   "mark": "1489446f59315cca",

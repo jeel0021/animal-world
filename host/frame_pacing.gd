@@ -5,6 +5,7 @@ extends Node
 # Low ~960x540 (520k px), Med ~1160x653 (760k px), High ~1280x720 (921.6k px).
 const PIXELS := [520000.0, 760000.0, 921600.0]
 const MIN_SCALE := [0.64, 0.72, 0.80]
+const ROUGH := [3.0, 1.5, 1.0]  ## points a simpler version of a model may differ from the full one
 const MENU_RATE := 30
 const STEADY := [120, 90, 60]  ## targets to fall back to
 var _level := 0
@@ -26,6 +27,7 @@ func _ready() -> void:
 func set_quality(level: int) -> void:
 	_level = level if level in [0, 1, 2] else 0
 	_factor = 1.0
+	get_viewport().mesh_lod_threshold = ROUGH[_level]
 	_target = highest() if _level == 0 else 60
 	if is_processing():
 		_request(_target)
