@@ -78,7 +78,7 @@ func _command(cmd: Dictionary) -> void:
 		"preview", "apply":
 			if studio == null or not value is Dictionary:
 				return
-			if value.get("hero") not in commands.Heroes.HEROES:
+			if not commands.Heroes.playable(str(value.get("hero"))):
 				return
 			if cmd.action == "apply":
 				commands.character_selected.emit(value.hero)
@@ -99,7 +99,6 @@ func _apply(bits: int) -> void:
 	if vehicle != null:
 		vehicle.steer_input = _axis(bits)
 		vehicle.throttle_input = _axis(bits >> 10)
-		vehicle.brake_input = bool(bits & (1 << 40))
 		vehicle.boost_held = bool(bits & (1 << 41))
 	else:
 		world.player.move_input = Vector2(_axis(bits >> 20), _axis(bits >> 30))
@@ -152,7 +151,7 @@ func _publish() -> void:
 		"others": world.bystanders.map(func(person): return person._current_anim),
 		"near": not driving and world._nearest_vehicle(world.ENTER_REACH) != null,
 		"rocket": v != null and v.upgrades.rocket, "monster": v != null and v.upgrades.monster,
-		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.upgrades.heat if driving else 0,
+		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.upgrades.heat if driving else 0, "backward": driving and v._speed < -0.3,
 		"weather": world.weather_mgr.current_mood, "quality": world.weather_mgr.current_quality,
 		"fps": Engine.get_frames_per_second(), "hero": p.current_char, "loading": world.loading,
 		"clip": p._current_anim, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),

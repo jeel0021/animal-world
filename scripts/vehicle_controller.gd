@@ -21,7 +21,6 @@ var is_boosting := false
 
 var throttle_input := 0.0
 var steer_input := 0.0
-var brake_input := false
 var boost_held := false
 
 var audio_mgr: Node
@@ -97,7 +96,7 @@ func honk() -> void:
 func _physics_process(delta: float) -> void:
 	var gas := throttle_input if has_driver else 0.0
 	var turn := steer_input if has_driver else 0.0
-	var brake := brake_input and has_driver
+	var brake := gas < 0.0 and _speed > 0.3  # the backward pedal stops first, then drives backward
 	var wet: bool = weather_mgr.current_mood == "monsoon"
 	var grip := 0.72 if wet else 1.0
 	var top: float = data.top * (1.18 if upgrades.monster else 1.0)

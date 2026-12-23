@@ -14,7 +14,7 @@ module.exports = {
   enter: require('../../assets/icons/enter.xml'),
   exit: require('../../assets/icons/exit.xml'),
   horn: require('../../assets/icons/horn.xml'),
-  brake: require('../../assets/icons/brake.xml'),
+  back: require('../../assets/icons/back.xml'),
   gas: require('../../assets/icons/gas.xml'),
   boost: require('../../assets/icons/boost.xml'),
   left: require('../../assets/icons/left.xml'),

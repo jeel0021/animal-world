@@ -20,6 +20,7 @@ Colours and sizes live in `theme.js`. Use `round`, `control`, `pill` and `label`
 - Guard appears only near other people. Hold it to block, tap it quickly to jump out of the way.
 - Dragging on empty screen in the right 60% turns the camera.
 - Right thumb acts: the main action is the large circle in the corner, the others sit around it.
+- In a vehicle there are two equal pedals side by side: forward and backward. Backward stops the vehicle first, then drives it backward. No gear lever and no extra brake button.
 - Top corners hold only pause, camera and phone. The middle of the screen stays empty.
 - Show a control only when it does something. Enter appears near a vehicle, Boost only with a rocket. Everything else goes in the phone.
 

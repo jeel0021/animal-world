@@ -21,8 +21,8 @@ function flush() {
   const guard = held.has('guard');
   if (stick) return native.controls(0, 0, stick.x, stick.y, guard, sprint);
   const steer = Number(held.has('left')) - Number(held.has('right'));
-  const throttle = Number(held.has('accel')) - Number(held.has('brake'));
-  native.controls(steer, throttle, 0, 0, throttle < 0 || guard, held.has('boost'));
+  const throttle = Number(held.has('accel')) - Number(held.has('back'));
+  native.controls(steer, throttle, 0, 0, guard, held.has('boost'));
 }
 /** Returns the function that lets go. */
 function hold(action) {

@@ -2,7 +2,7 @@ package org.monsoon.host;
 
 import java.util.concurrent.atomic.AtomicLong;
 
-/** Four signed 10-bit axes and two flags: brake, and boost, which means sprint on foot. A negative word blocks writes while paused. */
+/** Four signed 10-bit axes and two flags: guard, and boost, which means sprint on foot. A negative word blocks writes while paused. */
 final class ControlSlot {
     private final AtomicLong word = new AtomicLong(-1);
 
@@ -35,9 +35,9 @@ final class ControlSlot {
         return Math.round(Math.max(-2000, Math.min(2000, dp)) * 16) & 0xFFFFL;
     }
 
-    void write(double steer, double throttle, double x, double y, boolean brake, boolean boost) {
+    void write(double steer, double throttle, double x, double y, boolean guard, boolean boost) {
         long value = axis(steer) | axis(throttle) << 10 | axis(x) << 20 | axis(y) << 30
-                | (brake ? 1L << 40 : 0) | (boost ? 1L << 41 : 0);
+                | (guard ? 1L << 40 : 0) | (boost ? 1L << 41 : 0);
         long prior;
         do {
             prior = word.get();

@@ -29,9 +29,9 @@ function driving(s) {
   return [
     h(View, {key:'steer', style:{...row, ...corner, left:0, gap:14}},
       press('Left', 'left', 'left', 'large'), press('Right', 'right', 'right', 'large')),
-    at(0, 0, press('Accelerate', 'gas', 'accel', 'large')),
-    at(92, 0, press('Brake', 'brake', 'brake')),
-    s.rocket && at(72, 72, press('Boost', 'boost', 'boost')),
+    at(0, 0, press('Forward', 'gas', 'accel', 'large')),
+    at(92, 0, press('Backward', 'back', 'back', 'large')),
+    s.rocket && at(82, 90, press('Boost', 'boost', 'boost')),
     at(4, 92, act('Horn', 'horn', 'horn')),
     at(4, 160, act('Exit', 'enter', 'exit', 'small')),
     h(View, {key:'speed', style:{...corner, left:0, right:0, alignItems:'center'}},
