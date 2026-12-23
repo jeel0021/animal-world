@@ -4098,6 +4098,91 @@ def plant_block():
         rail([(x,y,-55),(x,y,0)])
     return h
 
+def pipe_yard():
+    """Group 3. Twin horizontal receivers in saddles, joined above and manifolded below."""
+    def ready(rgb):
+        return dict(bridge=(picture('buildings/pipe_yard_top.webp')[320:708,736:800],1),
+                    bolts=(rgb[648:739,92:115],1.2),iron=(tiles(rgb,295,723,566,735,360,44),1),
+                    brass=(tiles(rgb,153,674,247,686,250,28),1),
+                    red=(tiles(rgb,495,629,508,632,80,15),1.4),
+                    silver=(tiles(rgb,492,329,517,376,64,180),1),
+                    band=(rgb[413:561,251:279],1),
+                    flange=(rgb[383:394,479:530],1.2))
+    def roof(rgb):
+        heal(rgb,(711,275,825,752),142)
+    h = Works('PipeYard','pipe_yard','pipe_yard',6,wall=1017,ready=ready,roof=roof)
+    h.cx = 500
+    iron,brass,red,silver,band,flange = [h.grain(k) for k in ('iron','brass','red','silver','band','flange')]
+    def face(q,n):
+        return [h.A.uv('front' if n.y<0 else 'back',500+(-1 if n.y>0 else 1)*p.x/h.s,h.g-p.z/h.s) for p in q]
+    def side(q,n):
+        return [h.A.uv('side' if n.x>0 else 'left',1017+p.y/h.s if n.x>0 else 1480-p.y/h.s,h.g-p.z/h.s) for p in q]
+    def upright(q,n):
+        if abs(n.z) > .8: return iron(q,n)
+        return [h.A.uv('bolts',11+(p.x/h.s+500-x if abs(n.y)>.7 else p.y/h.s-d)*.75, 2+(h.g-p.z/h.s-647)*.89) for p in q]
+    def crossover(q,n):
+        if abs(n.x)>.62:
+            return [h.A.uv('side' if n.x>0 else 'left',1017+p.y/h.s if n.x>0 else 1480-p.y/h.s,h.g-p.z/h.s) for p in q]
+        if abs(n.z)>.65:
+            return [h.A.uv('bridge',31+(p.x/h.s-4)*1.52,365-1.45*(p.y/h.s-113)) for p in q]
+        return silver(q,n)
+    # Each strap is part of the lathed skin. The seam at the shoulder lies on a separate ring.
+    profile = [(48,10),(53,43),(69,76),(94,101),(124,112),
+               (246,112),(249,117),(281,117),(284,112),
+               (720,112),(723,117),(755,117),(758,112),
+               (875,112),(905,101),(930,76),(946,43),(951,10)]
+    for d in (113,350):
+        def tank(q,n):
+            x = 500+sum(p.x for p in q)/len(q)/h.s
+            if 246<x<284 or 720<x<758: return band(q,n)
+            if abs(n.x) > .63: return side(q,n)
+            if n.z > .64:
+                return [h.A.uv('top',float(np.interp(500+p.x/h.s,(48,124,246,284,720,758,875,951),(76,198,413,476,1059,1123,1338,1459))),
+                               (688 if d==113 else 336)-(p.y/h.s-d)*1.46) for p in q]
+            if n.z < -.84:
+                return [h.A.uv('front',min(870,max(130,500+p.x/h.s)),584+(p.y/h.s-d)*.41) for p in q]
+            return face(q,n)
+        h.m.lathe(h.at(0,509,d),(1,0,0),[(x*h.s,r*h.s) for x,r in profile],16,tank,True)
+        h.solid(95,905,399,d-108,d+108,619)
+        for x in (265,739):
+            outward(h,[[h.at(x+u,y,d+v) for u,v in ((-w,-r),(w,-r),(w,r),(-w,r))]
+                       for y,w,r in ((645,44,91),(578,17,66))],iron)
+            h.box(x-47,x+47,641,648,d-92,d+92,iron)
+            h.box(x-18,x+18,577,604,d-86,d-61,iron,face)
+        h.pipe([(504,399,d),(504,383,d)],25,8,flange,True)
+    h.pipe([(504,403,113),(504,355,113),(504,334,122),(504,326,144),
+            (504,326,319),(504,334,341),(504,355,350),(504,403,350)],14,10,crossover)
+    # Perimeter frame and the closed lower loop, with one take-off into each receiver.
+    for x in (103,898):
+        for d in (30,433):
+            h.box(x-13,x+13,599,648,d-13,d+13,iron)
+            h.box(x-13,x+13,647,742,d-13,d+13,upright)
+            h.box(x-20,x+20,740,h.g,d-20,d+20,iron)
+        for y in (647,719): h.box(x-12,x+12,y,y+18,30,433,iron)
+        for d in (150,313): h.box(x-8,x+8,661,721,d-8,d+8,iron)
+    for d in (30,433):
+        for y in (647,719): h.box(115,886,y,y+18,d-10,d+10,iron)
+        for x in (271,730): h.box(x-8,x+8,661,721,d-8,d+8,iron)
+    h.solid(88,912,646,16,447)
+    loop = [(137,680,52),(864,680,52),(876,680,64),(876,680,399),
+            (864,680,411),(137,680,411),(125,680,399),(125,680,64),(137,680,52)]
+    h.pipe(loop,10,6,brass,True)
+    for d in (113,350):
+        h.pipe([(876,680,d),(841,680,d),(831,670,d),(831,614,d)],10,6,brass)
+    for x in (137,864):
+        for d in (52,411): h.pipe([(x-4,680,d),(x+4,680,d)],15,5,brass,True)
+    def valve(x,d,dx,dd):
+        def at(u,v,z): return (x+u*dd+v*dx,680-z,d-u*dx+v*dd)
+        h.pipe([at(u,0,0) for u in (-23,-18,0,18,23)],[17,13,17,13,17],6,brass,True)
+        h.pipe([at(0,0,6),at(0,0,30),at(0,43,30)],5,6,brass,True)
+        rim = [at(21*math.sin(t),43,30+21*math.cos(t)) for t in (i*math.tau/12 for i in range(13))]
+        h.pipe(rim,3,4,red)
+        for k in (0,3,6,9): h.rod(at(0,43,30),rim[k],3,red,4)
+    valve(504,52,0,-1)
+    valve(876,232,1,0)
+    return h
+
+
 def metro_station():
     h = Hull('MetroStation', 'metro_station', 'metro_station', 20*543/1080, wall=1242); h.cx = 568; k = .8*h.A.at['front'][2]
     for n, q in (('rose', (44, 719, 123, 768)), ('palm', (352, 692, 430, 768)), ('tub', (339, 768, 436, 805)), ('small', (56, 766, 104, 805))): spare(h, n, art(h, *q))
