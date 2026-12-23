@@ -628,12 +628,10 @@ func _roundabouts() -> void:
 			var p := Vector3(cos(a), 0.0, sin(a))
 			var q := Vector3(cos(b), 0.0, sin(b))
 			var turn := out * 0.7
-			var rings := [[out + 2.0, -0.6, BANK, 3.0], [out, 0.0, 0.0, lane / 2.0], [out - lane, 0.0, 0.0, -lane / 2.0], [out - lane, 0.3, STONE, 0.0], [out - lane - 0.4, 0.3, STONE, 0.4], [out - lane - 0.4, 0.25, 10.0, 0.0], [0.0, 0.55, 10.0, out - lane]]
+			var rings := [[out + 2.0, -0.6, BANK, 3.0], [out, 0.0, 0.0, lane / 2.0], [out - lane, 0.0, 0.0, -lane / 2.0], [out - lane, 0.3, STONE, 0.0], [out - lane - 0.4, 0.3, STONE, 0.4], [out - lane - 0.4, 0.25, 5.0, 0.0], [0.0, 0.55, 5.0, out - lane]]
 			for k in rings.size() - 1:
 				var o: Array = rings[k]
 				var n: Array = rings[k + 1]
-				if k == 4:
-					continue
 				var surface: float = maxf(o[2], n[2]) if k != 1 else 0.0
 				var pts := [[middle + p * o[0] + Vector3.UP * o[1], Vector2(o[3], a * turn)], [middle + q * o[0] + Vector3.UP * o[1], Vector2(o[3], b * turn)], [middle + p * n[0] + Vector3.UP * n[1], Vector2(n[3], a * turn)], [middle + q * n[0] + Vector3.UP * n[1], Vector2(n[3], b * turn)]]
 				for c: int in [0, 2, 1, 1, 2, 3]:

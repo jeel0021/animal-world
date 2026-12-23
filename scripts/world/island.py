@@ -283,6 +283,15 @@ for name, wide, points in ROADS:
     rise = run*(.161 if name == 'fort_road' else .116)
     y = np.maximum(np.maximum.accumulate(y+rise)-rise, np.maximum.accumulate((y-rise)[::-1])[::-1]+rise)
     laid.append((p, y)); roads.append(dict(name=name, wide=wide, p=p, y=y, bridge=span, block=(np.abs(p[:, 0]) < BLOCK-.5) & (np.abs(p[:, 1]) < BLOCK-.5)))
+# Match the circular deck at every entry. Transition out over the approach,
+# keeping the same connected centre lines for routing.
+for centre, radius in ROUND:
+    origin = world(centre)
+    distances = [np.linalg.norm(p-origin, axis=1) for p, y in laid]
+    closest = np.argmin([q.min() for q in distances])
+    deck = laid[closest][1][distances[closest].argmin()]
+    for (_, y), distance in zip(laid, distances):
+        y += (deck-y)*step(radius+48, radius+1, distance)
 near = np.full((NZ, NX), 1e9); level = np.zeros((NZ, NX)); any_road = np.full((NZ, NX), 1e9)
 for q in roads:
     for (x, z), y, br in zip(q['p'], q['y'], q['bridge']):
@@ -703,6 +712,14 @@ grow(wild & wet, .14, 'Mangrove Mangrove Mangrove Coconut JungleTree'); grow((s 
 grow(wild & ~north & ~wet, .20*dark, 'Neem Coconut Coconut Gulmohar JungleTree Neem Palm Coconut Banyan'); grow(wild & ~north, .06, 'Hibiscus Fern Grass Banana Bracken', 3, low=True)
 grow((s == S['sand']) & (d > 16), .05, 'Coconut', 5, (.75, 1.15)); grow(np.isin(s, [S['ripe'], S['green']]), .004, 'Coconut'); grow(area['farms'] & (s == S['grass']), .09, 'Coconut Neem Banana Palm'); grow(area['city'] & (s == S['grass']), .05, 'Neem Palm Gulmohar Palm', 4); grow(area['city'] & (s == S['grass']), .05, 'Hibiscus Grass', 3, low=True)
 grow((s == S['rock']) & north & (h > 8), .05, 'Pine Fern Bracken Boulder', 6, low=True)
+# The raised centre in the road mesh rises from .25 to .55 m above its kerb datum.
+for centre, radius in ROUND:
+    x, z = W(*centre)
+    deck = min((np.hypot(p[:,0]-x,p[:,1]-z).min(), y[np.hypot(p[:,0]-x,p[:,1]-z).argmin()]) for p,y in laid)[1]
+    things.append((N['Palm'], x, deck+.64, z, 0, .85))
+    for angle in np.arange(8)*math.pi/4:
+        radius_ = (radius*.4-.4)*.66
+        things.append((N['Hibiscus'], x+radius_*math.sin(angle), deck+.44, z+radius_*math.cos(angle), angle, .92))
 for name, x, z, yaw in garden_props:
     things.append((N[name], x, float(height(x, z))-.025, z, yaw, 1))
 # ---------- write
@@ -716,7 +733,7 @@ def skirt(q):   # how deep the bank of a road must reach on both sides
 def pack(q): a, c = skirt(q); return dict(name=q['name'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c])), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
 lv = lambda x, y: min((np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).min(), float(v[np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).argmin()])) for p, v in laid)[1]
 def on_road(x, y): x, z = W(x, y); p = np.concatenate([p for p, _ in laid]); return p[np.hypot(p[:, 0]-x, p[:, 1]-z).argmin()]
-PLACES = [[n, *f(W(*c)), r*3, *f(on_road(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (516, 116)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (806, 473)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
+PLACES = [[n, *f(W(*c)), r*3, *f(on_road(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (516, 116)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (800, 480)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
     ('Suryanagar', (735, 660), 120, (720, 675)), ('Stadium', (755, 759), 50, (735, 812)), ('Beach island', (957, 640), 80, (957, 640)), ('Beach island', (957, 780), 80, (957, 740)), ('Industrial area', (770, 940), 100, (739, 960)), ('Airport', (485, 985), 130, (480, 915)), ('Runway', (488, 1039), 30, (330, 1039)), ('Wetlands', (210, 930), 130, (90, 895)), ('Fishing village', (822, 330), 45, (856, 330)), ('Southern islands', (460, 1265), 70, (447, 1275)), ('Southern islands', (600, 1335), 90, (562, 1325)), ('Lighthouse', (850, 1395), 70, (815, 1398)))]
 data = dict(origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*f(W(*c)), round(lv(*c), 2), rad] for c, rad in ROUND], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in kinds}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps([[p[0], round((p[4]-40)/3+491), round((p[5]+20)/3+684.5)] for p in PLACES]))   # for the map in the app, in picture pixels

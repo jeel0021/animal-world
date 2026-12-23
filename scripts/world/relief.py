@@ -199,6 +199,14 @@ def view(name, px, pz, span, exaggeration):
             mask &= surface[part] <= y1+.3
             surface[part][mask] = np.maximum(surface[part][mask],y1)
             colors[part][mask] = [230,191,131] if road else [66,164,201]
+    for x1, z1, y1, radius in data['rounds']:
+        if not (left-radius < x1 < left+span+radius and Z[0] < z1 < Z[-1]): continue
+        dist = np.hypot(X[None,:]-x1,Z[:,None]-z1)
+        surface[dist<=radius] = y1+.14
+        colors[dist<=radius] = [230,191,131]
+        colors[dist<=radius*.4] = [198,178,155]
+        surface[dist<=radius*.4] = y1+.55
+        colors[dist<=radius*.4-.4] = [98,138,57]
     def project(z, y):
         return rows*.58+scale*((z-mid)*.59-y*exaggeration)
     screen = np.rint(project(Z[:,None],surface)).astype(int)
@@ -245,5 +253,5 @@ for args in [('north',493,165,2180,1.45), ('fort',507,130,1050,1.2), ('lake',697
              ('city',735,666,984,1.4), ('airport',492,985,1500,1.65),
              ('industry',766,945,910,2), ('islands',636,1335,1990,2),
              ('beach',930,657,1020,2), ('ravine',634,173,635,1),
-             ('garden',467,758,246,1), ('domes',492,590,370,1)]:
+             ('round',831,667,210,1), ('garden',467,758,246,1), ('domes',492,590,370,1)]:
     view(*args)
