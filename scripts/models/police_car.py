@@ -34,7 +34,7 @@ def panel(pts, paint=v.side, inside=LINING): skin(m, [at(a, b, half(b)) for a, b
 k = len(m.f); ARCH_F = [(1354, 768), (1346, 709), (1330, 668), (1303, 636), (1271, 621), (1228, 616), (1189, 618), (1148, 631), (1116, 658), (1094, 699), (1082, 744), (1079, 784)]; ARCH_R = [(470, 784), (465, 764), (456, 718), (440, 673), (417, 641), (381, 621), (326, 617), (276, 621), (240, 640), (210, 681), (197, 717), (190, 768)]
 panel([(165, 500), (128, 466), (1098, 466), (1135, 469), (1290, 489), (1360, 504), (1360, 560), (165, 560)]); panel([(165, 560), (1360, 560), (1360, 640), (1360, 710), (1360, 768)]+ARCH_F+ARCH_R+[(165, 768), (165, 710), (165, 640)], inside=DARK)
 for arch in (ARCH_F, ARCH_R):
-    for a, b in zip(arch, arch[1:]): x = half(700); m.face([at(*b, x), at(*b, x-.27), at(*a, x-.27), at(*a, x)], DARK)
+    for a, b in zip(arch, arch[1:]): x = half(700); m.face([at(*a, x), at(*a, x-.27), at(*b, x-.27), at(*b, x)], DARK)   # looks at the wheel
 C = dict(rear=[(275, 284), (382, 284), (326, 456), (206, 456)], mid=[(431, 284), (662, 284), (677, 456), (383, 456)], fore=[(719, 284), (880, 284), (905, 293), (990, 394), (990, 456), (745, 456)])
 panel([(222, 250), (930, 250), (948, 260), (930, 268), (905, 293), (880, 284), (719, 284), (662, 284), (431, 284), (382, 284), (275, 284)])                      # above the windows
 panel([(206, 456), (326, 456), (383, 456), (677, 456), (745, 456), (990, 456), (990, 394), (1070, 394), (1116, 444), (1098, 466), (128, 466), (131, 440)])      # below them
@@ -46,7 +46,7 @@ ANG = (-90, -72, -54, -36, -18, 0, 18, 36, 54, 72, 90)
 def bend(py, f, s): return [at(s+(f-s)*max(0, math.cos(math.radians(a)))**.45, py, half(py)*math.copysign(abs(math.sin(math.radians(a)))**.55, a)) for a in ANG]
 def ends(rows, paint, out):
     for a, b in zip(rows, rows[1:]):
-        for i in range(10): skin(m, [a[i], a[i+1], b[i+1], b[i]], lambda p, n: v.side(p) if abs(n.x) > .75 else paint(p), None, V((a[i].x, 0, 0))*.5+V(out))
+        for i in range(10): skin(m, [a[i], a[i+1], b[i+1], b[i]], lambda p, n: v.side(p) if abs(n.x) > .75 else paint(p), LINING if paint == v.back else None, V((a[i].x, 0, 0))*.5+V(out))
 ends([bend(*q) for q in ((504, 1394, 1360), (522, 1412, 1360), (634, 1414, 1360), (640, 1436, 1360), (710, 1436, 1360), (768, 1412, 1360))], v.front, (0, -1, 0))
 ends([bend(*q) for q in ((466, 128, 128), (490, 124, 165), (628, 124, 165), (640, 99, 165), (710, 99, 165), (768, 118, 165))], v.back, (0, 1, 0))
 def screen(top, bottom, cut, paint, out):
@@ -56,7 +56,7 @@ def screen(top, bottom, cut, paint, out):
     for i in range(4): skin(m, [o[i], o[(i+1) % 4], q[(i+1) % 4], q[i]], paint, DARK, out)
     skin(g, q, None, None, out)
 screen((948, 260), (1116, 444), (.12, .06, .07), v.front, (0, -1, .8)); screen((199, 272), (135, 417), (.10, .08, .115), v.back, (0, 1, .5))
-for a, b in (((135, 417), (131, 440)), ((131, 440), (128, 466))): skin(m, [at(*a, half(a[1])), at(*a, -half(a[1])), at(*b, -half(b[1])), at(*b, half(b[1]))], v.back, None, (0, 1, 0))
+for a, b in (((135, 417), (131, 440)), ((131, 440), (128, 466))): skin(m, [at(*a, half(a[1])), at(*a, -half(a[1])), at(*b, -half(b[1])), at(*b, half(b[1]))], v.back, LINING, (0, 1, 0))
 # bonnet and roof: arched strips. (place, height at the edge, height in the middle)
 def strips(rows, paint, inside=None):
     X = [math.copysign(abs(math.sin(math.radians(a)))**.55, a) for a in ANG]
