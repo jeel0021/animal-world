@@ -109,7 +109,7 @@ def drum(views, y0, y1, wide, soft=20):
     y = np.arange(y0, y1+1.)[:, None]; a = (np.arange(wide)+.5)/wide*360-45; out = 0
     for i, (rgb, x, R, rows, sag) in enumerate(views):
         d = (a-i*90+180) % 360-180; w = np.clip((45-np.abs(d))/(soft/wide*360)+.5, 0, 1); p = np.radians(np.clip(d, -60, 60)); out = out+sample(rgb, x+R(y)*np.sin(p)[None], rows(y)+sag(y)*np.sin(p)**2)*w[None, :, None]
-    k = np.median(out, 0); k = np.stack([np.convolve(np.pad(k[:, i], 12, 'wrap'), np.ones(25)/25, 'valid') for i in range(3)], 1); return np.clip(out*(k.mean(0)/k)[None], 0, 1)
+    k = np.median(out.mean(2), 0); k = np.convolve(np.pad(k, 12, 'wrap'), np.ones(25)/25, 'valid'); return np.clip(out*(k.mean()/k)[None, :, None], 0, 1)
 
 class Works(Hull):
     """Group 3. A building whose stairs, rails and pipes are real. ready(rgb) gets the picture in memory before it goes on the atlas: it heals the places where such a part was drawn and may return
@@ -282,10 +282,13 @@ def lighthouse():
         for x in (464, 1070):
             for a, b in ((318, 410), (434, 528), (556, 648), (686, 780)): heal(rgb, (x-28, a, x+28, b), -54, None, None, 3)
         for a, b, k in ((221, 230, 9), (242, 252, 9)): heal(rgb, (440, a, 492, b), (0, k), None, None, 1)
-        more['wall'] = (rolled(rgb, (464, 1070), 316, 990, R, round(math.pi*140), 16, 11.25), 1); more['glass'] = (rolled(raw, (464,), 121, 211, lambda y: 68+0*y, 106, 0), 1.5); more['rim'] = (rolled(raw, (464,), 267, 287, lambda y: 122+0*y, 190, 4, 11.25), 1)
+        far = picture('buildings/lighthouse_back.webp')
+        for x in (465, 1049):
+            for a, b in ((318, 410), (434, 528), (556, 648), (686, 780)): heal(far, (x-28, a, x+28, b), -54, None, None, 3)
+        w = round(math.pi*280); c = drum([(p, x, R, lambda y: y, lambda y: 0*y) for p, x in ((rgb, 464), (rgb, 1070), (far, 465), (far, 1049))], 316, 990, w, 16); more['wall'] = (np.roll(c, -round(w/32), 1), .85); more['glass'] = (rolled(raw, (464,), 121, 211, lambda y: 68+0*y, 106, 0), 1.5); more['rim'] = (rolled(raw, (464,), 267, 287, lambda y: 122+0*y, 190, 4, 11.25), 1)
         p = np.radians(np.linspace(-15, 15, 38)); y = np.arange(211, 266.)[:, None]; more['drum'] = (sample(rgb, 464+73*np.sin(p)[None], y+0*p), 1.2); return more
     h = Works('Lighthouse', 'lighthouse', 'lighthouse', 25, wall=937, ready=ready, views=.12, over=.8); n = 16; ph = [i*360/n-180+11.25 for i in range(n+1)]; P = lambda q, p, y: h.at(*h.ring(X, D, q, p, y)); stone, red, step = h.grain('stone'), h.grain('red'), h.grain('step')
-    def band(q, y, r1, z, name, y0, per=180, n=n, off=11.25):
+    def band(q, y, r1, z, name, y0, per=360, n=n, off=11.25):
         """One course of the round wall, painted from a rolled sheet that repeats every `per` degrees."""
         w, hi = h.A.at[name][6:8]
         for i in range(n): a, b = i*360/n-180+off, (i+1)*360/n-180+off; u = ((a+45-off) % per)/per*w; v = u+w*(360/n)/per; h.quad([P(q, a, y), P(q, b, y), P(r1, b, z), P(r1, a, z)], name, [(u, y-y0), (v, y-y0), (v, z-y0), (u, z-y0)])
@@ -340,13 +343,16 @@ def chimney():
         raw = rgb.copy(); more = dict(gold=(np.repeat(raw[817:819, 398:480], 4, 0), 1), slab=(raw[841:849, 392:598], 1), floor=(raw[279:285, 432:478], 1), iron=(straight(raw, [(433, 853), (439, 876)], 5), 1), stone=(raw[876:960, 1056:1085], 1), red=(raw[894:901, 443:550], 1))
         for x, t, c in ((495, 0, 0), (1031, -4, 1)):   # behind rails, brackets and the ladder: the courses beside them
             for a, b, p, q in ((60, 95, 98, 142), (243, 314, 316, 352), (486, 559, 561, 601), (806, 850, 760, 803)): heal(rgb, (x-100, a+t, x+(92 if c else 100), b+t), 0, None if c else raw, lambda y, p=p+t, q=q+t: back(p, q)(y), 2)
-        side = rgb.copy(); heal(rgb, (476, 60, 524, 850), 536, side, lambda y: np.interp(y, rows, there), 3); w = 580; p = np.radians(np.arange(w)/w*360-180); y = np.arange(64, 845.)[:, None]; R = np.interp(y, [66, 290, 530, 845], [61, 69, 80, 92])
-        q = np.degrees(p); m = np.abs((q-45) % 180-90)-45; sag = np.interp(y, [66, 300, 600, 720], [4.5, 4, 1.5, 0]); a = sample(rgb, X+R*np.sin(np.clip(p, -1.2, 1.2)), y+sag*(1-np.cos(p))); b = sample(side, 1031+R*np.sin(np.radians(m)), np.interp(y, rows, there)+sag*(1-np.cos(np.radians(m))))
-        t = np.clip((46-np.abs(q))/12, 0, 1)[None, :, None]; c = a*t+b*(1-t); k = c.mean((0, 2)); k = np.convolve(np.pad(k, 10, 'wrap'), np.ones(21)/21, 'valid'); more['wall'] = (np.clip(c*(k.mean()/k)[None, :, None], 0, 1), 1); return more
+        side = rgb.copy(); heal(rgb, (476, 60, 524, 850), 536, side, lambda y: np.interp(y, rows, there), 3); w = 584
+        far = picture('buildings/chimney_back.webp')
+        for x in (497, 1032):
+            for a, b, p, q in ((56, 90, 95, 138), (236, 310, 312, 348), (482, 555, 557, 597), (802, 846, 756, 799)): heal(far, (x-104, a, x+(104 if x < 600 else 74), b), 0, None, lambda y, p=p, q=q: back(p, q)(y), 2)
+        radius = lambda y: np.interp(y, [66, 290, 530, 845], [61, 69, 80, 92]); sag = lambda y: np.interp(y, [66, 300, 600, 720], [4.5, 4, 1.5, 0]); to = lambda *q: lambda y: np.interp(y, rows, q); rear = to(0, 62, 146, 237, 354, 455, 603, 714, 1024)
+        c = drum([(rgb, X, radius, lambda y: y, sag), (side, 1031, radius, to(*there), sag), (far, 497, radius, rear, sag), (far, 1032, radius, rear, sag)], 64, 844, w, 14); more['wall'] = (np.roll(c, -round(w*.625), 1), 1); return more
     h = Works('Chimney', 'chimney', 'chimney', 44, wall=924, ready=ready, dark=(458, 940)); n = 12; ph = [i*360/n-180 for i in range(n+1)]; P = lambda q, p, y: h.at(*h.ring(X, D, q, p, y))
     gold, floor, iron, stone = (h.grain(k) for k in ('gold', 'floor', 'iron', 'stone'))
     for y, z in ((840.3, 690), (690, 530), (530, 290), (290, 67)):
-        for i in range(n): a, b = ph[i], ph[i+1]; u, v = (a+180)/360*580, (b+180)/360*580; h.quad([P(r(y), a, y), P(r(y), b, y), P(r(z), b, z), P(r(z), a, z)], 'wall', [(u, y-64), (v, y-64), (v, z-64), (u, z-64)])
+        for i in range(n): a, b = ph[i], ph[i+1]; u, v = (a+180)/360*584, (b+180)/360*584; h.quad([P(r(y), a, y), P(r(y), b, y), P(r(z), b, z), P(r(z), a, z)], 'wall', [(u, y-64), (v, y-64), (v, z-64), (u, z-64)])
     # The mouth of the flue is open and black inside
     soot = h.disc(X, D, 1153, 757, [(0, 0), (900, 30)]); mouth = h.disc(X, D, 1153, 757, [(42, 80), (71, 205)], .935); mesh = [h.disc(X, D, 1153, 757, [(w, 156), (q, 205)], .935) for w, q in ((68, 88), (79, 98))]
     for i in range(12): a, b = i*30-180, i*30-150; h.m.face([P(42, b, 125), P(42, a, 125), P(42, a, 56), P(42, b, 56)], soot)
@@ -361,7 +367,7 @@ def chimney():
         for y in hoops: h.ribbon(arc(y), 4, gold)
         for k in (1, 2, 3): h.rod(arc(lo)[k], arc(hi)[k], 2.6, gold, 3)
     # The house at the foot: piers, plinth, cornice and the hood over the door
-    side = lambda q, n: h.side(q) if abs(n.x) > .5 else [h.A.uv('side', 924+p.x/h.s+h.cx-388, h.g-p.z/h.s) for p in q]
+    side = lambda q, n: h.side(q, n) if abs(n.x) > .5 else h.back(q)
     def block(x0, x1, y0, y1, d0, d1, front=h.front): h.m.box(h.at(x0, y1, d0), h.at(x1, y0, d1), lambda q, n: stone(q, n) if n.z > .5 else h.dark(q, n) if n.z < -.5 else front(q) if n.y < -.5 else side(q, n))
     block(396, 594, 850, 999, 6, 202); [block(x0, x1, 963, 999, d0, d1) for x0, x1 in ((386, 441), (553, 604)) for d0, d1 in ((0, 90), (128, 208))]
     walk = h.swatch(986, 886, 1076, 920, 'side'); h.apron(X, D, r(840), 107, 106, 840, 851, n, walk, stone)
@@ -369,7 +375,7 @@ def chimney():
         for d0, d1 in ((2, 21), (187, 206)): block(x0, x1, 866, 965, d0, d1); block(x0-3, x1+3, 862, 872, d0-3, d1+3)
     for d0, d1 in ((21, 51), (163, 187)):
         for x0, x1 in ((391, 398), (592, 599)): block(x0, x1, 866, 965, d0, d1)
-    red = h.grain('red')
+    red = h.grain('red'); h.box(471, 519, 926, 959, 201, 206, red, None, None, h.back); h.box(392, 397, 926, 959, 77, 125, red, None, h.side)
     for x0, x1 in ((441, 457), (537, 553)): block(x0, x1, 902, 999, -4, 8); block(x0, x1, 980, 999, -6, 8)
     h.box(439, 554, 892, 902, -20, 8, red, h.front)
     for x in (448, 545): h.bar((x, 902, -16), (x, 922, -3), 4, iron)
@@ -434,8 +440,11 @@ def control_tower():
         for l, r, m in ((395, 410, 15), (595, 610, -15), (1057, 1073, -16)): heal(rgb, (l, 355, r, 775), m, None, None, 1)
         for l, r in ((432, 446), (549, 564)): heal(rgb, (l, 874, r, 913), (0, 40), None, None, 1)
         heal(rgb, (328, 239, 672, 262), (0, -23), None, None, 1); heal(rgb, (950, 239, 1275, 262), (0, -23), None, None, 1); return more
+    def behind(rgb):
+        raw = rgb.copy()
+        for b, m in (((384, 302, 434, 383), 48), ((544, 302, 612, 383), -66), ((544, 383, 568, 778), -22), ((536, 776, 577, 828), -30), ((998, 302, 1044, 383), 50), ((1164, 302, 1212, 383), -90), ((1000, 383, 1026, 778), 26), ((1000, 776, 1040, 828), 40), ((470, 390, 522, 405), -55), ((470, 511, 522, 525), -55), ((470, 630, 522, 645), -55), ((470, 749, 522, 763), -55)): heal(rgb, b, m, raw, None, 1)
     def roof(rgb): [heal(rgb, b, m, None, None, 6) for b, m in (((1036, 244, 1268, 266), (0, 30)), ((960, 226, 1028, 286), (62, 0)), ((1280, 226, 1344, 286), (-62, 0)), ((1104, 180, 1200, 300), (0, 119)))]
-    h = Works('ControlTower', 'control_tower', 'control_tower', 30, wall=968, ready=ready, roof=roof); X, D = 499.5, 143; cement, soffit, red, gold, iron, rust = [h.grain(n) for n in ('cement', 'soffit', 'red', 'gold', 'iron', 'rust')]
+    h = Works('ControlTower', 'control_tower', 'control_tower', 30, wall=968, ready=ready, roof=roof, rear=behind); X, D = 499.5, 143; cement, soffit, red, gold, iron, rust = [h.grain(n) for n in ('cement', 'soffit', 'red', 'gold', 'iron', 'rust')]
     def ring(y, a, b): return [h.at(X+x, y, D+d) for x, d in ((-a[0], -b[2]), (a[0], -b[2]), (a[1], -b[1]), (a[2], -b[0]), (a[2], b[0]), (a[1], b[1]), (a[0], b[2]), (-a[0], b[2]), (-a[1], b[1]), (-a[2], b[0]), (-a[2], -b[0]), (-a[1], -b[1]))]
     def look(i, lean):
         """The view that shows face i. lean: how far its picture hangs down at the outer edge of the head, which is drawn from below."""
@@ -492,13 +501,21 @@ def control_tower():
     for a, b in ((380, 388), (493, 505), (612, 625), (731, 743)): collar(oct(b, 3.6), oct(a, 3.6)); collar(oct(a, 3.6), oct(a)); collar(oct(b), oct(b, 3.6))
     for y in (386, 504.5, 624, 743):
         for m in (1, -1):
-            o, view = (lambda d: d) if m > 0 else (lambda d: 283-d), h.front if m > 0 else rear; h.section(430, 573, [(o(39), y+17), (o(21), y+17), (o(21), y+8), (o(29), y+8), (o(29), y), (o(39), y)], lambda q, n: view(q, n) if abs(n.y) > .9 else red(q), red)
-            for x in (446, 557): h.ribbon([(x, y+16, o(23)), (x, y+30, o(38))], 5, rust)
+            if m > 0:
+                h.section(430, 573, [(39, y+17), (21, y+17), (21, y+8), (29, y+8), (29, y), (39, y)], lambda q, n: h.front(q, n) if abs(n.y) > .9 else red(q), red)
+                for x in (446, 557): h.ribbon([(x, y+16, 23), (x, y+30, 38)], 5, rust)
+            else:
+                h.box(479, 527, y+7, y+17, 244, 262, red)
+                for x in (486, 520): h.ribbon([(x, y+16, 260), (x, y+30, 245)], 5, rust)
             l, r = sorted((X+m*125.5, X+m*143)); h.box(l, r, y+7, y+17, 139, 185, red, red, h.side, red); [h.ribbon([(X+m*141, y+16, d), (X+m*126, y+30, d)], 5, rust) for d in (146, 178)]
-    vent = lambda *b: h.box(*b, iron, h.front, h.side, rear)
+    vent = lambda *b: h.box(*b, iron, h.front, h.side, rear); slats = lambda q, n: [h.A.uv('front', a, b) for a, b in ((587, 822), (616, 822), (616, 781), (587, 781))]
+    x = 443; h.pipe([(x, 345, 244), (x, 341, 250), (x, 768, 250), (x, 772, 244)], 2.8, 4, iron); [h.pipe([(x, y-3, 250), (x, y+3, 250)], 5, 4, iron) for y in (441, 564, 683)]; h.box(426, 460, 780, 823, 244, 249, iron, None, None, slats)
+    k = X-126.5; h.pipe([(k+2, 352, 221), (k-4, 348, 221), (k-4, 768, 221), (k+2, 772, 221)], 2.8, 4, iron); [h.pipe([(k-4, y-3, 221), (k-4, y+3, 221)], 5, 4, iron) for y in (437, 564, 683)]
+    for a, b, c, d in ((190, 224, 780, 823), (83, 117, 335, 376)): h.box(k-4, k+1, c, d, a, b, iron, None, lambda q, n: slats(q, n) if n.x < 0 else iron(q))
     for m in (1, -1):
         for x in (402, 602):
             if m > 0: h.pipe([(x, 357, 39), (x, 360, 33), (x, 768, 33), (x, 772, 39)], 2.8, 4, iron); [h.pipe([(x, y-3, 33), (x, y+3, 33)], 5, 4, iron) for y in (445, 566, 684)]; vent(x-15.5, x+14.5, 780, 823, 34, 39)
+        if m < 0: break
         k = X+m*126.5; h.pipe([(k-m*2, 345, 101), (k+m*4, 341, 101), (k+m*4, 341, 97), (k+m*4, 768, 97), (k-m*2, 772, 97)], 2.8, 4, iron); [h.pipe([(k+m*4, y-3, 97), (k+m*4, y+3, 97)], 5, 4, iron) for y in (443, 565, 683)]; vent(*sorted((k-m, k+m*4)), 780, 823, 76, 112)
     # The hall: cornice, walls, the bay with its door set back, the canopy and the lamps
     view = lambda name, k, m, l, r: lambda q, n: [h.A.uv(name, min(r, max(l, k+m*p.x/h.s)), min(1001, max(837, h.g-p.z/h.s))) for p in q]; side = lambda q, n: h.side(q, n); hall = view('front', h.cx, 1, 314, 683); end = h.back if h.far else view('side', 1105, -.6, 993, 1216); L, R, F, B = 313, 685, 22, 250
