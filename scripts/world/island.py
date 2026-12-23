@@ -160,8 +160,9 @@ s[(fort < 125)] = S['stone']; s[(near < 4) & (s != S['concrete']) & (s != S['pav
 # ---------- buildings: kind, x, z, yaw (0 looks south), turned to the nearest road where that makes sense
 kinds, houses, taken = [], [], np.zeros((NZ*2, NX*2), bool)
 SIZE = dict(shop_house=(5.4, 5.3, 8.2), haveli=(9.4, 7, 12), apartment=(9, 8, 14), sweet_shop=(7.2, 5.4, 4.2), garage=(8.8, 7, 5.6), village_house=(9.3, 5.7, 5.2), village_hut=(6.5, 4.2, 4.6), farm_barn=(11, 4.9, 6.4), lake_house=(9.4, 6.6, 7.4), beach_house=(10.1, 5.8, 8.6), beach_cafe=(9, 4.4, 5.5), hill_lodge=(10, 5.4, 8.2), watch_hut=(6.1, 3, 8.5), hideout=(9, 5, 6),
-    tower_glass=(34, 20, 66), tower_round=(30, 18, 54), tower_flats=(23.5, 10, 39), office=(22.3, 9.3, 17), mall=(23, 9.3, 13), city_shops=(13, 5.6, 11), stadium=(20, 15.5, 17), factory=(24.2, 19, 11), blue_shed=(20, 9.3, 7.5), storage_tank=(9.3, 9.2, 10.8), chimney=(10, 10, 44), warehouse=(19.6, 8.9, 9), port_crane=(11.1, 13.7, 30), cargo_ship=(17.4, 80, 32.7), containers=(6, 5, 5),
-    terminal=(26.7, 12.7, 14.5), hangar=(25.5, 21.7, 13), control_tower=(11.3, 10.9, 30), airliner=(23, 36, 11.6), small_plane=(9.1, 8, 3.7), fort_gate=(23.3, 13, 24), fort_tower=(10, 10, 17), fort_wall=(12, 2.6, 7), city_gate=(21, 12, 24), mahal=(18, 12, 24), step_tower=(11.3, 10.8, 27), dam=(24, 10.5, 22), lighthouse=(8, 8, 25))   # metres wide, deep and high, as built by scripts/models
+    tower_glass=(36, 22.5, 66), tower_round=(31.3, 19, 54), tower_flats=(23.5, 11.8, 39), office=(22.3, 9.3, 17), mall=(23, 9.3, 13), city_shops=(13, 5.6, 11), stadium=(20, 15.5, 17), factory=(24.2, 19, 11), blue_shed=(20, 9.3, 7.5), storage_tank=(9.3, 9.2, 10.8), chimney=(10, 10, 44), warehouse=(19.6, 8.9, 9), port_crane=(11.1, 13.7, 30), cargo_ship=(17.4, 80, 32.7), containers=(6, 5, 5),
+    terminal=(26.7, 12.7, 14.5), hangar=(25.5, 21.7, 13), control_tower=(11.3, 10.9, 30), airliner=(23, 36, 11.6), small_plane=(9.1, 8, 3.7), fort_gate=(23.3, 13, 24), fort_tower=(10, 10, 17), fort_wall=(12, 2.6, 7), city_gate=(21, 12, 24), mahal=(18, 12, 24), step_tower=(11.3, 10.8, 27), dam=(24, 10.5, 22), lighthouse=(8, 8.5, 25), tile_house_a=(6, 6, 8), tile_house_b=(9, 8, 9), tile_house_low=(8, 6, 5), keeper_house=(9, 5.1, 5), plant_tower=(7.1, 7.4, 32),
+    tower_spire=(28.1, 25.7, 95), tower_slant=(22, 17.1, 68), tower_fins=(20, 20, 55), tower_slab=(29.6, 17.6, 48), office_wing=(36.5, 15.5, 30), office_small=(12.7, 12.4, 15), civic_hall=(43.5, 24.1, 11), jet_bridge=(3.2, 15.2, 6), air_service=(15.2, 8.8, 8), air_cargo=(44.5, 17.2, 11), fort_wall_broken=(12, 2.7, 7), fort_ruin=(18, 5.9, 9))   # metres wide, deep and high, as built by scripts/models
 def claim(x, z, w, dep, yaw, test=True):
     m = max(w, dep)/2; a = np.arange(-w/2, w/2+2.5, 2.5); c = np.arange(-dep/2, dep/2+2.5, 2.5); u, v = np.meshgrid(a, c); X, Z = x+u*math.cos(yaw)+v*math.sin(yaw), z-u*math.sin(yaw)+v*math.cos(yaw); i, j = ((X-X0)/5).astype(int), ((Z-Z0)/5).astype(int)
     if test and (taken[j, i].any()): return False
@@ -192,7 +193,7 @@ for q, r_ in zip(laid, ROADS):   # a gate where the two main roads cross the wal
     far = np.hypot(q[0][:, 0]-ox, q[0][:, 1]-oz)-(OLD[2]*3-4)
     for k in np.flatnonzero(np.sign(far[1:]) != np.sign(far[:-1])): p = q[0][k]; t = q[0][min(k+3, len(far)-1)]-q[0][max(k-3, 0)]; t = t*np.sign(t @ (p-np.array([ox, oz])))/np.linalg.norm(t); put('city_gate', *(p+t*5), math.atan2(*t), y=float(q[1][k])-.03, force=True)
 z = -20-OLD[2]*3   # the Old City: rows of houses back to back, lanes of 6 m between them
-MIX = ['shop_house', 'haveli', 'village_house', 'apartment', 'hill_lodge', 'beach_house', 'sweet_shop', 'village_house', 'shop_house', 'garage', 'hill_lodge', 'haveli', 'beach_house']
+MIX = 'tile_house_b tile_house_a haveli tile_house_a tile_house_b shop_house tile_house_low tile_house_a apartment tile_house_b sweet_shop tile_house_a garage tile_house_b tile_house_low haveli'.split()
 while z < -20+OLD[2]*3:
     for yaw, front in ((0, z), (math.pi, z-17)):
         x = -OLD[2]*3+28; run = 0
@@ -207,9 +208,12 @@ for x, y, rad, style in VILLAGES:
     for _ in range(want*14):
         a, q = rnd.random()*6.283, math.sqrt(rnd.random())*rad; done += put(names[rnd.integers(len(names))], *W(x+q*math.cos(a), y+q*math.sin(a)), rnd.integers(4)*math.pi/2+rnd.normal()*.12)
         if done >= want: break
-for kind, spots in dict(tower_glass=[(686, 572), (743, 556), (647, 712), (716, 583), (802, 585)], tower_round=[(712, 556), (778, 588), (646, 636), (757, 700), (775, 640)], tower_flats=[(684, 712), (702, 700), (724, 702), (778, 702), (686, 640), (806, 640), (684, 772), (708, 640), (806, 716)], office=[(742, 588), (640, 573), (670, 545), (766, 530), (806, 612), (640, 775), (648, 812), (686, 822), (640, 655)],
-        mall=[(712, 660), (760, 650)], city_shops=[(690, 612), (712, 612), (752, 612), (770, 612), (810, 655), (650, 742), (682, 744), (690, 688), (715, 688), (775, 688), (800, 688), (650, 692), (632, 692), (725, 826), (745, 826)], factory=[(705, 885), (728, 890), (760, 888), (712, 940), (800, 890), (765, 930)], blue_shed=[(755, 958), (782, 962), (712, 980), (770, 1000), (800, 1000), (838, 890)], storage_tank=[(812, 930), (824, 930), (836, 930), (812, 945), (824, 945)],
-        chimney=[(782, 915), (795, 960)], hangar=[(529, 900), (365, 968), (395, 938), (596, 946), (430, 905)], control_tower=[(566, 938)], lighthouse=[(857, 1385)], hill_lodge=[(505, 292), (560, 262), (430, 262), (640, 240), (590, 145)], watch_hut=[(300, 330), (200, 400), (420, 400), (330, 460), (240, 300)], hideout=[(870, 1395)]).items():
+for kind, spots in dict(tower_spire=[(741, 550)], tower_slant=[(686, 575), (714, 584)], tower_fins=[(790, 558), (779, 592), (740, 698), (641, 610)], tower_slab=[(646, 718), (640, 574)], office_wing=[(742, 604), (690, 812)], civic_hall=[(724, 655)],
+        tower_glass=[(714, 552), (804, 588), (702, 704)], tower_round=[(757, 700), (775, 640), (672, 640)], tower_flats=[(684, 712), (778, 702), (806, 640), (684, 772), (806, 716)], office_small=[(800, 622), (816, 630), (660, 770), (655, 796), (672, 545), (766, 530), (690, 640), (650, 640), (700, 612)],
+        plant_tower=[(762, 880), (806, 857), (744, 872), (790, 940)], keeper_house=[(842, 1398)], air_cargo=[(530, 903)], air_service=[(448, 908), (393, 943), (597, 942), (378, 1078), (418, 1085), (502, 856)],
+        office=[(742, 588), (640, 573), (670, 545), (766, 530), (806, 612), (640, 775), (648, 812), (686, 822), (640, 655)],
+        mall=[(760, 652)], city_shops=[(690, 612), (712, 612), (752, 612), (770, 612), (810, 655), (650, 742), (682, 744), (690, 688), (715, 688), (775, 688), (800, 688), (650, 692), (632, 692), (725, 826), (745, 826)], factory=[(705, 885), (728, 890), (760, 888), (712, 940), (800, 890), (765, 930)], blue_shed=[(755, 958), (782, 962), (712, 980), (770, 1000), (800, 1000), (838, 890)], storage_tank=[(812, 930), (824, 930), (836, 930), (812, 945), (824, 945)],
+        chimney=[(782, 915), (795, 960)], hangar=[(365, 968), (610, 960)], control_tower=[(566, 938)], lighthouse=[(857, 1385)], hill_lodge=[(505, 292), (560, 262), (430, 262), (640, 240), (590, 145)], watch_hut=[(300, 330), (200, 400), (420, 400), (330, 460), (240, 300)], hideout=[(870, 1395)]).items():
     for x, y in spots:
         for t in range(40):   # step aside until it fits
             a = t*2.4; q = 1.1*math.sqrt(t)*2
@@ -221,11 +225,12 @@ def fill(name, tries, names, road, turn=True):
     """More buildings between the roads of a region, facing the nearest road."""
     where = np.argwhere(area[name] & (any_road > road) & (any_road < 90)); gz_r, gx_r = np.gradient(any_road, STEP); names = names.split()
     for _ in range(tries): j, i = where[rnd.integers(len(where))]; put(names[rnd.integers(len(names))], gx[j, i], gz[j, i], round(math.atan2(-gx_r[j, i], -gz_r[j, i])/(math.pi/2))*math.pi/2, road=road)
-fill('city', 900, 'office city_shops city_shops tower_flats office tower_round city_shops tower_glass mall tower_flats apartment', 5); fill('industry', 160, 'factory warehouse blue_shed factory storage_tank warehouse storage_tank', 5)
+fill('city', 900, 'office office_small office_small city_shops tower_fins office tower_flats city_shops tower_slab office_small tower_glass city_shops', 5); fill('industry', 160, 'factory warehouse blue_shed factory storage_tank warehouse storage_tank', 5)
 near_house = blur(taken[::2, ::2][:NZ, :NX].astype(float), 9) > .10; s[area['city'] & (any_road > 9) & ~near_house] = S['grass']
 for i in range(32): a = i*math.tau/32; put('stadium', cx+math.sin(a)*102, cz+math.cos(a)*102, a, force=True, y=.55)
 for i in range(14): put('terminal', W(425+i*8.88, 968)[0], W(441, 968)[1], 0, force=True, y=1.0)
-for x in (425, 455, 497, 535): put('airliner', *W(x, 995), math.pi, force=True, y=1.0)
+for x in (434, 460, 497, 533):   # nose to the terminal, two bridges round the corner to the front door on the left
+    px, pz = W(x, 968); put('airliner', px, pz+9.2, math.pi, force=True, y=1.0); put('jet_bridge', px-18.8, pz+15.2, 0, force=True, y=1.0); put('jet_bridge', px-2, pz+13.6, math.pi/2, force=True, y=1.0)
 for x in (404, 410): put('small_plane', *W(x, 985), math.pi, force=True, y=1.0)
 for y in (505, 560, 612): put('port_crane', *W(99.5, y), -math.pi/2, force=True, y=-.4)
 for x, y in ((128, 470), (112, 655), (112, 690)): put('warehouse', *W(x, y), 0)
@@ -234,16 +239,17 @@ for i in range(7):
         if rnd.random() < .8: put('containers', W(108+i*5.2, 0)[0], W(0, 492+j*7.4)[1], 0, road=3)
 put('cargo_ship', *W(62, 600), 0, y=SEA-2, force=True)
 fx, fz = W(535, 107)
-def walls(cx, cz, R, gates, towers, y=None):
+def walls(cx, cz, R, gates, towers, y=None, ruin=False):
     """A round wall of short pieces, open at the gates: (x, z, half the opening)."""
     n = round(math.tau*R/12)
     for i in range(n):
         a = (i+.5)*math.tau/n; x, z = cx+math.sin(a)*R, cz+math.cos(a)*R
-        if min(math.hypot(x-p, z-q)-m for p, q, m in gates) > 5.5: put('fort_wall', x, z, a, y=y, force=True)
+        if min(math.hypot(x-p, z-q)-m for p, q, m in gates) > 5.5: put('fort_wall_broken' if ruin and i % 5 == 2 else 'fort_wall', x, z, a, y=y, force=True)
     for i in range(towers):
         a = (i+.5)*math.tau/towers; x, z = cx+math.sin(a)*(R+3), cz+math.cos(a)*(R+3)
         if min(math.hypot(x-p, z-q)-m for p, q, m in gates) > 8: put('fort_tower', x, z, a, y=y, force=True)
-p, y = next(q for q, r_ in zip(laid, ROADS) if r_[0] == 'fort_road'); k = int(np.argmax(np.hypot(p[:, 0]-fx, p[:, 1]-fz) < 116)); t = p[k-3]-p[k+3]; yaw = math.atan2(*t); gx_, gz_ = p[k]+t/np.linalg.norm(t)*6; put('fort_gate', gx_, gz_, yaw, y=float(y[k])-.05, force=True); walls(fx, fz, 118, [(p[k][0], p[k][1], 11)], 10)
+p, y = next(q for q, r_ in zip(laid, ROADS) if r_[0] == 'fort_road'); k = int(np.argmax(np.hypot(p[:, 0]-fx, p[:, 1]-fz) < 116)); t = p[k-3]-p[k+3]; yaw = math.atan2(*t); gx_, gz_ = p[k]+t/np.linalg.norm(t)*6; put('fort_gate', gx_, gz_, yaw, y=float(y[k])-.05, force=True); walls(fx, fz, 118, [(p[k][0], p[k][1], 11)], 10, ruin=True)
+for x, z, yaw in ((fx-38, fz-42, .4), (fx+46, fz-20, -1.1), (fx+8, fz-70, 0)): put('fort_ruin', x, z, yaw, force=True)
 cross = [(float(x), float(z)) for q, r_ in zip(laid, ROADS) if r_[0] in ('west_east', 'north_south') for x, z in q[0] if abs(math.hypot(x-ox, z-oz)-OLD[2]*3+4) < 6]; walls(ox, oz, OLD[2]*3-4, [(x, z, 11) for x, z in cross], 12)
 a, c = np.array(W(638, 436)), np.array(W(737, 452)); n = 13; yaw = math.atan2(-(c-a)[1], (c-a)[0])
 for i in range(n): m = a+(c-a)*(i+.5)/n; put('dam', m[0], m[1], yaw, y=LAKE+2.5-20, force=True)
