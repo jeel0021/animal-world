@@ -765,42 +765,60 @@ def fort_tower():
              ('left', [1002, 1061, 1115, 1169, 1226, 1290]))
     def strip(views):
         return [(view, a, b) for view, xs in views for a, b in zip(xs, xs[1:])]
-    # Centres and directions of the exposed capstones in the plan.
-    caps = [(390, 559, 0), (478, 581, 26), (544, 649, 58), (577, 741, 85),
-            (563, 834, 111), (506, 915, 142), (429, 957, 166), (346, 955, 192),
-            (204, 835, 249), (193, 740, 275), (228, 649, 303), (299, 581, 334)]
-    def capstone(i, coping=False):
-        x, y, angle = caps[i % len(caps)]
-        if coping:
-            x, y, angle = ((343, 571, -14), (511, 610, 39), (577, 789, 97), (259, 612, -42))[i % 4]
-        c, s = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-        def paint(q, n):
-            u = (q[1]-q[0]).normalized()
-            v = n.cross(u)
-            mid = sum(q, V())/len(q)
-            a, b = (37, 24) if coping else (45, 27)
-            w = min(.95/h.s, a/(q[1]-q[0]).length, b/(q[-1]-q[0]).length)
-            return [h.A.uv('top', x+w*(p-mid).dot(c*u-s*v), y+w*(p-mid).dot(s*u+c*v)) for p in q]
-        return paint
+    # The elevations show the end of each course curving downwards. Follow
+    # that curve in UV space so each mortar joint stays level on the drum.
+    def course(view, u, y):
+        side, rear = view in ('side', 'left'), view in ('back', 'left')
+        t = abs(u-(1112 if side else 445))/(240 if side else 260)
+        curve = np.interp(y, [341, 373, 407, 548, 570, 728, 748, 905, 958],
+                          [14, 16, 13, 11, 10, 6, 6, 2, 0])
+        offset = np.interp(y, [341, 407, 548, 748, 875, 958], [1, 2, 2, 2, 4, 0]) if rear else 0
+        return u, np.minimum(956, y+offset+curve*t**2.65)
+    # Feather matching rows across each join in the colour atlas. Only sample
+    # actual stone on both sides of the seam, leaving the source mask intact.
+    source = h.A.rgb.copy()
+    for views, start, end in ((upper, 341, 554), (middle, 554, 734), (lower, 734, 956)):
+        for (left, a), (right, b) in zip(views[-1:]+views[:-1], views):
+            for view, edge, neighbour, other, direction in ((left, a[-1], right, b[0], -1), (right, b[0], left, a[-1], 1)):
+                x, y, sx, sy, l, t, *_ = h.A.at[view]
+                nx, ny, kx, ky, nl, nt, *_ = h.A.at[neighbour]
+                u = x+(edge-l)*sx
+                j, i = np.mgrid[int(y+(start-t)*sy):int(y+(end+16-t)*sy), int(u-24*sx):int(u+24*sx)]
+                delta = (i+.5-u)/sx
+                row = t+(j+.5-y)/sy
+                v = row-(course(view, edge+delta, row)[1]-row)
+                # Both projections extend a few pixels past their boundary.
+                # Match their scales across the join, including the atlas downsampling.
+                vv = course(neighbour, other+delta, v)[1]
+                ii, jj = (nx+(other+delta-nl)*kx).astype(int), (ny+(vv-nt)*ky).astype(int)
+                w = np.clip(.5-direction*delta/38, 0, 1)
+                w = np.where((v >= start) & (v < end) & ~h.A.ground[jj, ii] & ~h.A.ground[j, i], w*w*(3-2*w), 0)
+                h.A.rgb[j, i] = source[j, i]+w[..., None]*(source[jj, ii]-source[j, i])
+    for name, rgb in ((h.name, h.A.rgb), (h.name+'_RMA', h.A.mask(metal=.25))):
+        im = bpy.data.images[name]
+        pixels = np.ones((h.A.size, h.A.size, 4), np.float32)
+        pixels[:, :, :3] = rgb[::-1]
+        im.pixels.foreach_set(pixels.ravel())
+        im.update()
+        im.pack()
+
     # Wall with its three ledges. The two front pieces of the lowest floor are left open for the door.
     rows = [(h.g, 273), (912, 272), (905, 264), (748, 264), (742, 273), (734, 273), (728, 264), (570, 264), (564, 273), (554, 273), (548, 264), (407, 264), (400, 273), (377, 273), (373, 268), (341, 268)]
     rings = [ring(h, X, D, r, y, M) for y, r in rows]
     for k, (a, b) in enumerate(zip(rings, rings[1:])):
-        # Continue leaves across the bevel where they spill over it.
-        vines = {13: (15, 16, 19, 20, 22, 23, 7, 8), 9: (14, 19, 20, 2, 3, 6), 5: (15, 16, 21, 2, 3, 4, 12)}
         spans = strip(lower if k < 5 else middle if k < 9 else upper)
         for i in range(M):
             if k < 3 and i in (17, 18): continue
             view, l, r = spans[(i-14) % M]
             def wall(q, n):
-                if n.z > .7 and i not in vines.get(k, ()): return capstone(i+k)(q, n)
-                if k == 14 and i == 14: return h.swatch(391, 344, 454, 372)(q, n)
-                return h.A.face(view, [(u, min(956, h.g-p.z/h.s)) for p, u in zip(q, (l, r, r, l))])
+                return h.A.face(view, [course(view, u, h.g-p.z/h.s) for p, u in zip(q, (l, r, r, l))])
             h.m.face([a[i], a[(i+1) % M], b[(i+1) % M], b[i]], wall)
     inner, foot = (ring(h, X, D, 226, y, M) for y in (341, 370))
+    # Darker stone between the freestanding caps, sampled clear of the caps.
+    coping = [h.swatch(a, b, a+58, b+31, 'top') for a, b in ((310, 620), (387, 625), (232, 717), (482, 755))]
     for i in range(M):
         j = (i+1) % M
-        h.m.face([rings[-1][i], rings[-1][j], inner[j], inner[i]], capstone(i, True), True)
+        h.m.face([rings[-1][i], rings[-1][j], inner[j], inner[i]], coping[i % 4], True)
     h.m.loft([inner, foot], h.swatch(389, 449, 477, 507), caps=False, flat=True)
     # Keep the paving square. Cut at the mortar joints around the pavilion
     # and continue the courses across its footprint from the front of the plan.
@@ -829,20 +847,63 @@ def fort_tower():
     for a, o in ((-1, 1), (1, -1)): x, d = X+a*264*math.sin(math.radians(15)), D-264*math.cos(math.radians(15)); put(h, [(x, h.g, d), (x, h.g, 60), (x, 748, 60), (x, 748, d)], rock, (o, 0, 0)); put(h, [(x, 748, d), (X, 748, D-264), (X, 748, 60), (x, 748, 60)], rock, (0, 0, -1))
     put(h, [(377, 770, 60), (513, 770, 60), (513, 748, 60), (377, 748, 60)], rock, (0, 1, 0))
     door = [(402, h.g), (402, 838), (406, 820), (420, 805), (434, 799), (447, 793), (460, 799), (474, 805), (488, 820), (492, 838), (492, h.g)]
-    h.push([(357, h.g), (357, 842), (362, 840), (362, 768), (533, 768), (533, 840), (538, 842), (538, h.g)]+door[::-1], -24, 60, back='front', sides=lambda q, n: (room if abs(sum(p.x/h.s+h.cx for p in q)/len(q)-447) < 50 else rock)(q, n), top=rock, under=room)
-    put(h, [(402, h.g, 60), (492, h.g, 60), (492, 790, 60), (402, 790, 60)], h.front, (0, -1, 0)); h.box(402, 492, h.g+.7, h.g+3, -24, 60, h.dark)
-    for a, b in ((354, 404), (490, 541)): h.box(a, b, 840, 851, -30, 20, moss, h.front); h.box(a, b, 931, h.g, -30, 20, rock, h.front)
-    # Broken battlements, each cut like one of the picture.
-    kinds = ([(427, 342), (427, 314), (429, 286), (432, 275), (463, 275), (471, 287), (473, 314), (473, 342)], 450), ([(336, 342), (336, 318), (346, 315), (346, 294), (352, 290), (388, 288), (390, 300), (390, 342)], 363), ([(502, 342), (503, 281), (537, 283), (540, 300), (554, 306), (555, 342)], 528), \
-        ([(578, 342), (582, 320), (583, 278), (625, 281), (636, 297), (643, 318), (648, 342)], 612), ([(222, 342), (226, 315), (238, 305), (240, 282), (255, 270), (284, 272), (294, 283), (296, 318), (312, 330), (330, 335), (330, 342)], 262)
-    # The broken end stones have lost their upper courses. Keep the lower
-    # blocks at their measured height and clip the profile at the fracture.
-    fallen = ([(427, 342), (427, 315), (437, 310), (451, 312), (452, 304), (472, 309), (473, 342)], 450)
-    chipped = ([(336, 342), (336, 319), (346, 315), (351, 302), (365, 294), (385, 299), (390, 310), (390, 342)], 363)
-    kinds += fallen, chipped
-    for i, (turn, k) in enumerate(((-66, 5), (-43, 4), (-18.5, 1), (0, 0), (18, 2), (37.5, 3), (63, 5), (87, 6), (109, 5), (133, 2), (157, 1), (180, 0), (203, 6), (225, 3), (248, 5), (271, 6))):
-        top = capstone(i)
-        merlon(h, X, D, turn, 266, 38, [(x, y-.6 if y == 342 else y) for x, y in kinds[k][0]], kinds[k][1], lambda q, n: top(q, n) if n.z > .5 else rock(q, n))
+    # Wrap each return in its own jamb stone, including the impost and foot.
+    def jamb(q, n):
+        if abs(n.z) > .55: return rock(q, n)
+        x = sum(h.cx+p.x/h.s for p in q)/len(q)
+        if 400 < x < 494: return room(q, n)
+        near = min(p.y/h.s for p in q)
+        scale = 34/(max(p.y/h.s for p in q)-near)
+        return h.A.face('front', [((363 if x < X else 532)+(1 if x < X else -1)*(p.y/h.s-near)*scale,
+                                   min(956, h.g-p.z/h.s)) for p in q])
+    frame = [(357, h.g), (357, 842), (362, 840), (362, 768), (533, 768), (533, 840), (538, 842), (538, h.g)]+door[::-1]
+    sides = (1, 3, 5, 7)
+    pane(h, [(x, y, -24) for x, y in frame], (0, 84), h.front, jamb, (0, -1, 0), open_=sides)
+    for i in sides:
+        x, y = frame[i]
+        z = frame[i-1][1]
+        for a, b in ((-24, 7), (7, 60)):
+            put(h, [(x, y, a), (x, z, a), (x, z, b), (x, y, b)], jamb, (x-X, 0, 0))
+    put(h, [(402, h.g, 60), (492, h.g, 60), (492, 790, 60), (402, 790, 60)], h.front, (0, -1, 0))
+    threshold = h.swatch(291, 862, 349, 912, 'top')
+    for y, n in ((h.g-1, 1), (h.g, -1)):
+        d = 60 if n > 0 else -12
+        put(h, [(402, y, -24), (492, y, -24), (492, y, d), (402, y, d)], threshold, (0, 0, n))
+    put(h, [(402, h.g, -24), (492, h.g, -24), (492, h.g-1, -24), (402, h.g-1, -24)], rock, (0, -1, 0))
+    for a, b in ((354, 404), (490, 541)):
+        h.box(a, b, 840, 851, -30, 20, moss, h.front, jamb)
+        h.box(a, b, 931, h.g, -30, 20, rock, h.front, jamb)
+    # Thirteen separate blocks. Plan centre, direction of the long edge,
+    # width and depth in the top picture, then the surviving height in front.
+    caps = [(389, 559, 0, 49, 25, 275), (478, 581, 26, 46, 26, 289),
+            (544, 649, 58, 47, 27, 303), (577, 741, 85, 44, 28, 291),
+            (563, 834, 111, 45, 29, 307), (506, 915, 142, 47, 26, 278),
+            (429, 957, 166, 44, 26, 282), (346, 955, 192, 43, 26, 289),
+            (273, 916, 219, 44, 27, 270), (204, 835, 249, 49, 28, 306),
+            (193, 740, 275, 44, 28, 293), (228, 649, 303, 46, 28, 302),
+            (299, 581, 334, 48, 26, 276)]
+    for i, (u, v, angle, width, depth, y) in enumerate(caps):
+        t = math.atan2(u-386, v-768)
+        c, s = math.cos(t), math.sin(t)
+        def at(a, b, row): return h.at(X+s*(247+b)+c*a, row, D-c*(247+b)+s*a)
+        def lid(q, n):
+            r = math.radians(angle)
+            def uv(p):
+                dx, dd = h.cx+p.x/h.s-X, p.y/h.s-D
+                a, b = (c*dx+s*dd)*.78, (s*dx-c*dd-247)*.78
+                return u+math.cos(r)*a+math.sin(r)*b, v+math.sin(r)*a-math.cos(r)*b
+            return h.A.face('top', [uv(p) for p in q])
+        w, d = width/1.56, depth/1.56
+        chip = (4, 8, 11, 5, 9)[i % 5]
+        corners = [(-w, -d), (w-chip, -d), (w, -d+chip), (w, d), (-w, d)]
+        bottom = [at(a, b, 341.6) for a, b in corners]
+        crown = [at(a*.95, b*.97, y+(i % 3-1)*a*.09) for a, b in corners]
+        def stones(q, n):
+            along = V((-n.y, n.x, 0)).normalized()
+            centre = sum(q, V())/len(q)
+            return h.A.face('front', [(393+23*(i % 6)+(p-centre).dot(along)/h.s, 512+h.g-p.z/h.s-341) for p in q])
+        h.m.loft([bottom[::-1], crown[::-1]], stones, caps=False, flat=True)
+        h.m.face(crown[::-1], lid, True)
     # Pavilion: base, eight columns, eight scalloped arches, eave and dome.
     O = 22.5; low = lambda y0, y1, r, s: h.m.loft([ring(h, X, D, r, y, 8, O) for y in (y1, y0)], facet(h, X, D, s, warm, h.dark), flat=True)
     low(312, 371, 92, 487); low(288, 313, 86, 487)
