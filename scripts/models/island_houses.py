@@ -548,9 +548,15 @@ def warehouse():
     h.pierced('front', 6, L+4, R-4, 345, h.g, [(a, b, 498, h.g, 9, h.front) for a, b in doors]+[(a, b, 404, 468, 7, h.front) for a, b in panes], h.front, plaster)
     for look, x, s in (('right', R-4, 1), ('left', L+4, -1)):
         h.pierced(look, x, 6, B-4, 345, h.g, [], side, plaster)
-        for a, b in ((1.5, 33), (B-33, B-1.5)): h.box(*sorted((x, x+s*2.5)), 343, 629, a, b, plaster, None, side)
+        for a, b in ((1.5, 33), (B-33, B-1.5))[:1 if s < 0 else 2]: h.box(*sorted((x, x+s*2.5)), 343, 629, a, b, plaster, None, side)
         h.box(*sorted((x, x+s*4)), 628, h.g, 0, B, stone, h.front, side, h.back)
-    h.pierced('back', B-4, L+4, R-4, 345, h.g, [], lambda q, n: h.back(q, n), plaster); h.box(L, R, 628, h.g, B-5, B, stone, None, side, h.back)
+    h.pierced('back', B-4, L+4, R-4, 345, h.g, [(569, 917, 404, 469, 7, h.back), (123, 473, 404, 469, 7, h.back), (228, 321, 517, h.g, 8, h.back)], h.back, plaster)
+    for a, b in ((L, 228), (321, R)): h.box(a, b, 628, h.g, B-5, B, stone, None, side, h.back)
+    for a, b in ((L+1.5, 87), (501, 536), (956, R-1.5)): h.box(a, b, 343, 629, B-5, B-1.5, plaster, None, plaster, h.back)
+    # Meter with its pipes at the back, round vent on the left
+    h.box(144, 188, 546, 602, B-5, B+8, steel, None, steel, h.back); h.m.lathe(h.at(166, 568, B+8), (0, 1, 0), [(0, 13*h.s), (4*h.s, 12*h.s), (4*h.s, .001)], 8, h.back)
+    for x in (159, 173): h.pipe([(x, 601, B-1), (x, 629, B-1)], 3.5, 4, h.back)
+    h.m.lathe(h.at(L+4, 408, 119), (-1, 0, 0), [(0, 23*h.s), (4*h.s, 22*h.s), (4*h.s, 17*h.s), (.6*h.s, 16*h.s), (.6*h.s, .001)], 12, lambda q, n: h.behind('left', q))
     for a, b in ((L+1.5, 89), (508, 543), (957, R-1.5)): h.box(a, b, 343, 629, 1.5, 7, plaster, h.front, side)
     for a, b in ((L, 147), (468, 582), (904, R)): h.box(a, b, 628, h.g, 0, 7, stone, h.front, side)
     for a, b in doors:
@@ -573,40 +579,43 @@ def factory():
     """Four saw teeth: tin roofs that rise to the right and end in a steep wall of glass. Steel posts and a beam stand in front of the plaster, windows and the gate lie back in it."""
     def ready(rgb): raw = rgb.copy(); return dict(steel=(np.concatenate([raw[457:470, 60:220], raw[469:456:-1, 60:220]]*2), 1), red=(raw[667:688, 252:412], 1), plaster=(raw[474:560, 905:1080], 1), tin=(raw[334:343, 900:1100], 1))
     h = Works('Factory', 'factory', 'factory', 11, wall=880, ready=ready); steel, red, plaster, tin = [h.grain(n) for n in ('steel', 'red', 'plaster', 'tin')]; L, R, B = 31, 829, 631
-    def level(pts):   # the beam lies a little higher in the side picture
+    def level(pts, a=445, b=464):   # the beam lies a little higher in the side pictures
         out = [p.copy() for p in pts]
-        for p in out: p.z = (h.g-float(np.interp(h.g-p.z/h.s, [333, 345, 454, 472, 661, 692], [333, 345, 445, 464, 661, 692])))*h.s
+        for p in out: p.z = (h.g-float(np.interp(h.g-p.z/h.s, [333, 345, 454, 472, 661, 692], [333, 345, a, b, 661, 692])))*h.s
         return out
-    side = lambda q, n: h.side(q if h.far and n.x < 0 else level(q), n); rear = lambda q, n: h.back(q if h.far else level(q), n)
+    side = lambda q, n: h.side(level(q, 441, 460) if h.far and n.x < 0 else level(q), n); gable = lambda q, n: h.back([p-V((4.5*h.s, 0, 0)) for p in q]); rear = lambda q, n: h.back(q if h.far else level(q), n)
     pick = lambda p: lambda q, n: h.front(q) if n.y < -.9 else rear(q, n) if n.y > .9 else side(q, n) if abs(n.x) > .9 else p(q, n)
     peaks = (237, 431, 625, 820); starts = (27, 230, 424, 618)
     h.pierced('front', 6, L+6, R-6, 453, h.g, [(a, b, 514, 601, 6, h.front) for a, b in ((75, 207), (268, 400), (658, 789))]+[(443, 611, 540, h.g, 9, h.front)], h.front, plaster)
     for look, x in (('right', R-6), ('left', L+6)): h.pierced(look, x, 6, B-6, 454, h.g, [], side, plaster)
-    h.pierced('back', B-6, L+6, R-6, 454, h.g, [], rear, plaster)
+    h.pierced('back', B-6, L+6, R-6, 454, h.g, [(449, 586, 514, 602, 6, rear), (64, 203, 514, 602, 6, rear), (287, 357, 559, h.g, 9, rear)], rear, plaster)
+    for a, b in ((446, 592), (59, 208)): h.box(a, b, 602, 610, B-7, B-1, plaster, None, plaster, rear)
+    h.box(277, 368, 549, 560, B-7, B+5, steel, None, steel, rear)
+    for a, b in ((494, 541), (88, 133)): h.box(L+2.5, L+7, 496.5, 532, a, b, steel, None, side)
     for a, b in ((69, 211), (262, 404), (652, 794)): h.box(a, b, 601, 609, 1, 7, plaster, h.front)
     h.box(418, 637, 527, 538, -5, 7, steel, h.front, side)
-    h.m.face([h.at(L+6, y, d) for y, d in ((454, B-6), (454, 6), (433.6, 6), (433.6, B-6))], plaster, True)
+    h.m.face([h.at(L+6, y, d) for y, d in ((454, B-6), (454, 6), (433.6, 6), (433.6, B-6))], steel, True)
     # Beam all round, posts, their feet and the plinth
     ring = lambda y, k: [h.at(x, y, d) for x, d in ((L+k, k), (R-k, k), (R-k, B-k), (L+k, B-k))]
     def band(a, b, p): [h.m.face([a[i], a[(i+1) % 4], b[(i+1) % 4], b[i]], p, True) for i in range(4)]
     band(ring(472, 6), ring(472, 3), steel); band(ring(472, 3), ring(454, 3), pick(steel)); h.m.face(ring(454, 3), steel, True)
     cols = ((L, 52, 33, 49), (225, 247, 228, 245), (418, 440, 421, 437), (615, 637, 617, 635), (808, R, 810, 827))
     for d0, d1, e0, e1 in ((0, 7, 2, 7), (B-7, B, B-7, B-2)):
-        for a, b, l, r in cols: h.box(l, r, 453, 662, e0, e1, steel, h.front if d0 < 9 else None, side, rear if d0 > 9 else None); h.box(a, b, 661, h.g, d0, d1, red, h.front if d0 < 9 else None, side, rear if d0 > 9 else None)
+        for a, b, l, r in cols if d0 < 9 else ((L, 52, 33, 49), (219, 242, 221, 240), (412, 434, 414, 432), (607, 629, 609, 626), (808, R, 810, 827)): h.box(l, r, 453, 662, e0, e1, steel, h.front if d0 < 9 else None, side, rear if d0 > 9 else None); h.box(a, b, 661, h.g, d0, d1, red, h.front if d0 < 9 else None, side, rear if d0 > 9 else None)
     for x0, x1, s in ((L, L+7, 0), (R-7, R, 0)):
         o = 2 if x0 < 99 else 0
         for a, b in ((2, 18), (207, 224), (407, 424), (613, 629)): h.box(x0+o, x1-2+o, 453, 662, a, b, steel, None, side); h.box(x0, x1, 661, h.g, a-2, b+2, red, None, side)
         h.box(x0+(1.5 if x0 < 99 else 0), x1-(0 if x0 < 99 else 1.5), 663, h.g, 2, B-2, red, None, side)
     for a, b in ((L+2, 441), (613, R-2)): h.box(a, b, 663, h.g, 1.5, 7, red, h.front)
-    h.box(L+2, R-2, 663, h.g, B-7, B-1.5, red, None, None, rear)
+    for a, b in ((L+2, 287), (357, R-2)): h.box(a, b, 663, h.g, B-7, B-1.5, red, None, None, rear)
     # The teeth
     there = ((100, 214), (256, 352), (394, 491), (532, 629))
     for k, (a, p) in enumerate(zip(starts, peaks)):
         t0, t1 = there[k]; top = lambda q, n: [h.A.uv('top', t0+(e.x/h.s+h.cx-a)/(p-a)*(t1-t0), 476-(e.y/h.s+2)/634*439) for e in q]
-        low = lambda x: 437+(344.5-437)*(x-a-3)/(p-a-3); slab = [(a+3, 437), (p, 344.5), (p, 332), (a-1, 424)]; F, K = [[h.at(x, y, d) for x, y in slab] for d in (-2, 632)]; h.m.face(F, h.front, True); h.m.face(K[::-1], rear if h.far else tin, True)
+        low = lambda x: 437+(344.5-437)*(x-a-3)/(p-a-3); slab = [(a+3, 437), (p, 344.5), (p, 332), (a-1, 424)]; F, K = [[h.at(x, y, d) for x, y in slab] for d in (-2, 632)]; h.m.face(F, h.front, True); h.m.face(K[::-1], gable, True)
         for i, paint in enumerate((steel, side, top, tin)): j = (i+1) % 4; h.m.face([F[j], F[i], K[i], K[j]], paint, True)
         l, r = a+(10 if k == 0 else 6.5), p-7; I = [(l+28 if k == 0 else l+22, 447), (p-19, 447), (p-19, 364), (l+28 if k == 0 else l+22, 429)]; O = [(l, 454), (r+7, 454), (r, low(r)), (l, low(l))]
-        for look, d, s in ((h.front, 6, 1), (rear if h.far else h.front, B-6, -1)):
+        for look, d, s in ((h.front, 6, 1), (gable, B-6, -1)):
             P = [[h.at(x, y, d+t*s) for x, y in e] for e, t in ((O, 0), (I, 0), (I, 5))]
             for i in range(4): j = (i+1) % 4; h.m.face([P[0][i], P[0][j], P[1][j], P[1][i]][::s], look, True); h.m.face([P[1][i], P[1][j], P[2][j], P[2][i]][::s], plaster, True)
             h.m.face(P[2][::s], look, True)
@@ -628,14 +637,15 @@ def blue_shed():
     band(ring(392, 0), ring(337, 0), pick(blue)); band(ring(337, 0), ring(337, 1), lip); band(ring(337, 1), ring(334, 1), pick(lip)); h.m.face(ring(334, 1), h.flat, True); band(ring(392, -4), ring(392, 0), lip); band(ring(341, -4), ring(392, -4), lambda q, n: [h.A.uv('under', 1+(p.y/h.s-F if abs(n.x) > .5 else p.x/h.s+h.cx-L)*.38, 1+(h.g-p.z/h.s-340)*.8) for p in q]); h.m.face(ring(341, -4)[::-1], under, True)
     for a, b in ((F-1, F+20), (B-20, B+1)): h.box(L-1, R+1, 331, 334.6, a, b, lambda q, n: h.flat(q, n) if n.z > .5 else lip(q, n), h.front, side)
     # Posts, feet, beams, purlins and braces
+    behind = lambda q, n: h.back([p-V((7*h.s, 0, 0)) for p in q]) if h.far else h.front(q)   # the back picture has its posts 7 pixels aside
     posts, rows = (75.5, 388, 677, 991.5), (13, 387)
     for d in rows:
         look = h.front if d < 99 else None
-        h.box(posts[0]-10, posts[3]+10, 391, 408, d-8, d+8, beam, h.front, None, rear)
+        h.box(posts[0]-10, posts[3]+10, 391, 408, d-8, d+8, beam, h.front, None, behind)
         for i, x in enumerate(posts):
-            h.box(x-12, x+12, 391, 664, d-11.5, d+11.5, steel, h.front, side, rear)
-            for y0, y1 in ((390, 407), (443, 463), (645, 663)): h.box(x-13.5, x+13.5, y0, y1, d-13, d+13, steel, h.front, side if i in (0, 3) else lambda q, n: [h.A.uv('front', 388+p.y/h.s-d, h.g-p.z/h.s) for p in q], rear)
-            foot = lambda q, n, x=x: [h.A.uv('front', x+(p.x/h.s+h.cx-x)*.9, min(689, max(666, h.g-p.z/h.s))) for p in q]; h.box(x-25.5, x+25.5, 663, h.g, d-25.5, d+25.5, stone, foot, side, rear if h.far else foot); h.solid(x-13, x+13, 391, d-13, d+13)
+            h.box(x-12, x+12, 391, 664, d-11.5, d+11.5, steel, h.front, side, behind)
+            for y0, y1 in ((390, 407), (443, 463), (645, 663)): h.box(x-13.5, x+13.5, y0, y1, d-13, d+13, steel, h.front, side if i in (0, 3) else lambda q, n: [h.A.uv('front', 388+p.y/h.s-d, h.g-p.z/h.s) for p in q], behind)
+            foot = lambda q, n, x=x: [h.A.uv('front', x+(p.x/h.s+h.cx-x)*.9, min(689, max(666, h.g-p.z/h.s))) for p in q]; h.box(x-25.5, x+25.5, 663, h.g, d-25.5, d+25.5, stone, foot, side, behind if h.far else foot); h.solid(x-13, x+13, 391, d-13, d+13)
             for m in (-1, 1):
                 if (i or m > 0) and (i < 3 or m < 0): h.rod((x+m*10, 457, d), (x+m*56, 407, d), 13, knee, 4)
             m = 1 if d < 99 else -1; h.rod((x, 457, d+m*10), (x, 407, d+m*56), 13, knee, 4)
