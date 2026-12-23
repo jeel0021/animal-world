@@ -206,7 +206,7 @@ class Works(Hull):
         for a, b, free in bands: [face([(l, b, 0), (r, b, 0), (r, a, 0), (l, a, 0)], paint) for l, r in free if r-l > .1]
         for l, r, a, b, t, p in holes:
             face([(l, b, t), (r, b, t), (r, a, t), (l, a, t)], p); ring = [(l, b), (l, a), (r, a), (r, b)]
-            for e, f in zip(ring, ring[1:]+([ring[0]] if b < self.g else [])): face([(*e, 0), (*f, 0), (*f, t), (*e, t)], edge)
+            for e, f in zip(ring, ring[1:]+([ring[0]] if b < self.g else [])): face([(*f, 0), (*e, 0), (*e, t), (*f, t)], edge)
     def wedge(self, pts):
         """A sloped or round thing you can walk on or against: the convex shape round the points."""
         import bmesh; b = bmesh.new(); [b.verts.new(self.at(*p)) for p in pts]; bmesh.ops.convex_hull(b, input=b.verts); bmesh.ops.delete(b, geom=[v for v in b.verts if not v.link_faces], context='VERTS')
@@ -242,7 +242,7 @@ def step_tower():
     def corner(w, rings, t, foot=False, head=False):
         """The same block on all four corners, w wide, standing t in front of the wall behind it. rings: (row, half width, half depth, t if it differs)."""
         for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-            put = lambda pts, paint: h.m.face(pts if a*b < 0 else pts[::-1], paint, True)
+            put = lambda pts, paint: h.m.face(pts if a*b > 0 else pts[::-1], paint, True)
             P = [[h.at(X+a*u, y, D+b*v) for u, v in ((x-w, l-t), (x-w, l), (x, l), (x, l-w), (x-t, l-w), (x-t, l-t))] for y, x, l, t in [(*q, t)[:4] for q in rings]]
             for p, q in zip(P, P[1:]):
                 for i in range(4): put([p[i], q[i], q[i+1], p[i+1]], side)
@@ -304,8 +304,8 @@ def lighthouse():
         p = i*22.5; w = 8; q = math.radians(p); o, t = V((math.sin(q), -math.cos(q), 0)), V((math.cos(q), math.sin(q), 0)); c = h.at(X, 0, D); c.z = 0; pt = lambda e, k, y: c+(o*k+t*e)*h.s+V((0, 0, (h.g-y)*h.s))
         prof = [(116, 286.5), (112, 297), (101, 305), (99, 317)]
         for (k, y), (l, z) in zip(prof, prof[1:]): h.m.face([pt(-w, l, z), pt(w, l, z), pt(w, k, y), pt(-w, k, y)], lambda q, n, y=y, z=z: [h.A.uv('cap', X+e-380, v-38) for e, v in ((-w, z), (w, z), (w, y), (-w, y))], True)
-        for e in (-w, w): f = [pt(e, k, y) for k, y in prof]+[pt(e, 89.6, 317), pt(e, 89.6, 286.5)]; h.m.face(f if e < 0 else f[::-1], stone, True)
-        h.m.face([pt(-w, 89.6, 317), pt(w, 89.6, 317), pt(w, 99, 317), pt(-w, 99, 317)], stone, True)
+        for e in (-w, w): f = [pt(e, k, y) for k, y in prof]+[pt(e, 89.6, 317), pt(e, 89.6, 286.5)]; h.m.face(f if e > 0 else f[::-1], stone, True)
+        h.m.face([pt(-w, 89.6, 317), pt(w, 89.6, 317), pt(w, 99, 317), pt(-w, 99, 317)][::-1], stone, True)
     k = [15+30*i for i in range(13)]
     for i in range(12):
         x, y, d = h.ring(X, D, 114, k[i], 268); h.rod((x, y, d), (x, 221, d), 6, red); h.m.lathe(h.at(x, 223, d), (0, 0, 1), [(0, .02), (6*h.s, 5.5*h.s), (11*h.s, .001)], 4, red)
@@ -331,7 +331,7 @@ def lighthouse():
     box(399, 530, 977, 990, -48, 0); box(405, 523, 964, 978, -35, 0)
     for a, b, s in ((413, 432, 0), (498, 517, 0)): box(a, b, 850, 943, -24, 14); box(a-3, b+2, 942, 965, -27, 14); box(a-(6 if a < 464 else 1), b+(1 if a < 464 else 5), 834, 856, -29, 14)
     outer, inner = [(417, 835), (434, 821), (453, 815), (476, 815), (495, 821), (512, 835)], [(431, 853), (440, 845), (455, 839), (473, 839), (489, 845), (498, 853)]
-    for i in range(5): g = [inner[i], inner[i+1], outer[i+1], outer[i]]; f, k = [[h.at(*p, d) for p in g] for d in (-24, 10)]; h.m.face(f[::-1], face, True); h.m.face(k, stone, True); [h.m.face([f[j], f[(j+1) % 4], k[(j+1) % 4], k[j]], stone, True) for j in range(4)]
+    for i in range(5): g = [inner[i], inner[i+1], outer[i+1], outer[i]]; f, k = [[h.at(*p, d) for p in g] for d in (-24, 10)]; h.m.face(f, face, True); h.m.face(k[::-1], stone, True); [h.m.face([f[(j+1) % 4], f[j], k[j], k[(j+1) % 4]], stone, True) for j in range(4)]
     box(453, 476, 809, 830, -29, 14); h.m.face([h.at(x, y, -18.5) for x, y in [(431.4, 964.5), (498.6, 964.5), (498.6, 852.5), (489.3, 844.4), (473, 838.4), (455, 838.4), (439.7, 844.4), (431.4, 852.5)]], face, True)
     h.solid(354, 574, 291, 20, 242); h.solid(398, 530, 100, 65, 197, 291); h.solid(399, 530, 964, -35, 10); h.solid(399, 530, 977, -48, -35)
     return h
@@ -678,7 +678,7 @@ def hangar():
         # the gable behind the frame, down to the lower beam
         xs = [X+(Q-26.5)*math.sin(q) for q in (a, b)]
         for d, m, look in ((5, 1, h.front), (B-8, -1, rear)): face([h.at(xs[0], 489, d), h.at(xs[1], 489, d), P(b, 26.5, d), P(a, 26.5, d)][::m], look)
-    for m in (-1, 1): e = [P(m*ang[-1], k, d) for k, d in ((4, F), (4, B), (12, B), (12, F))]; face(e[::m], cap); [face([P(m*ang[-1], k, d) for k, d in ((0, c), (0, d), (4, d), (4, c))][::m], steel) for c, d in ribs]; w = 412+m*373; face([e[3], e[2], h.at(w, 481, B), h.at(w, 481, F)][::m], steel)
+    for m in (-1, 1): e = [P(m*ang[-1], k, d) for k, d in ((4, F), (4, B), (12, B), (12, F))]; face(e[::-m], cap); [face([P(m*ang[-1], k, d) for k, d in ((0, c), (0, d), (4, d), (4, c))][::-m], steel) for c, d in ribs]; w = 412+m*373; face([e[3], e[2], h.at(w, 481, B), h.at(w, 481, F)][::m], steel)
     # Frame of the gables: beams, struts and corner irons
     def strip(a, b, w, d, m, look, t=4):
         u = V((b[0]-a[0], b[1]-a[1])).normalized() if False else ((b[0]-a[0])/math.dist(a, b), (b[1]-a[1])/math.dist(a, b)); o = (-u[1]*w/2, u[0]*w/2); q = [(a[0]+o[0], a[1]+o[1]), (b[0]+o[0], b[1]+o[1]), (b[0]-o[0], b[1]-o[1]), (a[0]-o[0], a[1]-o[1])]
@@ -704,7 +704,7 @@ def hangar():
         h.box(min(x, y), max(x, y), 676, h.g, 0, 6, red, h.front)
         q = 153 if s < 0 else 678; h.box(*sorted((y, q)), 488, h.g, 1, 12, post, h.front); face([h.at(q, h.g, d) if k else h.at(q, 489, d) for d, k in ((12, 1), (B-10, 1), (B-10, 0), (12, 0))][::-s], inner)
         # the corner iron of the gate
-        c = [(q, 489), (q-s*52, 489), (q-s*50, 498), (q-s*30, 506), (q-s*14, 524), (q-s*7, 548), (q, 548)]; f, g = [h.at(*p, 2) for p in c], [h.at(*p, 6) for p in c]; k = 1 if s < 0 else -1; face(f[::-k], h.front); face(g[::k], steel); [face([f[i], f[i+1], g[i+1], g[i]][::-k], steel) for i in range(1, 5)]
+        c = [(q, 489), (q-s*52, 489), (q-s*50, 498), (q-s*30, 506), (q-s*14, 524), (q-s*7, 548), (q, 548)]; f, g = [h.at(*p, 2) for p in c], [h.at(*p, 6) for p in c]; k = 1 if s < 0 else -1; face(f[::-k], h.front); face(g[::k], steel); [face([f[i], f[i+1], g[i+1], g[i]][::k], steel) for i in range(1, 5)]
         h.solid(l if s < 0 else 678, 153 if s < 0 else r, 475, 0, 655)
     wide = lambda name: lambda q, n: [h.A.uv(name, 1+(p.x/h.s+h.cx-153)/525*190, 1+((h.g-p.z/h.s-489)/218 if abs(n.y) > .5 else (p.y/h.s)/B)*62) for p in q]
     face([h.at(x, 489, d) for x, d in ((153, B-8), (678, B-8), (678, 5), (153, 5))], wide('inner')); h.box(153, 678, h.g-.6, h.g, 1, B-9, wide('inner')); face([h.at(x, y, B-10) for x, y in ((153, h.g), (678, h.g), (678, 489), (153, 489))], wide('inner'))
@@ -818,8 +818,8 @@ def dam():
     for x in (96, 928): h.box(x-10, x+10, 307, 356, 264, 272, red, None, red, rear)
     for x, s in ((80, -1), (944, 1)):
         for d in (75, 240):
-            p = [(0, 307), (17, 307), (15, 318), (6, 330), (3, 343), (0, 343)]; f, g = [[h.at(x+s*a, y, d+w) for a, y in p] for w in (-9, 9)]; face(f[::-s], stone); face(g[::s], stone); [face([f[i], f[i+1], g[i+1], g[i]][::-s], stone) for i in range(1, 4)]
-    for x, s in ((296, 1), (738, -1)): p = [(0, 327), (21, 327), (12, 340), (3, 362), (0, 362)]; f, g = [[h.at(x+s*a, y, w) for a, y in p] for w in (42, 60)]; face(f[::-s], h.front); face(g[::s], stone); [face([f[i], f[i+1], g[i+1], g[i]][::-s], stone) for i in (1, 2)]
+            p = [(0, 307), (17, 307), (15, 318), (6, 330), (3, 343), (0, 343)]; f, g = [[h.at(x+s*a, y, d+w) for a, y in p] for w in (-9, 9)]; face(f[::-s], stone); face(g[::s], stone); [face([f[i], f[i+1], g[i+1], g[i]][::s], stone) for i in range(1, 4)]
+    for x, s in ((296, 1), (738, -1)): p = [(0, 327), (21, 327), (12, 340), (3, 362), (0, 362)]; f, g = [[h.at(x+s*a, y, w) for a, y in p] for w in (42, 60)]; face(f[::-s], h.front); face(g[::s], stone); [face([f[i], f[i+1], g[i+1], g[i]][::s], stone) for i in (1, 2)]
     for x in (130, 158, 187, 843, 870, 897): h.box(x-4, x+4, 306.5, 330, 38, 52, stone, h.front)
     # Gate houses: walls with door and windows set back, frieze, cornice and a sunk roof
     for l, r, win, door, o in ((80.5, 276, (107, 175), (202, 252), 0), (751, 943.5, (850, 918), (776, 826), 1)):
@@ -1253,8 +1253,8 @@ def port_crane():
         m.face([h.at(a, 341, 26), h.at(b, 341, 26), h.at(b, 308, 82), h.at(a, 308, 82)], h.front, True); cube(a-1, b+1, 340.6, 346, 22, 25.6, gold, h.front, None, None, 'b')
     for x, o in ((348, 1), (147, -1)):
         for c in (1168, 1223.5, 1279):
-            e = [(-23, 418), (23, 418), (23, 349), (13, 330), (0, 321), (-13, 330), (-23, 349)]; e = [(c+u-1040, y) for u, y in e][::o]; m.face([h.at(x+3*o, y, d) for d, y in e[::-1]], h.side, True)
-            for a, b in zip(e, e[1:]+e[:1]): m.face([h.at(x, a[1], a[0]), h.at(x, b[1], b[0]), h.at(x+3*o, b[1], b[0]), h.at(x+3*o, a[1], a[0])][::-1], gold, True)
+            e = [(-23, 418), (23, 418), (23, 349), (13, 330), (0, 321), (-13, 330), (-23, 349)]; e = [(c+u-1040, y) for u, y in e][::o]; m.face([h.at(x+3*o, y, d) for d, y in e], h.side, True)
+            for a, b in zip(e, e[1:]+e[:1]): m.face([h.at(x, a[1], a[0]), h.at(x, b[1], b[0]), h.at(x+3*o, b[1], b[0]), h.at(x+3*o, a[1], a[0])], gold, True)
             cube(min(x, x+6*o), max(x, x+6*o), 415, 421, c-1065, c-1015, gold, None, h.side, None, 'l' if o > 0 else 'r')
         cube(min(x, x+3*o), max(x, x+3*o), 322, 373, 312, 347, gold, None, h.side, None, 'l' if o > 0 else 'r')
     # things on the roof: motor, drum in its frame, engine hood, rails
@@ -1356,7 +1356,7 @@ def cargo_ship():
             m.face([h.at(160+l*a, y, d), h.at(160+r*a, y, d), h.at(160+r*b, z, e), h.at(160+l*b, z, e)], lambda q, n, w=w: top([p+X*w*1.35*s for p in q]), True)
         for k in (1, -1):
             for q in ([h.at(160+k*o[0], o[1], o[2]), h.at(160+k*u[0], u[1], u[2]), h.at(160+k*b, z-4, e), h.at(160+k*a, y-4, d)], [h.at(160+k*a, y-4, d), h.at(160+k*b, z-4, e), h.at(160+k*b, z, e), h.at(160+k*a, y, d)]): m.face(q[::k], top if abs((q[1]-q[0]).cross(q[2]-q[0]).normalized().z) > .5 else h.side, True)
-    a, y, d, o = inner[-1]; m.face([h.at(160-o[0], y-4, 1168), h.at(160-a, y-4, d), h.at(160+a, y-4, d), h.at(160+o[0], y-4, 1168)][::-1], top, True); m.face([h.at(160-a, y-4, d), h.at(160+a, y-4, d), h.at(160+a, y, d), h.at(160-a, y, d)][::-1], top, True)
+    a, y, d, o = inner[-1]; m.face([h.at(160-o[0], y-4, 1168), h.at(160-a, y-4, d), h.at(160+a, y-4, d), h.at(160+o[0], y-4, 1168)], top, True); m.face([h.at(160-a, y-4, d), h.at(160+a, y-4, d), h.at(160+a, y, d), h.at(160-a, y, d)][::-1], top, True)
     h.wedge([(160+k*half(d), y, d) for d in (0, 87, 181) for k in (1, -1) for y in (611, 700)]); h.solid(41, 279, 611, 181, 1119); h.solid(60, 260, 611, 1119, 1168)
     # anchors in their hawse rings, bollards and winches on the foredeck
     for k in (1, -1):
@@ -1382,7 +1382,7 @@ def cargo_ship():
     for d in (392, 714):
         C = d+336; col = lambda q, n: [h.A.uv('side', C+(p.y/s-d if abs(n.x) > .5 else p.x/s), min(590, h.g-p.z/s)) for p in q]
         spin(160, 621.5, d, [(0, 14.5), (91, 14.5), (91.5, 21), (100, 21), (105, 16), (189, 12)], 8, col); spin(152, 426, d+2, [(0, 8), (16, 8)], 8, lambda q, n: h.side(q, n) if abs(n.x) > .8 else gold(q, n), True, X); h.solid(146, 174, 430, d-14, d+14, 618)
-        R = [[h.at(160+a*w, y, d-e) for a, y in ((-1, z), (1, z), (1, t), (-1, t))] for e, w, t, z in ((213, 4, 453, 464), (12, 9, 451.5, 473.5))]; m.loft(R, lambda q, n: h.side(q, n) if abs(n.x) > .7 else [h.A.uv('top', 512+(p.x/s)*1.2, 1040-190*min(1, max(0, (p.y/s-d+213)/200))) for p in q] if n.z > .7 else gold(q, n), True, flat=True)
+        R = [[h.at(160+a*w, y, d-e) for a, y in ((-1, t), (1, t), (1, z), (-1, z))] for e, w, t, z in ((213, 4, 453, 464), (12, 9, 451.5, 473.5))]; m.loft(R, lambda q, n: h.side(q, n) if abs(n.x) > .7 else [h.A.uv('top', 512+(p.x/s)*1.2, 1040-190*min(1, max(0, (p.y/s-d+213)/200))) for p in q] if n.z > .7 else gold(q, n), True, flat=True)
         bar((160, 471, d-60), (160, 512, d-12), 7, 7, gold); h.rod((160, 424, d-2), (160, 453, d-190), 2, pipe, 3); spin(155, 468, d-207, [(0, 6), (10, 6)], 6, gold, True, X)
         for u in (-210, -203): h.rod((160, 468, d+u), (160, 510, d+u), 1.8, pipe, 3)
         spin(156, 514, d-206.5, [(0, 7), (8, 7)], 6, lambda q, n: h.side(q, n) if abs(n.x) > .8 else pipe(q, n), True, X); h.pipe([(160, 519, d-206), (160, 527, d-205), (160, 533, d-202), (160, 536, d-207), (160, 531, d-212)], [1.6, 2, 2.4, 2.2, 1], 4, pipe, True)
@@ -1445,13 +1445,15 @@ def tiles(rgb, l, t, r, b, w, k):
     p = rgb[t:b, l:r].copy(); p = np.concatenate([p, p[:, ::-1]], 1); p = np.concatenate([p, p[::-1]], 0); return np.tile(p, (k//p.shape[0]+1, w//p.shape[1]+1, 1))[:k, :w]
 
 def outward(h, rings, paint, first=True, last=True, smooth=False):
-    """Group 3. Skin over closed rings, every face turned away from the middle of its ring."""
+    """Group 3. Skin over closed rings, every face turned out of its ring, also where the outline bends inwards."""
     mid = [sum(r, V((0, 0, 0)))/len(r) for r in rings]; n = len(rings[0])
     def face(q, away, flat):
         k = sum(((q[i]-q[0]).cross(q[i+1]-q[0]) for i in range(1, len(q)-1)), V((0, 0, 0)))
         if k.length > 1e-7: h.m.face(q if k.dot(away) > 0 else q[::-1], paint, flat)
-    for a, b, c, e in zip(rings, rings[1:], mid, mid[1:]):
-        for i in range(n): j = (i+1) % n; q = [a[i], a[j], b[j], b[i]]; face(q, sum(q, V((0, 0, 0)))/4-(c+e)/2, not smooth)
+    turn = lambda r: sum(((r[i]-r[0]).cross(r[i+1]-r[0]) for i in range(1, n-1)), V((0, 0, 0)))
+    for a, b in zip(rings, rings[1:]):
+        big = max((a, b), key=lambda r: turn(r).length); no = turn(big)
+        for i in range(n): j = (i+1) % n; face([a[i], a[j], b[j], b[i]], (big[j]-big[i]).cross(no), not smooth)
     if first: face(list(rings[0]), mid[0]-mid[1], True)
     if last: face(list(rings[-1]), mid[-1]-mid[-2], True)
 
@@ -1512,10 +1514,10 @@ def airliner():
         m.lathe(at, Y, [(0, 26.5*s), (2*s, 29.5*s), (13*s, 31*s), (45*s, 32*s), (82*s, 28*s)], 14, cowl, False)
         fan = lambda q, n, o=o, x=x: [h.A.uv('front', 177.5+(p.x/s+h.cx-x), 596.5-(p.z/s-(h.g-c))) for p in q]; ring = lambda r, d: [h.at(x+r*math.sin(t), c-r*math.cos(t), d) for t in (math.tau*i/14 for i in range(14))]
         A, B, C = ring(26.5, 293), ring(22.5, 296), ring(21.5, 306)
-        for i in range(14): j = (i+1) % 14; m.face([A[i], A[j], B[j], B[i]], fan, True); m.face([B[i], B[j], C[j], C[i]], metal, True)
-        m.face(C, fan, True); m.lathe(h.at(x, c, 306), -Y, [(0, 6*s), (8*s, .5*s)], 8, fan)
+        for i in range(14): j = (i+1) % 14; m.face([A[j], A[i], B[i], B[j]], fan, True); m.face([B[j], B[i], C[i], C[j]], metal, True)
+        m.face(C[::-1], fan, True); m.lathe(h.at(x, c, 306), -Y, [(0, 6*s), (8*s, .5*s)], 8, fan)
         E, F = ring(28, 375), ring(20, 375.5)
-        for i in range(14): j = (i+1) % 14; m.face([F[i], F[j], E[j], E[i]], metal, True)
+        for i in range(14): j = (i+1) % 14; m.face([F[j], F[i], E[i], E[j]], metal, True)
         m.lathe(h.at(x, c, 374), Y, [(0, 20*s), (12*s, 19*s), (38*s, 13*s), (39*s, 6*s), (50*s, .5*s)], 10, metal)
         h.section(x-4.5, x+4.5, [(312, 570), (330, 565), (400, 552), (440, 554), (455, 566), (418, 580), (376, 580)], belly, belly); h.solid(x-30, x+30, 566, 291, 410, 626)
         # main gear: leg, brace, door and four wheels
