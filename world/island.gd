@@ -21,6 +21,9 @@ const MODELS := [
 	"step_tower", "mahal", "fort_tower", "fort_gate", "city_gate", "dam", "stadium",
 	"factory", "blue_shed", "storage_tank", "chimney", "terminal", "hangar", "control_tower",
 	"lighthouse", "port_crane", "cargo_ship", "airliner", "small_plane", "metro_station",
+	"tile_house_a", "tile_house_b", "tile_house_low", "keeper_house", "plant_tower", "tower_spire",
+	"tower_slant", "tower_fins", "tower_slab", "office_wing", "office_small", "civic_hall",
+	"jet_bridge", "air_service", "air_cargo", "fort_wall_broken", "fort_ruin",
 ]  ## each is assets/<name>/<Name>.glb, a missing one stands as a plain box
 const COLORS := {"shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
 const SETS := ["nature", "wild"]  ## trees far away are pictures from these
@@ -246,7 +249,7 @@ func _far_things() -> void:
 	var cells := {}
 	for i in int(data.houses):
 		var kind: String = data.kinds[int(_built[i * 5])]
-		if kind == "fort_wall":
+		if kind in ["fort_wall", "fort_wall_broken", "jet_bridge"]:
 			continue
 		if not looks.has(kind):
 			looks[kind] = _plain_box(Vector3(data.sizes[kind][0], data.sizes[kind][2], data.sizes[kind][1]))

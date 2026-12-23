@@ -1,4 +1,19 @@
 {
+ "AirCargo": {
+  "mark": "87b8007c27fe393e",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.3%, inwards 0.0%, open edge 0.00 m"
+ },
+ "AirService": {
+  "mark": "797d4297ddcf9795",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.4%, open edge 0.00 m"
+ },
+ "Airliner": {
+  "mark": "c83059cda5dc7715",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.5%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+ },
  "Apartment": {
   "mark": "32f11c0931345e4f",
   "passed": true,
@@ -10,9 +25,9 @@
   "note": "background 0.00%, pulled 1.5%, leaning 0.0%, inwards 0.9%, open edge 12.14 m"
  },
  "BeachCafe": {
-  "mark": "a41c8916af3f3eee",
+  "mark": "88e9106e1eff4bc6",
   "passed": true,
-  "note": "background 0.01%, pulled 0.0%, leaning 0.0%, inwards 0.1%, open edge 11.09 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "BeachHouse": {
   "mark": "6eeb4e47c296980c",
@@ -59,6 +74,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.8%, leaning 0.2%, inwards 0.1%, open edge 2.32 m"
  },
+ "CivicHall": {
+  "mark": "54293bc22bf5e241",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
  "ControlTower": {
   "mark": "693c281b45b8f032",
   "passed": true,
@@ -80,9 +100,9 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 7.19 m"
  },
  "FarHouses": {
-  "mark": "3b17d122529ad130",
+  "mark": "c1783bffb9238f8f",
   "passed": true,
-  "note": "background 0.07%, pulled 0.5%, open edge 0.00 m"
+  "note": "background 0.15%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "FarmBarn": {
   "mark": "46f42ca15d36f8ba",
@@ -94,10 +114,20 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, leaning 0.4%, inwards 0.0%, open edge 0.00 m"
  },
+ "FortRuin": {
+  "mark": "0b76936788bdb570",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.4%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+ },
  "FortTower": {
   "mark": "b1d40427399c2ac1",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.8%, inwards 0.0%, open edge 1.78 m"
+ },
+ "FortWallBroken": {
+  "mark": "8b26fa5aea048b78",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.3%, leaning 0.2%, inwards 0.0%, open edge 0.00 m"
  },
  "Fox": {
   "mark": "37a2ab44140a38f3",
@@ -160,9 +190,9 @@
   "note": "touches every vehicle"
  },
  "Hideout": {
-  "mark": "1f4ca99dfdd41e0a",
+  "mark": "26535fdbacd50d34",
   "passed": true,
-  "note": "background 0.02%, pulled 1.3%, leaning 0.2%, inwards 0.1%, open edge 7.09 m"
+  "note": "background 0.01%, pulled 0.8%, leaning 0.0%, inwards 0.1%, open edge 0.00 m"
  },
  "HillLodge": {
   "mark": "badafea128d691ab",
@@ -173,6 +203,16 @@
   "mark": "ca9589de3c5b6130",
   "passed": true,
   "note": "background 0.00%, pulled 2.3%, leaning 0.0%, inwards 0.3%, open edge 4.34 m"
+ },
+ "JetBridge": {
+  "mark": "0f67c3d16fcb0bb8",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.1%, leaning 0.8%, inwards 0.0%, open edge 0.00 m"
+ },
+ "KeeperHouse": {
+  "mark": "1ad77853f3b7cd0f",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "LakeHouse": {
   "mark": "2cfb97f6c8605616",
@@ -229,6 +269,21 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
  },
+ "OfficeSmall": {
+  "mark": "e9ab347c8cd973f1",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "OfficeWing": {
+  "mark": "8803069086e38e5c",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "PlantTower": {
+  "mark": "5e423839422099cc",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
  "PoliceCar": {
   "mark": "50dc16c9bd6f5d0f",
   "passed": true,
@@ -251,6 +306,11 @@
  },
  "ShopHouse": {
   "mark": "c505ce6c2a11f43a",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "SmallPlane": {
+  "mark": "ee8bff230b91c659",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
@@ -304,6 +364,26 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.5%, open edge 0.00 m"
  },
+ "TileHouseA": {
+  "mark": "eb90095fd661f33d",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TileHouseB": {
+  "mark": "e5385b52c6cb82fd",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TileHouseLow": {
+  "mark": "844c8f9095ef577f",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TowerFins": {
+  "mark": "21c1267f49e1dd76",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
  "TowerFlats": {
   "mark": "7b2300ae8997b89a",
   "passed": true,
@@ -319,8 +399,18 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "TowerSlab": {
+  "mark": "20c30feed4b8e010",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
  "TowerSlant": {
   "mark": "9f83de08de34489b",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TowerSpire": {
+  "mark": "798dcdc20a028e7f",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
