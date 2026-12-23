@@ -326,29 +326,6 @@ def wall(h, a, b, top, foot, depth, posts, paint, side=None):
         last = r
     h.solid(a, b, top, 0, depth, foot)
 
-def lake_house():
-    h = Hull('LakeHouse', 'lake_house', 'lake_house', 7.4, wall=1140)
-    wood = h.swatch(87, 670, 110, 800)
-    boards = h.swatch(1340, 338, 1436, 392, 'side')
-    h.section(30, 845, [(-115, 365), (166, 189), (366, 336), (355, 363),
-        (165, 220), (-108, 390)], h.swatch(150, 239, 680, 328), h.swatch(150, 239, 680, 328))
-    h.section(75, 800, [(0, 349), (166, 219), (322, 336), (322, 375), (0, 375)], boards)
-    wall(h, 76, 799, 346, 621, 320, [(76, 95), (779, 799)], boards)
-    h.box(66, 808, 621, 647, -120, 332, wood, h.front, h.side)
-    h.solid(66, 808, 621, -120, 332, 647)
-    for x in (99, 300, 577, 772):
-        for d in (-85, 295):
-            h.box(x-16, x+16, 647, h.g, d-16, d+16, wood, h.front)
-            h.solid(x-16, x+16, 647, d-16, d+16)
-    for x in (86, 787):
-        h.box(x-10, x+10, 342, 621, -82, -62, wood, h.front)
-    for a, b in ((76, 383), (532, 800)):
-        h.box(a, b, 531, 621, -95, -82, wood, h.front, None, h.front)
-    for x, offset in ((99, 59), (300, -59), (577, 59), (772, -59)):
-        h.timber((x, 704, -85), (x+offset, 642, -85), 14, wood)
-    ladder(h, 395, 484, 616, h.g, -120, -204, 15, 5, wood)
-    return h
-
 def watch_hut():
     h = Hull('WatchHut', 'watch_hut', 'watch_hut', 8.5, wall=1072)
     wood = h.swatch(252, 274, 263, 474)
@@ -434,8 +411,8 @@ def tiled(h, corners, nx, ny, paint, out):
     for i in range(nx):
         for j in range(ny): put(h, [at(i/nx, j/ny), at((i+1)/nx, j/ny), at((i+1)/nx, (j+1)/ny), at(i/nx, (j+1)/ny)], paint, out)
 
-def column(h, x, d, profile, sides=4, sample=None, view='front', caps=True):
-    """Group 2. Standing post that wears its own picture all round. profile: (row, half width) from the top down. sample: its column in the view. A square post shows it on each side, a round one from the front and mirrored at the back."""
+def column(h, x, d, profile, sides=4, sample=None, view='front', caps=True, dy=0):
+    """Group 2. Standing post that wears its own picture all round. profile: (row, half width) from the top down. sample: its column in the view. A square post shows it on each side, a round one from the front and mirrored at the back. dy: rows between its place in the picture and in the model."""
     c = x if sample is None else sample
     def paint(q, n):
         if abs(n.z) > .85:
@@ -445,9 +422,9 @@ def column(h, x, d, profile, sides=4, sample=None, view='front', caps=True):
             def across(p):
                 a, b = p.x/h.s+h.cx-x, d-p.y/h.s; w = math.atan2(a, abs(b))
                 return c+math.hypot(a, b)*(.45*math.sin(w)+.45*w/(math.pi/2))
-            return h.A.face(view, [(across(p), h.g-p.z/h.s) for p in q])
+            return h.A.face(view, [(across(p), h.g-p.z/h.s+dy) for p in q])
         off = (lambda p: p.x/h.s+h.cx-x) if abs(n.y) >= abs(n.x) else (lambda p: p.y/h.s-d)
-        return h.A.face(view, [(c+off(p), h.g-p.z/h.s) for p in q])
+        return h.A.face(view, [(c+off(p), h.g-p.z/h.s+dy) for p in q])
     k, turn = (math.sqrt(2), math.pi/4) if sides == 4 else (1, 0)
     h.m.loft([[h.at(x+r*k*math.cos(t), y, d+r*k*math.sin(t)) for t in (turn+math.tau*i/sides for i in range(sides))] for y, r in reversed(profile)], paint, caps, flat=sides == 4)
 
@@ -476,16 +453,111 @@ def courses(h, y0, y1, view='front'):
         return h.A.face(view, [(across(p), y1+(y0-y1)*(p.z-lo)/(hi-lo)) for p in q])
     return paint
 
-def plinth(h, x0, x1, top, foot, d0, d1, front, side, sample, nx, nd, inner=None):
-    """Group 2. Base block. Its floor, its back and its ledges are laid in pieces of natural size. inner: footprint of the walls (x0, x1, d0, d1), where no floor is needed."""
+def plinth(h, x0, x1, top, foot, d0, d1, front, side, sample, nx, nd, inner=None, under=0):
+    """Group 2. Base block. Its floor, its back and its ledges are laid in pieces of natural size. inner: footprint of the walls (x0, x1, d0, d1), where no floor is needed. under: boards of the underside, when it can be seen."""
     put(h, [(x0, foot, d0), (x1, foot, d0), (x1, top, d0), (x0, top, d0)], front, (0, -1, 0))
     for x, o in ((x0, -1), (x1, 1)): put(h, [(x, foot, d0), (x, foot, d1), (x, top, d1), (x, top, d0)], side, (o, 0, 0))
     tiled(h, [(x0, foot, d1), (x1, foot, d1), (x1, top, d1), (x0, top, d1)], nx, 1, sample, (0, 1, 0))
-    put(h, [(x0, foot, d0), (x1, foot, d0), (x1, foot, d1), (x0, foot, d1)], h.dark, (0, 0, -1)); a, b, c, e = inner or (x0, x0, d1, d1); up = (0, 0, 1); q = lambda l, r, n, f: [(l, top, n), (r, top, n), (r, top, f), (l, top, f)]
+    tiled(h, [(x0, foot, d0), (x1, foot, d0), (x1, foot, d1), (x0, foot, d1)], nx if under else 1, under or 1, sample if under else h.dark, (0, 0, -1)); a, b, c, e = inner or (x0, x0, d1, d1); up = (0, 0, 1); q = lambda l, r, n, f: [(l, top, n), (r, top, n), (r, top, f), (l, top, f)]
     if c > d0: tiled(h, q(x0, x1, d0, c), nx, nd, sample, up)
     if inner:
         tiled(h, q(x0, x1, e, d1), nx, 1, sample, up)
         for l, r in ((x0, a), (b, x1)): tiled(h, q(l, r, c, e), 1, 2, sample, up)
+
+def gable(h, ridge, near, far, thick, paints, under, rows, line, count=6):
+    """Group 2. Two roof slopes with a thick edge. ridge, near, far: (left, right, row, depth) of the upper face. paints from above: near slope, far slope, ridge tiles.
+    under: sample for the boards below. rows: picture row of the tile ends at the eave. line: rows of the upper roof edge in the side view at the ridge, the near and the far eave."""
+    for e, o, p, l in ((near, -1, paints[0], line[1]), (far, 1, paints[1], line[2])):
+        def edge(q, n, e=e, l=l):
+            k = lambda v: (v.y/h.s-ridge[3])/(e[3]-ridge[3])
+            return h.A.face('side', [(h.w+v.y/h.s, h.g-v.z/h.s+line[0]-ridge[2]+k(v)*(l-line[0]-e[2]+ridge[2])+2) for v in q])
+        t = lambda a, i, y=0: (a[i], a[2]+y, a[3])
+        put(h, [t(e, 0), t(e, 1), t(ridge, 1), t(ridge, 0)], p, (0, 0, 1))
+        tiled(h, [t(e, 0, thick), t(e, 1, thick), t(ridge, 1, thick), t(ridge, 0, thick)], count, 1, under, (0, 0, -1))
+        put(h, [t(e, 0), t(e, 1), t(e, 1, thick), t(e, 0, thick)], moved(h, 0, rows-e[2]-thick), (0, o, 0))
+        for i, s in ((0, -1), (1, 1)): put(h, [t(ridge, i), t(e, i), t(e, i, thick), t(ridge, i, thick)], edge, (s, 0, 0))
+
+def cap(h, a, b, y, d, radius, paint, sides=6):
+    """Group 2. Round ridge tiles from column a to b."""
+    h.m.tube([h.at(x, y, d) for x in (a, b)], radius*h.s, sides, lambda q, n: h.side(q) if abs(n.x) > .9 else paint(q) if n.z > .4 else h.front(q))
+
+def slats(h, view, a, b, count, top, foot, at, out, wide=6, deep=5):
+    """Group 2. Upright rail slats with a front and two sides, standing before something solid. at: their front plane, out: +1 or -1 along x for the side view."""
+    for i in range(count):
+        c = a+(b-a)*(i+.5)/count
+        def paint(q, n, c=c):
+            if view == 'front': return h.A.face('front', [(c+(p.x/h.s+h.cx-c if abs(n.y) > .5 else p.y/h.s-at-3), h.g-p.z/h.s) for p in q])
+            return h.A.face('side', [(h.w+c+(p.y/h.s-c if abs(n.x) > .5 else p.x/h.s+h.cx-at-3*out), h.g-p.z/h.s) for p in q])
+        l, r_ = c-wide/2, c+wide/2
+        if view == 'front':
+            put(h, [(l, foot, at), (r_, foot, at), (r_, top, at), (l, top, at)], paint, (0, -1, 0))
+            for x, o in ((l, -1), (r_, 1)): put(h, [(x, foot, at), (x, foot, at+deep), (x, top, at+deep), (x, top, at)], paint, (o, 0, 0))
+        else:
+            put(h, [(at, foot, l), (at, foot, r_), (at, top, r_), (at, top, l)], paint, (out, 0, 0))
+            for d, o in ((l, -1), (r_, 1)): put(h, [(at, foot, d), (at-out*deep, foot, d), (at-out*deep, top, d), (at, top, d)], paint, (0, o, 0))
+
+def across(h, x, d):
+    """Group 2. Front wall that wears clean boards of the side view: column x shows depth d, rows stay."""
+    return lambda q, n=None: h.A.face('side', [(h.w+d+p.x/h.s+h.cx-x, h.g-p.z/h.s) for p in q])
+
+def cross(h, a, b, top, foot, thick, paint):
+    """Group 2. Rail field between two posts: a, b as (column, depth). Hand rail, foot rail and crossed bars."""
+    (x, d), (z, e) = a, b; t = thick/2
+    for y in (top+t, foot-t): h.bar((x, y, d), (z, y, e), thick, paint)
+    h.bar((x, top+thick, d), (z, foot-thick, e), thick*.7, paint); h.bar((x, foot-thick, d), (z, top+thick, e), thick*.7, paint)
+
+def lake_house():
+    h = Hull('LakeHouse', 'lake_house', 'lake_house', 7.4, wall=1140)
+    wood, plank = h.swatch(87, 670, 112, 772), h.swatch(502, 627, 800, 643); teal = h.swatch(1162, 520, 1446, 618, 'side')
+    gable(h, (104, 775, 214, 167), (31, 846, 346, -115), (31, 846, 334, 366), 14, (aim(h, 848, 734, 1459, 909, 31, 846, -115, 167), aim(h, 848, 547, 1455, 708, 31, 846, 167, 366)), plank, 341, (214, 366, 334), 4)
+    cap(h, 110, 770, 214, 167, 11, aim(h, 866, 707, 1438, 733, 122, 756, 155, 179))
+    for x in (112, 767): h.box(x-11, x+11, 207, 226, 156, 178, h.front, h.front, h.side); column(h, x, 167, [(190, 5), (199, 12), (209, 8)], 6, x)
+    for x, z in ((112, 54), (767, 823)):
+        for y, d in ((353, -100), (343, 352)): h.bar((x, 236, 167), (z, y+6, d), 12, wood)
+    for y, d in ((292, 56), (229, 167), (292, 273), (331, 318)): h.box(92, 787, y, y+20, d-7, d+7, wood)
+    # Walls of painted boards. Behind posts, rails and baskets the boards of the side view go on.
+    clean = [(104, 340, 305, 372, across(h, 104, 20)), (340, 560, 305, 372, across(h, 340, 20)), (560, 775, 305, 372, across(h, 560, 20)), (104, 151, 372, 412, across(h, 104, 20)), (724, 775, 372, 412, across(h, 724, 235)),
+             (104, 168, 412, 518, across(h, 104, 20)), (104, 354, 518, 624, across(h, 104, 20)), (527, 775, 518, 624, across(h, 527, 20)), (700, 775, 490, 518, across(h, 700, 232))]
+    facade(h, 'front', 104, 775, 305, 624, 0, clean)
+    for x in (104, 775): put(h, [(x, 624, 0), (x, 624, 325), (x, 321, 325), (x, 228, 167), (x, 304, 0)], h.side, (x-439, 0, 0))
+    rear(h, 104, 775, 321, 624, 325, 2, 14, 311)
+    for a, b, y, z, o in ((167, 286, 385, 395, 6), (169, 291, 497, 511, 8), (594, 713, 385, 395, 6), (588, 712, 497, 511, 8), (349, 531, 376, 391, 7)): h.box(a, b, y, z, -o, 1, wood, h.front)
+    for a, b, y, z in ((355, 371, 390, 624), (512, 526, 390, 624)): h.box(a, b, y, z, -5, 1, wood, h.front)
+    for x, o in ((104, -1), (775, 1)):
+        for c, d, y, z in ((102, 222, 386, 397), (97, 227, 503, 514)): h.box(*sorted((x, x+7*o)), y, z, c, d, wood, None, h.side)
+    # Deck on piles with braces both ways, each pile in its own paint.
+    plinth(h, 66, 808, 622, 646, -117, 333, h.front, h.side, plank, 2, 5, (104, 775, 0, 325), 6)
+    xs, ds = (100, 302, 579, 773), (-86, 105, 295)
+    for x in xs:
+        for d in ds: column(h, x, d, [(644, 17), (h.g, 17)], sample=x, caps=False); h.m.face([h.at(x+a, h.g, d+b) for a, b in ((-17, -17), (-17, 17), (17, 17), (17, -17))], h.dark, True)
+        for d in (ds[0], ds[2]): h.solid(x-16, x+16, 647, d-16, d+16)
+    for d in (ds[0], ds[2]):
+        for x, o in ((100, 1), (302, -1), (302, 1), (579, -1), (579, 1), (773, -1)): h.bar((x+10*o, 706, d), (x+72*o, 642, d), 11, wood)
+    for x in (100, 773):
+        for d, o in ((-86, 1), (105, -1), (105, 1), (295, -1)): h.bar((x, 706, d+10*o), (x, 642, d+72*o), 11, wood)
+    # Porch: posts with carved brackets, rails with crossed bars, the net and the baskets.
+    h.box(58, 818, 346, 360, -76, -60, wood, h.front)
+    for x, o in ((86, 1), (787, -1)):
+        column(h, x, -68, [(350, 10), (404, 10), (406, 12), (414, 12), (416, 10), (622, 10)], sample=x); h.box(x-7, x+7, 362, 378, -68, 2, wood)
+        a = [(x+o*p, y) for p, y in ((8, 358), (54, 358), (44, 372), (28, 382), (24, 398), (8, 406))]; h.push(a, -71, -65, back='front', sides=wood, top=wood, under=wood)
+        h.section(x-3, x+3, [(-60, 376), (-24, 376), (-33, 388), (-44, 398), (-50, 414), (-60, 420)], wood, wood)
+    for x in (82, 338, 548, 657, 792):
+        for d in ((-98, 4) if x in (82, 792) else (-98,)): column(h, x, d, [(527, 11), (538, 9), (622, 9)], sample=x)
+    for a, b in ((82, 210), (210, 338), (548, 657), (657, 792)): cross(h, (a, -98), (b, -98), 541, 613, 10, wood)
+    h.bar((722, 545, -98), (722, 620, -98), 9, wood)
+    for x in (82, 792): cross(h, (x, -98), (x, 4), 541, 613, 10, wood)
+    h.box(174, 284, 539, 634, -120, -103, teal, h.front, None, h.front)
+    cane, weave, box = h.swatch(118, 500, 168, 534), h.swatch(694, 508, 748, 536), h.swatch(692, 626, 800, 642)
+    lath = lambda x, d, rings, paint, n=8: h.m.loft([[h.at(x+r*math.cos(t), y, d+r*math.sin(t)) for t in (math.tau*i/n for i in range(n))] for y, r in rings[::-1]], paint)
+    lath(139, -45, [(537, 33), (621, 34)], cane); column(h, 139, -45, [(466, 4), (478, 11), (500, 24), (520, 31), (538, 33)], 8, 139, caps=False)
+    lath(207, -45, [(521, 21), (621, 20)], cane)
+    column(h, 720, -45, [(497, 19), (504, 19), (516, 29), (538, 34)], 8, 720, caps=False); lath(720, -45, [(537, 34), (585, 33), (621, 24)], weave); h.m.face([h.at(720+18*math.cos(i*math.tau/8), 500, -45+18*math.sin(i*math.tau/8)) for i in range(8)], h.dark, True)
+    # Ladder.
+    for x in (395, 485):
+        h.timber((x, 612, -121), (x, h.g, -199), 15, wood)
+    for y in (650, 686, 722, 758, 796): d = -121-78*(y-612)/(h.g-612); h.bar((390, y, d-7), (490, y, d-7), 13, wood)
+    h.solid(76, 799, 346, 0, 320, 621); h.solid(66, 808, 621, -120, 332, 647)
+    return h
 
 def village_house():
     h = Hull('VillageHouse', 'village_house', 'village_house', 5.2, wall=1150)
@@ -567,28 +639,57 @@ def beach_house():
 
 def farm_barn():
     h = Hull('FarmBarn', 'farm_barn', 'farm_barn', 6.4, wall=1115)
-    wood = h.swatch(354, 592, 374, 734)
-    brick = h.swatch(185, 589, 313, 631)
-    tile = h.swatch(98, 252, 816, 361)
-    h.section(30, 997, [(-36, 396), (180, 231), (391, 396), (380, 414),
-                          (180, 257), (-26, 416)], tile)
-    for a, b in ((68, 118), (905, 955)):
-        h.box(a, b, 388, h.g, 0, 351, brick, h.front, h.side, h.back)
-        h.solid(a, b, 388, 0, 351)
-    h.box(118, 905, 387, h.g, 326, 351, brick, brick, None, h.back)
-    for a, b in ((118, 350), (377, 642), (672, 905)):
-        h.cover(a, b, 580, h.g, h.front, 325.6)
-        h.box(a, b, 387, 497, 107, 326, wood, h.front)
-    h.box(68, 955, 371, 389, 0, 351, wood, h.front)
-    h.solid(118, 905, 387, 326, 351)
-    h.box(118, 905, 549, 577, 0, 326, wood, h.front)
-    h.solid(118, 905, 549, 0, 326, 577)
-    porch(h, (364, 657), 11, 383, h.g, 14, wood)
-    for a, b in ((118, 353), (375, 646), (668, 905)):
-        h.box(a, b, 497, 549, 6, 21, wood, h.front, None, h.front)
-    for x in (114, 364, 657, 911):
-        h.timber((x, 395, 4), (x, 257, 180), 14, wood)
-        h.timber((x, 257, 180), (x, 395, 349), 14, wood)
+    wood, dark = h.swatch(356, 592, 372, 730), h.swatch(428, 398, 588, 438); brick = h.swatch(542, 676, 640, 742); hay = h.swatch(160, 732, 224, 770)
+    red, stone = h.swatch(1166, 577, 1420, 618, 'side'), h.swatch(1168, 753, 1412, 788, 'side'); base = above(h, 788)
+    gable(h, (60, 962, 247, 178), (30, 997, 384, -36), (30, 997, 384, 391), 16, (aim(h, 40, 768, 728, 917, 30, 997, -36, 178), aim(h, 40, 619, 728, 745, 30, 997, 178, 391)), dark, 387, (249, 391, 391))
+    for x, z in ((74, 48), (950, 979)):
+        for d in (-26, 382): h.bar((x, 271, 178), (z, 398, d), 15, wood)
+    cap(h, 58, 962, 247, 178, 14, aim(h, 35, 742, 733, 771, 58, 962, 164, 192))
+    # Four brick pillars, low side walls and a closed back wall.
+    for a, b, o in ((69, 118, -1), (906, 955, 1)):
+        for c, d in ((3, 43), (315, 354)):
+            h.box(a, b, 374, 752, c, d, brick, h.front if c == 3 else brick, h.side, h.front)
+            h.box(a-8, b+(13 if o < 0 else 9), 750, h.g, c-8, d+8, stone, base, above(h, 788, 'side'), stone)
+        out, inn = (a+6, b-6) if o < 0 else (b-6, a+6)
+        put(h, [(out, 752, 43), (out, 752, 315), (out, 566, 315), (out, 566, 43)], h.side, (o, 0, 0)); put(h, [(out+3*o, h.g, 43), (out+3*o, h.g, 315), (out+3*o, 750, 315), (out+3*o, 750, 43)], above(h, 788, 'side'), (o, 0, 0))
+        put(h, [(out, 750, 43), (out, 750, 315), (out+3*o, 750, 315), (out+3*o, 750, 43)], stone, (0, 0, 1)); tiled(h, [(inn, h.g, 43), (inn, h.g, 326), (inn, 566, 326), (inn, 566, 43)], 3, 3, brick, (-o, 0, 0))
+        # Open gable: sill beam, king post, tie beam, braces and a slatted rail before the hay.
+        l, m = sorted((out, out-16*o)); side = lambda q, n: h.side(q)
+        h.box(l, m, 552, 570, 40, 318, wood, None, side); h.box(l, m, 365, 384, 40, 318, wood, None, side); h.box(l, m, 256, 554, 168, 188, wood, None, side)
+        for c, d in ((41, 168), (188, 317)): h.box(l, m, 493, 503, c, d, wood, None, side)
+        for c, d in ((44, 112), (314, 246)): h.bar(((l+m)/2, 450, c), ((l+m)/2, 376, d), 11, wood)
+        slats(h, 'side', 48, 164, 5, 502, 553, out, o, deep=10); slats(h, 'side', 194, 313, 5, 502, 553, out, o, deep=10)
+    rear(h, 116, 908, 568, h.g, 352, 3, 51, 307); tiled(h, [(116, 568, 352), (908, 568, 352), (908, 374, 352), (116, 374, 352)], 3, 4, red, (0, 1, 0))
+    tiled(h, [(112, 746, 326), (912, 746, 326), (912, 577, 326), (112, 577, 326)], 7, 2, brick, (0, -1, 0)); tiled(h, [(112, h.g, 326), (912, h.g, 326), (912, 746, 326), (112, 746, 326)], 7, 1, h.swatch(540, 744, 638, 770), (0, -1, 0))
+    for a, b in ((204, 314), (451, 580), (713, 826)): h.cover(a, b, 634, 669, h.front, 325)
+    tiled(h, [(116, 507, 325), (908, 507, 325), (908, 355, 325), (116, 355, 325)], 5, 1, dark, (0, -1, 0))
+    tiled(h, [(72, h.g-2, 2), (952, h.g-2, 2), (952, h.g-2, 353), (72, h.g-2, 353)], 3, 6, stone, (0, 0, 1)); put(h, [(114, h.g, 2), (912, h.g, 2), (912, h.g-2, 2), (114, h.g-2, 2)], stone, (0, -1, 0))
+    # Front frame.
+    h.box(113, 911, 549, 577, 6, 328, dark, h.front); h.box(66, 958, 376, 403, 4, 24, wood, h.front, None, h.front)
+    for x in (364, 657):
+        column(h, x, 14, [(394, 12), (732, 12), (733, 16), (749, 16), (751, 22), (h.g, 22)], sample=x)
+    for a, b, n in ((118, 353, 11), (375, 646, 14), (668, 906, 11)):
+        h.box(a, b, 493, 503, 4, 15, wood, h.front, None, wood); slats(h, 'front', a+3, b-3, n, 502, 550, 8, 0, deep=14)
+        for x, o in ((a, 1), (b, -1)):
+            h.bar((x-3*o, 455, 14), (x+56*o, 396, 14), 11, wood); h.bar((x-3*o, 628, 14), (x+50*o, 572, 14), 11, wood)
+    # Hay in the loft: a bed that fills it behind the slats, and one heap in each bay.
+    front_hay = [(113+794*i/12, 113+794*(i+1)/12) for i in range(12)]
+    for a, b in front_hay: put(h, [(a, 549, 22), (b, 549, 22), (b, 506, 22), (a, 506, 22)], hay, (0, -1, 0))
+    for x, o in ((85, -1), (939, 1)): tiled(h, [(x, 553, 22), (x, 553, 325), (x, 506, 325), (x, 506, 22)], 4, 1, hay, (o, 0, 0))
+    tiled(h, [(85, 506, 22), (939, 506, 22), (939, 506, 325), (85, 506, 325)], 10, 3, hay, (0, 0, 1))
+    for a, b, y in ((160, 312, 462), (392, 634, 449), (733, 872, 467)):
+        c, w = (a+b)/2, (b-a)/2; rings = [[h.at(c+w*k*math.cos(t), row, 186+e*math.sin(t)) for t in ((i+.5)*math.tau/10 for i in range(10))] for row, k, e in ((507, 1.25, 145), (490, 1, 116), (y+.32*(490-y), .78, 84), (y+1, .36, 40))]
+        def heap(q, n, c=c, y=y): return h.A.face('front', [(c+(p.x/h.s+h.cx-c)*.9, min(491, max(y+5, h.g-p.z/h.s+3))) for p in q]) if n.y < -.35 and n.z < .75 else hay(q, n)
+        h.m.loft(rings, heap, caps=False); h.m.face(rings[-1], hay)
+    # Bales, baskets, sacks and a crate on the floor.
+    for a, b, y, z, d in ((152, 228, 727, 790, 228), (230, 309, 727, 790, 225), (182, 273, 686, 728, 230)): h.box(a, b, y, z, d, d+58, hay, moved(h, 0, -14 if z == 790 else 0), hay)
+    for x, d, y, z, t, f in ((429, 235, 701, 774, 38, 30), (498, 215, 722, 774, 32, 25)):
+        column(h, x, d, [(y+16, t), (h.g-1, f)], 8, x, caps=False, dy=-17); h.m.face([h.at(x+t*math.cos(i*math.tau/8), y+20, d+t*math.sin(i*math.tau/8)) for i in range(8)], h.dark, True)
+    for x, d, y, w in ((723, 230, 713, 22), (767, 238, 698, 23)): column(h, x, d, [(y+14, 10), (y+28, 6), (y+48, w*.85), (h.g-1, w)], 6, x, dy=-15)
+    h.box(795, 877, 743, 790, 215, 262, h.swatch(797, 730, 875, 774), moved(h, 0, -14), h.swatch(797, 730, 875, 774))
+    for a, b in ((68, 118), (905, 955)): h.solid(a, b, 388, 0, 351)
+    h.solid(118, 905, 387, 326, 351); h.solid(118, 905, 549, 0, 326, 577)
+    for x in (364, 657): h.solid(x-11, x+11, 383, 3, 25, h.g)
     return h
 
 def beach_cafe():
