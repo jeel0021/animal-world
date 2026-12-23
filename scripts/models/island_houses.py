@@ -413,7 +413,7 @@ def chimney():
     def pole(p, y, out): q = r(y)+out; return (X+p, y, D-math.sqrt(q*q-p*p))
     for s in (-11, 11): h.pipe([pole(s, y, 6) for y in (840, 530, 290, 28)], 1.6, 3, gold)
     for y in range(828, 34, -15): a, b = pole(-11, y, 6), pole(11, y, 6); h.ribbon([a, b], 2.4, gold)
-    for hoops in ((807, 745, 683, 620, 557, 492), (466, 430, 378, 318, 250), (223, 162, 101, 31)):
+    for hoops in ((816, 745, 683, 620, 557, 492), (466, 430, 378, 318, 250), (223, 162, 101, 31)):
         lo, hi = hoops[0], hoops[-1]
         arc = lambda y: [(X+15*math.sin(t), y, D-r(y)-3-31*math.cos(t)) for t in (math.pi*k/4 for k in (-2, -1, 0, 1, 2))]
         for y in hoops: h.ribbon([pole(-11, y, 6), *arc(y), pole(11, y, 6)], 4, gold)
