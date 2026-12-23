@@ -109,6 +109,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.1%, open edge 0.00 m"
  },
+ "DomeHall": {
+  "mark": "0125b676ed4345af",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "Factory": {
   "mark": "f927a6aa4bcf5783",
   "passed": true,
@@ -215,9 +220,9 @@
   "note": "touches every vehicle"
  },
  "Hideout": {
-  "mark": "fef1adbd8b8ec582",
+  "mark": "3168fa6b664b5a0b",
   "passed": true,
-  "note": "background 0.01%, pulled 1.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.01%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "HillLodge": {
   "mark": "badafea128d691ab",

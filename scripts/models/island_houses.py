@@ -28,8 +28,8 @@ def hideout():
                 u = abs(2*(h.cx+p.x/h.s-a)/(b-a)-1)
                 if u < .97: p.y = (e-2*u)*h.s
         rings.append(ring_)
-    # Reserve one continuous strip beside the top picture. Carry the front
-    # foliage over the lip, then fade it into stone from the back elevation.
+    # Extend the top drawing into the hidden part of the crown. Keep its
+    # flowers at their original aspect and blend only along bare stone.
     atlas = h.A
     sx, sy, kx, ky, l, t, r, end = atlas.at['top']
     i, j = int(sx+(r-l)*kx)+14, sy
@@ -41,14 +41,12 @@ def hideout():
         ox, oy, k, m, a, b, *_ = atlas.at[view]
         return atlas.rgb[(oy+(v-b)*m).astype(int), (ox+(u-a)*k).astype(int)]
     cap = sample('back', 112+x*.78, 668-d*.82)
-    # Follow the outline of the arch rather than a straight line through the flowers.
-    ridge = np.argmax(h.mask[:, :1024], axis=0)
-    lip = np.interp(x, [96, 160, 300, 460, 580, 662, 710, 800, 876], [100, 68, 60, 64, 82, 108, 86, 94, 108])
-    crest = np.interp(x, [96, 119, 146, 203, 248, 324, 443, 520, 630, 662, 740, 800, 876],
-                      [426, 391, 310, 267, 219, 190, 196, 180, 184, 213, 214, 262, 346])
-    edge = sample('front', np.clip(x, 93, 921), np.maximum(crest, ridge[x.astype(int)]+5)+np.abs(d-lip)*.64)
-    mix = np.clip((d-lip)/40, 0, 1)[..., None]
-    atlas.rgb[j:j+320, i:i+width] = edge+(cap-edge)*mix
+    u = np.clip(39+.68*x, 62, 695)
+    v = 218-.68*d
+    edge = sample('top', u, 512+np.clip(v, 113, 185))
+    mix = np.maximum(np.clip((130-v)/16,0,1), np.clip((v-170)/14,0,1))
+    mix = np.maximum(mix, np.clip((np.abs(u-380)-270)/39,0,1))
+    atlas.rgb[j:j+320, i:i+width] = edge+(cap-edge)*mix[..., None]
     # At the shed the side pictures hide part of the overhang. Extend the
     # exposed stone into that margin in two spare atlas rectangles, leaving
     # the original timber and tin available to the shed itself.
@@ -68,6 +66,17 @@ def hideout():
         else: fade *= np.clip((647-yy)/40, 0, 1)
         outer = np.clip((17-rim)/15, 0, 1)[..., None]
         atlas.rgb[oy:oy+677, ox:ox+331] = (source+(rockwork-source)*fade[..., None])*(1-.28*outer)
+    # Unroll the left turn of the arch into the spare space next to the
+    # elevations. Fade at the outer edge of the flower cluster, following
+    # the foliage instead of cutting the plant at a vertical mesh edge.
+    row, col = np.mgrid[174:470, 15:305]
+    stonework = sample('left', 1381-(174-col*.51), row)
+    base = sample('back', 261+col*.64, 342+row*.57)
+    stonework = base+(stonework-base)*np.clip((135-col)/35,0,1)[...,None]*np.clip((340-row)/32,0,1)[...,None]
+    vine = sample('front', col, row)
+    margin = np.interp(row, [174,252,289,337,390,438,470], [290,232,148,149,163,173,190])
+    weight = np.clip((col-margin+11)/26,0,1)*np.clip((row-np.argmax(h.mask[:,:1024],axis=0)[col])/15,0,1)
+    atlas.rgb[880:1176,1660:1950] = stonework+(vine-stonework)*weight[..., None]
     for name, rgb in ((h.name, h.A.rgb), (h.name+'_RMA', h.A.mask(metal=.25))):
         im = bpy.data.images[name]
         pixels = np.ones((h.A.size, h.A.size, 4), np.float32)
@@ -90,7 +99,7 @@ def hideout():
     def stone(q, n):
         m = sum(q, V())/len(q)/h.s
         if n.z > .58 and m.y < 223: return top(q)
-        if abs(n.x) > .56 and n.z < .56: return flank(q, n)
+        if abs(n.x) > max(abs(n.y),abs(n.z)): return flank(q, n)
         if m.y > (X(h.g-m.z, fore)+X(h.g-m.z, hind))/2: return h.back(q)
         if h.g-m.z < 370: return top(q) if n.z > .4 else h.A.face('back', [(125+(p.x/h.s+h.cx)*.74, 283+(h.g-p.z/h.s)*.67) for p in q])
         return h.front(q)
@@ -109,7 +118,6 @@ def hideout():
         for a, b in zip(loop, loop[1:]):
             for i in range(10): j = (i+1) % 10; f = [a[i], b[i], b[j], a[j]]; h.m.face(f if (f[1]-f[0]).cross(f[2]-f[0]).y > 0 else f[::-1], lambda q, n: h.back(q), False)
         put(h, [((p.x/h.s+h.cx), h.g-p.z/h.s, p.y/h.s) for p in loop[0]], h.dark, (0, -1, 0)); f = loop[-1]; h.m.face(f if (f[1]-f[0]).cross(f[2]-f[0]).y > 0 else f[::-1], lambda q, n: h.back(q), False)
-    cliff = lambda q, n: h.side([p+V((0, 110*h.s, 0)) for p in q], n)   # rock further back, where the side views do not show the shed
     back_end = len(h.m.f)
     h.m.edge = 0
     # Long boulder that hangs over the shed like an arch, and three smaller ones on the right.
@@ -118,12 +126,10 @@ def hideout():
         for x, y, z in spans:
             m, w = z-y, X(x, near); loop.append([h.at(x, r_, d) for d, r_ in ((far, y+10), (w+60, y+2), (w+34, y), (w+16, y+.07*m), (w+5, y+.21*m), (w, y+.44*m), (w+3, y+.72*m), (w+10, y+.90*m), (w+24, z), (far, z))])
         def wrap(q, n):
-            if abs(n.x) > .999: return flank(q, n)
-            if abs(n.x) > .55 and n.y > -.36 and max(p.y/h.s for p in q) > 135:
-                return flank(q, n)
-            if n.z < -.6 or n.y > .5: return rock(q, n)
-            if all(p.y/h.s >= X(h.cx+p.x/h.s, near)+33 for p in q): return top(q)
-            return [h.A.uv('front', h.cx+p.x/h.s, max(h.g-p.z/h.s, ridge[round(h.cx+p.x/h.s)]+5)) for p in q]
+            if n.z > .66: return top(q)
+            if n.z < -.66 or n.y > .5: return rock(q, n)
+            if abs(n.x) > .67: return flank(q, n)
+            return h.front(q)
         h.m.loft(loop, wrap)
     boulder([(96, 426, 452), (104, 407, 459), (119, 391, 457), (130, 343, 453), (146, 310, 449), (161, 295, 445), (203, 267, 428), (228, 250, 415), (248, 219, 404), (280, 201, 391), (324, 190, 376), (360, 189, 362), (400, 192, 346), (443, 196, 331), (483, 183, 315), (520, 180, 302), (552, 187, 296), (604, 181, 284), (630, 184, 277), (651, 196, 268), (662, 213, 256)], ((96, 112), (130, 95), (161, 62), (203, 37), (300, 26), (460, 30), (580, 48), (662, 74)), 170)
     boulder([(652, 212, 270), (690, 207, 273), (740, 214, 272), (772, 240, 262)], ((652, 66), (700, 52), (772, 70)), 170)
@@ -132,44 +138,50 @@ def hideout():
     h.m.edge = .45
     # Boulders at the foot of both wings.
     def lump(x0, x1, y, d0, d1):
-        a, b, c, e = (x0+x1)/2, (x1-x0)/2, (d0+d1)/2, (d1-d0)/2; h.m.loft([[h.at(a+b*r_*math.cos(t), z, c+e*r_*math.sin(t)) for t in (math.tau*(i+.5)/8 for i in range(8))] for z, r_ in ((h.g, 1.05), (y+.55*(h.g-y), 1), (y+.18*(h.g-y), .8), (y, .42))], lambda q, n: rock(q, n) if n.z > .7 or n.y > .5 else cliff(q, n) if abs(n.x) > .7 else h.front(q), flat=False)
+        a, b, c, e = (x0+x1)/2, (x1-x0)/2, (d0+d1)/2, (d1-d0)/2; h.m.loft([[h.at(a+b*r_*math.cos(t), z, c+e*r_*math.sin(t)) for t in (math.tau*(i+.5)/8 for i in range(8))] for z, r_ in ((h.g, 1.05), (y+.55*(h.g-y), 1), (y+.18*(h.g-y), .8), (y, .42))], lambda q, n: rock(q, n) if n.z > .7 or n.y > .5 or abs(n.x) > .7 else h.front(q), flat=False)
     for v in ((36, 112, 742, 20, 110), (64, 132, 812, -6, 60), (98, 170, 768, 4, 70), (892, 948, 742, 18, 100), (905, 986, 768, 30, 140)): lump(*v)
-    # Choose the side of the cliff by position, so the seam follows the
-    # crevices at its two shoulders instead of zigzagging with face normals.
+    # Project each rock face along its dominant axis. Fold only
+    # the residual obliquity, preserving the uninterrupted side elevations.
     for index, face in enumerate(h.m.f):
         if back_start <= index < back_end: continue
         pts = [h.m.v[k] for k in face]
-        m = sum(pts, V())/len(pts)/h.s
-        y, x = h.g-m.z, h.cx+m.x
-        a, b = X(y, left), X(y, right)
-        n = (pts[1]-pts[0]).cross(pts[2]-pts[0]).normalized()
-        if n.x*m.x <= 0 or abs(n.x) < .12 or min(x-a, b-x) > .20*(b-a): continue
-        near = X(y, ((180, 32), (310, 36), (350, 40), (452, 56), (510, 104), (713, 94), (815, 57)))
-        if m.y < near or m.y > X(y, hind)-2: continue
-        if index < back_start and m.y > (X(y, fore)+X(y, hind))/2 and abs(n.x) < .16:
-            continue
-        for k, uv in zip(face, flank(pts, n)): h.m.uv[k] = uv
+        n = sum(((p-pts[0]).cross(r-pts[0]) for p,r in zip(pts[1:],pts[2:])), V()).normalized()
+        mid = sum(pts,V())/len(pts)/h.s
+        if index >= back_end and 98 < mid.x+h.cx < 212 and mid.y < 120 and n.y < -.39 and abs(n.z) < .71 and h.g-mid.z < 465:
+            def arch_uv(p):
+                x = p.x/h.s+h.cx
+                return ((1660+x-15+min(0,x-161)*.39)/atlas.size, 1-(880+h.g-p.z/h.s-174)/atlas.size)
+            uv = [arch_uv(p) for p in pts]
+        elif index >= back_end and h.g-mid.z > 700 and abs(n.y) < .75: uv = rock(pts,n)
+        elif n.z > max(abs(n.x), abs(n.y)): uv = top(pts)
+        elif abs(n.x) > max(abs(n.y), abs(n.z)): uv = flank(pts,n)
+        else: uv = [h.m.uv[k] for k in face]
+        for k, pair in zip(face, fold(pts, uv, n, .83)): h.m.uv[k] = pair
     # Shed: front wall of tin and boards, side walls, stone base. Behind posts and braces the tin goes on.
     clean = [(340, 382, 535, 592, 0, 92), (382, 414, 535, 770, -30, 0), (382, 414, 535, 592, -30, 92), (414, 458, 530, 558, 48, 0), (596, 641, 530, 558, -48, 0), (641, 668, 535, 770, 24, 0), (641, 668, 535, 592, 24, 90), (668, 708, 535, 586, 0, 66)]
     facade(h, 'front', 166, 886, 534, 792, 12, [p for p in clean])
     for x, o, u, v in ((166, -1, 541, 507), (886, 1, 521, 497)):
         for (d, y), (e, z) in (((2, u), (70, v)), ((70, v), (136, 474)), ((136, 474), (185, 474))): put(h, [(x, 800, d), (x, 800, e), (x, z, e), (x, y, d)], h.side, (o, 0, 0))
     put(h, [(166, 800, 185), (886, 800, 185), (886, 474, 185), (166, 474, 185)], dark, (0, 1, 0)); put(h, [(346, 545, 175), (700, 545, 175), (700, 285, 175), (346, 285, 175)], dark, (0, 1, 0))   # inside the rock
-    for a, b, y, d, e, z, o in ((166, 886, 536, 12, 136, 474, 1), (166, 886, 474, 136, 185, 474, 1), (346, 700, 545, 11, 175, 545, -1), (346, 700, 344, 5.5, 112, 285, 1), (346, 700, 285, 112, 175, 285, 1)): put(h, [(a, y, d), (b, y, d), (b, z, e), (a, z, e)], h.dark if a == 166 or o < 0 or d >= 112 else (lambda q, n: h.A.face('top', [(227+(h.cx+p.x/h.s-345)/367*304, 778-min(100, max(0, p.y/h.s+24))/132*74) for p in q])), (0, 0, o))
+    for a, b, y, d, e, z, o in ((166, 886, 536, 12, 136, 474, 1), (166, 886, 474, 136, 185, 474, 1), (346, 700, 545, 11, 175, 545, -1), (346, 700, 344, 5.5, 112, 285, 1), (346, 700, 285, 112, 175, 285, 1)): put(h, [(a, y, d), (b, y, d), (b, z, e), (a, z, e)], dark if a == 166 or o < 0 or d >= 112 else (lambda q, n: h.A.face('top', [(227+(h.cx+p.x/h.s-345)/367*304, 778-min(100, max(0, p.y/h.s+24))/132*74) for p in q])), (0, 0, o))
     put(h, [(346, 358, 6), (700, 358, 6), (700, 344, 6), (346, 344, 6)], dark, (0, -1, 0))
     for a, b, y in ((160, 217, 787), (217, 383, 792), (667, 838, 795), (836, 906, 787)): h.box(a, b, y, h.g, -16 if y == 787 else -8, 130, h.swatch(230, 800, 290, 840), h.front, h.side)
     for x in (176, 876): h.box(x-11, x+11, 536, 788, 0, 21, wood, h.front, h.side)
     h.box(164, 347, 543, 556, -7, 12, beam, h.front); h.box(745, 868, 524, 541, -7, 12, beam, h.front); h.box(665, 866, 721, 735, 3, 13, beam, h.front); h.box(739, 754, 735, 796, 4, 13, wood, h.front)
     # Wing roofs of tin sheets that rise to the rock, with boards above them.
     sheets = lambda l, t, r_, b, x0, x1: aim(h, l, 512+t, r_, 512+b, x0, x1, -12, 134)
-    for x0, x1, a, b, paint in ((160, 348, 478, 412, sheets(82, 275, 208, 376, 160, 348)), (700, 890, 440, 474, sheets(530, 282, 658, 376, 700, 890))):
+    for x0, x1, a, b, paint in ((160, 348, 459, 412, sheets(122, 278, 209, 373, 160, 348)), (700, 890, 440, 474, sheets(533, 282, 630, 374, 700, 890))):
         f = 541 if x0 == 160 else 523; near, far = [(x0, f, -12), (x1, f, -12)], [(x1, b, 134), (x0, a, 134)]; put(h, near+far, paint, (0, -.5, 1)); low = [(x, y+5, d) for x, y, d in near+far]; put(h, low, dark, (0, .5, -1))
         for i, o in enumerate(((0, -1, 0), (1, 0, 0), (0, 1, 0), (-1, 0, 0))): put(h, [(near+far)[i], (near+far)[(i+1) % 4], low[(i+1) % 4], low[i]], beam, o)
     h.timber((144, 462, 108), (347, 403, 108), 15, lambda q, n: h.front(q) if n.y < -.5 else beam(q, n)); pane(h, [(164, 483, 121), (346, 425, 121), (346, 320, 121), (200, 392, 121)], (0, 6), h.front, dark, (0, -1, 0))
     pane(h, [(698, 447, 120), (850, 470, 120), (850, 440, 120), (760, 325, 120), (698, 262, 120)], (0, 6), h.front, dark, (0, -1, 0)); h.box(711, 830, 449, 458, 111, 122, beam, h.front)
     # Loft with lattice windows under its own tin roof.
     put(h, [(346, 466, 6), (700, 466, 6), (700, 358, 6), (346, 358, 6)], h.front, (0, -1, 0)); tiled_over(h, [(346, 532, 11), (700, 532, 11), (700, 466, 6), (346, 466, 6)], 3, 1, dark, (0, -1, 0))
-    for x, o in ((346, -1), (700, 1)): put(h, [(x, 545, 6), (x, 545, 175), (x, 285, 175), (x, 285, 112), (x, 344, 6)], lambda q, n: h.A.face('side', [(h.w+min(104, p.y/h.s), max(392, h.g-p.z/h.s)) for p in q]), (o, 0, 0))
+    # Run the corrugations down the loft sides at the drawing's scale.
+    for x, o in ((346, -1), (700, 1)):
+        def tin(q,n):
+            return h.A.face('side', [(1203+(p.y/h.s-6)*.59,390+(h.g-p.z/h.s-285)*.58) for p in q])
+        put(h, [(x,545,6),(x,545,175),(x,285,175),(x,285,112),(x,344,6)], tin, (o,0,0))
     for a, b, y, z in ((346, 368, 372, 466), (418, 436, 358, 469), (606, 625, 358, 469), (677, 700, 372, 466)): h.box(a, b, y, z, -8, 7, wood, h.front, h.side)
     h.box(346, 712, 359, 376, -5, 7, beam, h.front); h.box(346, 700, 446, 461, -5, 7, beam, h.front); h.box(316, 354, 359, 374, -12, 40, beam, h.front); h.box(640, 715, 346, 360, -26, 0, beam, h.front)
     lid, slope = aim(h, 227, 512+192, 531, 512+266, 345, 712, -24, 108), lambda y: -24+(357-y)*124/70
