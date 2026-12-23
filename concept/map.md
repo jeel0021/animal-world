@@ -26,7 +26,7 @@ About 3 km east to west and 4 km north to south, with sea on every side. Driving
 
 | Region | What players do there |
 |---|---|
-| Suryanagar city | missions, shops, police, traffic |
+| Suryanagar city | missions, shops, police, traffic, the cricket stadium |
 | Old City | narrow bazaar chases, chai, rooftops |
 | Beach island | nightlife, races, boats |
 | Port Bandar | smuggling missions, trucks, cranes |
@@ -36,6 +36,8 @@ About 3 km east to west and 4 km north to south, with sea on every side. Driving
 | Jungle reserve | animals, hidden shrines, off-road |
 | Pahadi Hills | mountain roads, fort, waterfalls |
 | Southern islands | bridge ride, secret base |
+
+The stadium is a cricket stadium, by the author's decision: round ground with boundary rope, pitch, wickets, sight screens, scoreboard and floodlights. The map picture shows a running track there, do not build it.
 
 A ring highway joins every region. Two roads cross the middle. Every region has one landmark visible from far away, so players can find their way without the map.
 

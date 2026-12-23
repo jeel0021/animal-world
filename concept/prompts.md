@@ -315,8 +315,12 @@ Suryanagar (on the map: slim blue and silver glass towers, white-grey offices):
    14 m wide, 15 m high
 16. civic_hall: long low hall, glass roof in a white frame, columns in front, wide steps,
    44 m wide, 11 m high
-17. stadium_field.webp, only one picture from above: green football field with mown stripes
-   and white lines, red-brown running track around it, 3:2, fills the picture
+17. The stadium is a CRICKET stadium, round inside, 174 m across. No football lines, no track.
+   stadium_field.webp, 1024 x 1024, from above, 180 x 180 m: round cricket ground, mown
+   stripes, boundary rope circle of 75 m radius, inner circle line, paler pitch square
+   cricket_pitch.webp, 1536 x 512, from above, 30 x 10 m: the pitch close up with creases
+   concept/props/cricket_props (+ _back, _top): wicket, sight screen, scoreboard without
+   writing, floodlight mast 34 m high
 
 Airport:
 18. jet_bridge: closed walkway from the terminal to a plane, on two wheeled legs, 18 m long,
