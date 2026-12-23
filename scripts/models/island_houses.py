@@ -548,6 +548,128 @@ def cargo_ship():
         h.timber((x, 594, 183), (x, 594, 875), 3, gold)
     return h
 
+
+def aircraft(h, sections, skin, count=12):
+    # Stations from nose to tail, in the side elevation. The front elevation
+    # gives the breadth where the fuselage is widest.
+    def paint(q, n):
+        if n.y < -.72: return h.front(q)
+        if abs(n.x) > .37: return h.side(q)
+        return skin(q, n)
+    rings = [[h.at(h.cx+r*math.cos(t), (a+b)/2+(b-a)*math.sin(t)/2, d-h.w)
+              for t in (math.tau*i/count for i in range(count))] for d, a, b, r in sections]
+    h.m.loft(rings, paint)
+    for (a, y, z, r), (b, yy, zz, rr) in zip(sections, sections[1:]):
+        h.solid(h.cx-r, h.cx+r, min(y, yy), a-h.w, b-h.w, max(z, zz))
+
+def wings(h, stations, skin, face):
+    for sign in (-1, 1):
+        rings = []
+        for x, y, lead, trail, thick in stations:
+            rings.append([h.at(h.cx+sign*x, row, d-h.w) for row, d in
+                         [(y, lead), (y+thick, lead), (y+thick, trail), (y, trail)]])
+        h.m.loft(rings[::sign], lambda q, n: face(q, n) if n.y < -.65 else skin(q, n), flat=True)
+        for (x, y, a, b, t), (xx, yy, aa, bb, tt) in zip(stations, stations[1:]):
+            l, r = sorted((h.cx+sign*x, h.cx+sign*xx))
+            h.solid(l, r, min(y, yy), (a+aa)/2-h.w, (b+bb)/2-h.w, max(y+t, yy+tt))
+
+def wheel(h, x, d, r, half, tyre):
+    h.m.loft([[h.at(x+offset, h.g-r-r*math.sin(t), d-h.w+r*math.cos(t))
+               for t in (i*math.tau/8 for i in range(8))] for offset in (-half, half)],
+             lambda q, n: h.side(q) if abs(n.x) > .8 else tyre(q, n))
+    h.solid(x-half, x+half, h.g-2*r, d-h.w-r, d-h.w+r)
+
+def airliner():
+    h = Hull('Airliner', 'airliner', 'airliner', 36*284/875, wall=637)
+    h.cx = 307
+    skin = h.swatch(810, 505, 1075, 522, 'side')
+    tyre = h.swatch(209, 627, 219, 648)
+    aircraft(h, [(637, 563, 571, 4), (650, 544, 586, 19), (691, 513, 598, 43),
+                 (742, 499, 605, 55), (1236, 499, 604, 55), (1347, 499, 586, 43),
+                 (1446, 507, 554, 24), (1489, 515, 536, 10)], skin, 16)
+    wings(h, [(40, 550, 929, 1150, 24), (123, 553, 1010, 1174, 16),
+              (276, 542, 1182, 1231, 7), (280, 519, 1192, 1229, 6)], skin, h.front)
+    wings(h, [(7, 516, 1386, 1465, 9), (116, 507, 1487, 1512, 4)], skin, h.front)
+    h.section(301, 313, [(1312-637, 502), (1360-637, 480), (1455-637, 373),
+                          (1492-637, 372), (1458-637, 513)], skin)
+    for x in (177, 436):
+        h.box(x-8, x+8, 554, 585, 366, 405, skin)
+        h.m.loft([[h.at(x+r*math.cos(t), 596+r*math.sin(t), d-h.w)
+                   for t in (math.tau*i/16 for i in range(16))]
+                  for d, r in [(928, 29), (938, 33), (1009, 31), (1047, 17)]],
+                 lambda q, n: h.front(q) if abs(n.y) > .8 else h.side(q) if abs(n.x) > .45 else skin(q, n))
+        h.solid(x-30, x+30, 566, 291, 410, 626)
+    for centre in (193, 420):
+        h.timber((centre, 566, 442), (centre, 640, 442), 8, tyre)
+        h.box(centre-7, centre+7, 635, 644, 434, 465, tyre)
+        for d in (1073, 1098):
+            for x in (centre-10, centre+10): wheel(h, x, d, 14, 6, tyre)
+    h.timber((307, 603, 109), (307, 644, 109), 6, tyre)
+    for x in (300, 314): wheel(h, x, 746, 11, 5, tyre)
+    return h
+
+def small_plane():
+    h = Hull('SmallPlane', 'small_plane', 'small_plane', 8*312/675, wall=837)
+    h.cx = 406
+    skin = h.swatch(109, 431, 289, 446)
+    teal = h.swatch(915, 545, 976, 564, 'side')
+    tyre = h.swatch(284, 621, 300, 652)
+    aircraft(h, [(867, 502, 554, 39), (892, 486, 570, 65), (950, 485, 584, 76),
+                 (1009, 425, 594, 79), (1146, 447, 589, 74), (1294, 470, 569, 48),
+                 (1452, 482, 538, 21), (1494, 493, 524, 13)], skin, 10)
+    wings(h, [(0, 427, 1003, 1150, 29), (331, 429, 1008, 1144, 25),
+              (371, 432, 1019, 1127, 22), (382, 441, 1043, 1103, 9)], skin, h.front)
+    wings(h, [(8, 504, 1392, 1483, 13), (116, 509, 1476, 1512, 5)], teal, teal)
+    h.section(400, 412, [(1320-837, 481), (1372-837, 462), (1433-837, 359),
+                         (1466-837, 359), (1483-837, 370), (1494-837, 514)], skin)
+    for sign in (-1, 1):
+        x = 406+114*sign
+        h.timber((406+55*sign, 577, 174), (x, 637, 147), 12, skin)
+        h.timber((406+71*sign, 565, 156), (406+241*sign, 450, 202), 9, skin)
+        wheel(h, x, 984, 31, 12, tyre)
+    h.timber((406, 536, 582), (406, 598, 609), 6, skin)
+    h.m.lathe(h.at(400, 598, 609), (1, 0, 0), [(0, 15*h.s), (12*h.s, 15*h.s)], 8, tyre, True)
+    h.box(398, 414, 357, 640, 18, 28, tyre, h.front, h.side, h.front)
+    h.m.lathe(h.at(406, 522, 0), (0, 1, 0), [(0, 4*h.s), (16*h.s, 17*h.s),
+              (33*h.s, 18*h.s)], 10, skin, True)
+    return h
+
+def metro_station():
+    h = Hull('MetroStation', 'metro_station', 'metro_station', 20*543/1080, wall=1242)
+    h.cx = 568
+    stone = h.swatch(1410, 577, 1451, 738, 'side')
+    rail = h.swatch(451, 603, 617, 628)
+    h.box(68, 1070, 296, 489, 0, 231, stone, h.front, h.side, h.front)
+    h.box(48, 1092, 287, 341, -68, 255, stone, h.front, h.side, h.front)
+    h.box(28, 1108, 488, 539, -69, 257, stone, h.front, h.side, h.front)
+    h.solid(30, 1106, 287, -69, 257, 539)
+    for x, width, top in ((91, 23, 281), (414, 18, 266), (760, 18, 266), (1047, 23, 281)):
+        for d in (-14, 206):
+            h.box(x-width, x+width, top, h.g, d-width, d+width, stone, h.front)
+            h.solid(x-width, x+width, top, d-width, d+width)
+    h.box(330, 840, 672, h.g, 146, 217, stone, h.front, None, h.front)
+    h.solid(330, 840, 672, 146, 217)
+    h.box(317, 829, 636, 674, 66, 217, stone, h.front)
+    h.solid(317, 829, 636, 66, 217, 674)
+    for a, b in ((55, 104), (337, 434), (741, 836), (1036, 1082)):
+        h.box(a, b, 766, h.g, -49, 0, stone, h.front)
+        h.solid(a, b, 766, -49, 0)
+    for x, sign in ((119, 1), (1017, -1)):
+        for i in range(12):
+            a, b = sorted((x+sign*i*17, x+sign*(i+1)*17))
+            y = 806-(i+1)*14
+            h.box(a, b, y, min(h.g, y+43), 72, 144, stone, h.front, h.side)
+            h.solid(a, b, y, 72, 144, min(y+43, h.g))
+        for d in (70, 145):
+            h.timber((x, 765, d), (x+sign*204, 599, d), 6, rail)
+            for i in range(5):
+                y, a = 765-i*41.5, x+sign*51*i
+                h.timber((a, y, d), (a, y+42, d), 5, rail)
+        a, b = sorted((x+sign*29, x+sign*171))
+        h.push([(a, 802), (b, 802), (b if sign == 1 else a, 695)], 68, 145,
+               back='front', sides=stone, top=stone)
+    return h
+
 def build(n):
     if n in PLAIN: h = Hull(PLAIN[n][0], n, n, PLAIN[n][1]); h.bands(eps=6 if n == 'tower_flats' else 4.5)
     else: h = globals()[n]()
