@@ -368,7 +368,7 @@ ROAD_TOPS = dict(
 # SET 2: IslandVillage (village_farm, village_home, water_boats, water_props,
 #                       beach_fun) -> 20 props
 # =============================================================================
-def _hull(beam_u, z_pts, side_w, w0=0, w1=1):
+def _hull(beam_u, z_pts, side_w, deck_uv=(.5, .85)):
     """Simple symmetric boat hull lofted along Y (side_w are fractions of D)."""
     def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
         rings = []
@@ -380,18 +380,24 @@ def _hull(beam_u, z_pts, side_w, w0=0, w1=1):
                 at(u0+um, v_bot, w),
                 at(u1-um, v_bot, w),
                 at(u1, v_top, w),
-                at(u1, v_top, w),
             ])
-        # Build open hull shell + flat bottom
         for a, b in zip(rings, rings[1:]):
             for i in range(3):
                 m.face([a[i], a[i+1], b[i+1], b[i]], side, False)
-        # Transom/bow caps
-        m.face(rings[0][:4][::-1], front, True)
-        m.face(rings[-1][:4], front, True)
-        # Thwart / deck floor strip
+        m.face(rings[0][::-1], front, True)
+        m.face(rings[-1], front, True)
         for a, b in zip(rings, rings[1:]):
-            m.face([a[0], b[0], b[3], a[3]], pick((.5, .72)), True)
+            m.face([a[0], b[0], b[3], a[3]], pick(deck_uv), True)
+    return fn
+
+def roof_y(pts_uv, w0, w1):
+    """Gable prism along Y whose sloped roof faces take paint cleanly from the side view."""
+    def fn(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+        a = [at(u, v, w0) for u, v in pts_uv]; b = [at(u, v, w1) for u, v in pts_uv]
+        m.face(a, front, True); m.face(b[::-1], front, True)
+        for i in range(len(pts_uv)):
+            j = (i+1)%len(pts_uv)
+            m.face([a[i], a[j], b[j], b[i]], side if i < 2 else paint, True)
     return fn
 
 VILLAGE_SHEETS = {
@@ -417,16 +423,16 @@ VILLAGE_SHEETS = {
   ('StickFence', ('W', 2.0), [
    box(.02, .10, 0, 1, .28, .72),
    box(.90, .98, 0, 1, .28, .72),
-   *[hcyl_x(.06, .94, v, .50, .038, 6, (.5, v)) for v in (.16, .36, .56, .76)],
+   *[hcyl_x(.06, .94, v, .50, .038, 5, (.5, v)) for v in (.16, .36, .56, .76)],
   ]),
  ],
  'village_home': [
   ('StoneWell', 1.5, [
-   turn_low(0, 1, .46, 1, .5, segs=10, eps=.04),
+   turn_low(0, 1, .46, 1, .5, segs=8, eps=.045),
    box(.06, .16, 0, .48, .38, .62),
    box(.84, .94, 0, .48, .38, .62),
-   hcyl_x(.04, .96, .10, .50, .045, 6, (.5, .10)),
-   turn_low(.36, .64, .30, .50, .5, segs=8, eps=.06),
+   hcyl_x(.04, .96, .10, .50, .045, 5, (.5, .10)),
+   turn_low(.36, .64, .30, .50, .5, segs=6, eps=.06),
   ]),
   ('ClayStove', .5, [loft_low(0, 1, 0, 1, 0, 1, .045)]),
   ('GrainBasket', .5, [turn_low(0, 1, 0, 1, .5, segs=10, eps=.04)]),
@@ -440,13 +446,13 @@ VILLAGE_SHEETS = {
   ('FishingBoat', ('D', 6.0), [
    _hull([.18, .76, 1.0, .82, .22],
          [[.88, .98, .98, .98, .88], [.58, .62, .65, .62, .56]],
-         [0, .20, .50, .80, 1.0]),
+         [0, .20, .50, .80, 1.0], (.50, .74)),
    cyl(.50, .0, .70, .48, .055, 6, (.50, .25)),
   ]),
   ('Canoe', ('D', 4.0), [
    _hull([.12, .78, 1.0, .78, .12],
          [[.65, .96, .98, .96, .65], [.22, .30, .35, .30, .22]],
-         [0, .22, .50, .78, 1.0]),
+         [0, .22, .50, .78, 1.0], (.50, .62)),
   ]),
   ('FishingNet', ('W', 2.0), [
    box(0, .08, 0, 1, .28, .72),
@@ -493,7 +499,7 @@ VILLAGE_SHEETS = {
    box(.86, .94, .22, .58, .18, .32),
    box(.06, .14, .22, .58, .68, .82),
    box(.86, .94, .22, .58, .68, .82),
-   prism_y([(0, .24), (.50, 0), (1, .24)], 0, 1),
+   roof_y([(0, .24), (.50, 0), (1, .24)], 0, 1),
    fcard_alpha(.14, .86, .18, .60, .50),
   ]),
   ('Surfboard', 2.0, [
