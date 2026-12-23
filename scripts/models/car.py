@@ -18,6 +18,20 @@ class View:
     def back(self, pts, n=None): return [self.A.uv('back', self.bc-p.x/self.xs, self.eg-(self.ground-self.py(p))/self.k) for p in pts]
     def dot(self, crop, px, py): return lambda pts, n=None: [self.A.uv(crop, px, py)]*len(pts)
 
+def finish(A, crop, l, t, r, b, density=400):
+    """Fit a clean swatch to a return or lining, retaining equal scale on both axes."""
+    def paint(pts, n=None):
+        edge = max((p-pts[i-1] for i,p in enumerate(pts)), key=lambda v:v.length).normalized()
+        if n is None: n = (pts[1]-pts[0]).cross(pts[-1]-pts[0]).normalized()
+        if edge.x+edge.y+edge.z < 0: edge.negate()
+        across = n.cross(edge).normalized()
+        uv = np.array([(p.dot(edge),p.dot(across)) for p in pts])
+        uv -= (uv.max(0)+uv.min(0))*.5
+        w,h = np.maximum(.0001,np.ptp(uv,0))
+        scale = min(density,(r-l)/w,(b-t)/h)
+        return [A.uv(crop,(l+r)/2+x*scale,(t+b)/2+y*scale) for x,y in uv]
+    return paint
+
 def skin(m, pts, paint, inside=None, out=None, gap=.005):
     """One sheet of metal: painted outside, lined inside. out: a direction pointing outwards."""
     pts = [V(p) for p in pts]; n = sum(((pts[i]-pts[0]).cross(pts[i+1]-pts[0]) for i in range(1, len(pts)-1)), V())
@@ -44,13 +58,18 @@ def steering_wheel(A, c, crop, cx, cy, r):
     ring = [[c+a*(.014*math.sin(q))+(up*math.cos(t)+w*math.sin(t))*(R+.014*math.cos(q)) for q in (2*math.pi*k/6 for k in range(6))] for t in (2*math.pi*k/20 for k in range(21))]; m.loft(ring, paint, False)
     for t in (90, 180, 270):
         t = math.radians(t); d = up*math.cos(t)+w*math.sin(t); e = d.cross(a); m.loft([[c+d*q+e*(s*h)+a*(g*.007-(.02 if q < .1 else 0)) for s, g in ((-1, -1), (-1, 1), (1, 1), (1, -1))] for q, h in ((.02, .032), (R*.96, .017))], paint, False)
-    m.lathe(c-a*.02, a, [(-.02, .05), (.022, .05), (.028, .038), (.03, .001)], 10, paint); m.tube([c-a*.035, c-a*.30+V((0, 0, -.02))], .024, 6, lambda pts, n=None: [A.uv(crop, cx, cy)]*len(pts), False); return m
+    m.lathe(c-a*.02, a, [(-.02, .05), (.022, .05), (.028, .038), (.03, .001)], 10, paint); m.tube([c-a*.035, c-a*.30+V((0, 0, -.02))], .024, 6, finish(A, crop, cx-r*.28, cy-r*.16, cx+r*.28, cy+r*.10), False); return m
 def seat(m, A, at, w, crop, l, r, back, cushion, height=.56, head=None, lean=.20, depth=.46, gap=.17):
     """at: the hip point. back and cushion: top and bottom pixels of each part. head: the same for a separate headrest.
     gap: room behind the hips for a tail."""
     c = V(at); mid, half = (l+r)/2, (r-l)/2
     cloth = lambda t, b, z0, z1: lambda pts, n: [A.uv(crop, mid+(p.x-c.x)/w*half*.96, t+(z1-p.z)/(z1-z0)*(b-t)) for p in pts]
-    def pad(rows, paint): m.loft([[c+V((q*w*i, y1 if e == 2 else y0+.03*e, z)) for q, e in ((-1, 2), (-1, 1), (-.82, 0), (.82, 0), (1, 1), (1, 2))] for z, y0, y1, i in rows], paint, True, True)
+    def pad(rows, paint):
+        fabric = finish(A, crop, l+.16*(r-l), t+.18*(b-t), r-.16*(r-l), b-.18*(b-t), 540)
+        def cover(q,n):
+            if abs(n.x) > .55 or n.z < -.6 or (n.z > .6 and t != cushion[0]): return fabric(q,n)
+            return paint(q,n)
+        m.loft([[c+V((q*w*i, y1 if e == 2 else y0+.03*e, z)) for q, e in ((-1, 2), (-1, 1), (-.82, 0), (.82, 0), (1, 1), (1, 2))] for z, y0, y1, i in rows], cover, True, True)
     t, b = cushion; seatpaint = lambda pts, n: [A.uv(crop, mid+(p.x-c.x)/w*half, t+(b-t)*(.55*max(0, min(1, 1-(p.y-c.y+depth-.14)/depth)) if n.z > .6 else .55+.45*max(0, min(1, (c.z-p.z)/.15)))) for p in pts]
     f = -depth+.14; pad(((-.15, f+.03, gap+.04, .95), (-.05, f, gap+.04, 1), (-.012, f+.015, gap+.04, .99), (0, f+.05, gap+.04, .93)), seatpaint)
     t, b = back; pad(((-.03, gap, gap+.12, 1), (height*.5, gap+lean*.5, gap+.10+lean*.5, .98), (height*.93, gap+.01+lean*.93, gap+.08+lean*.93, .88), (height, gap+.03+lean, gap+.07+lean, .78)), cloth(t, b, c.z-.03, c.z+height))
