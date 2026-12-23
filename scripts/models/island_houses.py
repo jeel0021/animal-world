@@ -32,10 +32,14 @@ def mahal():
     h.turret(468, 206, [(291, 130), (245, 130), (244, 141), (211, 141),
         (198, 132), (159, 126), (126, 108), (102, 76), (88, 53),
         (67, 12), (51, 16), (37, 6), (13, 2)], 13)
-    for x in (173, 282, 655, 760):
-        for d in (54, 357):
-            h.turret(x, d, [(285, 39), (218, 39), (210, 52), (201, 42),
-                (171, 36), (152, 22), (143, 6), (120, 2)], 6, sample=173)
+    # Four cupolas in front elevation, two distinct depth stations at the side.
+    stone = h.swatch(139, 221, 146, 269)
+    for x, d in ((173, 54), (282, 357), (655, 357), (760, 54)):
+        for dx in (-29, 29):
+            for dd in (-24, 24):
+                h.box(x+dx-5, x+dx+5, 210, 284, d+dd-5, d+dd+5, stone)
+        h.turret(x, d, [(218, 40), (210, 52), (201, 42), (171, 36),
+                        (152, 22), (143, 6), (120, 2)], 8, sample=173)
     return h
 
 def shaft(h, x, d, profile, count, side_x, side_radius, front_angle=math.pi/4):
@@ -340,6 +344,8 @@ def lake_house():
         h.box(x-10, x+10, 342, 621, -82, -62, wood, h.front)
     for a, b in ((76, 383), (532, 800)):
         h.box(a, b, 531, 621, -95, -82, wood, h.front, None, h.front)
+    for x, offset in ((99, 59), (300, -59), (577, 59), (772, -59)):
+        h.timber((x, 704, -85), (x+offset, 642, -85), 14, wood)
     ladder(h, 395, 484, 616, h.g, -120, -204, 15, 5, wood)
     return h
 
@@ -364,6 +370,9 @@ def watch_hut():
     for a, b in ((267, 439), (601, 767)):
         h.box(a, b, 365, 492, 0, 20, wood, h.front, None, h.front)
     h.box(267, 767, 365, 492, 198, 217, wood, h.front, None, h.front)
+    for d in (10, 209):
+        for x, offset in ((258, 134), (777, -134)):
+            h.timber((x, 658, d), (x+offset, 530, d), 21, wood)
     ladder(h, 471, 571, 486, h.g, -28, -125, 16, 9, wood)
     return h
 
@@ -441,8 +450,10 @@ def farm_barn():
     for a, b in ((68, 118), (905, 955)):
         h.box(a, b, 388, h.g, 0, 351, brick, h.front, h.side, h.back)
         h.solid(a, b, 388, 0, 351)
-    h.box(118, 905, 387, h.g, 326, 351, brick, h.front, None, h.back)
-    h.box(118, 905, 387, 497, 107, 325, wood, h.front)
+    h.box(118, 905, 387, h.g, 326, 351, brick, brick, None, h.back)
+    for a, b in ((118, 350), (377, 642), (672, 905)):
+        h.cover(a, b, 580, h.g, h.front, 325.6)
+        h.box(a, b, 387, 497, 107, 326, wood, h.front)
     h.box(68, 955, 371, 389, 0, 351, wood, h.front)
     h.solid(118, 905, 387, 326, 351)
     h.box(118, 905, 549, 577, 0, 326, wood, h.front)
