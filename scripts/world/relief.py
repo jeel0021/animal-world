@@ -177,15 +177,6 @@ def view(name, px, pz, span, exaggeration):
     colors[ground_y <= surface-1e-4] = [39,113,155]
     dz, dx = np.gradient(surface, 1/(.59*scale), 1/scale)
     colors *= np.clip(.25+(.76+dx+dz)/np.sqrt(1+2*(dx**2+dz**2)),.35,1.36)[...,None]
-    if name == 'garden':
-        props = np.fromfile(root/'things.bin', '<f4', count=data['things']*6).reshape(-1,6)
-        for index, x1, _, z1, _, _ in props:
-            item = data['sorts'][int(index)]
-            if item in ('RoundBush', 'StoneLion'):
-                bush = item == 'RoundBush'
-                mask = (X[None,:]-x1)**2+(Z[:,None]-z1)**2 <= (.78 if bush else .55)**2
-                surface[mask] += 1.6 if bush else 2
-                colors[mask] = [51,102,36] if bush else [228,208,159]
     for line in data['rivers']+data['roads']:
         road = 'name' in line
         points = np.array(line['line']).reshape(-1,5 if road else 3)
@@ -207,6 +198,28 @@ def view(name, px, pz, span, exaggeration):
         colors[dist<=radius*.4] = [198,178,155]
         surface[dist<=radius*.4] = y1+.55
         colors[dist<=radius*.4-.4] = [98,138,57]
+    # Plot crowns from the exported positions. Clip work to the visible strip
+    # and depth-test each crown against both the ground and its neighbours.
+    props = np.fromfile(root/'things.bin', '<f4', count=data['things']*6).reshape(-1,6)
+    visible = (props[:,1]>left-6)&(props[:,1]<left+span+6)&(abs(props[:,3]-mid)<span*.85)
+    for index, x1, y1, z1, _, size in props[visible]:
+        item = data['sorts'][int(index)]
+        if item in ('SeaRock','Boulder','CliffTall','CliffWide'): continue
+        tree = index < 8
+        radius = size*(3.7 if tree else .9)
+        peak = size*(10 if tree else 1.55)
+        tint = [48,99,43] if tree else [80,131,53]
+        if item in ('RoundBush','StoneLion'):
+            radius,peak,tint = (.78,1.6,[51,102,36]) if item=='RoundBush' else (.55,2,[228,208,159])
+        a,b = np.searchsorted(X,[x1-radius,x1+radius])
+        c,e = np.searchsorted(Z,[z1-radius,z1+radius])
+        if a==b or c==e: continue
+        part = np.s_[c:e,a:b]
+        crown = 1-((X[None,a:b]-x1)/radius)**2-((Z[c:e,None]-z1)/radius)**2
+        top = y1+peak*(.65+.35*crown)
+        mask = (crown>0)&(top>surface[part])
+        surface[part][mask] = top[mask]
+        colors[part][mask] = (.84+.35*crown[mask,None])*tint
     def project(z, y):
         return rows*.58+scale*((z-mid)*.59-y*exaggeration)
     screen = np.rint(project(Z[:,None],surface)).astype(int)

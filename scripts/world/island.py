@@ -368,7 +368,13 @@ h[area['airport'] & (near > 9)] = 1.
 h[block] = 0; slope = np.hypot(*np.gradient(h, STEP))
 
 # ---------- surfaces
-s = np.full((NZ, NX), S['grass'], np.uint8); s[area['jungle']] = S['jungle']; pale = (r > 188) & (g > 160) & (b < 205) & (r-b > 28); s[(blur(pale.astype(float), 12) > .35) & (np.abs(d) < 95) & (PZ > 0) & ~built] = S['sand']; s[(d < 14) & (stony < .3) & ~area['wetland']] = S['sand']
+# Let the reserve break into fingers and glades before it meets the foothills.
+# The broad fringe follows the painted greens, with isolated trees beyond it.
+canopy = forest + .23*noise(46, 207) + .13*ripple + .10*(g>r+15)
+reserve = (forest>.015)&(canopy>.51)&~built
+s = np.full((NZ, NX), S['grass'], np.uint8)
+s[reserve] = S['jungle']
+pale = (r > 188) & (g > 160) & (b < 205) & (r-b > 28); s[(blur(pale.astype(float), 12) > .35) & (np.abs(d) < 95) & (PZ > 0) & ~built] = S['sand']; s[(d < 14) & (stony < .3) & ~area['wetland']] = S['sand']
 s[area['wetland'] & (h < -1.9)] = S['mud']; s[(stony > .42) | (slope > .62)] = S['rock']; s[((stony > .25) & (stony <= .42) | (slope > .45) & (slope <= .62)) & (PZ < 480)] = S['moss']; s[(d < 0)] = S['sand']; s[(d < 6) & (stony > .3)] = S['rock']; s[lake] = S['mud']; s[area['tea'] & (slope < .5)] = S['tea']
 # Take crop colours from the reference averaged over each curved plot.
 field = (fields > .46) & (hamlet < .64) & ~port
@@ -743,7 +749,10 @@ grow(yard,.46,'Bracken Grass Hibiscus Fern Grass',4,low=True)
 meadow = (approach < 165) & (fort > 145) & (PZ < 276) & (PZ > 143)
 grow(meadow & green, .24, 'Neem Banyan Pine JungleTree', 9)
 grow(meadow, .33, 'Bracken Hibiscus Fern Boulder Bracken', 3, low=True)
-grow(J, .27+.20*dark, 'JungleTree JungleTree JungleTree Coconut Coconut Banyan Neem JungleTree Coconut Palm Gulmohar JungleTree', 7, (.8, 1.35)); grow(J, .31, 'Bracken Bracken Fern Banana Bracken Hibiscus', 3, low=True)
+density = step(.21,.86,canopy)*step(.03,.37,forest)
+grow(J, (.26+.20*dark)*density, 'JungleTree JungleTree JungleTree Coconut Coconut Banyan Neem JungleTree Coconut Palm Gulmohar JungleTree', 7, (.8, 1.35)); grow(J, .31*density, 'Bracken Bracken Fern Banana Bracken Hibiscus', 3, low=True)
+fringe = wild & ~J & (forest>.002) & (slope<.66)
+grow(fringe, .035+.16*step(0,.54,canopy), 'Neem JungleTree Banyan Coconut JungleTree', 7)
 grow(wild & north & ~J, .24*dark, 'Pine Neem JungleTree Pine Banyan Neem JungleTree Gulmohar'); grow(wild & north & ~J, .07, 'Bracken Fern Hibiscus Grass Boulder Fern', 3, low=True)
 grow(wild & wet, .14, 'Mangrove Mangrove Mangrove Coconut JungleTree'); grow((s == S['mud']) & wet, .07, 'Mangrove'); grow(((s == S['mud']) | wild) & wet, .20, 'Reed Reed Reed Banana Bracken', 3, low=True)
 grow(wild & ~north & ~wet, .20*dark, 'Neem Coconut Coconut Gulmohar JungleTree Neem Palm Coconut Banyan'); grow(wild & ~north, .06, 'Hibiscus Fern Grass Banana Bracken', 3, low=True)
