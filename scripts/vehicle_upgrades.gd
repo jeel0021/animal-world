@@ -1,7 +1,7 @@
 extends Node
 ## Jugaad upgrades of one vehicle: the rocket and the monster tyres.
 
-const BOOSTER := "res://assets/baked_vehicles/jugaad_rocket_booster.tscn"
+const Things := preload("res://scripts/things.gd")
 const GROW := 1.25  ## monster tyres are the vehicle's own tyres, made this much bigger
 
 var rocket := false
@@ -17,11 +17,18 @@ var _axles := {}  ## wheel socket and its height on normal tyres
 func set_rocket(on: bool, model: Node3D) -> void:
 	rocket = on
 	if on and _booster == null:
-		_booster = (load(BOOSTER) as PackedScene).instantiate() as Node3D
+		_booster = Node3D.new()
 		model.find_child("Socket_Rear").add_child(_booster)
-		for side in ["L", "R"]:
+		for side in [-0.2, 0.2]:  # two gas cylinders lying down, each with a bucket for a nozzle
+			for part in [["GasCylinder", 0.05, 0.72, 0.0], ["Bucket", -0.62, 0.62, 0.0]]:
+				var thing := Things.node(part[0])
+				thing.scale = Vector3.ONE * part[2]
+				thing.rotation.x = PI / 2.0
+				thing.position = Vector3(side, 0.0, part[1])
+				_booster.add_child(thing)
 			var flame := _make_flame()
-			_booster.find_child("Anchor_Flame_" + side).add_child(flame)
+			flame.position = Vector3(side, 0.0, -0.66)
+			_booster.add_child(flame)
 			_flames.append(flame)
 	if _booster != null:
 		_booster.visible = on

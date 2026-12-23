@@ -33,6 +33,8 @@ A script that will be used again goes in `scripts/`. Everything else goes in `tm
 
 **Images.** The image agent only makes pictures, from a prompt the author passes on. Mesh, UV, rig, materials, animation and code are built in this project. Prompts wait in [prompts](concept/prompts.md), and the author decides when to send one.
 
+**Quality.** This applies to every object in the game, without being asked. Build by the drawing rules and pass the quality check in [workflow](doc/workflow.md): closed corners, clean mask, even UV, nothing sticking out. The app does not build while a model is unchecked. Look at its check picture from all four corners before calling it done, and never loosen the check to pass.
+
 **Testing.** Test only the real app on the Android emulator, by touch, as in [testing](doc/testing.md). Do not open Godot or run the game on the Mac to test. This is the author's decision.
 
 **Phases.** Work on one phase of the [plan](doc/plan.md) at a time. Finish it, show the author, and wait for a yes.

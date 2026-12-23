@@ -175,6 +175,10 @@ func _set_rain(enabled: bool) -> void:
 		splash_particles.visible = sp_on
 
 
+func refresh_lights() -> void:
+	_set_night_lights(current_mood == "night")
+
+
 func _set_night_lights(enabled: bool) -> void:
 	var max_lights := 3 if current_quality == 0 else (5 if current_quality == 1 else 6)
 	for i in range(night_lights.size()):

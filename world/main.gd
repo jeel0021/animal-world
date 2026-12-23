@@ -12,7 +12,7 @@ const BystanderScript := preload("res://scripts/bystander.gd")
 const BumpsScript := preload("res://scripts/bumps.gd")
 const Commands := preload("res://scripts/commands.gd")
 const Heroes := preload("res://scripts/heroes.gd")
-const Ground := preload("res://world/test_ground.gd")
+const Ground := preload("res://world/old_city.gd")
 
 const ENTER_REACH := 6.8  ## metres
 const HORN_REACH := 7.0
@@ -70,6 +70,12 @@ func _ready() -> void:
 	add_child(ground)
 	weather_mgr.night_lights = ground.lamps
 	weather_mgr.apply_weather(weather_mgr.current_mood)
+	var clock := Timer.new()
+	clock.timeout.connect(func() -> void:
+		ground.near_first(player.global_position)
+		weather_mgr.refresh_lights())
+	add_child(clock)
+	clock.start(1.0)
 	_build_player_and_vehicles()
 	_build_bystanders()
 	_connect_commands()

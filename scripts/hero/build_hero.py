@@ -158,10 +158,10 @@ def skirt():
                 if k == 0 and lay_off == 0: skirt_top.extend(e[0] for e in line)
             lay.append(g)
         def c(e, front):
-            _, t, y, hw = e
+            _, t, y, hw = e; k = .45+S.get('coat_k', 0)*max(0, (cos(t)-.55)/.45)   # a deep body needs more paint where it turns to the side
             if front:   # keep the painted front edge exactly on the flap edge
-                return planar('front', 'body', fbox, cf+sg*min(hw*.97, spread(cos(t))*hw*.97), y)
-            return planar('back', 'body', bbox, cb+spread(cos(t))*hw*.97, y)
+                return planar('front', 'body', fbox, cf+sg*min(hw*.97, spread(cos(t), k)*hw*.97), y)
+            return planar('back', 'body', bbox, cb+spread(cos(t), k)*hw*.97, y)
         mid = min(range(m), key=lambda i: abs(lay[0][1][i][1]))
         for k in range(L-1):
             for i in range(m-1):

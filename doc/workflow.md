@@ -10,14 +10,42 @@ Low-end phones are the target, so detail lives in the painted texture and the me
 |---|---|---|
 | 1. Concept | Author approves one picture of the look | Approved image is in `concept/` |
 | 2. Source views | Image agent paints flat, evenly lit views that match each other | All views share scale, colours and details |
-| 3. Mesh and UV | Build to the measured outline in metres, origin on the ground, facing −Y in Blender | Silhouette matches the views, budget met |
+| 3. Mesh and UV | By the [drawing rules](#drawing-rules), build to the measured outline in metres, origin on the ground, facing −Y in Blender | Silhouette matches the views, budget met |
 | 4. Material | Paint from the source views into one atlas plus one mask | No seams, smears or stray colours up close |
 | 5. Movement | Rig, pivots and sockets | Every moving part tested at its limits |
-| 6. Look | Render front, side, back, close-up and in motion, then fix | You have looked at every image yourself |
+| 6. Look | Run the [quality check](#quality-check-for-every-object-in-the-game), then render it in motion | Stamped, and you have looked at every image yourself |
 | 7. Game | Import, set up collision, build the app | Emulator test passes, screenshots checked |
 | 8. Clean up | Remove what it replaced, update status, clear `tmp/`, commit | `git status` is clean |
 
 Do not skip ahead. A problem in step 2 costs one new picture. The same problem in step 7 costs the whole asset.
+
+## Drawing rules
+
+Every object in the game is made like an engineer's drawing, not by eye. These rules hold for vehicles, buildings, props, nature, heroes, townspeople and outfits.
+
+1. **Views first.** Work from front, side, back and top views that line up. The same point has the same height in every view. If two views disagree, scale one to the other before you measure.
+2. **One datum.** Origin on the ground, on the centre line, in metres. Measure everything from there, in picture pixels times one scale. Never nudge a part until it looks right.
+3. **Centre lines.** Wheels, pots, lamps and seats are placed by their centre and radius. The left side is the mirror of the right.
+4. **Shared edges.** Two pieces that meet use the very same points. Never butt two loose plates together and hope. Look at each corner where three pieces meet: roof, side and back.
+5. **Real thickness.** Sheets, doors, tops and rims have an edge. A single sheet is allowed only where its back cannot be seen.
+6. **Nothing sticks out.** A piece ends inside its neighbour's outline in all views. No plate covers a lamp, wheel or corner.
+7. **Sections.** For a rounded body, cut it at several places along its length, measure width and height at each cut, and skin over the cuts.
+8. **Fits and clearances.** Leave room for what moves: 2 cm round a wheel at full lock, 5 cm above the tallest hero's head, a door 1 m by 2.2 m.
+9. **Mask.** Paint comes only from the object, never from the studio background. `kit.py` moves a stray point to the nearest paint and keeps the mask in the .blend.
+10. **UV.** A face takes its paint from the picture it faces, at an even scale. A thin edge gets the neighbouring paint folded round it. A wide face with no picture of its own gets a clean plain patch or a real view, never one line of pixels pulled long.
+
+## Quality check, for every object in the game
+
+This is automatic. Each model needs a stamp in `scripts/models/quality.json`. The stamp is lost as soon as the model or its texture changes, and `build_app.py` refuses to build the app while a stamp is missing.
+
+1. `python3 scripts/models/quality.py --fix` inspects everything new or changed. For one model use `sh scripts/models/inspect.sh <folder>/<Name>`.
+2. It measures background paint (under 0.4% of the surface), stretched paint (under 4%) and open edges.
+3. Open every `tmp/check_<Name>.png` yourself. It shows four corners in paint, the same corners with faults marked, and the UV map on the atlas. Red is background, orange is stretched, blue is an open edge. The numbers cannot see a wrong picture on a roof, so a pass without looking does not count.
+4. Go round it corner by corner: do three pieces meet, does anything stick out, does each face wear the right picture?
+5. Fix it in the build script, never by hand in the .blend, and run the check again. When a fault could happen to other objects, fix it in `kit.py` so all of them gain.
+6. Look at it once more in the app, close up, on the emulator.
+
+Never raise a limit or edit `quality.json` to get past the check.
 
 ## Budgets
 

@@ -27,7 +27,7 @@ panel([(576, 682), (1026, 682), (1034, 702), (566, 702)], TUB+.03, v.side, DARK)
 m.box((TUB-.03, v.y(985), v.z(458)), (TUB+.012, v.y(148), v.z(448)), RIM)   # rolled top edge
 m.mirror(k)
 skin(m, [at(148, 455, TUB), at(148, 455, -TUB), at(148, 660, -TUB), at(148, 660, TUB)], v.back, GREEN, (0, 1, 0))
-skin(m, [at(148, 678, TUB), at(1072, 678, TUB), at(1072, 678, -TUB), at(148, 678, -TUB)], lambda pts, n: [A.uv('floor', 1281+p.x/TUB*132, 630+(v.px(p)-148)/924*56) for p in pts], DARK, UP)
+skin(m, [at(148, 678, TUB), at(1072, 678, TUB), at(1072, 678, -TUB), at(148, 678, -TUB)], DARK, DARK, UP)
 m.box((-.42, v.y(1385), v.z(726)), (.42, v.y(140), v.z(680)), IRON)
 # bonnet: rounded box narrowing to the front, cowl, grille
 def ring(px, w, top, low, r=.09): z0, z1 = v.z(low), v.z(top); y = v.y(px); return [V((x, y, z)) for x, z in ((-w, z0), (-w, z1-r), (-w+r*.35, z1-r*.32), (-w+r, z1), (-w*.4, z1+.012), (w*.4, z1+.012), (w-r, z1), (w-r*.35, z1-r*.32), (w, z1-r), (w, z0))]

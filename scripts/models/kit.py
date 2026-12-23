@@ -6,15 +6,18 @@ import bpy, math
 import numpy as np
 from pathlib import Path
 from mathutils import Vector as V
-ROOT = Path.cwd(); PAD = 5
+ROOT = Path.cwd(); PAD = 5; ATLAS = None
 
 def picture(path):
     """Rows from the top, RGB 0..1 as painted."""
     im = bpy.data.images.load(str(ROOT/'concept'/path), check_existing=True); w, h = im.size
     px = np.empty(w*h*4, np.float32); im.pixels.foreach_get(px); return px.reshape(h, w, 4)[::-1, :, :3].copy()
-def spread(rgb, steps=48):
+def object_mask(rgb):
+    """True where the picture shows the thing itself, False on the grey studio background. Closed gaps inside it count as the thing."""
+    m = np.abs(rgb-np.median(np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]), 0)).max(2) > .055; run = lambda q, a: np.maximum.accumulate(q, a) & np.flip(np.maximum.accumulate(np.flip(q, a), a), a); return m | (run(m, 0) & run(m, 1))
+def spread(rgb, steps=48, solid=None):
     """Replace the grey studio background by the nearest paint, so no grey edge shows on the model."""
-    solid = np.abs(rgb-np.median(np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]), 0)).max(2) > .055
+    if solid is None: solid = np.abs(rgb-np.median(np.concatenate([rgb[0], rgb[-1], rgb[:, 0], rgb[:, -1]]), 0)).max(2) > .055
     for _ in range(2):   # one pixel in from the edge, where paint and background mix
         s = solid; solid = s & np.roll(s, 1, 0) & np.roll(s, -1, 0) & np.roll(s, 1, 1) & np.roll(s, -1, 1)
     if not solid.any(): return rgb
@@ -32,7 +35,7 @@ def shrink(a, k):
 
 class Atlas:
     """crops: name -> (picture, left, top, right, bottom, detail). detail is the size kept compared with the others."""
-    def __init__(self, crops, size=1024, keep=()):
+    def __init__(self, crops, size=1024, keep=(), masks={}):
         self.size, self.at = size, {}; k = 2.0
         while True:   # largest scale at which every crop fits on shelves
             k *= .97; x = y = row = 0; ok = True; place = {}
@@ -42,33 +45,62 @@ class Atlas:
                 if w > size or y+h > size: ok = False; break
                 place[n] = (x, y); x += w; row = max(row, h)
             if ok: break
-        self.rgb = np.full((size, size, 3), .3); src = {}
+        self.rgb = np.full((size, size, 3), .3); src = {}; self.solid = {}; self.ground = np.zeros((size, size), bool); self.alpha = False
         for n, (f, l, t, r, b, d) in crops.items():
-            if f not in src: src[f] = picture(f)
-            c = src[f][t:b, l:r]; c = shrink(c if n in keep else spread(c), k*d); x, y = place[n]; h, w = c.shape[:2]
-            self.rgb[y:y+h+2*PAD, x:x+w+2*PAD] = np.pad(c, ((PAD, PAD), (PAD, PAD), (0, 0)), 'edge'); self.at[n] = (x+PAD, y+PAD, w/(r-l), h/(b-t), l, t, r, b)
-        print(f'ATLAS {len(crops)} crops at {k:.2f}')
+            if isinstance(f, np.ndarray): c = shrink(f, k*d); m = masks[n]   # already cut out and cleaned
+            else:
+                if f not in src: src[f] = picture(f)
+                c = src[f][t:b, l:r]; m = np.ones(c.shape[:2], bool) if n in keep else object_mask(c); c = shrink(c if n in keep else spread(c), k*d)
+            x, y = place[n]; h, w = c.shape[:2]
+            self.rgb[y:y+h+2*PAD, x:x+w+2*PAD] = np.pad(c, ((PAD, PAD), (PAD, PAD), (0, 0)), 'edge'); self.at[n] = (x+PAD, y+PAD, w/(r-l), h/(b-t), l, t, r, b); self.solid[n] = m; g = m[np.minimum((np.arange(h)*m.shape[0]/h).astype(int), m.shape[0]-1)][:, np.minimum((np.arange(w)*m.shape[1]/w).astype(int), m.shape[1]-1)]; self.ground[y+PAD:y+PAD+h, x+PAD:x+PAD+w] = ~g
+        for d in range(3): g = self.ground; self.ground = g & np.roll(g, 1, 0) & np.roll(g, -1, 0) & np.roll(g, 1, 1) & np.roll(g, -1, 1)   # a bleed of three pixels round every shape is safe to touch
+        global ATLAS; ATLAS = self; print(f'ATLAS {len(crops)} crops at {k:.2f}')
     def uv(self, name, px, py):
-        """Picture pixel to texture coordinate, held inside its crop."""
-        x, y, sx, sy, l, t, r, b = self.at[name]; px, py = min(max(px, l+1), r-1), min(max(py, t+1), b-1)
+        """Picture pixel to texture coordinate, held inside the painted thing: a point on the background moves to the nearest paint in its row, or in its column."""
+        x, y, sx, sy, l, t, r, b = self.at[name]; px, py = min(max(px, l+1), r-1), min(max(py, t+1), b-1); m = self.solid[name]; i, j = int(py-t), int(px-l)
+        if not m[i, j]:
+            row, col = np.flatnonzero(m[i]), np.flatnonzero(m[:, j]); a = row[np.abs(row-j).argmin()] if len(row) else None; c = col[np.abs(col-i).argmin()] if len(col) else None
+            if a is not None and (c is None or abs(a-j) <= abs(c-i)): px = l+a+(2 if a > j else -1)
+            elif c is not None: py = t+c+(2 if c > i else -1)
         return (x+(px-l)*sx)/self.size, 1-(y+(py-t)*sy)/self.size
     def image(self, name, rgb, srgb):
-        im = bpy.data.images.new(name, self.size, self.size, alpha=False); im.colorspace_settings.name = 'sRGB' if srgb else 'Non-Color'
-        a = np.ones((self.size, self.size, 4), np.float32); a[..., :3] = np.clip(rgb, 0, 1)[::-1]; im.pixels.foreach_set(a.ravel()); im.pack(); return im
+        im = bpy.data.images.new(name, self.size, self.size, alpha=self.alpha and srgb); im.colorspace_settings.name = 'sRGB' if srgb else 'Non-Color'
+        a = np.ones((self.size, self.size, 4), np.float32); a[..., :3] = np.clip(rgb, 0, 1)[::-1]; a[..., 3] = 1 if not (self.alpha and srgb) else self.clear[::-1]; im.pixels.foreach_set(a.ravel()); im.pack(); return im
     def mask(self, metal=.55):
         """Roughness and metal guessed from the paint: pale grey is steel, strong colour is lacquer, the rest is dull."""
         c = self.rgb; hi, lo = c.max(2), c.min(2); sat = (hi-lo)/np.maximum(hi, .02); steel = np.clip((.30-sat)/.14, 0, 1)*np.clip((hi-.42)/.15, 0, 1); lacquer = np.clip((sat-.55)/.2, 0, 1)*np.clip((hi-.15)/.15, 0, 1)
         return np.stack([.88-.48*steel-.42*lacquer*(1-steel), metal*steel, np.ones_like(hi)], 2)   # like the heroes: roughness, metal, occlusion
 
+def fold(pts, uv, normal, limit):
+    """A face seen edge-on in its picture would get one line of paint pulled long. Fold the paint around the edge instead: same place, same scale, running on over the thing."""
+    n = ATLAS.size; x = max((pts[i]-pts[i-1] for i in range(len(pts))), key=lambda e: e.length).normalized(); y = normal.cross(x); P = np.array([[(p-pts[0]).dot(x), (p-pts[0]).dot(y)] for p in pts]); U = np.array(uv)*n
+    if np.ptp(U, 0).max() < 3: return uv   # one plain colour on purpose
+    c, d = P.mean(0), U.mean(0); u, s, v = np.linalg.svd(np.linalg.lstsq(P-c, U-d, rcond=None)[0].T)
+    if s[1] >= s[0]/5: return uv
+    q = (P-c) @ v.T
+    if np.ptp(q[:, 1]) > limit: return uv   # too wide for an edge: it needs its own paint, and the inspection will say so
+    w = np.array([-u[1, 0], u[0, 0]]); box = next((b for b in ATLAS.at.values() if b[0] <= d[0]+1 and d[0]-1 <= b[0]+(b[6]-b[4])*b[2] and b[1] <= n-d[1]+1 and n-d[1]-1 <= b[1]+(b[7]-b[5])*b[3]), None)
+    if box is None: return uv
+    l, t = box[0], box[1]; r, b = l+(box[6]-box[4])*box[2]-1, t+(box[7]-box[5])*box[3]-1
+    for k in (1, .7, .45, .25):
+        best = None
+        for side in (1, -1):
+            far = q[:, 1]-q[:, 1].min() if side > 0 else q[:, 1]-q[:, 1].max(); o = d+np.outer(q[:, 0]*s[0], u[:, 0])+np.outer(far*s[0]*k, w); grid = [(o[i]*(1-f)+o[j]*f) for i in range(len(o)) for j in range(i) for f in (0, .25, .5, .75, 1)]
+            bad = sum(not (l <= g[0] <= r and t <= n-g[1] <= b) or ATLAS.ground[int(min(max(n-g[1], 0), n-1)), int(min(max(g[0], 0), n-1))] for g in grid)/len(grid)
+            if best is None or bad < best[0]: best = (bad, o)
+        if best[0] < .04: return [tuple(g/n) for g in best[1]]
+    return uv
+
 class Mesh:
     """Collects faces of one object. paint(points, normal) returns one texture coordinate per point."""
+    edge = .3   # metres: faces thinner than this get their paint folded round the edge, 0 switches it off
     def __init__(self, paint): self.v, self.f, self.uv, self.flat, self.paint = [], [], [], [], paint
     def face(self, pts, paint=None, flat=False):
         pts = [V(p) for p in pts]; pts = [p for i, p in enumerate(pts) if (p-pts[i-1]).length > 1e-5]
         if len(pts) < 3: return
         n = sum(((pts[i]-pts[0]).cross(pts[i+1]-pts[0]) for i in range(1, len(pts)-1)), V())
         if n.length < 1e-9: return
-        k = len(self.v); self.v += pts; self.f.append(tuple(range(k, k+len(pts)))); self.uv += (paint or self.paint)(pts, n.normalized()); self.flat.append(flat)
+        k = len(self.v); self.v += pts; self.f.append(tuple(range(k, k+len(pts)))); u = (paint or self.paint)(pts, n.normalized()); self.uv += fold(pts, u, n.normalized(), self.edge) if self.edge else u; self.flat.append(flat)
     def loft(self, rings, paint=None, caps=True, closed=True, flat=False):
         """Skin over rings with the same number of points. Seen along the path, points go anticlockwise."""
         n = len(rings[0])
@@ -114,7 +146,8 @@ def pivot(name, at, parent=None):
 def start(): [bpy.data.objects.remove(o, do_unlink=True) for o in list(bpy.data.objects)]
 def material(name, atlas, **k):
     m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree; b = t.nodes['Principled BSDF']; c = t.nodes.new('ShaderNodeTexImage'); c.image = atlas.image(name, atlas.rgb, True); t.links.new(c.outputs[0], b.inputs['Base Color'])
-    o = t.nodes.new('ShaderNodeTexImage'); o.image = atlas.image(name+'_RMA', atlas.mask(**k), False); s = t.nodes.new('ShaderNodeSeparateColor'); t.links.new(o.outputs[0], s.inputs[0]); t.links.new(s.outputs[0], b.inputs['Roughness']); t.links.new(s.outputs[1], b.inputs['Metallic']); return m
+    if atlas.alpha: cut = t.nodes.new('ShaderNodeMath'); cut.operation = 'GREATER_THAN'; cut.inputs[1].default_value = .45; t.links.new(c.outputs[1], cut.inputs[0]); t.links.new(cut.outputs[0], b.inputs['Alpha'])
+    o = t.nodes.new('ShaderNodeTexImage'); o.image = atlas.image(name+'_RMA', atlas.mask(**k), False); g = atlas.image(name+'_MASK', np.repeat(atlas.ground[..., None], 3, 2).astype(np.float32), False); g.use_fake_user = True; s = t.nodes.new('ShaderNodeSeparateColor'); t.links.new(o.outputs[0], s.inputs[0]); t.links.new(s.outputs[0], b.inputs['Roughness']); t.links.new(s.outputs[1], b.inputs['Metallic']); return m
 IMPORT = '''[remap]
 
 importer="texture"
@@ -145,9 +178,9 @@ def save(name, folder):
     out = ROOT/'assets'/folder; out.mkdir(parents=True, exist_ok=True); src = ROOT/'blender'/folder; src.mkdir(parents=True, exist_ok=True); r = bpy.context.scene.render.image_settings; tris = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH' and 'col' not in o.name)
     bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=str(src/f'{name}.blend'), compress=True)
     for im in [i for i in bpy.data.images if i.name in (name, name+'_RMA')]:
-        r.file_format = 'WEBP'; r.quality = 100 if im.name == name else 92; r.color_mode = 'RGB'; bpy.context.scene.view_settings.view_transform = 'Raw' if im.name != name else 'Standard'; im.save_render(str(out/f'{im.name}.webp'))
+        r.file_format = 'WEBP'; r.quality = 100 if im.name == name else 92; r.color_mode = 'RGBA' if im.name == name and ATLAS.alpha else 'RGB'; bpy.context.scene.view_settings.view_transform = 'Raw' if im.name != name else 'Standard'; im.save_render(str(out/f'{im.name}.webp'))
     for t in (name, name+'_RMA'):
         i = out/f'{t}.webp.import'
         if not i.exists(): i.write_text(IMPORT)
-    (out/f'{name}.tres').write_text(TRES.format(folder, name))   # the same settings as a hero, so the phone prepares no new shader
+    (out/f'{name}.tres').write_text(TRES.format(folder, name)+('transparency = 2\nalpha_scissor_threshold = 0.45\ncull_mode = 2\n' if ATLAS.alpha else ''))   # the same settings as a hero, so the phone prepares no new shader
     bpy.ops.export_scene.gltf(filepath=str(out/f'{name}.glb'), export_format='GLB', export_yup=True, export_image_format='NONE', export_animations=False); print('BUILT', name, 'triangles', tris)

@@ -1,0 +1,92 @@
+{
+ "Apartment": {
+  "mark": "1f086330675c6579",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.0%, open edge 0.00 m"
+ },
+ "AutoRickshaw": {
+  "mark": "c2a30000adbfec55",
+  "passed": true,
+  "note": "background 0.12%, pulled 1.5%, open edge 12.14 m"
+ },
+ "Bear": {
+  "mark": "5ca4a87203560de7",
+  "passed": true,
+  "note": "background 0.00%, pulled 3.5%, open edge 0.72 m"
+ },
+ "ChaiTapri": {
+  "mark": "754000c68a733782",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Doe": {
+  "mark": "afdc8f6c87e65d90",
+  "passed": true,
+  "note": "background 0.00%, pulled 1.0%, open edge 0.00 m"
+ },
+ "Garage": {
+  "mark": "6edf2dd5d33847e4",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Hatchback": {
+  "mark": "6f517c8340cdec2d",
+  "passed": true,
+  "note": "background 0.17%, pulled 3.1%, open edge 3.79 m"
+ },
+ "Haveli": {
+  "mark": "1dd5637b1de85bd6",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.0%, open edge 5.90 m"
+ },
+ "Jeep": {
+  "mark": "1dcd4f2afcb870a8",
+  "passed": true,
+  "note": "background 0.01%, pulled 3.3%, open edge 4.34 m"
+ },
+ "Motorcycle": {
+  "mark": "8e656e648e140974",
+  "passed": true,
+  "note": "background 0.11%, pulled 1.1%, open edge 0.00 m"
+ },
+ "Nature": {
+  "mark": "0a8700a5d9022db5",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.1%, open edge 138.59 m"
+ },
+ "Props": {
+  "mark": "0904cf0051c08780",
+  "passed": true,
+  "note": "background 0.18%, pulled 0.5%, open edge 0.00 m"
+ },
+ "SheBear": {
+  "mark": "0da08955ee28f56f",
+  "passed": true,
+  "note": "background 0.00%, pulled 2.1%, open edge 0.00 m"
+ },
+ "ShopHouse": {
+  "mark": "ccdb3429331b78b0",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Stag": {
+  "mark": "e8277707b3c17e38",
+  "passed": true,
+  "note": "background 0.00%, pulled 2.7%, open edge 0.00 m"
+ },
+ "SweetShop": {
+  "mark": "f4226a1a2508c10e",
+  "passed": true,
+  "note": "background 0.06%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Tiger": {
+  "mark": "f439f9c1203ab912",
+  "passed": true,
+  "note": "background 0.00%, pulled 3.4%, open edge 0.00 m"
+ },
+ "Tigress": {
+  "mark": "2485142422fa87cf",
+  "passed": true,
+  "note": "background 0.00%, pulled 3.0%, open edge 0.00 m"
+ }
+}

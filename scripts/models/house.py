@@ -4,21 +4,25 @@ The origin is on the ground in the middle of the front wall, so a house is place
 from kit import *
 
 class House:
-    def __init__(self, name, folder, picture, s, front, side, cx, ground, wall, plain, dark, detail=1.0, size=1024):
-        """s: metres per pixel. front, side: crops (left, top, right, bottom). plain: a clean patch of the side view for roofs and backs. dark: a dark pixel of the front view."""
+    def __init__(self, name, folder, picture, s, front, side, cx, ground, wall, plain, dark, span, detail=1.0, size=1024):
+        """s: metres per pixel. front, side: crops (left, top, right, bottom). plain: a clean patch of the side view for roofs and backs. dark: a dark pixel of the front view. span: left and right end of the wall in the front view, and its depth."""
+        self.span = span
         start(); self.name, self.folder, self.s, self.cx, self.g, self.w, self.plain = name, folder, s, cx, ground, wall, plain
-        self.A = Atlas(dict(front=(picture, *front, 1), side=(picture, *side, detail)), size); self.M = material(name, self.A, metal=.25); self.root = pivot(name, (0, 0, 0)); self.m = Mesh(None); self.cols = 0
+        self.A = Atlas(dict(front=(picture, *front, 1), side=(picture, *side, detail)), size); self.M = material(name, self.A, metal=.25); self.root = pivot(name, (0, 0, 0)); self.m = Mesh(None); self.m.edge = .45; self.cols = 0
         self.dark = self.dot(*dark)
     def dot(self, px, py, crop='front'): return lambda pts, n=None: [self.A.uv(crop, px, py)]*len(pts)
     def at(self, px, py, d): return V(((px-self.cx)*self.s, d*self.s, (self.g-py)*self.s))
     def front(self, pts, n=None): return [self.A.uv('front', self.cx+p.x/self.s, self.g-p.z/self.s) for p in pts]
     def side(self, pts, n=None): return [self.A.uv('side', self.w+p.y/self.s, self.g-p.z/self.s) for p in pts]
     def flat(self, pts, n=None):
-        """Roofs and backs: the plain patch pulled over the whole face."""
+        """Roofs: the plain patch laid over the whole face at one even scale."""
         l, t, r, b = self.plain; q = [(p.x if abs(n.x) < .7 else p.y, p.y if abs(n.z) > .5 else -p.z) for p in pts]; (u0, v0), (u1, v1) = map(min, zip(*q)), map(max, zip(*q))
-        return [self.A.uv('side', l+(u-u0)/max(u1-u0, .01)*(r-l), t+(v-v0)/max(v1-v0, .01)*(b-t)) for u, v in q]
-    def paint(self, top=None, sides=None, under=None):
-        return lambda pts, n: self.front(pts) if n.y < -.25 else (sides or self.side)(pts, n) if abs(n.x) > .7 else (under or self.dark)(pts, n) if n.z < -.3 else (top or self.flat)(pts, n)
+        k = min((r-l)/max(u1-u0, .01), (b-t)/max(v1-v0, .01), 1/self.s); return [self.A.uv('side', l+(u-u0)*k, t+(v-v0)*k) for u, v in q]
+    def back(self, pts, n=None):
+        """The back wall shows the side view again, spread over its width, so every ledge meets its neighbour at the corner."""
+        a, b, d = self.span; return [self.A.uv('side', self.w+2+(self.cx+p.x/self.s-a)/(b-a)*(d-4), self.g-p.z/self.s) for p in pts]
+    def paint(self, top=None, sides=None, under=None, face=None):
+        return lambda pts, n: (face or self.front)(pts) if n.y < -.25 else self.back(pts) if n.y > .7 else (sides or self.side)(pts, n) if abs(n.x) > .7 else (under or self.dark)(pts, n) if n.z < -.3 else (top or self.flat)(pts, n)
     def part(self, px0, px1, outline, **k):
         """Side-view outline of (d, py) points pulled from px0 to px1."""
         a = [self.at(px0, y, d) for d, y in outline]; b = [self.at(px1, y, d) for d, y in outline]; p = self.paint(**k)

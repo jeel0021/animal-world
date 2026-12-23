@@ -44,7 +44,7 @@ def wheel(c, name, socket):
     s = pivot('Spin_'+name, c, socket); m.build('Wheel_'+name, M, s, c); return m.tris
 def fender(c, r, a0, a1, half, inner, crop, shell, m):
     """Mudguard: a curved strip around the wheel. Angles in degrees, 0 is up, forward is positive."""
-    c = V(c); n = 12; arc = [(half, -inner), (half*.92, -.006), (half*.5, .004), (-half*.5, .004), (-half*.92, -.006), (-half, -inner)]; rings = []
+    c = V(c); m.edge = 0; n = 12; arc = [(half, -inner), (half*.92, -.006), (half*.5, .004), (-half*.5, .004), (-half*.92, -.006), (-half, -inner)]; rings = []
     for i in range(n+1): a = math.radians(a0+(a1-a0)*i/n); d = V((0, -math.sin(a), math.cos(a))); rings.append([c+d*(r+q)+V((x, 0, 0)) for x, q in arc])
     cx, y0, y1, hw = shell
     for i in range(n):
@@ -52,6 +52,7 @@ def fender(c, r, a0, a1, half, inner, crop, shell, m):
         for j in range(5):
             q = [rings[i][j], rings[i+1][j], rings[i+1][j+1], rings[i][j+1]]; f = u if 0 < j < 4 else side
             m.face(q, f); m.face([p-(p-c).normalized()*.004 for p in q[::-1]], lambda pts, _: [A.uv('side', 700, 560)]*len(pts))
+    m.edge = Mesh.edge   # the stripes run along the guard, so nothing is folded here
 
 root = pivot('Motorcycle', (0, 0, 0)); rear, fr = at(*REAR), at(*FRONT); head = at(1032, 330)
 m = Mesh(body)

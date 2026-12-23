@@ -12,6 +12,10 @@ missing = sorted({f"{path} (used by {f})" for d in ("scripts", "world", "host", 
                   if not os.path.exists(os.path.join(ROOT, path))})
 if missing:
     sys.exit("STOP: the game asks for files that are not there:\n" + "\n".join(missing))
+sys.path.insert(0, os.path.join(ROOT, "scripts/models"))
+import quality
+if bad := quality.open_models():
+    sys.exit("STOP: these models have not passed the quality check. Run python3 scripts/models/quality.py --fix and look at every tmp/check_*.png:\n" + "\n".join(f"{p.relative_to(ROOT)}: {why}" for p, why in bad))
 if subprocess.run(["pgrep", "-f", "qemu-system"], stdout=subprocess.DEVNULL).returncode == 0:
     sys.exit("STOP: close the emulator before building.")
 env = dict(os.environ, JUNGLE_ABIS="arm64-v8a,armeabi-v7a" if "--phone" in sys.argv else "arm64-v8a")
