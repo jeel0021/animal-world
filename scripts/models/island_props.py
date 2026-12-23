@@ -7,6 +7,7 @@ from prop_kit import *
 from airport_props import AIRPORT
 from water_boats import BOATS
 from hill_props import HILL
+from port_props import PORT
 
 # --- small geometry helpers (callable shapes for prop_kit) ---
 def cyl(u, v0, v1, w, r, segs=8, pick_uv=None):
@@ -123,38 +124,6 @@ def scard_alpha(w0=0, w1=1, v0=0, v1=1, u=.5):
 # SET 1: IslandRoad (road_edge, road_city, road_bridge, props_port, props_factory,
 #                    props_airport, props_waiting, props_city) -> 32 props
 # =============================================================================
-def forklift(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
-    def colour(u,v):
-        return lambda pts,q: [A.uv(n+'S',u*sm.shape[1],v*sm.shape[0])]*len(pts)
-    steel, dark, yellow = colour(.292,.32), colour(.39,.86), colour(.74,.68)
-    def panel(pts,q):
-        return side(pts) if abs(q.x)>.7 else yellow(pts,q)
-    def block(x0,x1,v0,v1,w0,w1,uv):
-        m.box(at(x0,v1,w0),at(x1,v0,w1),uv)
-    block(.14,.86,.73,.916,.32,.96,panel)
-    block(.135,.865,.61,.75,.636,.975,panel)
-    block(.10,.90,.56,.87,.84,1,panel)
-    block(.14,.86,.665,.735,.32,.505,yellow)
-    for x in (0,.84):
-        for w,r in ((.395,.148),(.865,.115)):
-            m.tube([at(u,1-r,w) for u in (x,x+.16)],r*H,10 if w<.5 else 8,
-                   lambda pts,q: side(pts) if abs(q.x)>.9 else dark(pts,q))
-    for x in (.135,.811):
-        for low,high in ((.389,.489),(.84,.79)):
-            m.tube([at(x+.027,.72,low),at(x+.027,.087,high)],.029*W,4,steel)
-    block(.13,.87,.055,.10,.464,.822,steel)
-    block(.445,.555,0,.056,.768,.81,colour(.78,.03))
-    block(.33,.67,.52,.614,.59,.78,dark)
-    block(.33,.67,.36,.54,.73,.78,colour(.742,.421))
-    m.tube([at(.5,.74,.38),at(.5,.415,.535)],.038*W,4,steel)
-    m.tube([at(.5,.43,.526),at(.5,.41,.536)],.122*W,6,dark)
-    for x in (.25,.75):
-        block(x-.045,x+.045,.045,.963,.26,.334,steel)
-        block(x-.058,x+.058,.65,.99,.225,.268,colour(.266,.74))
-        block(x-.058,x+.058,.956,1,0,.257,colour(.168,.975))
-    block(.215,.785,.09,.135,.274,.321,steel)
-    block(.155,.845,.606,.665,.232,.318,steel)
-
 ROAD_SHEETS = {
  'road_edge': [
   ('CrashBarrier', ('W', 3.0), [
@@ -220,15 +189,7 @@ ROAD_SHEETS = {
    tube(.028, (.92, .5), (.84, .32, .5), (.92, .48, .5), (.96, .75, .5), (.92, .88, .5), (.84, .82, .5), (.80, .58, .5)),
   ]),
  ],
- 'props_port': [
-  ('Container', ('D', 6.0), [box(0, 1, 0, 1, 0, 1)]),
-  ('Forklift', ('D', 3.0), [forklift]),
-  ('MooringPost', .6, [
-   box(0, 1, .76, 1, 0, 1),
-   turn_low(.12, .88, 0, .76, .5, segs=8, eps=.02),
-  ]),
-  ('PalletStack', 1.2, [box(0, 1, 0, 1, 0, 1)]),
- ],
+ 'props_port': [(n,None,[]) for n in PORT],
  'props_factory': [
   ('PipeRack', ('W', 5.0), [
    box(0, 1, .02, .10, .15, .85),
@@ -564,7 +525,7 @@ WILD_TOPS = dict(
 
 # --- dispatch ---
 SETS = {
- 'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(drawings=AIRPORT, size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
+ 'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(drawings={**AIRPORT,**PORT}, size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
  'IslandVillage': (VILLAGE_SHEETS, VILLAGE_OPEN, set(), VILLAGE_TOPS, dict(drawings=BOATS, size=2048, metal=.15, alpha=True, alpha_set=VILLAGE_ALPHA, show_cols=5)),
  'IslandWild': (WILD_SHEETS, WILD_OPEN, set(), WILD_TOPS, dict(drawings=HILL, size=1024, metal=.10, alpha=True, alpha_set=WILD_ALPHA, show_cols=4)),
 }
