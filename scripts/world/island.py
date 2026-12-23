@@ -58,7 +58,7 @@ ROADS = [   # name, metres wide, points. An earlier road decides the height wher
     ('north_south', 12, [(495, 273), (490, 340), (477, 390), (479, 450), (482, 490), (480, 545), (488, 600), (491, 636), (491, 684.5), (491, 745), (487, 780), (484, 812), (481, 895), (480, 926)]),
     ('west_east', 8, [(136, 673), (190, 672), (230, 672), (285, 683), (351, 684), (425, 684.5), (491, 684.5), (531, 684.5), (618, 681), (680, 680), (750, 672), (831, 667)]), ('beach_bridge', 10, [(831, 667), (860, 666), (900, 666), (940, 665), (962, 665)]),
     ('beach_road', 8, [(962, 450), (950, 480), (940, 525), (937, 575), (950, 615), (957, 640), (962, 665), (962, 690), (957, 740), (952, 790), (965, 838)]),
-    ('fort_road', 8, [(495, 273), (460, 257), (422, 246), (435, 237), (465, 233), (456, 225), (428, 216), (440, 208), (480, 207), (489, 199), (470, 193), (447, 184), (465, 176), (502, 172), (507, 163), (485, 156), (462, 149), (480, 141), (508, 138), (510, 129), (498, 122), (512, 112)]),
+    ('fort_road', 8, [(495, 273), (460, 257), (422, 246), (435, 237), (465, 233), (456, 225), (428, 216), (440, 208), (480, 207), (489, 199), (470, 193), (447, 184), (465, 176), (502, 172), (507, 163), (485, 156), (462, 149), (478, 141), (487, 132), (501, 124), (516, 116)]),
     ('old_city_north', 8, [(351, 684), (355, 630), (377, 572), (420, 535), (450, 522), (481, 518), (520, 527), (555, 537), (590, 572), (613, 615), (618, 681)]), ('old_city_south', 8, [(618, 681), (612, 720), (595, 760), (535, 797), (484, 812), (450, 810), (420, 795), (385, 772), (362, 775), (350, 730), (351, 684)]),
     ('industry_north', 8, [(484, 812), (510, 817), (575, 835), (665, 842), (690, 851), (750, 840), (815, 830)]), ('industry_west', 8, [(690, 851), (655, 895), (635, 940), (640, 985), (690, 1012), (696, 1040), (690, 1087)]),
     ('farm_north', 6, [(178, 525), (230, 515), (285, 522), (350, 545), (377, 572)]), ('farm_south', 6, [(250, 677), (252, 705), (255, 780), (262, 822), (320, 790), (362, 775)]), ('port_road', 8, [(151, 455), (142, 478), (140, 520), (140, 560), (128, 600), (118, 640), (136, 673)]),
@@ -152,7 +152,7 @@ works = step(0, 1, blur(area['industry'].astype(float), 20)); q = 5; k = np.floo
 h = np.where(area['wetland'], np.minimum(-1.7+.35*rough+np.maximum(h-3, 0)*.5, 9), h); h = blur(h, 7)
 flat(area['airport'], 1.0, 150); flat(area['port'], -.4, 70); flat(np.hypot(PX-748, PZ-757)*3 < 122, GROUND-.25, 60)   # airport, quay and cricket ground
 from_block = np.hypot(np.maximum(np.abs(gx)-BLOCK, 0), np.maximum(np.abs(gz)-BLOCK, 0)); h = h*step(0, 190, from_block)   # the start block lies at 0, the city rises round it
-fort = np.hypot(PX-535, PZ-107)*3; t = step(135, 225, fort+9*np.clip(noise(25, 11), -1, 1)); h = h*t+106*(1-t)
+fort = np.hypot(PX-535, PZ-107)*3; t = step(141, 225, fort+9*np.clip(noise(25, 11), -1, 1)); h = h*t+106*(1-t)
 # Give the hairpins a continuous shoulder up to the gate.
 approach = channel(next(points for name, _, points in ROADS if name == 'fort_road'))
 ramp = 22+84*step(277, 134, PZ)
@@ -236,7 +236,7 @@ for (x, y), rad in ROUND:   # flat ground under every roundabout
 w = step(8, 40, near); h = np.where(near < 60, (level-.35)*(1-w)+h*w, h); h[block] = 0
 # Blend the earth between neighbouring bends. A nearest-road assignment
 # alone leaves a vertical seam half-way between upper and lower hairpins.
-shoulder = (step(4, 13, near)*step(62, 34, near)*step(96, 45, approach))
+shoulder = (step(126, 143, fort)*step(4, 13, near)*step(62, 34, near)*step(96, 45, approach))
 crop = np.s_[cell(350, 45)[0]:cell(595, 320)[0],cell(350, 45)[1]:cell(595, 320)[1]]
 for _ in range(24):
     bank = h[crop]
