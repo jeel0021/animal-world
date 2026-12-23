@@ -2,7 +2,7 @@ package org.monsoon.host;
 
 import java.util.concurrent.atomic.AtomicLong;
 
-/** Four signed 10-bit axes and two flags: guard, and boost, which means sprint on foot. A negative word blocks writes while paused. */
+/** Four signed 10-bit axes and two flags: guard, which means brake in a vehicle, and boost, which means sprint on foot. A negative word blocks writes while paused. */
 final class ControlSlot {
     private final AtomicLong word = new AtomicLong(-1);
 

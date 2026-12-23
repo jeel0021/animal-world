@@ -96,6 +96,8 @@ func _stroll(delta: float) -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	if in_vehicle != null:
+		return
 	_mood_left -= delta
 	_pause -= delta
 	var goal := global_position

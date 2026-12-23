@@ -21,7 +21,7 @@ func _physics_process(_delta: float) -> void:
 				if person.reactions.rank < person.Reactions.Rank.HIT:
 					person.reactions.crash(Vector3(way.x, 0.0, way.z), speed)
 					person.sound("crash", -6.0)
-			elif speed > 5.0:
+			elif speed > 5.0 and not vehicle.patrolled:  # nobody fears a patrol
 				var ahead := gap.dot(way)
 				if ahead > 0.0 and ahead < speed * WARN and (gap - way * ahead).length() < 1.6:
 					person.reactions.scared.emit(vehicle.global_position)

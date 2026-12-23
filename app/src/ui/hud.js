@@ -1,16 +1,13 @@
 const React = require('react');
 const {View} = require('react-native');
-const {h, row, fill, color, label, control} = require('./theme');
+const {h, row, fill, label, control} = require('./theme');
 const Joystick = require('./joystick');
+const status = require('./status');
 const {command, hold, guard, toggleSprint, watchSprint} = require('../bridge');
 const act = (title, action, glyph, big, value) => control(title, glyph, () => { command(action, value); }, big);
 const press = (title, glyph, key, big) => control(title, glyph, () => hold(key), big);
 const corner = {position:'absolute', bottom:0};
 const at = (right, bottom, child) => child && h(View, {key:child.key, style:{position:'absolute', right, bottom}}, child);
-
-/** Thin line for something that is running out. */
-const meter = part => h(View, {style:{height:2, width:90, marginTop:4, backgroundColor:color.line}},
-  h(View, {style:{height:2, width:part * 100 + '%', backgroundColor:color.marigold}}));
 
 function walking(s, sprint) {
   return [
@@ -21,7 +18,7 @@ function walking(s, sprint) {
     at(162, 0, act('Roar', 'roar', 'roar', 'small')),
     s.near && at(72, 72, act('Enter', 'enter', 'enter')),
     s.foe && at(140, 66, control('Guard', 'guard', guard)),
-    s.grit < 1 && h(View, {key:'grit', style:{...corner, left:0, right:0, alignItems:'center'}}, meter(s.grit)),
+    status(s, 150, 212),
   ];
 }
 
@@ -31,12 +28,11 @@ function driving(s) {
       press('Left', 'left', 'left', 'large'), press('Right', 'right', 'right', 'large')),
     at(0, 0, press('Forward', 'gas', 'accel', 'large')),
     at(92, 0, press('Backward', 'back', 'back', 'large')),
+    at(184, 0, press('Brake', 'brake', 'brake', 'large')),
     s.rocket && at(82, 90, press('Boost', 'boost', 'boost')),
     at(4, 92, act('Horn', 'horn', 'horn')),
     at(4, 160, act('Exit', 'enter', 'exit', 'small')),
-    h(View, {key:'speed', style:{...corner, left:0, right:0, alignItems:'center'}},
-      label(s.speed + ' km/h', {fontSize:20}),
-      s.rocket && meter(s.heat)),
+    status(s, 180, 270),
   ];
 }
 

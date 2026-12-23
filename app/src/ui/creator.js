@@ -2,15 +2,7 @@ const React = require('react');
 const {Image, View, ScrollView} = require('react-native');
 const {h, color, fill, row, label, round, pill} = require('./theme');
 const {command} = require('../bridge');
-const portraits = {
-  Tiger:require('../../assets/Tiger.webp'), Tigress:require('../../assets/Tigress.webp'),
-  Bear:require('../../assets/Bear.webp'), SheBear:require('../../assets/SheBear.webp'),
-  Stag:require('../../assets/Stag.webp'), Doe:require('../../assets/Doe.webp'),
-};
-
-// the first of each list is the hero's own look, the others are models with other clothes
-const clothes = {Tiger:[['Jacket','Tiger'],['Kurta','TigerKurta']], Tigress:[['Coat','Tigress'],['Zip jacket','TigressJacket']]};
-const wearer = look => Object.keys(clothes).find(name => clothes[name].some(([, model]) => model === look)) || look;
+const {portraits, clothes, wearer} = require('./looks');
 
 module.exports = function Creator({state}) {
   const [choice, setChoice] = React.useState({hero:state.hero});

@@ -14,7 +14,7 @@ module.exports = function Phone({state:s}) {
         round('Close', 'close', () => command('screen', 'play'), 'small')),
       h(ScrollView, {contentContainerStyle:{gap:8}},
         line(item('Bike', 'bike', 'spawn', 'motorcycle'), item('Auto', 'auto', 'spawn', 'auto_rickshaw'),
-          item('Car', 'car', 'spawn', 'hatchback'), item('Jeep', 'jeep', 'spawn', 'jeep')),
+          item('Car', 'car', 'spawn', 'hatchback'), item('Jeep', 'jeep', 'spawn', 'jeep'), item('Police', 'police', 'spawn', 'police_car')),
         line(item('Rocket', 'boost', 'rocket', null, s.rocket), item('Monster', 'wheel', 'monster', null, s.monster),
           item('Start', 'home', 'garage'), item('Stunt road', 'ramp', 'stunt')),
         line(item('Sun', 'sun', 'weather', 'sunny', s.weather === 'sunny'),

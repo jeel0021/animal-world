@@ -3,7 +3,6 @@ extends "res://scripts/character.gd"
 
 const SPRINT_SPEED := 6.8
 const JUMP_VEL := 6.4
-const SEAT_Y_OFFSET := -0.625
 const ROAR_REACH := 9.0
 
 var weather_mgr: Node
@@ -18,37 +17,6 @@ func set_character(hero: String) -> void:
 	super(hero)
 	if in_vehicle != null:
 		_play_anim(in_vehicle.get_drive_anim())
-
-
-func mount_vehicle(veh: Node3D, seat_socket: Node3D, drive_anim: String) -> void:
-	in_vehicle = veh
-	_col.disabled = true
-	velocity = Vector3.ZERO
-	_walk = Vector3.ZERO
-	reactions.stop()
-	reactions.push = Vector3.ZERO
-	upper.stop()
-	get_parent().remove_child(self)
-	seat_socket.add_child(self)
-	position = Vector3(0.0, SEAT_Y_OFFSET, 0.0)
-	rotation = Vector3.ZERO
-	reset_physics_interpolation()
-	visual_root.rotation = Vector3.ZERO
-	anim_player.speed_scale = 1.0
-	_play_anim(drive_anim)
-
-
-func dismount_vehicle(world_parent: Node3D, exit_pos: Vector3, exit_yaw: float) -> void:
-	get_parent().remove_child(self)
-	world_parent.add_child(self)
-	global_position = exit_pos
-	global_rotation = Vector3(0.0, exit_yaw, 0.0)
-	visual_root.rotation.y = PI
-	reset_physics_interpolation()
-	_col.disabled = false
-	in_vehicle = null
-	velocity = Vector3.ZERO
-	_play_anim("idle")
 
 
 func trigger_jump() -> void:
