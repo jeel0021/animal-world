@@ -475,11 +475,11 @@ def boat(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
             m.face(quad[::-1] if reverse else quad, pick(uv))
     planks(bottom, (.5,.95), True)
     m.loft([bottom,chine,lip], side, caps=False)
-    m.loft([lip,inner], pick((.5,.58 if fishing else .29)), caps=False)
+    m.loft([lip,inner], pick((.5,.58 if fishing else .205)), caps=False)
     # The only exposed timber in the end view is the stem and gunwale.
     wood = pick((.5,.044 if fishing else .24))
     m.loft([inner,floor], wood, caps=False)
-    planks(floor, (.5,.075 if fishing else .30))
+    planks(floor, (.5,.88 if fishing else .356))
     if fishing:
         for a,b in ((0,.055),(.055,.65),(.65,.87)):
             r = .075*W if a==0 else .052*W
