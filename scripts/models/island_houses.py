@@ -657,7 +657,11 @@ def hangar():
     """A hall for aeroplanes under a round tin roof with four steel ribs. Both gates open into the same passage."""
     X, Y, Q = 412, 870, 553; top = lambda x, k=0: Y-math.sqrt((Q-k)**2-(x-X)**2); n = 12; ang = [math.radians(-44.1+88.2*i/n) for i in range(n+1)]
     def ready(rgb):
-        raw = rgb.copy(); dim = np.array([.30, .33, .40]); return dict(steel=(raw[476:488, 180:660], 1), post=(raw[492:670, 36:52].transpose(1, 0, 2), 1), tin=(raw[536:600, 1092:1284], 1), inner=(raw[536:600, 1092:1284]*dim, .7), red=(raw[664:704, 1088:1284], 1), cap=(raw[317:321, 900:1200], 1), knee=(straight(raw, [(330, 412), (400, 345)], 7), 1.3))
+        # Retain the wear from the plinth, without its red pigment or the wall ribs.
+        raw = rgb.copy(); dim = np.array([.30, .33, .40])
+        wear = tiles(raw, 1096, 683, 1268, 701, 192, 240).mean(2, keepdims=True)
+        slab = np.array([.46, .45, .43]) + .21*(wear-wear.mean())
+        return dict(slab=(slab, 1), steel=(raw[476:488, 180:660], 1), post=(raw[492:670, 36:52].transpose(1, 0, 2), 1), tin=(raw[536:600, 1092:1284], 1), inner=(raw[536:600, 1092:1284]*dim, .7), red=(raw[664:704, 1088:1284], 1), cap=(raw[317:321, 900:1200], 1), knee=(straight(raw, [(330, 412), (400, 345)], 7), 1.3))
     h = Works('Hangar', 'hangar', 'hangar', 13, wall=852, ready=ready); steel, post, tin, inner, red, cap, knee = [h.grain(k) for k in ('steel', 'post', 'tin', 'inner', 'red', 'cap', 'knee')]; F, B = -3, 659; P = lambda a, k, d: h.at(X+(Q-k)*math.sin(a), Y-(Q-k)*math.cos(a), d); face = lambda q, p: h.m.face(q, p, True)
     def rear(q, n):
         # The gate is offset from the ridge. Fit the jambs and both outside posts separately.
@@ -748,7 +752,7 @@ def hangar():
     def lining(q, n):
         return [h.A.uv('inner', 1+(p.x/h.s+h.cx-153)/525*190, 1+p.y/h.s/B*62) for p in q]
     face([h.at(x, 489, d) for x, d in ((153, B-8), (678, B-8), (678, 5), (153, 5))], lining)
-    face([h.at(x, h.g-.6, d) for x, d in ((153, 1), (678, 1), (678, B-4), (153, B-4))], lining)
+    face([h.at(x, h.g-.6, d) for x, d in ((153, 1), (678, 1), (678, B-4), (153, B-4))], h.swatch(2, 2, 190, 238, 'slab'))
     for d, m in ((1, 1), (B-4, -1)):
         face([h.at(x, z, d) for x, z in ((153, h.g), (678, h.g), (678, h.g-.6), (153, h.g-.6))][::m], steel)
     for d in (223, 440): h.box(150, 681, 488, 500, d-7, d+7, steel)
@@ -1425,18 +1429,28 @@ def port_crane():
     block = [(482, 484), (492, 463), (518, 463), (530, 482), (520, 521), (490, 521)]; e = [(c-1040, y) for c, y in block]; m.face([h.at(267, y, d) for d, y in e[::-1]], elevation, True); m.face([h.at(231, y, d) for d, y in e], elevation, True)
     for i, (a, b) in enumerate(zip(e, e[1:]+e[:1])): m.face([h.at(231, a[1], a[0]), h.at(231, b[1], b[0]), h.at(267, b[1], b[0]), h.at(267, a[1], a[0])][::-1], (lambda q, n: [h.A.uv('hook', p.x/s+h.cx-231, min(54, max(0, 54-(521-(h.g-p.z/s))*54/58))) for p in q]) if i in (0, 2, 3, 5) else gold, True)
     h.pipe([(248, y, c-1040) for c, y in ((505, 519), (505, 532), (518, 543), (523, 557), (514, 570), (499, 571), (490, 559), (494, 547))], [4, 5, 5, 6, 6.5, 6, 5, 2], 4, elevation, True)
-    # The ladder runs straight through the centre of the rear walk. Its rails return into the hood,
-    # and the lower brackets attach to the portal and the centre plate of the X.
+    # The rotating house carries its own ladder. The fixed ladder runs beside the rear portal.
     for x in (234, 262):
-        h.pipe([(x, 282, 368), (x, 251, 368), (x, 251, 399), (x, 910, 399)], 2.8, 4, gold, True)
-        for y, d in ((280, 366), (336, 365), (404, 365), (481, 388), (569, 326), (696, 319), (783, 320)):
+        h.pipe([(x, 282, 368), (x, 251, 368), (x, 251, 399), (x, 481, 399)], 2.8, 4, gold, True)
+        for y, d in ((280, 366), (336, 365), (404, 365), (481, 388)):
             h.rod((x, y, d), (x, y, 399), 4, gold, 3)
-    for y in np.linspace(252, 906, 31):
-        h.rod((234, y, 399), (262, y, 399), 4.5, gold, 3)
-    for y in (597, 755):
-        h.box(340, 376, y-4, y+4, 318, 380, gold, None, elevation); h.solid(340, 376, y-4, 318, 380, y+4)
-        for u in (0, 1): h.pipe([(375 if u else 341, y-4, 326), (375 if u else 341, y-43, 326), (375 if u else 341, y-43, 378), (375 if u else 341, y-4, 378)], 2.4, 3, gold)
-        h.rod((341, y-43, 378), (375, y-43, 378), 3, gold, 3)
+        h.pipe([(x, 492, 345), (x, h.g, 345)], 2.8, 4, gold, True)
+        for y, d in ((569, 326), (696, 319), (783, 320)):
+            h.rod((x, y, d), (x, y, 345), 4, gold, 3)
+    for d, start, end, count in ((399, 252, 463, 11), (345, 504, h.g-12, 21)):
+        for y in np.linspace(start, end, count):
+            h.rod((234, y, d), (262, y, d), 4.5, gold, 3)
+    for y, support, depth in ((597, 574, 325), (755, 783, 319)):
+        # Leave the rung bay clear between the two side strips of each landing.
+        for x, sign in ((234, -1), (262, 1)):
+            h.box(*sorted((x, x+sign*6)), y-4, y+4, 325, 351, gold)
+            h.rod((x, support, depth), (x, y, 337), 5, gold, 3)
+            u = x+sign*4
+            h.pipe([(u, y-3, 327), (u, y-43, 327), (u, y-43, 378), (u, y-3, 378)], 2.4, 3, gold)
+            h.rod((u, y-23, 327), (u, y-23, 378), 3, gold, 3)
+        h.box(228, 268, y-4, y+4, 351, 380, gold)
+        h.rod((230, y-43, 378), (266, y-43, 378), 3, gold, 3)
+        h.solid(340, 376, y-4, 318, 380, y+4)
     return h
 
 def cargo_ship():
