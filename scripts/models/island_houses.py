@@ -18,8 +18,15 @@ def hideout():
     for k, y in enumerate(rows):
         a, b, c, e = (X(y, p) for p in (left, right, fore, hind)); ring_ = []
         for i in range(n):
-            t = math.tau*(i+.5)/n; u, v = math.cos(t), math.sin(t); p = 2/3.5; u, v = math.copysign(abs(u)**p, u), math.copysign(abs(v)**p, v); g = 1-.026*(math.sin(i*1.2+k*.78)+1)*(0 < k < len(rows)-1)
+            t = math.tau*(i+.5)/n; u, v = math.cos(t), math.sin(t); p = 2/4.8; u, v = math.copysign(abs(u)**p, u), math.copysign(abs(v)**p, v); g = 1-.012*(math.sin(i*1.2+k*.78)+1)*(0 < k < len(rows)-1)
             ring_.append(h.at((a+b)/2+u*(b-a)/2*(g if abs(v) > .9 else 1), y, (c+e)/2+v*(e-c)/2*(g if abs(u) < .97 else 1)))
+        # The rear face turns into the side at the back of each stone.
+        # Put the join on this arris so no strip of the rear mural is seen
+        # edge-on from the side.
+        for i, p in enumerate(ring_):
+            if p.y/h.s > (c+e)/2:
+                u = abs(2*(h.cx+p.x/h.s-a)/(b-a)-1)
+                if u < .97: p.y = (e-2*u)*h.s
         rings.append(ring_)
     # Reserve one continuous strip beside the top picture. Carry the front
     # foliage over the lip, then fade it into stone from the back elevation.
@@ -42,6 +49,25 @@ def hideout():
     edge = sample('front', np.clip(x, 93, 921), np.maximum(crest, ridge[x.astype(int)]+5)+np.abs(d-lip)*.64)
     mix = np.clip((d-lip)/40, 0, 1)[..., None]
     atlas.rgb[j:j+320, i:i+width] = edge+(cap-edge)*mix
+    # At the shed the side pictures hide part of the overhang. Extend the
+    # exposed stone into that margin in two spare atlas rectangles, leaving
+    # the original timber and tin available to the shed itself.
+    strips = [(1694, 5), (1320, 874)]
+    yy, dd = np.mgrid[174:851, -10:321]
+    for side, (ox, oy) in enumerate(strips):
+        source = sample('left' if side else 'side', 1381-dd if side else 1200+dd, yy)
+        rockwork = sample('back', 335+dd*.72, 509+(np.clip(yy, 292, 643)-350)*.64)
+        limit = np.interp(yy, [180, 262, 317, 337, 425, 495, 550, 650, 720, 790],
+                          [0, 10, 77, 118, 137, 143, 133, 123, 100, 18])
+        fade = np.clip((limit+19-dd)/19, 0, 1)
+        # Dark crevice at the turn into the back wall, with a narrow
+        # transition to the rock behind it instead of a cut through a vine.
+        rim = np.interp(yy, *zip(*hind))-dd
+        fade = np.maximum(fade, np.clip((18-rim)/16, 0, 1))
+        if side: fade *= np.clip((608-yy)/28, 0, 1)
+        else: fade *= np.clip((647-yy)/40, 0, 1)
+        outer = np.clip((17-rim)/15, 0, 1)[..., None]
+        atlas.rgb[oy:oy+677, ox:ox+331] = (source+(rockwork-source)*fade[..., None])*(1-.28*outer)
     for name, rgb in ((h.name, h.A.rgb), (h.name+'_RMA', h.A.mask(metal=.25))):
         im = bpy.data.images[name]
         pixels = np.ones((h.A.size, h.A.size, 4), np.float32)
@@ -53,9 +79,14 @@ def hideout():
         return [((i+(h.cx+p.x/h.s)*width/1024)/atlas.size, 1-(j+p.y/h.s)/atlas.size) for p in q]
     h.m.edge = 0
     def flank(q, n):
-        # Both the ends of the overhanging stones and the cliff behind them
-        # share the elevation of the exposed side, clear of the tin shed.
-        return h.A.face('side', [(1300+p.y/h.s*.61, 298+(h.g-p.z/h.s-180)*.78) for p in q])
+        # The outline in the two side elevations is almost identical. Keep
+        # every piece of the cliff on the same projection, including the lip.
+        rightward = sum(p.x for p in q) > 0
+        def pixel(p):
+            y, d = h.g-p.z/h.s, p.y/h.s
+            ox, oy = strips[not rightward]
+            return ((ox+10+d)/atlas.size, 1-(oy+y-174)/atlas.size)
+        return [pixel(p) for p in q]
     def stone(q, n):
         m = sum(q, V())/len(q)/h.s
         if n.z > .58 and m.y < 223: return top(q)
@@ -66,6 +97,7 @@ def hideout():
     h.m.loft(rings, stone, caps=False)
     h.m.face(rings[0][::-1], h.dark, True)
     h.m.face(rings[-1], top)
+    back_start = len(h.m.f)
     h.m.edge = .45
     # The back is a heap of big round boulders: each stands out of the shell where the back picture draws it.
     shell = BVHTree.FromPolygons(h.m.v, h.m.f)
@@ -78,6 +110,7 @@ def hideout():
             for i in range(10): j = (i+1) % 10; f = [a[i], b[i], b[j], a[j]]; h.m.face(f if (f[1]-f[0]).cross(f[2]-f[0]).y > 0 else f[::-1], lambda q, n: h.back(q), False)
         put(h, [((p.x/h.s+h.cx), h.g-p.z/h.s, p.y/h.s) for p in loop[0]], h.dark, (0, -1, 0)); f = loop[-1]; h.m.face(f if (f[1]-f[0]).cross(f[2]-f[0]).y > 0 else f[::-1], lambda q, n: h.back(q), False)
     cliff = lambda q, n: h.side([p+V((0, 110*h.s, 0)) for p in q], n)   # rock further back, where the side views do not show the shed
+    back_end = len(h.m.f)
     h.m.edge = 0
     # Long boulder that hangs over the shed like an arch, and three smaller ones on the right.
     def boulder(spans, near, far, view='front'):   # spans: (column, upper row, lower row)
@@ -92,15 +125,30 @@ def hideout():
             if all(p.y/h.s >= X(h.cx+p.x/h.s, near)+33 for p in q): return top(q)
             return [h.A.uv('front', h.cx+p.x/h.s, max(h.g-p.z/h.s, ridge[round(h.cx+p.x/h.s)]+5)) for p in q]
         h.m.loft(loop, wrap)
-    boulder([(96, 426, 452), (104, 407, 459), (119, 391, 457), (130, 343, 453), (146, 310, 449), (161, 295, 445), (203, 267, 428), (228, 250, 415), (248, 219, 404), (280, 201, 391), (324, 190, 376), (360, 189, 362), (400, 192, 346), (443, 196, 331), (483, 183, 315), (520, 180, 302), (552, 187, 296), (604, 181, 284), (630, 184, 277), (651, 196, 268), (662, 213, 256)], ((101, 66), (160, 34), (300, 26), (460, 30), (580, 48), (662, 74)), 170)
+    boulder([(96, 426, 452), (104, 407, 459), (119, 391, 457), (130, 343, 453), (146, 310, 449), (161, 295, 445), (203, 267, 428), (228, 250, 415), (248, 219, 404), (280, 201, 391), (324, 190, 376), (360, 189, 362), (400, 192, 346), (443, 196, 331), (483, 183, 315), (520, 180, 302), (552, 187, 296), (604, 181, 284), (630, 184, 277), (651, 196, 268), (662, 213, 256)], ((96, 112), (130, 95), (161, 62), (203, 37), (300, 26), (460, 30), (580, 48), (662, 74)), 170)
     boulder([(652, 212, 270), (690, 207, 273), (740, 214, 272), (772, 240, 262)], ((652, 66), (700, 52), (772, 70)), 170)
-    boulder([(714, 276, 354), (760, 262, 352), (800, 262, 340), (822, 296, 322)], ((714, 66), (770, 54), (822, 76)), 170)
-    boulder([(752, 352, 386), (790, 322, 416), (840, 318, 446), (876, 346, 452)], ((752, 74), (820, 58), (876, 74)), 180)
+    boulder([(714, 276, 354), (760, 262, 352), (800, 262, 340), (822, 296, 322)], ((714, 66), (770, 54), (822, 81)), 170)
+    boulder([(752, 352, 386), (790, 322, 416), (840, 318, 446), (876, 346, 452)], ((752, 78), (820, 88), (876, 111)), 180)
     h.m.edge = .45
     # Boulders at the foot of both wings.
     def lump(x0, x1, y, d0, d1):
         a, b, c, e = (x0+x1)/2, (x1-x0)/2, (d0+d1)/2, (d1-d0)/2; h.m.loft([[h.at(a+b*r_*math.cos(t), z, c+e*r_*math.sin(t)) for t in (math.tau*(i+.5)/8 for i in range(8))] for z, r_ in ((h.g, 1.05), (y+.55*(h.g-y), 1), (y+.18*(h.g-y), .8), (y, .42))], lambda q, n: rock(q, n) if n.z > .7 or n.y > .5 else cliff(q, n) if abs(n.x) > .7 else h.front(q), flat=False)
     for v in ((36, 112, 742, 20, 110), (64, 132, 812, -6, 60), (98, 170, 768, 4, 70), (892, 948, 742, 18, 100), (905, 986, 768, 30, 140)): lump(*v)
+    # Choose the side of the cliff by position, so the seam follows the
+    # crevices at its two shoulders instead of zigzagging with face normals.
+    for index, face in enumerate(h.m.f):
+        if back_start <= index < back_end: continue
+        pts = [h.m.v[k] for k in face]
+        m = sum(pts, V())/len(pts)/h.s
+        y, x = h.g-m.z, h.cx+m.x
+        a, b = X(y, left), X(y, right)
+        n = (pts[1]-pts[0]).cross(pts[2]-pts[0]).normalized()
+        if n.x*m.x <= 0 or abs(n.x) < .12 or min(x-a, b-x) > .20*(b-a): continue
+        near = X(y, ((180, 32), (310, 36), (350, 40), (452, 56), (510, 104), (713, 94), (815, 57)))
+        if m.y < near or m.y > X(y, hind)-2: continue
+        if index < back_start and m.y > (X(y, fore)+X(y, hind))/2 and abs(n.x) < .16:
+            continue
+        for k, uv in zip(face, flank(pts, n)): h.m.uv[k] = uv
     # Shed: front wall of tin and boards, side walls, stone base. Behind posts and braces the tin goes on.
     clean = [(340, 382, 535, 592, 0, 92), (382, 414, 535, 770, -30, 0), (382, 414, 535, 592, -30, 92), (414, 458, 530, 558, 48, 0), (596, 641, 530, 558, -48, 0), (641, 668, 535, 770, 24, 0), (641, 668, 535, 592, 24, 90), (668, 708, 535, 586, 0, 66)]
     facade(h, 'front', 166, 886, 534, 792, 12, [p for p in clean])
@@ -155,13 +203,12 @@ def hideout():
         for a, b, c, e, o in ((l, r_, y, y+9, 0), (l, r_, z, z+9, 0), (l+5, l+16, y+9, z, 4), (r_-17, r_-6, y+9, z, 4)): h.box(a, b, c, e, o, 13, wood, h.front)
         for i in range(7): c = y+15+i*(z-y-14)/7; put(h, [(l+16, c+7, 6), (r_-17, c+7, 6), (r_-17, c, 11), (l+16, c, 11)], h.front, (0, -1, .5)); put(h, [(l+16, c+7, 6), (r_-17, c+7, 6), (r_-17, c+7, 12), (l+16, c+7, 12)], dark, (0, 0, -1))
     # Lean-to on the left: boards, posts, a brace and its sloping plank.
-    put(h, [(112, 802, 24), (166, 802, 24), (166, 566, 24), (112, 592, 24)], h.front, (0, -1, 0)); tiled_over(h, [(112, 802, 24), (112, 802, 160), (112, 592, 160), (112, 592, 24)], 2, 4, h.swatch(668, 742, 735, 790), (-1, 0, 0)); put(h, [(112, 802, 160), (166, 802, 160), (166, 592, 160), (112, 592, 160)], dark, (0, 1, 0)); put(h, [(112, 802, 24), (166, 802, 24), (166, 802, 160), (112, 802, 160)], dark, (0, 0, -1))
+    put(h, [(112, 802, 24), (166, 802, 24), (166, 566, 24), (112, 592, 24)], h.front, (0, -1, 0)); put(h, [(112, 802, 24), (112, 802, 160), (112, 592, 160), (112, 592, 24)], h.side, (-1, 0, 0)); put(h, [(112, 802, 160), (166, 802, 160), (166, 592, 160), (112, 592, 160)], dark, (0, 1, 0)); put(h, [(112, 802, 24), (166, 802, 24), (166, 802, 160), (112, 802, 160)], dark, (0, 0, -1))
     h.box(112, 126, 592, 774, 6, 24, wood, h.front); h.box(126, 166, 627, 641, 12, 24, beam, h.front); h.box(126, 166, 743, 757, 12, 24, beam, h.front); h.timber((127, 736, 16), (166, 654, 16), 11, wood)
     h.push([(102, 594), (172, 559), (172, 570), (104, 606)], 0, 160, back=True, sides=beam, top=lambda q, n: [h.A.uv('front', 668+min(160, max(0, p.y/h.s))*70/160, 740+(p.x/h.s+h.cx-102)*50/72) for p in q] if n.z > .5 else beam(q, n), under=dark)
     # The climbing flowers follow the rock surface itself. Tufts use deep green leaves.
     leaf = h.swatch(390, 245, 399, 254)
-    for x, y, d, r_, z in ((303, 806, -10, 26, 34), (140, 838, -8, 30, 24), (98, 782, 16, 24, 32), (697, 838, -12, 24, 20), (827, 798, -10, 18, 16), (912, 812, 14, 26, 50), (910, 716, 115, 22, 44), (122, 560, 134, 34, 40), (941, 625, 155, 30, 24)): leaves(h, x, y, d, 6, r_, z, leaf, .5, x*.37)
-    for d, y, r_, z in ((198, 440, 44, 50), (118, 838, 38, 44), (143, 700, 26, 44)): leaves(h, X(y, right)-6, y, d, 7, r_, z, leaf, .4)
+    for x, y, d, r_, z in ((303, 806, -10, 26, 34), (140, 838, -8, 30, 24), (98, 782, 16, 24, 32), (697, 838, -12, 24, 20), (827, 798, -10, 18, 16), (912, 812, 14, 26, 50)): leaves(h, x, y, d, 6, r_, z, leaf, .5, x*.37)
     h.solid(166, 886, 460, 0, 120); h.solid(346, 700, 290, 0, 110, 460); h.solid(60, 975, 300, 100, 285); h.solid(200, 800, 180, 100, 240, 300)
     for a, b in ((40, 166), (886, 985)): h.solid(a, b, 620, 20, 110)
     return h
