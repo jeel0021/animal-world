@@ -43,7 +43,7 @@ def inspect():
     for road in data['roads']:
         p = np.array(road['line']).reshape(-1, 5)
         grades[road['name']] = np.max(abs(np.diff(p[:, 1]))/np.linalg.norm(np.diff(p[:, [0,2]], axis=0), axis=1))
-    bad = [k for k, g in grades.items() if g > 1/(6 if k == 'fort_road' else 8)]
+    bad = [k for k, g in grades.items() if g > (1/6 if k == 'fort_road' else .12)]
     steepest = max(grades, key=grades.get)
     print(f'Steepest road {steepest} {100*grades[steepest]:.3f}%, fort {100*grades["fort_road"]:.3f}%, over limit {len(bad)}', bad)
     # Boats, dam sections and piers are designed to be in the water. The
@@ -231,5 +231,8 @@ def view(name, px, pz, span, exaggeration):
 
 for args in [('north',493,165,2180,1.45), ('fort',507,130,1050,1.2), ('lake',697,393,1370,1.6),
              ('old_city',487,680,1120,1.3), ('wetlands',215,943,1120,2), ('south_coast',551,1250,2390,2),
-             ('jungle',313,402,1180,2), ('fields',255,652,880,2.4)]:
+             ('jungle',313,402,1180,2), ('fields',255,652,880,2.4),
+             ('city',735,666,984,1.4), ('airport',492,985,1500,1.65),
+             ('industry',766,945,910,2), ('islands',636,1335,1990,2),
+             ('beach',930,657,1020,2), ('ravine',634,173,635,1)]:
     view(*args)
