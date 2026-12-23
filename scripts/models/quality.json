@@ -339,6 +339,11 @@
   "passed": true,
   "note": "background 0.18%, pulled 0.5%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "RedTemple": {
+  "mark": "154a2d41c793be49",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "SeaWall": {
   "mark": "654b10967c03c3f2",
   "passed": true,
