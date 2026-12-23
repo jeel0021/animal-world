@@ -988,7 +988,7 @@ def stadium():
         for y in (477, 587, 693): stamp(h, art(h, 969, y-2, 1041, y+51)[:, ::-1], 1358, y-2, 1429, y+51, 'left')   # its glass has the grey of the background
         for a, b in ((82, 288), (320, 529), (561, 767)): stamp(h, stacked(far[358:371, a:b], 14), a, 371, b, 385, 'back')
     stone, dim, steel = h.swatch(96, 440, 250, 484), h.swatch(953, 422, 998, 464, 'side'), h.swatch(63, 240, 72, 316); D = 919
-    spare(h, 'floor', tiled(art(h, 92, 545, 284, 625), 750), .35)
+    concrete = far[784:834, 62:198] if h.far else art(h, 92, 545, 284, 625); spare(h, 'floor', stacked(tiled(concrete, 750), 80), .35)
     # Outer wall: panels lie back, pillars with their heads, beam, foot and canopies stand before them.
     slab(h, 51, 800, 335, g, 10, 29, stone, h.front, h.side, h.back if h.far else stone, skip='u'); sole(h, 56, 795, 10, 585)
     for a, b in ((51, 84), (289, 322), (530, 562), (767, 800)):
@@ -1004,10 +1004,20 @@ def stadium():
         for c in (l-3, r+3): handrail(h, [(c-9, 827, -6), (c+9, 827, -6)], 4, steel); [flatbar(h, (e, g, -6), (e, 826, -6), 4, steel, (1, 0, 0)) for e in (c-8, c+8)]
     for a, b in ((32, 51.3), (799.7, 818)): slab(h, a, b, 678, g, 0, 29, stone, h.front, h.side, stone, skip='r' if a == 32 else 'l')
     # Stand: every step as in the side picture, on a sloped slab, side walls behind the frame of beams and posts.
-    steps_ = [(1002, 381), (1031, 408), (1043, 425), (1065, 440), (1083, 457), (1106, 476), (1132, 497), (1153, 518), (1175, 537), (1201, 557), (1225, 579), (1247, 599), (1267, 617), (1286, 635), (1308, 653), (1331, 671), (1354, 690), (1371, 709), (1397, 728), (1422, 749), (1504, 768)]
+    # Nineteen even steps, one for every row of seats; the side picture draws them uneven, up to 8 pixels off.
+    steps_ = [(1002+420*k/19, 381+387*k/20) for k in range(20)]+[(1504, 768)]
+    # The side of the stairs is plain concrete up to the slope under it, so no painted step shows beside the real ones.
+    plain = stacked(tiled(concrete, 460), 440)
+    for view in ('side', 'left') if h.far else ('side',):
+        X, Y, sx, sy, cl, ct = h.A.at[view][:6]; (l, _, r, _), (d0, d1) = (h.far[1], h.far[2][2:]) if h.far else ((0,)*4, (0, 1))
+        for i in range(int(X), int(X+(h.A.solid[view].shape[1])*sx)):
+            x = cl+(i+.5-X)/sx; x = x if view == 'side' else D+d0+(r-x)*(d1-d0)/(r-l)
+            if 985 < x < 1428:
+                y = 397.5+(x-987)*.888; a, b = int(Y+(max(376, y-48)-ct)*sy), Y+(y-ct)*sy; n = int(b)
+                h.A.rgb[a:n, i] = plain[((np.arange(a, n)+.5-Y)/sy+ct-376).astype(int).clip(0, 439), int(x-985)]; h.A.rgb[n, i] = h.A.rgb[n-1, i]*(b-n)+h.A.rgb[n, i]*(1-b+n); h.A.ground[a:n+1, i] = False
     outline = [(29, 381)]; last = 29
     for k, (x, y) in enumerate(steps_): outline += ([(last, y)] if k else [])+[(x-D, y)]; last = x-D
-    riser = wear(h, 875, 641, 1431, 659, 'top')
+    step = tiled(concrete[10:30], 380)*np.interp(np.arange(20), (0, 1.5, 3, 19), (1.12, 1.08, .9, .74))[:, None, None]; spare(h, 'riser', np.clip(step, 0, 1), .5); riser, short = wear(h, 0, 0, 380, 20, 'riser'), wear(h, 72, 0, 124, 20, 'riser')
     def tread(pts, n): z = min(p.y for p in pts); return [h.A.uv('floor', min(max(h.cx+p.x/h.s-51, 1), 749), 79-min((p.y-z)/h.s, 82)*.94) for p in pts]
     h.section(51, 800, outline+[(585, 790), (509, 790), (69, 401), (29, 401)], lambda p, n: tread(p, n) if n.z > .5 else (h.back if h.far and min(q.y for q in p) > 584*h.s else riser)(p, n) if n.y > .9 else dim(p, n), h.side)
     for x, q in ((56, 1), (795, -1)):
@@ -1016,17 +1026,26 @@ def stadium():
         for l, r, t, u in ((948, 1121, 540, 560), (948, 1271, 651, 670), (948, 1121, 755, 773), (1145, 1390, 755, 773)): slab(h, a, b, t, u, l-D, r-D, stone, None, h.side, skip='f'+e)
         slab(h, a, b, 519, g, 202, 226, stone, stone, h.side, stone, skip='t'+e); slab(h, a, b, 789.7, g, 569, 585, stone, stone, h.side, stone, skip='t'+e)
     rear(h, 56, 795, 789.7, g, 585, [(1147, 1410), (1410, 1147), (1147, 1410)])
-    # Seats: three blocks on every step as in the back picture, two flights of stairs with half steps between them.
-    foot = lambda x: next(y for e, y in steps_ if x <= e); n = 0; blocks, aisles = ((74, 278), (327, 522), (573, 772)), ((278, 327), (522, 573))
-    rest = wear(h, 89, 398, 280, 412, 'back') if h.far else wear(h, 899, 570, 1045, 593, 'top')
-    for (x, up), (e, y) in zip(steps_, steps_[1:-1]):
+    # Seats: 8, 7 and 8 in each of 19 rows as in the back picture, every one by itself. Two flights of stairs with half steps between the blocks.
+    foot = lambda x: next(y for e, y in steps_ if x <= e); aisles = ((276, 329.5), (521.5, 575))
+    pic = picture('buildings/stadium_back.webp'); sky = picture('buildings/top_2.webp')
+    for n, a in (('rest', pic[397:413, 357:385]), ('rest2', pic[397:413, 440:468]), ('pan', np.clip(sky[615:641, 925:949]*1.12, 0, 1)), ('lip', np.clip(pic[407:412, 359:383]*1.1, 0, 1)), ('shell', pic[397:413, 357:385][:, ::-1]*.5)): a = a.copy(); a[(a[..., 0] > a[..., 2]-.03) & (a.max(2) > .2)] = (.07, .1, .17); spare(h, n, a, 1.5)
+    top, lip, shell, edge, under = wear(h, 0, 0, 24, 26, 'pan'), wear(h, 0, 0, 24, 5, 'lip'), wear(h, 0, 0, 28, 16, 'shell'), h.dot(12, 11, 'pan'), h.dot(14, 9, 'shell')
+    def face(q, to, paint): h.m.face(q if (q[1]-q[0]).cross(q[2]-q[0]).dot(V(to)) > 0 else q[::-1], paint, True)
+    def seat(a, b, d, y, rest, ends):
+        """Pan with a front edge, backrest leaning back with its shell, foot down to the step. ends: -1 or 1 where its side is free."""
+        strip = lambda p, q: [h.at(a, p[1]+y, p[0]+d), h.at(b, p[1]+y, p[0]+d), h.at(b, q[1]+y, q[0]+d), h.at(a, q[1]+y, q[0]+d)]
+        I, A, B, C, H, T = (3.4, -18), (20, -18.6), (19.7, -16.8), (19.8, -17.6), (2.5, -17.3), (-1.1, -32)   # inner corner, front edge above and below, underside, heel, top of the back
+        face(strip(I, A), (0, 0, 1), top); face(strip(A, B), (0, 1, 0), lip); face(strip(C, H), (0, 0, -1), under); face(strip(I, T), (0, 1, 0), rest); face(strip(H, T), (0, -1, 0), shell)
+        c = (a+b)/2; both(h, [h.at(c-1.7, y, d+10.3), h.at(c+1.7, y, d+13.7), h.at(c, y-17, d+12)], h.dark)
+        for x, to in ends:
+            for w in ((I, A, (19.6, -16.1), (1.8, -16.4)), (I, (1.8, -16.4), (-1.8, -32), T)): face([h.at(x, y+v, d+e) for e, v in w], (to, 0, 0), edge)
+    for k, ((x, up), (e, y)) in enumerate(zip(steps_, steps_[1:-1])):
         d = x-D
-        for a, b in aisles: slab(h, a, b, (up+y)/2, y+.3, d-.3, d+(e-x)/2, riser, None, dim, riser, top=tread, skip='fu')
-        if e-x < 15: continue
-        t = 570+45*(n % 3); n += 1; blue, edge = wear(h, 899, t, 1045, t+23, 'top'), wear(h, 899, t+15, 1045, t+23, 'top'); end = h.swatch(903, t+6, 915, t+16, 'top'); out = d+(27 if e-x > 25 else 22)
-        for a, b in blocks:
-            slab(h, a, b, y-26, y-17, d+1, out, edge, None, end, edge, top=blue, skip='f'); both(h, [h.at(b, y-17, d+1), h.at(a, y-17, d+1), h.at(a, y-44, d+1), h.at(b, y-44, d+1)], rest, blue)
-            flatbar(h, ((a+b)/2, y, d+14), ((a+b)/2, y-17, d+14), 5, h.dark, (1, 0, 0))
+        for a, b in aisles: slab(h, a, b, (up+y)/2, y+.3, d-.3, d+(e-x)/2, riser, None, dim, short, top=tread, skip='fu')
+        for l, r, n in ((82, 276, 8), (329.5, 521.5, 7), (575, 769, 8)):
+            w = (r-l+2.6)/n
+            for i in range(n): seat(l+w*i, l+w*(i+1)-2.6, d, y, wear(h, 0, 0, 28, 16, ('rest', 'rest2')[(i*5+k*3) % 7 > 3]), ([(l, -1)] if i == 0 else [])+([(r, 1)] if i == n-1 else []))
     for x in (54, 797):
         for a, b, y, f in ((957, 995, 332, 381), (1458, 1496, 718, 768)): handrail(h, [(x, y, a-D), (x, y, b-D)], 4, steel); [flatbar(h, (x, f, e-D), (x, y, e-D), 4, steel, (0, 1, 0)) for e in (a+2, b-2)]
         for (a, t), (b, u), posts in (((1012, 340), (1165, 468), (1015, 1051, 1083, 1117, 1163)), ((1183, 488), (1442, 712), (1185, 1241, 1297, 1341, 1389, 1440))):
