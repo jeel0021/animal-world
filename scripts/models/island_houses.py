@@ -5,9 +5,6 @@ from pathlib import Path
 sys.path.insert(0, str(Path.cwd()/'scripts/models'))
 from hull import *
 
-def step_tower():
-    return Hull('StepTower', 'step_tower', 'step_tower', 27).bands()
-
 def hideout():
     return Hull('Hideout', 'hideout', 'hideout', 6).bands(eps=9)
 
@@ -109,16 +106,19 @@ def rolled(rgb, views, y0, y1, R, wide, soft=16, start=0):
 
 class Works(Hull):
     """Group 3. A building whose stairs, rails and pipes are real. ready(rgb) gets the picture in memory before it goes on the atlas: it heals the places where such a part was drawn and may return
-    more sheets of paint cut out of the same picture, name -> (rows of colour, detail). views: size of the two plain views on the atlas, small when the sheets carry the wall. roof(rgb): the same healing for the top picture, over: its size."""
-    def __init__(self, *a, ready=None, roof=None, views=1, over=1, **k):
+    more sheets of paint cut out of the same picture, name -> (rows of colour, detail). views: size of the two plain views on the atlas, small when the sheets carry the wall. roof(rgb): the same healing for the top picture, over: its size. rear(rgb): for the back and left picture, behind: its size."""
+    def __init__(self, *a, ready=None, roof=None, rear=None, views=1, over=1, behind=1, **k):
         import house; plain = house.Atlas
         def atlas(crops, size):
-            rgb = picture(crops['front'][0]); grey = studio(rgb); real = painted(rgb, grey); more = (ready(rgb) if ready else None) or {}; new, masks = {}, {}
+            rgb = picture(crops['front'][0]); grey = studio(rgb); real = painted(rgb, grey); more = (ready(rgb) if ready else None) or {}; new, masks = {}, {}; far = {}
             for n, (f, l, t, r, b, d) in crops.items():
                 if n == 'top':
                     sky = picture(f); g = studio(sky); q = painted(sky, g)[t:b, l:r]; masks[n] = q | object_mask(sky[t:b, l:r], g)
                     if roof: roof(sky)
                     new[n] = (spread(sky[t:b, l:r], 48, q), l, t, r, b, d*over); continue
+                if n in ('back', 'left'):
+                    if not far: v = picture(f); far.update(rgb=v, grey=studio(v), real=painted(v, studio(v))); rear and rear(v)
+                    q = far['real'][t:b, l:r]; masks[n] = object_mask(far['rgb'][t:b, l:r], far['grey']) | q; new[n] = (spread(far['rgb'][t:b, l:r], 48, q), l, t, r, b, d*behind); continue
                 q = real[t:b, l:r]; masks[n] = object_mask(rgb[t:b, l:r], grey) | q; new[n] = (spread(rgb[t:b, l:r], 48, q), l, t, r, b, d*views)
             for n, (c, d) in more.items(): masks[n] = np.ones(c.shape[:2], bool); new[n] = (c, 0, 0, c.shape[1], c.shape[0], d)
             return plain(new, size, masks=masks)
@@ -207,6 +207,52 @@ class Works(Hull):
             m = (a+b)/2; w = (u+v)/2; self.wedge([(*self.ring(x, d, r, e, z),) for r in (r0-6, r1) for e, z in ((a, u), (b, v), (a, u+26), (b, v+26))])
         self.pipe([self.ring(x, d, r1-3, a, u-high) for a, u in zip(p, q)], thick*.62, 4, rail)
         for a in np.linspace(phis[0]+.5, phis[-1], post): u = float(np.interp(a, phis, rows)); self.rod(self.ring(x, d, r1-3, a, u), self.ring(x, d, r1-3, a, u-high), thick, rail, 3)
+
+def step_tower():
+    """Seven storeys. Each has a cornice, a frieze, corner piers with capitals and a wall set back behind them; the lowest also a carved base and the portal."""
+    def ready(rgb): raw = rgb.copy(); heal(rgb, (402, 838, 550, 1003), 584, None, None, 2); return dict(stone=(raw[868:905, 300:342], 1), gate=(raw[840:1001, 402:548], 1.4))
+    h = Works('StepTower', 'step_tower', 'step_tower', 27, ready=ready)
+    X, D = 473.5, 1056-h.w; stone = h.grain('stone'); row = lambda e, y: (e[int(y), 1]-e[int(y), 0])/2; W = lambda y, k=0: (row(h.fx, y)+k, row(h.sx, y)+k)
+    side = lambda q, n: h.front(q) if n.y < -.6 else h.back(q) if n.y > .6 else h.side(q, n)
+    def tube(rings, close=False):
+        """rings: (row, half width, half depth) from below."""
+        P = [[h.at(X+a*w, y, D+b*l) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, w, l in rings]
+        for a, b in zip(P, P[1:]):
+            for i in range(4): j = (i+1) % 4; h.m.face([a[i], a[j], b[j], b[i]], lambda q, n: h.dark(q) if n.z < -.6 else stone(q) if n.z > .6 else side(q, n), True)
+    def corner(w, rings, t, foot=False, head=False):
+        """The same block on all four corners, w wide, standing t in front of the wall behind it. rings: (row, half width, half depth, t if it differs)."""
+        for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
+            put = lambda pts, paint: h.m.face(pts if a*b < 0 else pts[::-1], paint, True)
+            P = [[h.at(X+a*u, y, D+b*v) for u, v in ((x-w, l-t), (x-w, l), (x, l), (x, l-w), (x-t, l-w), (x-t, l-t))] for y, x, l, t in [(*q, t)[:4] for q in rings]]
+            for p, q in zip(P, P[1:]):
+                for i in range(4): put([p[i], q[i], q[i+1], p[i+1]], side)
+            for p, on, up in ((P[0], foot, 0), (P[-1], head, 1)):
+                if on:
+                    for f in ((p[0], p[1], p[2], p[5]), (p[5], p[2], p[3], p[4])): put(f[::-1] if up else f, stone)
+    # Ledges in the top picture: middle and the outer half width and half depth of every ring there
+    rings = [(57.5, 54.5), (76, 73), (96.5, 92.5), (121, 115.5), (150.5, 139.5), (187.5, 175), (234.5, 218)]; storeys = [(22, 30, 41, 52, 112, 19), (113, 122, 135, 148, 214, 21), (215, 225, 239, 255, 322, 27), (323, 334, 350, 369, 438, 31), (439, 451, 468, 488, 558, 35), (559, 571, 590, 614, 696, 38), (697, 710, 735, 763, 912, 43)]
+    foot = (0, 0)
+    for i, (a, b, c, d, e, w) in enumerate(storeys):
+        S = W(a+4); F = W((b+c)/2); T, U = W(d+4), W(e-6); q, r = rings[i], rings[i-1] if i else (0, 0); B = W(storeys[i-1][4]-2) if i else (0, 0)
+        def ledge(pts, n=None): return [h.A.uv('top', *[m+s*g*math.copysign(np.interp(abs(v), [lo, hi], [ro, rq]), v) for m, g, v, lo, hi, ro, rq, s in ((383.5, 1, p.x/h.s+h.cx-X, B[0], S[0], r[0], q[0], 1), (250.5, -1, p.y/h.s-D, B[1], S[1], r[1], q[1], 1))]) for p in pts]
+        o, k = [[h.at(X+g*x, a, D+j*l) for g, j in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for x, l in (S, foot)]
+        if i: [h.m.face([o[j], o[(j+1) % 4], k[(j+1) % 4], k[j]], ledge, True) for j in range(4)]
+        else: h.m.face(o, ledge, True)
+        e = storeys[i+1][0] if i < 6 else e; foot = (U[0]-5, U[1]-5); z = (d-c)/(e-6-d); tube([(e, *foot), (c, T[0]-5-(U[0]-T[0])*z, T[1]-5-(U[1]-T[1])*z), (c, *F), (b, *F), (b, *S), (a, *S)])
+        corner(w, [(e, *U), (d-.4, *T)], 5.4); C = (T[0]+5, T[1]+5); corner(w+9, [(d, *C), (c-.3, *C)], 10.4, True, i in (0, 1))
+    U = W(960); V = W(985); M = W(930); tube([(h.g, V[0]-6, V[1]-6), (977, V[0]-6, V[1]-6), (975, U[0]-6, U[1]-6), (918, M[0]-6, M[1]-6), (912, W(906)[0]-5, W(906)[1]-5)])
+    corner(92, [(h.g, *V), (978, *V)], 6.4, True, True); corner(60, [(976, U[0]+4, U[1]+4, 10.4), (952, *M, 6.4-(U[0]-M[0])*34/57), (941, M[0]-3, M[1]-3, 3.4-(U[0]-M[0])*23/57), (912.5, *M, 6.4)], 6.4, True, True)
+    h.m.face([h.at(X+a*(V[0]-6), h.g, D+b*(V[1]-6)) for a, b in ((-1, 1), (1, 1), (1, -1), (-1, -1))], h.dark, True)
+    # The portal
+    f = D-V[1]; gate = lambda q, n: [h.A.uv('gate', h.cx+p.x/h.s-402, h.g-p.z/h.s-840) for p in q]; box = lambda x0, x1, y0, y1, d0, d1: h.box(x0, x1, y0, y1, d0, d1, stone, gate)
+    for a, b, c, d in ((414, 433, 404, 440), (516, 535, 510, 546)): box(a, b, 861, 980, f-5, f+40); box(c, d, 978, h.g, f-9, f+20)
+    box(406, 544, 843, 853, f-9, f+45); box(409, 541, 853, 863, f-6, f+45); box(440, 510, 994, h.g, f-14, f-1)
+    arch = [(446, 995), (446, 912), (454, 893), (474.5, 877), (496, 893), (504, 912), (504, 995)]; A = [h.at(x, y, f-2) for x, y in arch]; B = [h.at(x, y, f+4) for x, y in arch]
+    h.m.face([h.at(432.8, 995, f-2), A[0], A[1], A[2], A[3], h.at(474.5, 862.6, f-2), h.at(432.8, 862.6, f-2)], gate, True); h.m.face([A[6], h.at(516.2, 995, f-2), h.at(516.2, 862.6, f-2), h.at(474.5, 862.6, f-2), A[3], A[4], A[5]], gate, True)
+    for i in range(6): h.m.face([A[i+1], A[i], B[i], B[i+1]], stone, True)
+    h.m.face(B[::-1] if (B[1]-B[0]).cross(B[2]-B[0]).y > 0 else B, gate, True)
+    for i, (a, b, c, d, e, w) in enumerate(storeys): x, l = W(d+4); h.solid(X-x, X+x, a, D-l, D+l, e if i < 6 else 999)
+    return h
 
 def lighthouse():
     X, D = 464, 133; r = lambda y: float(np.interp(y, [315, 909], [91.5, 136.5])); base = [(990, 155), (966, 154), (964, 150), (938, 149), (936, 146), (914, 144.5), (909, 136.5)]; R = lambda y: np.interp(y, [315, 909, 914, 936, 938, 964, 966, 990], [91.5, 136.5, 144.5, 146, 149, 150, 154, 155])
