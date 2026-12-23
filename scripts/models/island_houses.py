@@ -181,6 +181,111 @@ def watch_hut():
     ladder(h, 471, 571, 486, h.g, -28, -125, 16, 9, wood)
     return h
 
+
+def steps(h, a, b, top, d, run, count):
+    for i in range(count):
+        y = top+(h.g-top)*i/count
+        h.box(a, b, y, h.g, d-run*(i+1)/count, d-run*i/count, h.flat, h.front)
+        h.solid(a, b, y, d-run*(i+1)/count, d-run*i/count)
+
+def porch(h, xs, width, top, foot, d, paint, rails=None):
+    for x in xs:
+        h.box(x-width, x+width, top, foot, d-width, d+width, paint, h.front, None, h.front)
+        h.solid(x-width, x+width, top, d-width, d+width, foot)
+    if rails:
+        for a, b in zip(xs, xs[1:]):
+            h.box(a+width, b-width, rails, foot, d-8, d+8, paint, h.front, None, h.front)
+
+def village_house():
+    h = Hull('VillageHouse', 'village_house', 'village_house', 5.2, wall=1150)
+    clay = h.swatch(1178, 465, 1242, 610, 'side')
+    tile = h.swatch(149, 305, 700, 392)
+    h.section(30, 892, [(-176, 439), (165, 270), (358, 395), (341, 418),
+                         (162, 296), (-167, 459)], tile, tile)
+    h.section(93, 835, [(0, 380), (163, 295), (310, 393), (310, 426), (0, 426)], clay)
+    xs = (105, 338, 586, 820)
+    wall(h, 93, 835, 407, 678, 310, [(x-20, x+20) for x in xs], clay)
+    porch(h, xs, 15, 418, 678, -120, clay)
+    base = lambda q, n: [h.A.uv('front', h.cx+p.x/h.s, min(746, h.g-p.z/h.s)) for p in q]
+    h.box(66, 862, 678, h.g, -162, 322, clay, base, h.side, h.back)
+    h.solid(66, 862, 678, -162, 322)
+    steps(h, 360, 567, 679, -162, 46, 3)
+    return h
+
+def hill_lodge():
+    h = Hull('HillLodge', 'hill_lodge', 'hill_lodge', 8.2, wall=1155)
+    stone = h.swatch(266, 608, 346, 737)
+    wood = h.swatch(1392, 332, 1425, 493, 'side')
+    h.bands(y0=170, y1=309, eps=7)
+    for x in (105, 860): h.box(x-9, x+9, 141, 177, -89, -72, wood, h.front)
+    xs = (102, 342, 623, 863)
+    wall(h, 90, 876, 308, 526, 290, [(x-17, x+17) for x in xs], wood)
+    porch(h, xs, 13, 305, 526, -92, wood, 463)
+    h.box(72, 892, 526, 545, -113, 306, wood, h.front, h.side)
+    h.box(90, 875, 545, h.g, 0, 290, stone, h.front, h.side, h.back)
+    h.solid(90, 875, 526, 0, 290)
+    for a, b in ((70, 355), (611, 893)):
+        h.box(a, b, 829, h.g, -68, 0, stone, h.front)
+        h.solid(a, b, 829, -68, 0)
+    steps(h, 355, 611, 824, 0, 139, 4)
+    return h
+
+def beach_house():
+    h = Hull('BeachHouse', 'beach_house', 'beach_house', 8.6, wall=1201)
+    clay = h.swatch(1218, 336, 1282, 518, 'side')
+    h.bands(y0=161, y1=301, eps=6)
+    for x in (263, 722): h.box(x-10, x+10, 135, 167, 70, 90, clay, h.front)
+    xs = (269, 397, 559, 689)
+    for top, foot in ((300, 534), (557, 834)):
+        wall(h, 90, 854, top, foot, 255, [(x-20, x+20) for x in xs], clay)
+        porch(h, xs, 16, top, foot, -108, clay, 463 if top == 300 else None)
+    for y, z in ((534, 557), (834, h.g)):
+        h.box(81, 862, y, z, -135, 262, clay, h.front, h.side, h.back)
+        h.solid(81, 862, y, -135, 262, z)
+    steps(h, 350, 608, 837, -135, 69, 3)
+    return h
+
+def farm_barn():
+    h = Hull('FarmBarn', 'farm_barn', 'farm_barn', 6.4, wall=1115)
+    wood = h.swatch(354, 592, 374, 734)
+    brick = h.swatch(185, 589, 313, 631)
+    tile = h.swatch(98, 252, 816, 361)
+    h.section(30, 997, [(-36, 396), (180, 231), (391, 396), (380, 414),
+                          (180, 257), (-26, 416)], tile)
+    for a, b in ((68, 118), (905, 955)):
+        h.box(a, b, 388, h.g, 0, 351, brick, h.front, h.side, h.back)
+        h.solid(a, b, 388, 0, 351)
+    h.box(118, 905, 387, h.g, 326, 351, brick, h.front, None, h.back)
+    h.box(118, 905, 387, 497, 107, 325, wood, h.front)
+    h.box(68, 955, 371, 389, 0, 351, wood, h.front)
+    h.solid(118, 905, 387, 326, 351)
+    h.box(118, 905, 549, 577, 0, 326, wood, h.front)
+    h.solid(118, 905, 549, 0, 326, 577)
+    porch(h, (364, 657), 11, 383, h.g, 14, wood)
+    for a, b in ((118, 353), (375, 646), (668, 905)):
+        h.box(a, b, 497, 549, 6, 21, wood, h.front, None, h.front)
+    for x in (114, 364, 657, 911):
+        h.timber((x, 395, 4), (x, 257, 180), 14, wood)
+        h.timber((x, 257, 180), (x, 395, 349), 14, wood)
+    return h
+
+def beach_cafe():
+    h = Hull('BeachCafe', 'beach_cafe', 'beach_cafe', 5.6, wall=1297)
+    wood = h.swatch(292, 490, 307, 600)
+    h.bands(y1=433, eps=8)
+    h.box(74, 935, 729, 752, -240, 175, wood, h.front, h.side)
+    h.solid(74, 935, 729, -240, 175, 752)
+    wall(h, 108, 910, 430, 729, 163, [(279, 313), (469, 501), (690, 722), (884, 916)], wood)
+    porch(h, (297, 486, 706, 901), 11, 429, 729, -192, wood)
+    for a, b in ((62, 284), (720, 944)):
+        h.box(a, b, 642, 729, -223, -208, wood, h.front, None, h.front)
+    for x in (85, 280, 705, 922):
+        for d in (-213, 142):
+            h.box(x-18, x+18, 752, h.g, d-18, d+18, wood, h.front)
+            h.solid(x-18, x+18, 752, d-18, d+18)
+    steps(h, 460, 728, 731, -240, 55, 4)
+    return h
+
 def stadium():
     h = Hull('Stadium', 'stadium', 'stadium', 17, wall=919)
     stone = h.patch(93, 432, 253, 484)
