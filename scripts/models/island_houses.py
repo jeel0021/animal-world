@@ -326,34 +326,6 @@ def wall(h, a, b, top, foot, depth, posts, paint, side=None):
         last = r
     h.solid(a, b, top, 0, depth, foot)
 
-def watch_hut():
-    h = Hull('WatchHut', 'watch_hut', 'watch_hut', 8.5, wall=1072)
-    wood = h.swatch(252, 274, 263, 474)
-    h.turret(517, 107, [(102, 19), (76, 22), (63, 10), (38, 3)], 6)
-    for a, b in [
-                 ((99, 350, 682, 36, 178), (205, 176, 857, -65, 287)),
-                 ((205, 176, 857, -65, 287), (226, 191, 840, -53, 275))]:
-        h.piece(a, b)
-    h.box(226, 808, 492, 539, -31, 244, wood, h.front, h.side)
-    h.solid(226, 808, 492, -31, 244, 539)
-    for x in (258, 777):
-        for d in (10, 209):
-            h.box(x-12, x+12, 213, 492, d-12, d+12, wood, h.front)
-            h.box(x-19, x+19, 539, 922, d-19, d+19, h.swatch(286, 678, 305, 874))
-            h.box(x-34, x+34, 920, h.g, d-34, d+34, h.swatch(247, 932, 307, 976))
-            h.solid(x-19, x+19, 539, d-19, d+19)
-        h.box(x-9, x+9, 365, 492, 10, 209, wood, None, h.side)
-    for x in (449, 591): h.box(x-10, x+10, 211, 492, 0, 20, wood, h.front)
-    for a, b in ((267, 439), (601, 767)):
-        h.box(a, b, 365, 492, 0, 20, wood, h.front, None, h.front)
-    h.box(267, 767, 365, 492, 198, 217, wood, h.front, None, h.front)
-    for d in (10, 209):
-        for x, offset in ((258, 134), (777, -134)):
-            h.timber((x, 658, d), (x+offset, 530, d), 21, wood)
-    ladder(h, 471, 571, 486, h.g, -28, -125, 16, 9, wood)
-    return h
-
-
 def steps(h, a, b, top, d, run, count):
     for i in range(count):
         y = top+(h.g-top)*i/count
@@ -640,6 +612,76 @@ def beach_house():
     for i, (a, b, y, d) in enumerate(((376, 584, 833, -156), (366, 592, 850, -181), (351, 607, 869, -203))): h.box(a, b, y, h.g, d, -137, stone, above(h, 886)); h.solid(351, 607, y, d, d+25)
     for y, z in ((534, 557), (834, h.g)): h.solid(81, 862, y, -135, 262, z)
     for y, z in ((300, 534), (557, 834)): h.solid(90, 854, y, 0, 255, z)
+    return h
+
+def watch_hut():
+    h = Hull('WatchHut', 'watch_hut', 'watch_hut', 8.5, wall=1072)
+    plank, wood = h.swatch(235, 492, 445, 504), h.swatch(270, 364, 438, 373); leaf = h.swatch(486, 713, 555, 724); fore, rear_, ends = aim(h, 805, 716, 1500, 900, 176, 858, -65, 111), aim(h, 805, 560, 1500, 716, 176, 858, 111, 289), aim(h, 805, 560, 1500, 871, 176, 858, -65, 289)
+    side, tile = (lambda q, n: ends(q)), (lambda q, n: (fore if sum(p.y for p in q)/len(q) < 111*h.s else rear_)(q))
+    hip(h, (178, 856, -63, 287, 205), (352, 698, 111, 99), 7, (fore, side, rear_, side), plank, (212, 212), tile, 9, (3, 3))
+    beside = lambda paint: lambda q, n: paint([p-V((95*h.s, 0, 0)) for p in q], n)   # tiles go on under the knob
+    for d, paint in ((68, fore), (158, rear_)): put(h, [(485, 97.5+abs(111-d)*.602, d), (561, 97.5+abs(111-d)*.602, d), (561, 97.5, 111), (485, 97.5, 111)], beside(lambda q, n, paint=paint: paint(q)), (0, 0, 1))
+    h.m.tube([h.at(x, 98, 111) for x in (484, 562)], 9.8*h.s, 6, beside(tile))
+    column(h, 523, 111, [(37, 1), (48, 7), (57, 12), (66, 11), (74, 6)], 8, 523); column(h, 523, 111, [(73, 17), (83, 17)], sample=523); column(h, 523, 111, [(82, 26), (97, 26)], sample=523)
+    X, D = (254, 450, 594.5, 779), (13, 217)
+    # Cabin: posts, boarded header, corner brackets, rails with lattice over boards. The door stays open to the ladder.
+    for x in X:
+        for d in D: w = 12 if x in (254, 779) else 8; column(h, x, d, [(210, w), (492, w)], sample=x, caps=False); h.solid(x-w, x+w, 211, d-w, d+w, 491)
+    curl = [(0, 259), (46, 259), (39, 268), (26, 275), (20, 290), (7, 299), (0, 299)]; small = [(0, 259), (12, 259), (8, 270), (0, 275)]
+    clean = [(a, b, 210, 230, dx, 0) for a, b, dx in ((324, 346, 24), (418, 440, -24), (505, 527, 24), (590, 608, 0), (659, 683, 26))]
+    for d, o in ((6, -1), (224, 1)):
+        facade(h, 'front', 266, 767, 210, 260, d, clean, (0, o, 0)); facade(h, 'front', 266, 767, 210, 260, d-14*o, clean, (0, -o, 0)); m = d+7 if o < 0 else d-7
+        put(h, [(266, 260, m-7), (767, 260, m-7), (767, 260, m+7), (266, 260, m+7)], plank, (0, 0, -1))
+        for x, s in ((266, 1), (442, -1), (602, 1), (767, -1)): h.push([(x+s*u, y) for u, y in curl], m-4, m+4, back='front', sides=wood, top=wood, under=wood)
+        for x, s in ((458, 1), (587, -1)): h.push([(x+s*u, y) for u, y in small], m-4, m+4, back='front', sides=wood, top=wood, under=wood)
+        for a, b in ((266, 442), (602, 767)) if o < 0 else ((266, 442), (458, 587), (602, 767)):
+            for e, k in ((m-5, -1), (m+5, 1)):
+                if a != 458: put(h, [(a, 491, e), (b, 491, e), (b, 364.5, e), (a, 364.5, e)], h.front, (0, k, 0))
+                elif k > 0: tiled(h, [(a, 491, e), (b, 491, e), (b, 364.5, e), (a, 364.5, e)], 1, 2, h.swatch(285, 437, 425, 489), (0, k, 0))
+                else: facade(h, 'front', a, b, 364.5, 491, e, [(a, b, 468, 491, 0, -34), (a, b, 364, 384, 0, 20)], (0, k, 0))
+            for y, z in ((363, 374), (424, 435)) if a != 458 else ((363, 374),): h.box(a, b, y, z, m-9, m+9, wood)
+            h.solid(a, b, 363, m-9, m+9, 491)
+    for x, o in ((254, -1), (779, 1)):
+        spots = [(100, 122, 210, 232, 24, 0)]
+        for e, k in ((x+7*o, o), (x-7*o, -o)):
+            facade(h, 'side', 25, 205, 210, 261, e, spots, (k, 0, 0)); put(h, [(x+5*k, 491, 25), (x+5*k, 491, 205), (x+5*k, 367.5, 205), (x+5*k, 367.5, 25)], h.side, (k, 0, 0))
+        put(h, [(x-7, 261, 25), (x+7, 261, 25), (x+7, 261, 205), (x-7, 261, 205)], plank, (0, 0, -1))
+        for d, s in ((25, 1), (205, -1)): h.section(x-4, x+4, [(d+s*u, y+1) for u, y in curl], wood)
+        for y, z in ((366, 377), (424, 435)): h.box(x-9, x+9, y, z, 25, 205, wood, None, h.side)
+        h.solid(x-9, x+9, 363, 25, 205, 491)
+    # Rafter ends on every side and the stepped beams under the four roof corners.
+    for x in (253, 334, 429, 515, 595, 670, 778):
+        for d, e in ((-46, 8), (222, 270)): h.box(x-9, x+9, 211, 229, d, e, wood, h.front, None, h.front)
+    for d in (13, 111, 217):
+        for a, b in ((195, 250), (783, 838)): h.box(a, b, 211, 230, d-9, d+9, wood, None, h.side)
+    for x, o in ((254, -1), (779, 1)):
+        for d, s in ((13, -1), (217, 1)):
+            for y, r_, w in ((222, 60, 20), (244, 42, 24), (263, 26, 16)): h.timber((x, y, d), (x+o*r_, y, d+s*r_), 16, wood, w)
+    # Deck on a beam frame with beam ends.
+    plinth(h, 226, 807, 491, 506, -22, 246, h.front, h.side, plank, 2, 10); h.box(246, 788, 505, 541, -9, 231, plank, h.front, h.side, h.front)
+    for x, y in ((259, 535), (312, 524), (403, 524), (611, 524), (723, 524), (773, 535)):
+        for d, e in ((-19, -8), (230, 241)): h.box(x-9, x+9, 506, y, d, e, wood, h.front, None, h.front)
+    for d in (41, 187):
+        for a, b in ((236, 247), (787, 798)): h.box(a, b, 507, 526, d-9, d+9, wood, None, h.side)
+    # Leaning legs on stones, tied with rope to their braces.
+    for x, foot, stone, s in ((292, 275, 269, 1), (740, 757, 761, -1)):
+        for d, low, base, t in ((17, 12, 8, 1), (206, 214, 217, -1)):
+            rings = [[h.at(c+a*w, y, e+b*w) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for c, y, e, w in ((foot, 920, low, 21), (x, 540, d, 16.5))]
+            h.m.loft(rings, lambda q, n: h.front(q) if abs(n.y) > abs(n.x) else h.side(q), False, flat=True)
+            h.m.loft([[h.at(stone+a*w, y, base+b*w) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for y, w in ((h.g, 35), (918, 28))], h.swatch(242, 924, 296, 978), flat=True); k = (648-540)/380; c, e = x+(foot-x)*k, d+(low-d)*k
+            column(h, c, e, [(631, 21), (637, 25), (664, 25), (671, 21)], 8, 289 if s > 0 else 743, caps=False)
+            for y, u in ((631, 1), (671, -1)): put(h, [(c+21*math.cos(i*math.tau/8), y, e+21*math.sin(i*math.tau/8)) for i in range(8)], h.swatch(275, 640, 305, 648), (0, 0, u))
+            h.bar((c+s*4, 652, e), (c+s*126, 530, e), 22, lambda q, n: h.front(q) if abs(n.y) > .8 else wood(q, n)); h.bar((c, 650, e+t*4), (c, 530, e+t*86), 20, lambda q, n: h.side(q) if abs(n.x) > .8 else wood(q, n))
+            h.solid(c-22, c+22, 541, e-22, e+22, 918); h.solid(stone-33, stone+33, 918, base-33, base+33)
+    # Ladder: round poles, rungs, each joint tied with rope.
+    lean = lambda y: -13-108*(y-470)/(h.g-470)
+    for x in (473, 569):
+        def pole(q, n, x=x): return h.A.face('front', [(x+(p.x/h.s+h.cx-x if abs(n.y) >= abs(n.x) else p.y/h.s-lean(h.g-p.z/h.s)), h.g-p.z/h.s) for p in q])
+        rows = (h.g, 860, 740, 600, 470); h.m.loft([[h.at(x+9.5*math.cos(t), y, lean(y)+9.5*math.sin(t)) for t in (i*math.tau/6 for i in range(6))] for y in rows], lambda q, n: pole(q, n) if abs(n.z) < .9 else wood(q, n))
+    for y in (518, 566, 618, 669, 719, 773, 828, 884, 937):
+        h.bar((478, y, lean(y)), (564, y, lean(y)), 11, lambda q, n: h.front(q) if n.y < -.8 else leaf(q, n))
+        for x in (473, 569): h.timber((x, y-9, lean(y-9)), (x, y+9, lean(y+9)), 25, h.swatch(275, 640, 305, 660))
+    h.solid(226, 808, 491, -22, 246, 541)
     return h
 
 def village_house():
