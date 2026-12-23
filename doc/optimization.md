@@ -2,6 +2,12 @@
 
 Measure first. Compare the same device, resolution, quality, weather and view. Record frame time, average FPS, 1% low, draw calls and memory. The budget is 33 ms a frame on a low-end phone and 16.7 ms on a mid-range one.
 
+- Draw only what the camera can see. Four steps do it, from cheap to dear:
+  1. Behind the camera or beside the picture: skipped by the engine. Keep groups small (62.5 m cells) so whole groups drop out.
+  2. Behind a hill or a building: skipped by one hidden shape, `world/cover.gd`. It is always smaller than the real thing. After a change of the map run `scripts/world/island.py`, after a change of a building `scripts/world/cover.py`.
+  3. Far away: simple copies, see `world/island.gd`.
+  4. Behind something nearer inside the picture: the graphics chip drops these points itself, because solid things are drawn first and from near to far. So use see-through materials and cut-out pictures only where needed.
+- The phone renderer (Compatibility) has no deferred or Forward+ lighting, G-buffer, visibility buffer, mesh shaders, TAA or FSR 2. Do not plan with them. A depth pre-pass is off on phones on purpose, their chips do that job themselves.
 - Fewer materials beat fewer triangles. Share one atlas per district.
 - Batch repeated props with MultiMesh, grouped by area so hidden groups are skipped.
 - Use LODs and visibility ranges. Check for popping.

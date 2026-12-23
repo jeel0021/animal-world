@@ -113,6 +113,7 @@ func _ready() -> void:
 func _warm_up(parts: Array) -> void:
 	for part: Node3D in parts:
 		part.visible = false
+	get_viewport().use_occlusion_culling = false  # every material must be drawn once, also behind a wall
 	for i in parts.size():
 		for frame in 2:
 			await get_tree().process_frame
@@ -120,6 +121,7 @@ func _warm_up(parts: Array) -> void:
 		parts[i].visible = true
 	for frame in 2:
 		await get_tree().process_frame
+	get_viewport().use_occlusion_culling = true  # from now on only what the camera can see, world/cover.gd
 	loading = 1.0
 	pacing.set_playing(true)
 	print("JC playable")
