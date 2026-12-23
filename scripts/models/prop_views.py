@@ -15,6 +15,12 @@ def views(sheet, index):
                 # The zinc roof and fine grating contain studio-grey metal pixels.
                 # Keep their enclosed detail, leaving the silhouette and ladder open.
                 rgb,solid = s.cut(bounds,True)
+                if sheet=='cricket_props' and index==1 and key in 'FB':
+                    # The grey seams between white boards are painted grooves.
+                    # Keep the original pixels, including their narrow dark cores.
+                    region = np.s_[4:167,18:-18]
+                    rgb[region] = s.rgb[bounds[1]:bounds[3],bounds[0]:bounds[2]][region]
+                    solid[region] = True
                 if sheet=='cricket_props' and index==2 and key in 'TU':
                     face = np.s_[14:46,13:-13] if key=='U' else np.s_[14:106,9:-9]
                     full,inside = s.cut(bounds)

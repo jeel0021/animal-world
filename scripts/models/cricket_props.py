@@ -22,17 +22,19 @@ def screen(d):
     steel = d.strip('T',.06,.45,.94,.58)
     d.box(18,329,43,55,47,220,lambda p,q: d.paint(p,q) if abs(q.y)>.5 or q.z>.5 else steel(p,q))
     for x in (16,331):
-        d.box(x-6,x+6,9,91,16,23)
-        d.box(x-6,x+6,42,56,19,220)
+        d.box(x-6,x+6,9,91,16,23,steel)
+        d.box(x-6,x+6,42,56,19,220,lambda p,q: steel(p,q) if abs(q.z)>.6 else d.paint(p,q))
         for y in (10,90):
             d.bar((x-16,y,10),(x+16,y,10),10,sides=12)
         for y in (12,88):
-            d.bar((x,y,22),(x,49,51),2,steel)
-        d.bar((x,49,22),(x+(49 if x<100 else -49),49,48),2,steel)
+            d.bar((x,y,21),(x,49,51),3,steel)
+        d.bar((x,49,21),(x+(49 if x<100 else -49),49,50),3,steel)
         d.bar((x,37,20),(x+(56 if x<100 else -56),63,20),3,steel)
     for y in (37,63):
-        d.box(16,331,y-3,y+3,17,23,steel)
-    d.box(166,181,34,66,17,23,steel)
+        d.box(12,335,y-3,y+3,16,23,steel)
+    d.box(166,181,34,66,16,23,steel)
+    d.box(15,332,41,57,46,53,steel)
+    d.box(15,332,41,57,213,220,steel)
     for x in (21,326):
         d.bar((x,56,48),(347-x,56,209),4,steel)
 
