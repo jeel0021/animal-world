@@ -344,6 +344,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
+ "RoundDome": {
+  "mark": "f20288d4b8c77964",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "SeaWall": {
   "mark": "654b10967c03c3f2",
   "passed": true,
@@ -388,6 +393,11 @@
   "mark": "39a620fb4bc9d659",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.6%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TempleProps": {
+  "mark": "f0bf377cba9f053c",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "TempleTower": {
   "mark": "1a4e270e2247c7be",
