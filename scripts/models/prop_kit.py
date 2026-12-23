@@ -140,10 +140,13 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
                 m.face([at(u, v1, w0), at(u, v1, w1), at(u, v0, w1), at(u, v0, w0)],
                        lambda pts, _, w0=w0, w1=w1, v0=v0, v1=v1: [_alpha_px(A, n+'S', c, r) for c, r in ((w0, v1), (w1, v1), (w1, v0), (w0, v0))], True)
                 m.edge = saved
-        if ground:
-            base = min(p.z for p in m.v)
-            for p in m.v: p.z -= base
         ob = m.build(n, M, root, (0, 0, 0), angle=angle); total += m.tris
+        if ground:
+            # Translate after triangulation so rounding cannot change a diagonal.
+            base = min(v.co.z for v in ob.data.vertices)
+            if base:
+                for v in ob.data.vertices: v.co.z -= base
+                ob.data.update()
         print(f'PROP {n} {m.tris} triangles, {W:.2f} x {D:.2f} x {H:.2f} m')
     save(name, folder)
     if show:
