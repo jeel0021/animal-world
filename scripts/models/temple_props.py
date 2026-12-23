@@ -7,6 +7,45 @@ sys.path.insert(0, str(Path.cwd()/'scripts/models'))
 from kit import Atlas, Mesh, V, material, painted, picture, pivot, save, spread, start, studio
 
 
+# Sections run continuously from the seated haunches through the chest,
+# cheek and brow. The last column is the relief at the centre of the face.
+PROFILE = [
+    (336,69,-10,95,0),(322,78,-12,105,0),(303,83,-14,111,0),
+    (279,87,-25,114,0),(254,85,-41,110,0),(235,78,-58,101,3),
+    (218,68,-71,88,6),(196,65,-83,67,6),(176,72,-91,48,3),
+    (152,76,-94,36,0),(141,74,-87,33,6),(134,74,-84,31,19),
+    (124,73,-84,29,23),(115,71,-85,25,28),(105,70,-85,22,32),
+    (98,69,-85,20,29),(91,67,-85,17,20),(83,65,-87,14,11),
+    (76,62,-90,10,8),(67,57,-86,5,7),(57,53,-79,-2,3),
+    (46,43,-71,-11,0),(38,29,-61,-19,0),(33,12,-49,-29,0)]
+
+
+def carving(crops,masks):
+    # Bake the four drawings onto the same sections as the sculpture.
+    # Feather across the carved locks, leaving the face entirely frontal.
+    angle,y = np.meshgrid(np.linspace(0,tau,529),np.arange(33,337))
+    rows = np.array(PROFILE[::-1]).T
+    width,f,b,relief = [np.interp(y,rows[0],r) for r in rows[1:]]
+    c = np.cos(angle)
+    x = width*np.sin(angle)
+    z = (b+f)/2-(b-f)*c/2-relief*np.maximum(0,c)**9
+    face = np.clip((c-.34)/.33,0,1)
+    back = np.clip((-c-.52)/.36,0,1)
+    side = 1-face-back
+    total = np.zeros_like(y,dtype=float)
+    rgb = np.zeros((*y.shape,3))
+    for key,u,w in [('face',x,face),('tail',-x,back),
+                    ('flank',z,side*(x>=0)),('mane',-z,side*(x<0))]:
+        col = np.rint(136+u).astype(int)
+        w = w*masks[key][y-25,col]
+        rgb += crops[key][0][y-25,col]*w[:,:,None]
+        total += w
+    mask = total>0
+    rgb /= np.maximum(total[:,:,None],1e-8)
+    crops['body'] = spread(rgb,16,mask),0,0,529,304,1
+    masks['body'] = mask
+
+
 def garden_atlas():
     crops, masks = {}, {}
     for suffix, pair in [('', ('face','flank')), ('_back', ('tail','mane')),
@@ -22,6 +61,14 @@ def garden_atlas():
                 crops[label] = spread(rgb,12,masks[label]),l,t,r,b,detail
             if key=='crown':
                 cut(key,80,124,304,388,1)
+                # The plan shows bare top stone beside the paws. Tile that
+                # sample at native scale under the body, without painting
+                # another figure onto the exposed pedestal.
+                tile = sheet[331:358,106:128]
+                tile = np.concatenate([tile,tile[:,::-1]],axis=1)
+                tile = np.concatenate([tile,tile[::-1]],axis=0)
+                crops['cap'] = np.tile(tile,(4,5,1))[:212,:178],0,0,178,212,.65
+                masks['cap'] = np.ones((212,178),bool)
             elif key!='roots':
                 cut(key,56,25,328,486,1)
             if key=='face':
@@ -30,11 +77,15 @@ def garden_atlas():
             # The small inter-leaf gaps in the drawings reveal deeper leaves
             # on a solid canopy. Extend the nearest leaf up to each gap.
             src = sheet[j*512+56:j*512+451,390:763]
-            leaf = np.abs(src-grey).max(2)>.04
+            leaf = (src.max(2)-src.min(2))>.11
             crops['leaf_'+key] = (spread(src,12,leaf),)
             masks['leaf_'+key] = leaf
             if suffix=='_top':
                 cut('cap_'+key,544,216,608,280,1)
+                if key=='crown':
+                    # Project the pole directly so no petal straddles a UV singularity.
+                    crops['cap_crown'] = crops['leaf_crown'][0][61:319,56:314],0,0,258,258,.9
+                    masks['cap_crown'] = leaf[61:319,56:314]
     # Bake a continuous spherical wrap from the six orthographic projections.
     # Blend only where two views are equally close to the foliage normal.
     az,el = np.meshgrid(np.linspace(0,tau,960), np.linspace(0,pi,480))
@@ -48,73 +99,116 @@ def garden_atlas():
         mask = masks.pop('leaf_'+key)
         row = np.rint((190 if key=='crown' else 188)+t*175).astype(int)
         col = np.rint(185+u*178).astype(int)
-        w = np.maximum(0,normal)**18*mask[row,col]
+        # Prefer one complete flower to translucent petals from two views.
+        colour = rgb[row,col]
+        flower = colour[:,:,0] > colour[:,:,1]*1.3
+        w = np.maximum(0,normal)**32*mask[row,col]*np.where(flower,8,1)
+        if key=='crown':
+            w *= np.where(v<-.72,1000,.06)
         wrap += rgb[row,col]*w[:,:,None]
         weight += w
-    masks['leaves'] = weight>1e-6
+    masks['leaves'] = weight>1e-10
     rgb = wrap/np.maximum(weight[:,:,None],1e-16)
     crops['leaves'] = spread(rgb,8,masks['leaves']),0,0,960,480,1
+    carving(crops,masks)
     return Atlas(crops,1024,masks=masks)
 
 
 def lion(atlas):
-    # Work in pixels from the four elevations, with +depth towards the tail.
     m = Mesh(None)
-    m.edge = .018
+    m.edge = .012
     k = 2/446
     def point(x,y,z):
         return V((x*k,z*k,(479-y)*k))
-    def paint(p,n):
-        uv = []
-        nose = all(q.y/k < -77 and q.z/k>328 for q in p)
-        crest = all(q.z/k>419 or q.y/k>0 for q in p)
-        on_base = all(q.z/k<=143.01 for q in p)
-        for v in p:
-            x,y,z = v.x/k,479-v.z/k,v.y/k
-            if nose and n.y<-.26:
-                key,u,v = 'face',192+x,y
-            elif n.z>.76 and crest and not on_base:
-                key,u,v = 'crown',192+x,256-z
-            elif abs(n.z)>.76 and not crest and not on_base:
-                key,u,v = 'tail',192-x*.23,206+z*.13
-            elif abs(n.z)>.76 and on_base:
-                # The plinth is hidden by the animal in plan.
-                key,u,v = 'face',192+x*.69,405+z*.21
-            elif abs(n.y)>abs(n.x):
-                key,u,v = ('face',192+x,y) if n.y<0 else ('tail',192-x,y)
-            else:
-                key,u,v = ('flank',192+z,y+512) if n.x>0 else ('mane',192-z,y+512)
-            uv.append((u,v))
-        return atlas.face(key,uv)
 
-    m.loft([[point(a*x,y,b*z) for x,z in [(-1,-1),(1,-1),(1,1),(-1,1)]]
-              for y,a,b in [(479,108,127),(454,108,127),(449,101,119),(438,98,114),(435,92,109),
-                            (378,92,109),(373,98,115),(364,98,115),(362,102,122),(347,102,122),(344,89,106),(336,89,106)]],paint)
-    def round_part(x,profile,n=8):
-        m.loft([[point(x+a*cos(i*tau/n),y,z+b*sin(i*tau/n))
-                   for i in range(n)] for y,z,a,b in profile],paint)
-    round_part(0,[(336,37,46,58),(312,42,57,58),(265,39,63,66),
-                  (213,12,63,75),(164,-16,54,62),(125,-32,48,52)],10)
-    # Full mane, narrower face and protruding muzzle.
-    round_part(0,[(249,-61,10,17),(206,-53,58,39),(164,-44,76,54),
-                  (119,-28,72,54),(78,-32,61,46),(50,-36,43,40),(33,-35,18,20)],12)
-    round_part(0,[(145,-84,18,16),(132,-91,29,19),(114,-86,35,22),(86,-76,38,25),
-                  (64,-66,32,24),(53,-67,17,13)],12)
-    round_part(0,[(134,-98,14,11),(117,-106,25,13),(106,-111,20,10),(94,-96,12,8)],12)
+    def project(key):
+        def paint(pts,n):
+            uv = []
+            for p in pts:
+                x,y,z = p.x/k,479-p.z/k,p.y/k
+                uv.append({'face':(192+x,y),'tail':(192-x,y),
+                           'flank':(192+z,512+y),'mane':(192-z,512+y),
+                           'crown':(192+x,256-z)}[key])
+            return atlas.face(key,uv)
+        return paint
+
+    front,back,right,left,plan = map(project,('face','tail','flank','mane','crown'))
+    def stone(pts,n):
+        if abs(n.z)>.48:
+            return plan(pts,n)
+        if abs(n.y)>abs(n.x):
+            return (front if n.y<0 else back)(pts,n)
+        return (right if n.x>0 else left)(pts,n)
+
+    # The cap, bevels and ledges share the outer border of the plan. Only
+    # the central area under the statue needs a sample of uncovered stone.
+    pedestal = [(479,108,127),(454,108,127),(449,101,119),(438,98,114),
+                (435,92,109),(378,92,109),(373,98,115),(364,98,115),
+                (362,102,122),(347,102,122),(344,89,106),(336,89,106)]
+    def rectangle(y,w,d):
+        return [point(a*w,y,b*d) for a,b in [(-1,-1),(1,-1),(1,1),(-1,1)]]
+    rings = [rectangle(*row) for row in pedestal]
+    m.loft(rings,stone,caps=False)
+    m.face(rings[0][::-1],lambda p,n: atlas.face('cap',[(89+v.x/k*.8,106-v.y/k*.8) for v in p]))
+    def cap(pts,n):
+        return atlas.face('cap',[(p.x/k+89,106-p.y/k) for p in pts])
+    m.face(rings[-1],cap)
+
+    rings = []
+    for y,width,f,b,relief in PROFILE:
+        ring = []
+        for i in range(24):
+            a = tau*i/24
+            x = width*sin(a)
+            z = (b+f)/2-(b-f)/2*cos(a)-relief*max(0,cos(a))**9
+            ring.append(point(x,y,z))
+        rings.append(ring)
+    # Keep one projection over the eyes, muzzle and cheeks. Changes of
+    # view fall on the long waves of the mane, independently on either side.
+    def tuft(p,n):
+        return atlas.face('crown',[(192+v.x/k,200-v.y/k) for v in p])
+    for j,(lo,hi) in enumerate(zip(rings,rings[1:])):
+        for i in range(24):
+            q = (i+1)%24
+            u,v = i*22,(i+1)*22
+            y,t = PROFILE[j][0]-33,PROFILE[j+1][0]-33
+            def paint(p,n):
+                return atlas.face('body',[(u,y),(v,y),(v,t),(u,t)])
+            m.face([lo[i],lo[q],hi[q],hi[i]],tuft if j>=21 else paint)
+    m.face(rings[0][::-1],cap)
+    m.face(rings[-1],tuft)
+
+    def paw(p,n):
+        if abs(n.z)>.58:
+            if sum(v.y for v in p)<-45*k*len(p):
+                return front(p,n)
+            return atlas.face('flank',[(234+v.y/k*.35,770+(abs(v.x/k)-54)*.65) for v in p])
+        if abs(n.x)>.65:
+            return (right if n.x>0 else left)(p,n)
+        return front(p,n)
+    def part(x,profile,sides,paint):
+        m.loft([[point(x+a*cos(i*tau/sides),y,z+b*sin(i*tau/sides))
+                 for i in range(sides)] for y,z,a,b in profile],paint)
     for sign in (-1,1):
-        round_part(sign*44,[(80,-61,14,11),(59,-58,16,14),(48,-56,8,7)],6)
-        round_part(sign*55,[(336,49,22,54),(309,65,30,46),(266,64,32,50),
-                            (236,54,26,43),(223,50,15,26),(220,48,6,12)],10)
-        round_part(sign*26,[(336,-87,23,25),(325,-88,23,27),(314,-85,20,24),
-                            (302,-75,16,17),(256,-61,18,19),(215,-48,26,32),(182,-31,28,32)],8)
-        # Rear paw curves forward under the thigh.
-        round_part(sign*54,[(336,22,26,58),(327,22,26,59),(315,29,19,48)],8)
-    # The tail descends over the spine, hooks to the animal's right and
-    # curls up around the haunch. Its tuft flares before tapering to a point.
-    tail = [(0,190,51),(0,222,81),(0,264,100),(1,291,109),
-            (8,310,110),(24,322,108),(49,325,100),(66,321,89),
-            (76,308,78),(74,294,72),(65,284,69),(61,275,72),(60,260,76)]
-    m.tube([point(*p) for p in tail],[k*r for r in (14,16,16,15,14,13,12,11,10,11,15,13,2)],8,paint)
+        # Rounded ears grow out of the mane. Keep the whole inner ear
+        # on its own front view and carry the sculpted rim round its back.
+        def ear(p,n):
+            if n.y<-.64:
+                return front(p,n)
+            return (right if sign>0 else left)(p,n)
+        part(sign*48,[(84,-36,9,10),(74,-39,15,15),(63,-38,15,16),
+                      (53,-35,11,13),(49,-35,5,6)],8,ear)
+        part(sign*27,[(336,-85,23,23),(325,-86,23,25),(314,-83,20,22),
+                      (304,-74,16,17),(262,-60,17,19),(223,-44,23,26),
+                      (195,-34,24,29)],8,paw)
+        part(sign*54,[(336,22,24,56),(326,22,26,59),(313,29,17,45)],8,paw)
+
+    # Lay the curl on the measured rear contour, following the hip round
+    # to the right flank. The tip tapers back into the carving.
+    tail = [(0,183,31),(0,220,79),(0,255,104),(0,286,109),
+            (5,307,108),(21,320,101),(44,324,90),(62,319,78),
+            (59,308,86),(58,298,93),(56,289,95),(60,282,88),(65,272,75)]
+    m.tube([point(*p) for p in tail],[k*r for r in (11,15,15,14,13,12,11,10,10,10,13,11,2)],7,lambda p,n: right(p,n) if sum(v.x for v in p)>len(p)*k*50 else back(p,n))
     return m
 
 
@@ -134,17 +228,31 @@ def bush(atlas):
         ring = []
         for i in range(sides):
             a = i*tau/sides
-            radius = 179*sin(angle)*(1+.015*sin(5*a+2*j))
+            radius = 174*sin(angle)*(1+.046*sin(5*a+2*j)+.029*cos(7*a-j))
+            if 0<j<7 and (i+3*j)%5==0:
+                radius += 16*sin(angle)
             ring.append(point(radius*cos(a),y,radius*sin(a)))
         rings.append(ring)
     for j in range(7):
         for i in range(sides):
             indices = [(j,i),(j+1,i),(j+1,i+1),(j,i+1)]
             uv = [(u*959/sides,479*(v+.44)/7.88) for v,u in indices]
-            m.face([rings[v][u%sides] for v,u in indices],lambda p,n: atlas.face('leaves',uv))
-    for row,centre in [(rings[0],246),(rings[-1][::-1],756)]:
-        m.face(row,lambda p,n: atlas.face('cap_crown' if centre==246 else 'cap_roots',
-                     [(576+v.x/k*.85,centre+(-1 if centre==246 else 1)*v.y/k*.85) for v in p]))
+            corners = [rings[v][u%sides] for v,u in indices]
+            if j==0:
+                m.face(corners,lambda p,n: atlas.face('cap_crown',[(129+q.x/k,129-q.y/k) for q in p]))
+            elif j<6 and (i+2*j)%3==0:
+                centre = sum(corners,V())/4
+                normal = (centre-point(0,239,0)).normalized()
+                peak = centre+normal*(.067+.016*sin(3*i+j))
+                mid = (np.mean(uv,axis=0)).tolist()
+                for a in range(4):
+                    b = (a+1)%4
+                    m.face([corners[a],corners[b],peak],
+                           lambda p,n: atlas.face('leaves',[uv[a],uv[b],mid]))
+            else:
+                m.face(corners,lambda p,n: atlas.face('leaves',uv))
+    m.face(rings[0],lambda p,n: atlas.face('cap_crown',[(129+q.x/k,129-q.y/k) for q in p]))
+    m.face(rings[-1][::-1],lambda p,n: atlas.face('cap_roots',[(576+q.x/k*.85,756+q.y/k*.85) for q in p]))
     def wood(p,n):
         return atlas.face('bark',[(575+(v.x+v.y)/k*.13,443-v.z/k*.23) for v in p])
     m.loft([[point(r*cos(i*tau/7),y,r*sin(i*tau/7)) for i in range(7)]
