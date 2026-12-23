@@ -755,7 +755,10 @@ def dam():
     """A weir between two piers: sloping buttresses, a spillway, a ribbed steel gate in its rails, a bridge with railings, the winch and two gate houses."""
     def ready(rgb): raw = rgb.copy(); return dict(stone=(raw[625:745, 1230:1460], 1), steel=(raw[583:626, 360:436], 1), gold=(raw[238:240, 290:425].repeat(2, 0), 1.3), rust=(raw[238:288, 600:622].transpose(1, 0, 2), 1), red=(raw[292:304, 60:290], 1), wall=(np.concatenate([raw[212:232, 1270:1455], raw[231:211:-1, 1270:1455]]*2), 1), rail=(raw[330:405, 342:350].transpose(1, 0, 2), 1.3), lamp=(raw[158:190, 276:315], 1.3), slab=(raw[292:305, 370:680], 1))
     def roof(rgb): [heal(rgb, b, m, None, None, 3) for b, m in (((1052, 650, 1118, 714), (-68, 0)), ((1114, 650, 1182, 714), (-130, 0)), ((1178, 650, 1248, 714), (78, 0)))]
-    h = Works('Dam', 'dam', 'dam', 22, wall=1200, ready=ready, roof=roof); stone, steel, gold, rust, red, wall, bar, slab = [h.grain(k) for k in ('stone', 'steel', 'gold', 'rust', 'red', 'wall', 'rail', 'slab')]; face = lambda q, p: h.m.face(q, p, True); side = lambda q, n: h.side(q, n)
+    def behind(rgb):   # the railing before the houses and the rails that cross the slab are real
+        for a, b in ((82, 276), (753, 943), (1081, 1287)): heal(rgb, (a, 235, b, 291), 0, None, lambda y: 215+np.abs((y-235) % 36-18), 1)
+        for b, m in (((314, 293, 364, 329), 56), ((672, 293, 718, 329), -50)): heal(rgb, b, m, None, None, 1)
+    h = Works('Dam', 'dam', 'dam', 22, wall=1200, ready=ready, roof=roof, rear=behind); stone, steel, gold, rust, red, wall, bar, slab = [h.grain(k) for k in ('stone', 'steel', 'gold', 'rust', 'red', 'wall', 'rail', 'slab')]; face = lambda q, p: h.m.face(q, p, True); side = lambda q, n: h.side(q, n)
     rear = lambda q, n: h.back(q, n) if h.far else stone(q, n); room = lambda q, n: h.back(q, n) if h.far else h.front(q)
     def over(x0, x1, d0, d1, box):   # a place of the top picture laid on a floor
         l, t, r, b = box; return lambda q, n=None: [h.A.uv('top', l+(p.x/h.s+h.cx-x0)/(x1-x0)*(r-l), b-(p.y/h.s-d0)/(d1-d0)*(b-t)) for p in q]
@@ -774,7 +777,7 @@ def dam():
         loft([q(306, 218, 290, 39, 60), q(503, 214, 289.5, 39, 60), q(884, 176, 288, -129, 60)], h.front); loft([q(884, 168, 295, -131, 60), q(h.g, 166.5, 295.5, -132.5, 60)], h.front)
         h.solid(l-1, r, 305, 44, 265); h.solid(l-1, r, 706, -55, 44)
     e, f = 296.3, 737.7; face([h.at(e, h.g, -120), h.at(f, h.g, -120), h.at(f, 671, 35), h.at(e, 671, 35)], h.front); face([h.at(e, 671, 35), h.at(f, 671, 35), h.at(f, 671, 265), h.at(e, 671, 265)], stone); face([h.at(f, h.g, 265), h.at(e, h.g, 265), h.at(e, 671, 265), h.at(f, 671, 265)], rear); face([h.at(e, h.g, 265), h.at(f, h.g, 265), h.at(f, h.g, -120), h.at(e, h.g, -120)], h.dark)
-    for a, b in ((295, 318), (716, 739)): h.box(a, b, 408, 672, 30, 56, stone, h.front)
+    for a, b in ((295, 318), (716, 739)): h.box(a, b, 408, 672, 30, 56, stone, h.front, None, rear)
     # Gate: plate, ribs, rails and clamps
     h.box(317, 717, 409, 672, 28, 45, steel, h.front, None, rear if h.far else steel)
     for y0, y1 in ((409, 417), (484, 497), (567, 580), (628, 640)): h.box(317, 717, y0, y1, 19, 29, bar, h.front)
@@ -784,6 +787,10 @@ def dam():
         for x in (326.5, 346): h.box(*sorted((k(x-4.5), k(x+4.5))), 306.5, 636, 7, 19.5, bar, h.front)
         for y0, y1 in ((414, 435), (579, 609)): h.box(*sorted((k(319.5), k(354))), y0, y1, 3, 20, rust, h.front)
         h.pipe([(k(336.5), 306, 14), (k(336.5), 636, 14)], 2, 4, bar)
+    for y0, y1 in ((409, 417), (485, 497), (568, 580), (629, 641)): h.box(317, 717, y0, y1, 45, 53, bar, None, None, rear)
+    for x in (324.5, 344.5, 689.5, 709.5): h.box(x-4.5, x+4.5, 328, 636, 53, 64, bar, None, None, rear)
+    for a, b in ((319.5, 354), (679, 713.5)):
+        for y0, y1 in ((415, 437), (581, 610)): h.box(a, b, y0, y1, 53, 68, rust, None, None, rear)
     # Bridge: slab, red ledges, corbels
     def deck(l, r, y0, y1, d0, d1, edge):   # a slab whose tread plate is laid in three strips
         P = [[h.at(x, y, d) for x, d in ((l, d0), (r, d0), (r, d1), (l, d1))] for y in (y1, y0)]; face(P[0][::-1], stone)
@@ -794,6 +801,7 @@ def dam():
     h.solid(290, 740, 290, -13, 272, 310)
     def corbel(x, w, k=1.0, t0=8): h.section(x-w/2, x+w/2, [(51, 307), (3, 307), (3, 314), (14, 324), (32, 331), (39, 356), (51, 364)], lambda q, n: h.front(q) if n.y < -.4 else red(q, n), side)
     for x in (96, 929): corbel(x, 20)
+    for x in (96, 928): h.box(x-10, x+10, 307, 356, 264, 272, red, None, red, rear)
     for x, s in ((80, -1), (944, 1)):
         for d in (75, 240):
             p = [(0, 307), (17, 307), (15, 318), (6, 330), (3, 343), (0, 343)]; f, g = [[h.at(x+s*a, y, d+w) for a, y in p] for w in (-9, 9)]; face(f[::-s], stone); face(g[::s], stone); [face([f[i], f[i+1], g[i+1], g[i]][::-s], stone) for i in range(1, 4)]
@@ -801,7 +809,7 @@ def dam():
     for x in (130, 158, 187, 843, 870, 897): h.box(x-4, x+4, 306.5, 330, 38, 52, stone, h.front)
     # Gate houses: walls with door and windows set back, frieze, cornice and a sunk roof
     for l, r, win, door, o in ((80.5, 276, (107, 175), (202, 252), 0), (751, 943.5, (850, 918), (776, 826), 1)):
-        F, B = 59, 262; h.pierced('front', F, l, r, 143, 290.5, [(*win, 161, 210, 5, h.front), (*door, 181, 290.5, 6, h.front)], h.front, wall); h.pierced('back', B, l, r, 143, 290.5, [], room if h.far else wall, wall)
+        F, B = 59, 262; h.pierced('front', F, l, r, 143, 290.5, [(*win, 161, 210, 5, h.front), (*door, 181, 290.5, 6, h.front)], h.front, wall); h.pierced('back', B, l, r, 143, 290.5, [((119, 235) if not o else (791, 905))+(162, 212, 5, room)], room if h.far else wall, wall)
         for look, x in (('right', r), ('left', l)): h.pierced(look, x, F, B, 143, 290.5, [(102, 223, 161, 210, 5, side)], side, wall)
         rows = [(143, 3), (135, 3), (134.9, 0), (104, 0), (103.9, 4), (97, 5), (96, 7), (86.5, 7)]; P = [[h.at(x, y, d) for x, d in ((l-e, F-e), (r+e, F-e), (r+e, B+e), (l-e, B+e))] for y, e in [(143, 0)]+rows]
         for (u, v) in zip(P, P[1:]):
@@ -819,7 +827,7 @@ def dam():
             m = max(1, round(math.dist((x, d), (u, e))/88))
             for i in range(m): t = i/m; h.rod((x+(u-x)*t, 291, d+(e-d)*t), (x+(u-x)*t, 239, d+(e-d)*t), 4.4, gold, 4)
         x, d = path[-1]; h.rod((x, 291, d), (x, 239, d), 4.4, gold, 4)
-    rail([(60, 266), (60, -4), (965, -4), (965, 266)]); rail([(286, 264), (741, 264)])
+    rail([(60, 269), (60, -4), (965, -4), (965, 269), (60, 269)])
     # The winch: drum with cable between flanges, bearings on pedestals
     def turn(q, n): return [h.A.uv('front', h.cx+p.x/h.s, 226-min(1, max(-1, math.atan2(p.z/h.s-(h.g-224), abs(p.y/h.s-105)+.01)/1.4))*max(3, .92*math.hypot(p.z/h.s-(h.g-224), p.y/h.s-105))) for p in q]
     prof = [(428, .1), (428, 11), (453, 11), (453, 19), (472, 19), (472, 24), (481, 24), (481, 15), (565, 15), (565, 24), (575, 24), (575, 19), (597, 19), (597, 11), (627, 11), (627, .1)]; h.m.lathe(h.at(h.cx, 224, 105), (1, 0, 0), [((x-h.cx)*h.s, w*h.s) for x, w in prof], 8, lambda q, n: turn(q, n) if abs(n.x) < .7 else rust(q, n))
