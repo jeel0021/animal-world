@@ -96,6 +96,17 @@ def straight(rgb, path, width):
     g = np.gradient(c, axis=0); g = np.stack([np.convolve(np.pad(g[:, i], 6, 'edge'), np.ones(13)/13, 'valid') for i in (0, 1)], 1); g /= np.linalg.norm(g, axis=1)[:, None]; o = np.arange(int(width))-(width-1)/2
     return sample(rgb, c[None, :, 0]-g[None, :, 1]*o[:, None], c[None, :, 1]+g[None, :, 0]*o[:, None])
 
+def rolled(rgb, views, y0, y1, R, wide, soft=16, start=0):
+    """Group 3. The wall of a round tower rolled out flat. views: the middle column of each picture of it, a quarter of the round each, from 45 degrees left of the front. R(rows): its radius. soft: width of the seams, 0 for none. start: degrees to turn the sheet, so its ends fall on an edge of the wall."""
+    y = np.arange(y0, y1+1.)[:, None]; q = wide//len(views); out = []
+    for x in views: p = np.radians((np.arange(-soft, q+soft)+.5)/q*90-45); out.append(sample(rgb, x+R(y)*np.sin(p)[None], y+0*p))
+    if soft:
+        for c in out: k = c.mean((0, 2)); k = np.convolve(np.pad(k, 12, 'edge'), np.ones(25)/25, 'valid'); c *= (k.mean()/k)[None, :, None]
+        f = np.linspace(0, 1, 2*soft)[None, :, None]; old = [c.copy() for c in out]
+        for i, c in enumerate(out): j, k = old[i-1], old[(i+1) % len(out)]; c[:, :2*soft] = old[i][:, :2*soft]*f+j[:, -2*soft:]*(1-f); c[:, -2*soft:] = old[i][:, -2*soft:]*(1-f)+k[:, :2*soft]*f
+        out = [c[:, soft:-soft] for c in out]
+    return np.roll(np.clip(np.concatenate(out, 1), 0, 1), -round(q*start/90), 1)
+
 class Works(Hull):
     """Group 3. A building whose stairs, rails and pipes are real. ready(rgb) gets the picture in memory before it goes on the atlas: it heals the places where such a part was drawn and may return
     more sheets of paint cut out of the same picture, name -> (rows of colour, detail). views: size of the two plain views on the atlas, small when the sheets carry the wall. roof(rgb): the same healing for the top picture, over: its size."""
@@ -131,7 +142,7 @@ class Works(Hull):
     def rod(self, a, b, thick, paint, sides=4):
         """A straight round bar without ends."""
         self.pipe([a, b], thick/2, sides, paint)
-    def pipe(self, path, r, sides, paint, caps=False): self.m.tube([self.at(*p) for p in path], r*self.s, sides, paint, caps)
+    def pipe(self, path, r, sides, paint, caps=False): self.m.tube([self.at(*p) for p in path], [q*self.s for q in r] if isinstance(r, list) else r*self.s, sides, paint, caps)
     def skin(self, r, phi, n):
         """Radius of a wall of n flat sides at an angle, so parts end inside it."""
         return r*math.cos(math.pi/n)/math.cos(math.radians((phi % (360/n))-180/n))
@@ -198,13 +209,62 @@ class Works(Hull):
         for a in np.linspace(phis[0]+.5, phis[-1], post): u = float(np.interp(a, phis, rows)); self.rod(self.ring(x, d, r1-3, a, u), self.ring(x, d, r1-3, a, u-high), thick, rail, 3)
 
 def lighthouse():
-    h = Hull('Lighthouse', 'lighthouse', 'lighthouse', 25, wall=937)
-    shaft(h, 464, 131, [(990, 155), (912, 145), (905, 135), (322, 92),
-        (291, 111), (284, 123), (269, 123), (266, 78), (215, 78),
-        (211, 66), (133, 66), (128, 76), (100, 54), (76, 14), (55, 12), (12, 2)],
-        14, 1009, 84)
-    h.solid(354, 574, 291, 20, 242)
-    h.solid(398, 530, 100, 65, 197, 291)
+    X, D = 464, 133; r = lambda y: float(np.interp(y, [315, 909], [91.5, 136.5])); base = [(990, 155), (966, 154), (964, 150), (938, 149), (936, 146), (914, 144.5), (909, 136.5)]; R = lambda y: np.interp(y, [315, 909, 914, 936, 938, 964, 966, 990], [91.5, 136.5, 144.5, 146, 149, 150, 154, 155])
+    def ready(rgb):
+        raw = rgb.copy(); more = dict(stone=(raw[978:989, 428:500], 1), red=(raw[596:650, 370:436], 1), step=(raw[965:976, 432:498], 1), gate=(raw[805:991, 396:534], 1), pane=(raw[318:782, 437:492], 1), cap=(raw[36:320, 380:548], 1.3))
+        heal(rgb, (396, 800, 533, 992), 606, raw, None, 2)
+        for x in (464, 1070):
+            for a, b in ((318, 410), (434, 528), (556, 648), (686, 780)): heal(rgb, (x-28, a, x+28, b), -54, None, None, 3)
+        for a, b, k in ((221, 230, 9), (242, 252, 9)): heal(rgb, (440, a, 492, b), (0, k), None, None, 1)
+        more['wall'] = (rolled(rgb, (464, 1070), 316, 990, R, round(math.pi*140), 16, 11.25), 1); more['glass'] = (rolled(raw, (464,), 121, 211, lambda y: 68+0*y, 106, 0), 1.5); more['rim'] = (rolled(raw, (464,), 267, 287, lambda y: 122+0*y, 190, 4, 11.25), 1)
+        p = np.radians(np.linspace(-15, 15, 38)); y = np.arange(211, 266.)[:, None]; more['drum'] = (sample(rgb, 464+73*np.sin(p)[None], y+0*p), 1.2); return more
+    h = Works('Lighthouse', 'lighthouse', 'lighthouse', 25, wall=937, ready=ready, views=.12, over=.8); n = 16; ph = [i*360/n-180+11.25 for i in range(n+1)]; P = lambda q, p, y: h.at(*h.ring(X, D, q, p, y)); stone, red, step = h.grain('stone'), h.grain('red'), h.grain('step')
+    def band(q, y, r1, z, name, y0, per=180, n=n, off=11.25):
+        """One course of the round wall, painted from a rolled sheet that repeats every `per` degrees."""
+        w, hi = h.A.at[name][6:8]
+        for i in range(n): a, b = i*360/n-180+off, (i+1)*360/n-180+off; u = ((a+45-off) % per)/per*w; v = u+w*(360/n)/per; h.quad([P(q, a, y), P(q, b, y), P(r1, b, z), P(r1, a, z)], name, [(u, y-y0), (v, y-y0), (v, z-y0), (u, z-y0)])
+    for (y, q), (z, e) in zip(base, base[1:]): band(q, y, e, z, 'wall', 316)
+    for y, z in ((909, 618), (618, 316)): band(r(y), y, r(z), z, 'wall', 316)
+    h.m.face([P(155, p, 990) for p in ph[:0:-1]], h.dark, True)
+    # The gallery on its brackets
+    band(r(316), 316, 92, 287, 'wall', 316+0) if False else [h.m.face([P(r(316), a, 316), P(r(316), b, 316), P(92, b, 287), P(92, a, 287)], red) for a, b in zip(ph, ph[1:])]
+    under = [h.m.face([P(92, a, 287), P(92, b, 287), P(118, b, 287), P(118, a, 287)], step, True) for a, b in zip(ph, ph[1:])]
+    band(118, 287, 119, 281, 'rim', 267, 90); band(119, 281, 122, 280, 'rim', 267, 90); band(122, 280, 122, 267, 'rim', 267, 90)
+    floor = h.disc(X, D, 1153, 242, [(0, 0), (73, 119), (122, 141)]); [h.m.face([P(122, a, 267), P(122, b, 267), P(71.6, b, 267), P(71.6, a, 267)], floor, True) for a, b in zip(ph, ph[1:])]
+    for i in range(16):
+        p = i*22.5; w = 8; q = math.radians(p); o, t = V((math.sin(q), -math.cos(q), 0)), V((math.cos(q), math.sin(q), 0)); c = h.at(X, 0, D); c.z = 0; pt = lambda e, k, y: c+(o*k+t*e)*h.s+V((0, 0, (h.g-y)*h.s))
+        prof = [(116, 286.5), (112, 297), (101, 305), (99, 317)]
+        for (k, y), (l, z) in zip(prof, prof[1:]): h.m.face([pt(-w, l, z), pt(w, l, z), pt(w, k, y), pt(-w, k, y)], lambda q, n, y=y, z=z: [h.A.uv('cap', X+e-380, v-38) for e, v in ((-w, z), (w, z), (w, y), (-w, y))], True)
+        for e in (-w, w): f = [pt(e, k, y) for k, y in prof]+[pt(e, 89.6, 317), pt(e, 89.6, 286.5)]; h.m.face(f if e < 0 else f[::-1], stone, True)
+        h.m.face([pt(-w, 89.6, 317), pt(w, 89.6, 317), pt(w, 99, 317), pt(-w, 99, 317)], stone, True)
+    k = [15+30*i for i in range(13)]
+    for i in range(12):
+        x, y, d = h.ring(X, D, 114, k[i], 268); h.rod((x, y, d), (x, 221, d), 6, red); h.m.lathe(h.at(x, 223, d), (0, 0, 1), [(0, .02), (6*h.s, 5.5*h.s), (11*h.s, .001)], 4, red)
+    for y in (228, 248): h.pipe([h.ring(X, D, 114, p, y) for p in k], 1.9, 3, red)
+    # Lantern, dome, ball and spike
+    band(73, 267, 73, 217, 'drum', 211, 30, 12, -15); band(73, 217, 75, 215, 'drum', 211, 30, 12, -15); band(75, 215, 75, 209, 'glass', 121, 90, 12) if False else [h.m.face([P(q, a*30-15, y), P(q, a*30+15, y), P(e, a*30+15, z), P(e, a*30-15, z)], red, True) for q, y, e, z in ((75, 215, 75, 209), (75, 209, 68, 209), (68, 135, 76, 133), (76, 133, 76, 122)) for a in range(12)]
+    for i in range(12):   # each pane is a 30 degree slice of the picture, the lamp stands in the middle one
+        a = i*30-15; j = (i % 3)-1; j = j if i % 3 != 2 else 1; u = [(math.sin(math.radians(v))*68+464) for v in ((-16.5, 17.5) if i % 3 == 0 else (17.5, 48) if i % 3 == 1 else (-47, -16.5))]; h.m.face([P(68, a, 209), P(68, a+30, 209), P(68, a+30, 135), P(68, a, 135)], lambda q, n: [h.A.uv('cap', e[0]-380, e[1]-36) for e in ((u[0], 206), (u[1], 206), (u[1], 134), (u[0], 134))], True)
+    dome = h.disc(X, D, 1153, 242, [(0, 0), (15, 28), (38, 62), (56, 92), (68, 110), (76, 114)]); prof = [(76, 122), (68, 121), (62, 108), (49, 93), (31, 82), (15, 77)]
+    for (q, y), (e, z) in zip(prof, prof[1:]): [h.m.face([P(q, i*30-15, y), P(q, i*30+15, y), P(e, i*30+15, z), P(e, i*30-15, z)], dome) for i in range(12)]
+    h.m.lathe(h.at(X, h.g, D), (0, 0, 1), [((h.g-y)*h.s, q*h.s) for y, q in ((78, 16), (73, 15), (71, 8), (65, 8), (60, 12), (53, 13), (46, 10), (41, 3))], 8, lambda q, n: [h.A.uv('cap', 84+max(-12, min(12, ((p.x/h.s) if abs(n.y) >= abs(n.x) else (p.y/h.s-D)))), h.g-p.z/h.s-36) for p in q]); h.pipe([(X, 42, D), (X, 12, D)], [2.4, .5], 4, red)
+    # Windows with their stone frames on all four sides
+    for p in (0, 90, 180, 270):
+        q = math.radians(p); o, t = V((math.sin(q), -math.cos(q), 0)), V((math.cos(q), math.sin(q), 0)); c = h.at(X, 0, D); c.z = 0
+        for top, foot in ((323, 403), (441, 523), (562, 643), (692, 775)):
+            if p == 0 and foot > 800: continue
+            line = [(-24, foot), (24, foot), (24, foot-10), (22, foot-12), (22, top+17), (11, top+2), (-11, top+2), (-22, top+17), (-22, foot-12), (-24, foot-10)]; line = [line[i] for i in (0, 1, 2, 4, 5, 6, 7, 9)]
+            f, b = [[c+(o*(r(foot)*.9808+(4 if a else -.1-max(0, abs(e)-r(y)*.195)*.4))+t*e)*h.s+V((0, 0, (h.g-y)*h.s))-o*h.s*(foot-y)*.0757 for e, y in line] for a in (1, 0)]
+            h.m.face(f, lambda q, n: [h.A.uv('pane', 27.5+e*.96, y+(1 if y < foot-30 else -1)-318) for e, y in line], True)
+            for i in range(8): j = (i+1) % 8; h.m.face([b[i], b[j], f[j], f[i]], stone, True)
+    # The portal: steps, jambs, arch, keystone and the door set back
+    face = lambda q, n: [h.A.uv('gate', h.cx+p.x/h.s-396, h.g-p.z/h.s-805) for p in q]; box = lambda x0, x1, y0, y1, d0, d1: h.box(x0, x1, y0, y1, d0, d1, stone, face)
+    box(399, 530, 977, 990, -48, 0); box(405, 523, 964, 978, -35, 0)
+    for a, b, s in ((413, 432, 0), (498, 517, 0)): box(a, b, 850, 943, -24, 14); box(a-3, b+2, 942, 965, -27, 14); box(a-(6 if a < 464 else 1), b+(1 if a < 464 else 5), 834, 856, -29, 14)
+    outer, inner = [(417, 835), (434, 821), (453, 815), (476, 815), (495, 821), (512, 835)], [(431, 853), (440, 845), (455, 839), (473, 839), (489, 845), (498, 853)]
+    for i in range(5): g = [inner[i], inner[i+1], outer[i+1], outer[i]]; f, k = [[h.at(*p, d) for p in g] for d in (-24, 10)]; h.m.face(f[::-1], face, True); h.m.face(k, stone, True); [h.m.face([f[j], f[(j+1) % 4], k[(j+1) % 4], k[j]], stone, True) for j in range(4)]
+    box(453, 476, 809, 830, -29, 14); h.m.face([h.at(x, y, -18.5) for x, y in [(431.4, 964.5), (498.6, 964.5), (498.6, 852.5), (489.3, 844.4), (473, 838.4), (455, 838.4), (439.7, 844.4), (431.4, 852.5)]], face, True)
+    h.solid(354, 574, 291, 20, 242); h.solid(398, 530, 100, 65, 197, 291); h.solid(399, 530, 964, -35, 10); h.solid(399, 530, 977, -48, -35)
     return h
 
 def chimney():
