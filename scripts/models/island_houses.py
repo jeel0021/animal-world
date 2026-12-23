@@ -3574,18 +3574,21 @@ def airliner():
         y = sum(p.y for p in q)/len(q)/s
         if y < 72 and n.y < -.3 and abs(n.x) < .72: return nose(q)
         if n.y > .8: return [h.A.uv('back', 305-p.x/s*.75, 545+(h.g-p.z/s-528)*.67) for p in q]
-        if y > 740 and n.z < -.42:
-            return [h.A.uv('under', 288+p.x/s*.56, 5+p.y/s*.967) for p in q]
+        if y > 650 and abs(n.x) > .53: return h.side(q, n)
+        if y > 740 and n.z < 0:
+            return [h.A.uv('under', 288+p.x/s*.6, 5+p.y/s*.956) for p in q]
         if n.z < -.66: return below(q)
-        if y > 740 and abs(n.x) > .60:
-            return [h.A.uv('left' if n.x < 0 else 'side', (1511-p.y/s if n.x < 0 else 637+p.y/s), min(h.g-p.z/s, 567-max(0, p.y/s-796)*.5)) for p in q]
         if abs(n.x) > .6 or y < 69: return h.side(q, n)
         return (above(q) if 87 < y < 660 else skin(q, n)) if n.z > 0 else belly(q, n)
     st = [(637.5, 562, 572, 5, 2), (643, 550, 583, 17, 2), (658, 536, 592, 30, 2), (680, 519, 598, 40, 2), (706, 505, 602, 48, 2), (742, 499.5, 604.5, 52, 2), (1236, 499.5, 604.5, 52, 2), (1300, 499.5, 597, 49, 2), (1370, 501, 582, 40, 2), (1440, 507, 562, 26, 2), (1489, 515, 540, 11, 2)]
     outward(h, hull_rings(h, st, 16), body, smooth=True)
     for (a, y, z, r, _), (b, yy, zz, rr, _) in zip(st, st[1:]): h.solid(h.cx-r, h.cx+r, min(y, yy), a-h.w, b-h.w, max(z, zz))
     # the belly fairing between the wings
-    outward(h, [[h.at(307+x*k, 562+(y-562)*u, d) for x, y in ((-51, 562), (-50.5, 590), (-38, 607), (38, 607), (50.5, 590), (51, 562))] for d, k, u in ((258, .7, .4), (278, .9, .8), (302, 1, 1), (490, 1, 1), (514, .9, .8), (532, .7, .4))], lambda q, n: h.side(q, n) if abs(n.x) > .5 else below(q) if n.z < -.5 else belly(q, n))
+    arc = [(-49, 562), (-46, 583), (-40, 596), (-27, 604), (0, 608),
+           (27, 604), (40, 596), (46, 583), (49, 562)]
+    fair = [(258, .28, .68), (302, .85, .94), (366, 1, 1), (473, 1, 1), (532, .48, .67)]
+    outward(h, [[h.at(307+x*k, 562+(y-562)*u, d) for x, y in arc] for d, k, u in fair],
+            lambda q, n: below(q) if n.z < -.5 else belly(q, n), True, True, True)
     def tyre(x, d, radius, half, px, py):
         # Nine tread facets, with each shoulder meeting the hub on its own side.
         def rubber(q, n):
@@ -3619,7 +3622,9 @@ def airliner():
     foil([(16, 519, 735, 836, 10), (117, 508.5, 840, 874, 4)], ((16, 117), (38, 234)), ((16, 117), (294, 198)), ((16, 117), (189, 149)))
     for o in (1, -1):
         outward(h, [[h.at(307+o*(x+a*w), y, d) for d, a in ((e, 0), ((e+f)/2, 1), (f, 0), ((e+f)/2, -1))] for x, y, e, f, w in ((271, 546, 541, 592, 2.5), (276, 542, 553, 596, 2.4), (279, 532, 572, 599, 1.8), (282, 519, 588, 602, 1.2))], orange)
-        for x, y, d, l in ((177, 556, 462, 66), (232, 551, 520, 56), (92, 566, 432, 56)): h.pipe([(307+o*x, y+1, d), (307+o*x, y+4, d+l*.35), (307+o*x, y-2, d+l)], [2, 5, .8], 4, belly, True)
+        # The first ring lies inside the wing and the housings follow the local chord.
+        for x, y, d, l in ((177, 553, 481, 78), (232, 549, 528, 64), (92, 561, 456, 71)):
+            h.pipe([(307+o*x, y, d), (307+o*x, y+4, d+l*.39), (307+o*x, y+2, d+l)], [2, 4, .6], 4, belly, True)
         # engine: cowl with a lip, fan, core and pylon
         x = 307+o*129.5; c = 600; at = h.at(x, c, 293)
         def cowl(q, n, x=x, o=o):
@@ -3646,8 +3651,8 @@ def airliner():
             h.rod((x-9, 639, d), (x+9, 639, d), 5, metal, 4)
             for w in (-12, 12): tyre(x+w, d, 14.5, 6.5, px, 639)
     # fin
-    F = [(1330, 499.5), (1365, 484), (1384, 468), (1449, 377), (1458, 371.5), (1493, 371.5), (1458, 512), (1340, 508)]; half = lambda y: float(np.interp(y, (371, 500), (1.6, 6)))
-    outward(h, [[h.at(307+o*half(y), y, c-637) for c, y in F] for o in (-1, 1)], lambda q, n: h.side(q, n) if abs(n.x) > .6 else aft(q) if n.y > .4 else [h.A.uv('front', h.cx+p.x/s*.8, 373+(h.g-p.z/s-371)*.78) for p in q] if n.y < 0 and n.z < .9 else skin(q, n))
+    F = [(1325, 502), (1365, 484), (1384, 468), (1449, 377), (1458, 371.5), (1493, 371.5), (1458, 522), (1340, 514)]; half = lambda y: float(np.interp(y, (371, 465, 510), (1.6, 5.5, 2.5)))
+    outward(h, [[h.at(307+o*half(y), y, c-637) for c, y in F] for o in (-1, 1)], lambda q, n: h.side(q, n) if abs(n.x) > .6 else aft(q) if n.y > .4 else [h.A.uv('front', h.cx+p.x/s*.8, 373+(h.g-p.z/s-371)*.72) for p in q] if n.y < 0 else skin(q, n))
     # nose gear with its two doors
     h.pipe([(307, 598, 109), (307, 642, 109)], [4, 2.6], 6, metal); h.box(299, 315, 640, 644, 107, 111, metal); h.rod((307, 622, 109), (307, 602, 128), 3, metal, 4)
     for o in (1, -1): tyre(307+o*8.5, 109, 11.5, 4.5, 746, 642); h.box(307+o*11-1, 307+o*11+1, 600, 614, 97, 122, skin, None, h.side)
