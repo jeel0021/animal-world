@@ -40,7 +40,7 @@ def wheel(c, name, socket):
     for i in range(18):   # spokes: thin blades seen from both sides
         a = 2*math.pi*i/18; b = a+(.34 if i % 2 else -.34); x = .026 if i % 4 < 2 else -.026; p = c+V((x, math.sin(b)*r*.28, math.cos(b)*r*.28)); q = c+V((x*.3, math.sin(a)*r*.76, math.cos(a)*r*.76)); t = (q-p).cross(V((1, 0, 0))).normalized()*.0028
         steel = lambda pts, n: [A.uv('wheel', 122+i_*2, 200) for i_ in range(len(pts))]
-        m.face([p-t, p+t, q+t, q-t], steel, True); m.face([q-t, q+t, p+t, p-t], steel, True)
+        o = (p-q).cross(t).normalized()*.0005; m.face([e+o for e in (p-t, p+t, q+t, q-t)], steel, True); m.face([e-o for e in (q-t, q+t, p+t, p-t)], steel, True)   # apart, or welding drops one side
     s = pivot('Spin_'+name, c, socket); m.build('Wheel_'+name, M, s, c); return m.tris
 def fender(c, r, a0, a1, half, inner, crop, shell, m):
     """Mudguard: a curved strip around the wheel. Angles in degrees, 0 is up, forward is positive."""
@@ -51,7 +51,7 @@ def fender(c, r, a0, a1, half, inner, crop, shell, m):
         u = lambda pts, _: [A.uv(crop, cx+p.x/half*hw, y0+(y1-y0)*((math.degrees(math.atan2(-(p.y-c.y), p.z-c.z))-a0)/(a1-a0)*2 % 1.0001)) for p in pts]
         for j in range(5):
             q = [rings[i][j], rings[i+1][j], rings[i+1][j+1], rings[i][j+1]]; f = u if 0 < j < 4 else side
-            m.face(q, f); m.face([p-(p-c).normalized()*.004 for p in q[::-1]], lambda pts, _: [A.uv('side', 700, 560)]*len(pts))
+            m.face(q[::-1], f); m.face([p-(p-c).normalized()*.004 for p in q], lambda pts, _: [A.uv('side', 700, 560)]*len(pts))
     m.edge = Mesh.edge   # the stripes run along the guard, so nothing is folded here
 
 root = pivot('Motorcycle', (0, 0, 0)); rear, fr = at(*REAR), at(*FRONT); head = at(1032, 330)

@@ -2,13 +2,13 @@
 blender -b --factory-startup --python-exit-code 1 -P scripts/models/check_model.py -- <folder>/<Name>
 Opens the .blend when there is one, otherwise the game model itself (heroes and old imports, which have no mask to compare). The result is stamped in quality.json.
 Writes tmp/check_<Name>.png: the UV layout on the atlas, then every corner in its paint and again with bad faces marked.
-Red: paint taken from the studio background. Orange: paint pulled long in one direction. Violet: paint that leans on an upright wall. Blue: an open edge with nothing behind it."""
+Red: paint taken from the studio background. Orange: paint pulled long in one direction. Violet: paint that leans on an upright wall. Blue: an open edge with nothing behind it. Green: a wall that faces inwards, in the game it is a hole."""
 import bpy, math, sys
 import numpy as np
 from pathlib import Path
 from mathutils import Vector as V
 from mathutils.bvhtree import BVHTree
-root = Path.cwd(); sys.path.insert(0, str(root/'scripts/models')); import quality
+root = Path.cwd(); sys.path.insert(0, str(root/'scripts/models')); import quality, inside_out
 folder, name = sys.argv[-1].split('/'); src = root/f'blender/{folder}/{name}.blend'; built = folder != 'heroes' and src.exists()
 if built: bpy.ops.wm.open_mainfile(filepath=str(src)); built = name+'_MASK' in bpy.data.images
 if not built:
@@ -64,9 +64,12 @@ for v in count.values():
         j, a, b = v[0]; mid = (V_[a]+V_[b])/2; near = [q for q in tree.find_nearest_range(mid, tol) if q[2] != j]
         if not near and (V_[a]-V_[b]).length > size*.01: gaps.append((V_[a], V_[b])); length += (V_[a]-V_[b]).length
 worst.sort(key=lambda q: -q[0]); a, b = back/total*100, pulled/total*100; sheets = 'transparency' in (root/f'assets/{folder}/{name}.tres').read_text() if (root/f'assets/{folder}/{name}.tres').exists() else False   # leaves and nets are open sheets
-lean = lean/total*100; ok = a < .4 and b < 4 and lean < 1 and (sheets or length < 15)
-print(f'CHECK {name} {"PASSED" if ok else "FAILED"}: {a:.2f}% of the surface shows background, {b:.1f}% is pulled long, {lean:.1f}% leans, {length:.2f} m of open edge')
-quality.stamp(name, bool(ok), f'background {a:.2f}%, pulled {b:.1f}%, leaning {lean:.1f}%, open edge {length:.2f} m')
+two = any('cull_mode = 2' in p.read_text() for p in (root/f'assets/{folder}').glob('*.tres')); inward, holes = (0, []) if two else inside_out.wrong(V_, tree); owner = [(o, f) for o in obs for f in o.data.polygons]
+for j in holes:
+    for k in owner[j][1].loop_indices: owner[j][0].data.color_attributes['Mark'].data[k].color = (0, .8, .1, 1)
+lean = lean/total*100; ok = a < .4 and b < 4 and lean < 1 and inward < 1 and (sheets or length < 15)
+print(f'CHECK {name} {"PASSED" if ok else "FAILED"}: {a:.2f}% of the surface shows background, {b:.1f}% is pulled long, {lean:.1f}% leans, {inward:.1f}% faces inwards, {length:.2f} m of open edge')
+quality.stamp(name, bool(ok), f'background {a:.2f}%, pulled {b:.1f}%, leaning {lean:.1f}%, inwards {inward:.1f}%, open edge {length:.2f} m')
 if len(obs) > 6 and built: print('   by object, background and pulled in cm2:', ', '.join(f'{q[0]} {q[1][0]*1e4:.0f}/{q[1][1]*1e4:.0f}' for q in sorted(marks.items(), key=lambda q: -sum(q[1]))[:14]))
 for w in worst[:6]: print(f'   {w[1]:10} {w[2]:14} at {tuple(round(c, 2) for c in bpy.data.objects[w[2]].matrix_world @ w[3])} {w[0]*1e4:.0f} cm2')
 # pictures

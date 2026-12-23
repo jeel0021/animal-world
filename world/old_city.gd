@@ -37,6 +37,7 @@ const NORTH := PI
 const WEST := -PI / 2.0
 
 ## name: width along the street
+const Cover := preload("res://world/cover.gd")
 const HOUSES := {"shop_house/ShopHouse": 5.4, "sweet_shop/SweetShop": 7.2, "garage/Garage": 8.8, "apartment/Apartment": 9.0, "haveli/Haveli": 9.4}
 const SURFACES := {"Asphalt": 7.0, "Paving": 4.0, "Dirt": 6.0, "Grass": 5.0}  ## metres one picture covers
 const SOLID := ["Barrier", "Bench", "FruitStand", "HandCart", "WaterPot", "OilDrum", "TyreStack", "FoldingTable", "Transformer", "Charpoy", "Bin", "Drum", "AirCooler", "HandPump", "TulsiPot", "LeafPot", "BushPot", "Rocks", "Sacks", "VegCrate"]
@@ -46,6 +47,7 @@ var lamps: Array[OmniLight3D] = []
 
 var _body := StaticBody3D.new()
 var _cells := {}
+var _hiding := []  ## buildings that hide what stands behind them
 var _patches := SurfaceTool.new()  # ground shadows
 var _wires := PackedVector3Array()
 var _rnd := RandomNumberGenerator.new()
@@ -63,6 +65,9 @@ func _ready() -> void:
 	_green()
 	_loose()
 	_commit()
+	var cover := Cover.new()
+	cover.build_few(_hiding)
+	add_child(cover)
 
 
 # ---------- ground
@@ -227,6 +232,7 @@ func _house(house: String, at: Vector3, yaw: float) -> void:
 	part.transform = place
 	part.visibility_range_end = FAR
 	add_child(part)
+	_hiding.append([house.get_slice("/", 0), place])
 	for solid: CollisionShape3D in scene.find_children("*", "CollisionShape3D", true, false):
 		var shape := CollisionShape3D.new()
 		shape.shape = solid.shape
