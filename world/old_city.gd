@@ -74,6 +74,8 @@ static func surface_at(x: float, z: float) -> String:
 		return "Paving"
 	if x > 6.0 and x < 34.0 and z < -24.0 and z > -120.0 or x < -6.0 and x > -16.0 and z < -24.0 and z > -120.0 or absf(x) < 32.0 and z >= -30.0 and z < 40.0 or x >= 46.0 and x < 58.0:
 		return "Dirt"
+	if x < -34.0 or x > 60.0 or z < -130.0 or z > 44.0:
+		return "Paving"  # the lanes of the island's Old City
 	return "Grass"
 
 
@@ -89,7 +91,7 @@ static func place(at: Vector3) -> String:
 		return "Old square"
 	if absf(at.x) < 8.0 and at.z < -26.0 and at.z > -120.0:
 		return "Bazaar"
-	return "Outskirts"
+	return "Old City"
 
 
 ## Squares of the same surface in a row become one strip, so the ground has no overlaps and few triangles.
@@ -186,19 +188,8 @@ func _main_road() -> void:
 		_put(spot)
 
 
-## Trees and grass round the block. The outer ring hides the edge of the world.
+## Trees and grass inside the block.
 func _green() -> void:
-	var kinds := ["Neem", "Gulmohar", "Neem", "Palm", "Banyan"]
-	for i in 64:
-		var a := TAU * i / 64.0
-		var far := HALF - 9.0 - _rnd.randf() * 14.0
-		var at := Vector3(cos(a) * far * 1.18, 0.0, sin(a) * far * 1.18).clamp(Vector3(-140.0, 0.0, -140.0), Vector3(140.0, 0.0, 140.0))
-		if surface_at(at.x, at.z) == "Grass":
-			_put([kinds[i % 3], at.x, at.z, _rnd.randf() * TAU, 0.0, _rnd.randf_range(0.9, 1.35)])
-	for i in 46:
-		var at := Vector3(_rnd.randf_range(-120.0, -24.0), 0.0, _rnd.randf_range(-110.0, 110.0)) if i % 2 == 0 else Vector3(_rnd.randf_range(62.0, 125.0), 0.0, _rnd.randf_range(-110.0, 110.0))
-		if surface_at(at.x, at.z) == "Grass" and not (at.x > -34.0 and at.z > -20.0 and at.z < 44.0):
-			_put([kinds[i % 5], at.x, at.z, _rnd.randf() * TAU, 0.0, _rnd.randf_range(0.85, 1.2)])
 	for i in 9:
 		_put([["Neem", "Palm", "Gulmohar"][i % 3], 20.0 + _rnd.randf_range(-3.0, 3.0), -34.0 - i * 9.5, _rnd.randf() * TAU])
 	for i in 240:

@@ -19,6 +19,17 @@ The lead agent gives out these tasks, checks every result again and merges it. A
 
 **The report**, at the end: branch and last commit, a table with every item (triangles, size in metres, background %, stretched %, looked at yes or no, state), what is open, what you need from others.
 
+## Testers
+
+A tester plays the app that is already installed on the emulator and reports what is wrong. Rules 1, 10 and 12 hold, and these replace the rest:
+
+1. Change nothing: no code, assets, docs, checks or git. No build, install, download or push. Write only to `tmp/`.
+2. Drive the app only by touch through `agent-device`. `adb` is only for reading logs.
+3. Keep the emulator only for the time of the task. Stop when the lead asks for it back.
+4. A fault counts when it is seen twice, or once with a picture or log line. Give for each: place, exact steps, what should happen, what happened, picture path, log line.
+5. Never write PASS for something you did not do in this run. Copy the last lines of every script as they are.
+6. Do not guess the cause and do not suggest that a fault is normal. The lead decides.
+
 ## A · Buildings
 
 Owns `scripts/models/hull.py`, `scripts/models/island_houses.py`, and `assets/<name>/` and `blender/<name>/` for its buildings.

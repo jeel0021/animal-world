@@ -13,7 +13,7 @@ func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	material_override = paint()
-	custom_aabb = AABB(Vector3(-200.0, -5.0, -200.0), Vector3(400.0, 30.0, 400.0))
+	custom_aabb = AABB(Vector3.ONE * -4000.0, Vector3.ONE * 8000.0)  # the whole island, whoever is near moves with the player
 	var quad := PlaneMesh.new()
 	quad.size = Vector2.ONE
 	multimesh = MultiMesh.new()

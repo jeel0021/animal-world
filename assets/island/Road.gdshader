@@ -21,6 +21,7 @@ vec3 coat(int kind, vec2 uv, vec2 dx, vec2 dy) {
 }
 
 void fragment() {
+	if (!FRONT_FACING) NORMAL = -NORMAL;  // both sides of a piece carry the same light
 	vec2 dx = dFdx(UV), dy = dFdy(UV);
 	if (UV2.y > 0.5) {
 		ALBEDO = coat(int(UV2.y + 0.5), UV / 4.0, dx / 4.0, dy / 4.0);

@@ -8,15 +8,23 @@ const PATH := "res://assets/island/"
 const TILE := 250.0
 const CHUNK := 500.0  ## far ground pieces
 const CELL := 62.5  ## near things are grouped per cell, so the ones behind the camera cost nothing
-const MEAN := ["#5c7813", "#e0b573", "#714c25", "#5c3a20", "#736251", "#625b28", "#81654b", "#744728", "#45413e", "#bda88e", "#a25b3c", "#7e6c55", "#948115", "#55662e", "#566f14", "#3d6230"]
+const MEAN := ["#5c6f12", "#e0b573", "#4a461a", "#5c3a20", "#736251", "#625b28", "#745e48", "#634326", "#45413e", "#a7a190", "#82664b", "#7e6c55", "#948115", "#55662e", "#566f14", "#3d6230"]
 const SIZE := [4.0, 5.0, 4.0, 5.0, 9.0, 8.0, 4.0, 5.0, 5.0, 6.0, 3.5, 5.0, 4.0, 6.0, 9.0, 9.0]
 const STONE := 9  ## concrete, for bridges
 const BANK := 6
 ## kind of building: model, when it is made. The others stand as plain boxes until then.
-const MODELS := {"shop_house": "shop_house/ShopHouse", "haveli": "haveli/Haveli", "apartment": "apartment/Apartment", "sweet_shop": "sweet_shop/SweetShop", "garage": "garage/Garage"}
+const MODELS := [
+	"shop_house", "haveli", "apartment", "sweet_shop", "garage", "tower_glass", "tower_round",
+	"tower_flats", "office", "mall", "city_shops", "warehouse", "village_house", "village_hut",
+	"farm_barn", "lake_house", "beach_house", "beach_cafe", "hill_lodge", "watch_hut", "hideout",
+	"step_tower", "mahal", "fort_tower", "fort_gate", "city_gate", "dam", "stadium",
+	"factory", "blue_shed", "storage_tank", "chimney", "terminal", "hangar", "control_tower",
+	"lighthouse", "port_crane", "cargo_ship", "airliner", "small_plane", "metro_station",
+]  ## each is assets/<name>/<Name>.glb, a missing one stands as a plain box
 const COLORS := {"shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
 const SETS := ["nature", "wild"]  ## trees far away are pictures from these
 const REACH := [55.0, 85.0, 120.0]  ## metres to which trees are real, for Low, Medium and High
+const HOUSE_REACH := 150.0  ## metres to which small buildings are full models
 const ROCKS := ["CliffTall", "CliffWide", "SeaRock"]  ## seen from everywhere
 ## size of the solid trunk
 const TRUNK := {"Banyan": 1.6, "Neem": 0.6, "Palm": 0.5, "Gulmohar": 0.6, "JungleTree": 1.6, "Pine": 0.6, "Mangrove": 1.0, "Coconut": 0.5}
@@ -221,29 +229,74 @@ func _sort() -> void:
 		_houses[tile].append(i)
 
 
-## Boxes and crowns for the whole island, a few big groups.
+## Light copies of all buildings, joined into one mesh per 500 m, so the whole skyline is a few draws.
 func _far_things() -> void:
-	var paint := StandardMaterial3D.new()
-	paint.vertex_color_use_as_albedo = true
-	paint.roughness = 1.0
-	var cube := BoxMesh.new()
-	var boxes := {}
+	var paint := ShaderMaterial.new()
+	paint.shader = load(PATH + "FarHouse.gdshader")
+	paint.set_shader_parameter("paint", (load("res://assets/far_houses/FarHouses.tres") as StandardMaterial3D).albedo_texture)
+	var looks := {}
+	var scene := (load("res://assets/far_houses/FarHouses.glb") as PackedScene).instantiate()
+	for part: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
+		looks[str(part.name)] = part.mesh.surface_get_arrays(0)
+	scene.free()
+	var cells := {}
 	for i in int(data.houses):
 		var kind: String = data.kinds[int(_built[i * 5])]
-		var size := Vector3(data.sizes[kind][0], data.sizes[kind][2], data.sizes[kind][1])
-		if MODELS.has(kind):
-			size *= Vector3(0.9, 0.93, 0.86)  # hidden inside the real house
-		var turn := Basis(Vector3.UP, _built[i * 5 + 4])
+		if kind == "fort_wall":
+			continue
+		if not looks.has(kind):
+			looks[kind] = _plain_box(Vector3(data.sizes[kind][0], data.sizes[kind][2], data.sizes[kind][1]))
 		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
-		var tint := Color(COLORS.get(kind, "#c9a27a"))
-		var key := Vector2i(floori(at.x / 750.0), floori(at.z / 750.0))
-		if not boxes.has(key):
-			boxes[key] = []
-		boxes[key].append([Transform3D(turn * Basis.from_scale(size), at + turn * Vector3(0.0, size.y / 2.0, -float(data.sizes[kind][1]) / 2.0)), tint.lerp(Color.BLACK, (i * 7 % 10) * 0.016)])
-	for key: Vector2i in boxes:
-		add_child(_group(cube, paint, boxes[key]))
+		var key := Vector2i(floori(at.x / 500.0), floori(at.z / 500.0))
+		if not cells.has(key):
+			cells[key] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
+		var cell: Array = cells[key]
+		var look: Array = looks[kind]
+		var turn := Basis(Vector3.UP, _built[i * 5 + 4])
+		var start: int = cell[0].size()
+		var count: int = look[Mesh.ARRAY_VERTEX].size()
+		cell[0].append_array(Transform3D(turn, at) * (look[Mesh.ARRAY_VERTEX] as PackedVector3Array))
+		cell[1].append_array(Transform3D(turn, Vector3.ZERO) * (look[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+		cell[2].append_array(look[Mesh.ARRAY_TEX_UV])
+		var middle := PackedVector2Array()
+		middle.resize(count)
+		middle.fill(Vector2(at.x, at.z))
+		cell[3].append_array(middle)
+		var tint := PackedColorArray()
+		tint.resize(count)
+		var shade := (Color.WHITE if look[Mesh.ARRAY_TEX_UV][0].x >= 0.0 else Color(COLORS.get(kind, "#c9a27a"))).darkened((i * 7 % 10) * 0.016)
+		shade.a = _real_reach(kind) / 1000.0 if _made(kind) else 0.0
+		tint.fill(shade)
+		cell[4].append_array(tint)
+		for corner: int in look[Mesh.ARRAY_INDEX]:
+			cell[5].append(start + corner)
+	for key: Vector2i in cells:
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		for pair: Array in [[Mesh.ARRAY_VERTEX, 0], [Mesh.ARRAY_NORMAL, 1], [Mesh.ARRAY_TEX_UV, 2], [Mesh.ARRAY_TEX_UV2, 3], [Mesh.ARRAY_COLOR, 4], [Mesh.ARRAY_INDEX, 5]]:
+			arrays[pair[0]] = cells[key][pair[1]]
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		var part := MeshInstance3D.new()
+		part.mesh = mesh
+		part.material_override = paint
+		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(part)
 	_far_trees()
 	_far_rocks()
+
+
+## A box in the size of a building that has no light copy yet. UV -1 tells the shader to use the plain colour.
+func _plain_box(size: Vector3) -> Array:
+	var cube := BoxMesh.new()
+	cube.size = size
+	var look := cube.get_mesh_arrays()
+	look[Mesh.ARRAY_VERTEX] = Transform3D(Basis.IDENTITY, Vector3(0.0, size.y / 2.0, -size.z / 2.0)) * (look[Mesh.ARRAY_VERTEX] as PackedVector3Array)
+	var none := PackedVector2Array()
+	none.resize(look[Mesh.ARRAY_VERTEX].size())
+	none.fill(Vector2(-1.0, -1.0))
+	look[Mesh.ARRAY_TEX_UV] = none
+	return look
 
 
 ## Every tree of the island as a picture that turns to the camera, in groups of 500 m.
@@ -345,12 +398,14 @@ func _group(mesh: Mesh, paint: Material, items: Array, colors := true) -> MultiM
 	var many := MultiMesh.new()
 	many.transform_format = MultiMesh.TRANSFORM_3D
 	many.use_colors = colors
+	many.use_custom_data = colors
 	many.mesh = mesh
 	many.instance_count = items.size()
 	for i in items.size():
 		many.set_instance_transform(i, items[i][0])
 		if colors:
 			many.set_instance_color(i, items[i][1])
+			many.set_instance_custom_data(i, items[i][2])
 	var part := MultiMeshInstance3D.new()
 	part.multimesh = many
 	part.material_override = paint
@@ -691,12 +746,45 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> void:
 	body.add_child(part)
 
 
+## Metres to which a building is drawn as its full model.
+func _real_reach(kind: String) -> float:
+	return HOUSE_REACH if float(data.sizes[kind][2]) < 15.0 else 300.0
+
+
+static func _path(kind: String) -> String:
+	return "res://assets/%s/%s" % [kind, kind.to_pascal_case()]
+
+
+static func _made(kind: String) -> bool:
+	return kind in MODELS and ResourceLoader.exists(_path(kind) + ".glb")
+
+
+## A piece of old wall with teeth on top.
+func _wall_mesh(size: Vector3) -> Mesh:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var blocks := [AABB(Vector3(-size.x / 2.0, -4.0, -size.z), Vector3(size.x, size.y + 3.0, size.z)), AABB(Vector3(-size.x / 2.0, size.y - 1.4, -size.z - 0.25), Vector3(size.x, 0.4, size.z + 0.5))]
+	for i in 4:
+		blocks.append(AABB(Vector3(-size.x / 2.0 + 0.7 + i * size.x / 4.0, size.y - 1.0, -0.8), Vector3(1.7, 1.3 - 0.35 * (i % 3), 0.8)))
+	for b: AABB in blocks:
+		for side: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.UP, Vector3.FORWARD, Vector3.BACK]:
+			var u := Vector3.UP if side.y == 0.0 else Vector3.FORWARD
+			var v := side.cross(u)
+			var middle := b.get_center() + side * b.size / 2.0
+			for corner: Vector2 in [Vector2(-1, -1), Vector2(1, 1), Vector2(1, -1), Vector2(-1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+				var at := middle + (v * corner.x + u * corner.y) * b.size / 2.0
+				_corner(tool, at, Vector2(at.dot(v), -at.dot(u)), Vector2(1.0, STONE + 2), side)
+	return tool.commit()
+
+
 func _look_of(what: String) -> Array:
 	if not _meshes.has(what):
-		if MODELS.has(what):
-			var path: String = "res://assets/" + MODELS[what]
+		if what == "fort_wall":
+			_meshes[what] = [_wall_mesh(Vector3(data.sizes[what][0], data.sizes[what][2], data.sizes[what][1])), _road, 700.0]
+		elif _made(what):
+			var path: String = _path(what)
 			var scene := (load(path + ".glb") as PackedScene).instantiate()
-			_meshes[what] = [(scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, load(path + ".tres"), 170.0]
+			_meshes[what] = [(scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, load(path + ".tres"), _real_reach(what) + 70.0]
 			scene.free()
 		else:
 			_meshes[what] = []
@@ -711,8 +799,8 @@ func _solids_of(what: String, size: float) -> Array:
 	if _solids.has(key):
 		return _solids[key]
 	var out := []
-	if MODELS.has(what):
-		var scene := (load("res://assets/" + MODELS[what] + ".glb") as PackedScene).instantiate()
+	if _made(what):
+		var scene := (load(_path(what) + ".glb") as PackedScene).instantiate()
 		for solid: CollisionShape3D in scene.find_children("*", "CollisionShape3D", true, false):
 			var spot := Transform3D.IDENTITY
 			var up: Node = solid

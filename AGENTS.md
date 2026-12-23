@@ -39,7 +39,7 @@ A script that will be used again goes in `scripts/`. Everything else goes in `tm
 
 **Testing.** Test only the real app on the Android emulator, by touch, as in [testing](doc/testing.md). Do not open Godot or run the game on the Mac to test. This is the author's decision.
 
-**Helpers.** One lead agent plans, checks, tests and merges. Other agents take one task each from [tasks](doc/tasks.md) and keep its rules. Only the lead builds the app, uses the emulator and decides that something is done.
+**Helpers.** One lead agent plans, checks, tests and merges. Builders make assets, testers test the app. Each takes one task from [tasks](doc/tasks.md) and keeps its rules. Only the lead builds the app and decides that something is done. One agent uses the emulator at a time, and a tester uses it only while the lead has handed it over.
 
 **Phases.** Work on one phase of the [plan](doc/plan.md) at a time. Finish it, show the author, and wait for a yes.
 
