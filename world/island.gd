@@ -24,8 +24,10 @@ const MODELS := [
 	"tile_house_a", "tile_house_b", "tile_house_low", "keeper_house", "plant_tower", "tower_spire",
 	"tower_slant", "tower_fins", "tower_slab", "office_wing", "office_small", "civic_hall",
 	"jet_bridge", "air_service", "air_cargo", "fort_wall_broken", "fort_ruin",
+	"cricket_ground", "sea_wall", "city_wall", "city_wall_tower", "temple_tower", "tile_house_c",
+	"plant_block", "pipe_yard", "grey_hall", "tug_boat", "fish_pier",
 ]  ## each is assets/<name>/<Name>.glb, a missing one stands as a plain box
-const COLORS := {"shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
+const COLORS := {"city_wall": "#b08a63", "city_wall_tower": "#a98460", "temple_tower": "#b0764a", "tile_house_c": "#c9824f", "plant_block": "#b5ab9a", "pipe_yard": "#a9a59c", "grey_hall": "#8f9296", "shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
 const SETS := ["nature", "wild"]  ## trees far away are pictures from these
 const REACH := [55.0, 85.0, 120.0]  ## metres to which trees are real, for Low, Medium and High
 const HOUSE_REACH := 150.0  ## metres to which small buildings are full models
@@ -254,7 +256,7 @@ func _far_things() -> void:
 	var list := []
 	for i in int(data.houses):
 		var kind: String = data.kinds[int(_built[i * 5])]
-		if not kind in ["fort_wall", "fort_wall_broken", "jet_bridge"]:
+		if not kind in ["fort_wall", "fort_wall_broken", "jet_bridge", "cricket_ground", "sea_wall", "fish_pier", "tug_boat"]:
 			list.append([kind, Transform3D(Basis(Vector3.UP, _built[i * 5 + 4]), Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3]))])
 	join_far(list)
 	_far_trees()

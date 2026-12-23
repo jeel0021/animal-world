@@ -84,6 +84,12 @@ SPECS = [
     ('air_service',   8,    'flat',    0.55, {}),
     ('air_cargo',     11,   'gable',   0.70, dict(eave=.36)),
     ('fort_ruin',     9,    'flat',    0.50, {}),
+    ('temple_tower',  34,   'stepped', 1.00, dict(tiers=5)),
+    ('tile_house_c',  12,   'gable',   0.70, dict(eave=.3)),
+    ('city_wall',     8,    'flat',    0.40, {}),
+    ('city_wall_tower', 11, 'flat',    0.45, {}),
+    ('plant_block',   28,   'flat',    0.90, {}),
+    ('grey_hall',     10,   'gable',   0.70, dict(eave=.25)),
     ('metro_station', 12,   'open',    0.90, dict(sub='metro')),
 ]
 

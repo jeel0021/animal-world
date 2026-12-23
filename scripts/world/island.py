@@ -68,6 +68,8 @@ ROADS = [   # name, metres wide, points. An earlier road decides the height wher
 ROUND = [((495, 273), 15), ((831, 667), 18), ((806, 473), 14), ((471, 1115), 17), ((136, 673), 17), ((351, 684), 15), ((618, 681), 15), ((484, 812), 13), ((480, 926), 15), ((962, 665), 12)]
 SEA_RIVERS = [(9, [(118, 790), (145, 820), (180, 835), (180, 852), (155, 880), (200, 905), (222, 930), (215, 947), (175, 970), (185, 995), (152, 1025), (137, 1080), (134, 1095)]), (9, [(365, 812), (335, 825), (300, 840), (260, 870), (275, 910), (245, 937), (215, 947)]), (7, [(400, 870), (370, 890), (355, 920), (310, 940), (310, 985), (300, 1005), (275, 1050), (240, 1112), (232, 1165)])]
 STREAMS = [(7, [(622, 92), (636, 105), (640, 135), (645, 160), (637, 195), (632, 215), (621, 240), (627, 270), (632, 292)]), (6, [(240, 357), (255, 378), (280, 387), (277, 398), (255, 402), (255, 418), (300, 423), (350, 423), (377, 440), (370, 455), (352, 470), (377, 488)]), (12, [(690, 458), (675, 480), (650, 505), (625, 535), (606, 555), (600, 566)])]
+TALL = ([0, .13, .22, .31, .40, .50, .60, .72, .83, 1], [-.5, 0, 3, 8, 16, 29, 46, 76, 114, 170])   # grey of the height picture and its metres
+GROUND = 13.0   # height of the cricket ground
 LILIES = [(120, 850, 40, 17), (142, 915, 27, 14), (240, 975, 48, 19), (245, 1033, 30, 12), (355, 822, 24, 11), (350, 855, 24, 9), (285, 890, 20, 12), (160, 965, 14, 11), (300, 945, 20, 9)]
 VILLAGES = [(250, 513, 26, 'village'), (160, 578, 14, 'village'), (312, 600, 32, 'village'), (232, 708, 30, 'village'), (236, 798, 26, 'village'), (555, 332, 24, 'lake'), (822, 325, 24, 'lake'), (765, 470, 24, 'village'), (826, 492, 16, 'lake'), (516, 520, 26, 'village'), (600, 822, 24, 'village'), (875, 372, 10, 'lake'), (340, 1137, 26, 'village'), (432, 1262, 14, 'beach'), (462, 1262, 10, 'beach'), (555, 1307, 18, 'beach'), (930, 540, 12, 'beach'), (947, 700, 14, 'beach'), (944, 790, 10, 'beach')]
 SURFACES = ['grass', 'sand', 'jungle', 'mud', 'rock', 'moss', 'gravel', 'soil', 'asphalt', 'concrete', 'paving', 'stone', 'ripe', 'green', 'tea', 'lily']; S = {n: i for i, n in enumerate(SURFACES)}
@@ -84,15 +86,22 @@ land = keep; d = np.where(land, far_from(~land), -far_from(land)); lake = flood(
 
 # ---------- height
 area = {n: inside(p) for n, p in AREAS.items()}; old = np.hypot(PX-OLD[0], PZ-OLD[1]) < OLD[2]; built = old | area['city'] | area['industry'] | area['airport'] | area['port'] | area['farms']; grey = (np.abs(r-g) < 22) & (np.abs(g-b) < 34) & (r < 185) & land & ~built & ~lake
-stony = blur(grey.astype(float), 18); hills = step(300, 235, PZ); rough = noise(90, 1)+.5*noise(40, 2)
-h = 3+2.5*rough; h = np.where(PZ < 300, h+hills*(24+14*noise(170, 3)), h); h = np.where(area['jungle'], 9+5*rough, h); ground = {'farms': .8, 'city': .6, 'industry': .6, 'airport': 1.0, 'port': -.4, 'wetland': -1.7}
-for n, v in ground.items(): h = np.where(area[n], v+(.25*rough if n in ('farms', 'wetland') else 0), h)
-h = np.where(np.hypot(PX-OLD[0], PZ-OLD[1]) < OLD[2]+8, 0, h); east = step(520, 560, PX)*step(470, 430, PZ)*step(255, 290, PZ); h = h*(1-east)+np.maximum(h, 18+3*rough)*east
-h = blur(h, 26)+stony*np.where(PZ < 300, 26, np.where(PZ > 1080, 13, 9))*(1+.6*noise(30, 4)); fort = np.hypot(PX-535, PZ-107)*3; h = np.maximum(h, np.where(fort < 145, 112, 112-(fort-145)*.40)+4*noise(40, 5)*step(150, 260, fort))
-peak = lambda x, y, top, slope: top-np.hypot(PX-x, PZ-y)*3*slope
-for q in ((350, 65, 78, .5), (300, 150, 66, .42), (670, 60, 82, .55), (735, 115, 60, .5), (585, 175, 74, .5), (170, 165, 46, .4), (880, 235, 44, .45)): h = np.maximum(h, peak(*q)+7*noise(35, 6))
+stony = blur(grey.astype(float), 18); rough = noise(90, 1)+.5*noise(40, 2)
+relief = ROOT/'concept/map/height.png'   # the depth of the map picture as grey: black sea, white the highest top
+grey_h = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', str(relief), '-f', 'rawvideo', '-pix_fmt', 'gray16le', '-'], capture_output=True, check=True).stdout, '<u2').reshape(1536, 1024).astype(np.float32)/65535
+G = blur(sample(np.repeat(grey_h[..., None], 1, 2)[..., 0]), 11)
+h = np.interp(G, *TALL); h = h+rough*np.clip(h*.12, .8, 5)+noise(110, 8)*np.clip(h*.5, 0, 3.5); ridge = lambda m, n: 1-2*np.abs(noise(m, n)); h = h+(ridge(75, 9)*.17+ridge(32, 10)*.10+noise(16, 4)*.035)*np.clip(h-22, 0, 90)   # small hollows and humps the picture is too coarse for
+def flat(where, level, metres):   # flat ground that runs out into the land around it
+    global h
+    t = step(metres, 0, far_from(where)); h = h*(1-t)+level*t
+fields = step(0, 1, blur(area['farms'].astype(float), 25)); q = 2.2; k = np.floor(h/q); terrace = (k+step(.62, 1, h/q-k))*q; h = h*(1-fields)+terrace*fields   # fields lie in broad steps
+works = step(0, 1, blur(area['industry'].astype(float), 20)); q = 5; k = np.floor(h/q); terrace = (k+step(.7, 1, h/q-k))*q; h = h*(1-works)+terrace*works
+h = np.where(area['wetland'], np.minimum(-1.7+.35*rough+np.maximum(h-3, 0)*.5, 9), h); h = blur(h, 7)
+flat(area['airport'], 1.0, 150); flat(area['port'], -.4, 70); flat(np.hypot(PX-748, PZ-757)*3 < 122, GROUND-.25, 60)   # airport, quay and cricket ground
+from_block = np.hypot(np.maximum(np.abs(gx)-BLOCK, 0), np.maximum(np.abs(gz)-BLOCK, 0)); h = h*step(0, 190, from_block)   # the start block lies at 0, the city rises round it
+fort = np.hypot(PX-535, PZ-107)*3; t = step(128, 215, fort+14*noise(25, 11)); h = h*t+106*(1-t)
 soft = lambda a: np.where(stony > .35, 14, 70)*a; coast = step(0, 1, d/np.where(stony > .35, 22, 75)); h = np.where(d > 0, SEA+.25+(h-SEA-.25)*coast, SEA+.25+np.maximum(d*.07, -14)); h = np.where(port, np.maximum(h, -.4), h)
-h = np.where((d > 0) & (to_lake > 0), np.maximum(h, np.where(to_lake < 60, LAKE+1.2+to_lake*.05, -99)), h); dam_low = (PZ > 445) & (PZ < 475) & (PX > 655) & (PX < 730); h = np.where(lake, LAKE-1-np.minimum(far_from(~lake)*.12, 9), h)
+h = np.where((d > 0) & (to_lake > 0), np.maximum(h, (LAKE+1.2+to_lake*.06)*step(190, 110, to_lake)*step(488, 446, PZ)+h*(1-step(190, 110, to_lake)*step(488, 446, PZ))), h); dam_low = (PZ > 445) & (PZ < 475) & (PX > 655) & (PX < 730); h = np.where(lake, LAKE-1-np.minimum(far_from(~lake)*.12, 9), h)
 gorge = step(1, 0, np.abs(PX-(690-(PZ-450)*.72))/26)*step(444, 452, PZ)*step(572, 520, PZ); h = h*(1-gorge)+(2.0)*gorge
 for x, y, a, c in LILIES: h = np.where(((PX-x)/a)**2+((PZ-y)/c)**2 < 1, -2.92, h)
 block = (np.abs(gx) <= BLOCK) & (np.abs(gz) <= BLOCK); h[block] = 0
@@ -162,7 +171,8 @@ kinds, houses, taken = [], [], np.zeros((NZ*2, NX*2), bool)
 SIZE = dict(shop_house=(5.4, 5.3, 8.2), haveli=(9.4, 7, 12), apartment=(9, 8, 14), sweet_shop=(7.2, 5.4, 4.2), garage=(8.8, 7, 5.6), village_house=(9.3, 5.7, 5.2), village_hut=(6.5, 4.2, 4.6), farm_barn=(11, 4.9, 6.4), lake_house=(9.4, 6.6, 7.4), beach_house=(10.1, 5.8, 8.6), beach_cafe=(9, 4.4, 5.5), hill_lodge=(10, 5.4, 8.2), watch_hut=(6.1, 3, 8.5), hideout=(9, 5, 6),
     tower_glass=(36, 22.5, 66), tower_round=(31.3, 19, 54), tower_flats=(23.5, 11.8, 39), office=(22.3, 9.3, 17), mall=(23, 9.3, 13), city_shops=(13, 5.6, 11), stadium=(20, 15.5, 17), factory=(24.2, 19, 11), blue_shed=(20, 9.3, 7.5), storage_tank=(9.3, 9.2, 10.8), chimney=(10, 10, 44), warehouse=(19.6, 8.9, 9), port_crane=(11.1, 13.7, 30), cargo_ship=(17.4, 80, 32.7), containers=(6, 5, 5),
     terminal=(26.7, 12.7, 14.5), hangar=(25.5, 21.7, 13), control_tower=(11.3, 10.9, 30), airliner=(23, 36, 11.6), small_plane=(9.1, 8, 3.7), fort_gate=(23.3, 13, 24), fort_tower=(10, 10, 17), fort_wall=(12, 2.6, 7), city_gate=(21, 12, 24), mahal=(18, 12, 24), step_tower=(11.3, 10.8, 27), dam=(24, 10.5, 22), lighthouse=(8, 8.5, 25), tile_house_a=(6, 6, 8), tile_house_b=(9, 8, 9), tile_house_low=(8, 6, 5), keeper_house=(9, 5.1, 5), plant_tower=(7.1, 7.4, 32),
-    tower_spire=(28.1, 25.7, 95), tower_slant=(22, 17.1, 68), tower_fins=(20, 20, 55), tower_slab=(29.6, 17.6, 48), office_wing=(36.5, 15.5, 30), office_small=(12.7, 12.4, 15), civic_hall=(43.5, 24.1, 11), jet_bridge=(3.2, 15.2, 6), air_service=(15.2, 8.8, 8), air_cargo=(44.5, 17.2, 11), fort_wall_broken=(12, 2.7, 7), fort_ruin=(18, 5.9, 9))   # metres wide, deep and high, as built by scripts/models
+    tower_spire=(28.1, 25.7, 95), tower_slant=(22, 17.1, 68), tower_fins=(20, 20, 55), tower_slab=(29.6, 17.6, 48), office_wing=(36.5, 15.5, 30), office_small=(12.7, 12.4, 15), civic_hall=(43.5, 24.1, 11), jet_bridge=(3.2, 15.2, 6), air_service=(15.2, 8.8, 8), air_cargo=(44.5, 17.2, 11), fort_wall_broken=(12, 2.7, 7), fort_ruin=(18, 5.9, 9),
+    cricket_ground=(174, 174, .8), sea_wall=(6, .5, 1.2), city_wall=(12, 4.2, 8), city_wall_tower=(9, 9, 11), temple_tower=(24, 24, 34), tile_house_c=(10, 8.5, 12), plant_block=(36.4, 13.4, 28), pipe_yard=(12.4, 6.5, 6), grey_hall=(26.1, 11.1, 10), tug_boat=(4.9, 14, 10), fish_pier=(4.6, 16, 8))   # metres wide, deep and high, as built by scripts/models
 def claim(x, z, w, dep, yaw, test=True):
     m = max(w, dep)/2; a = np.arange(-w/2, w/2+2.5, 2.5); c = np.arange(-dep/2, dep/2+2.5, 2.5); u, v = np.meshgrid(a, c); X, Z = x+u*math.cos(yaw)+v*math.sin(yaw), z-u*math.sin(yaw)+v*math.cos(yaw); i, j = ((X-X0)/5).astype(int), ((Z-Z0)/5).astype(int)
     if test and (taken[j, i].any()): return False
@@ -186,14 +196,14 @@ def put(kind, x, z, yaw=0, y=None, force=False, road=3.0):
 W = lambda x, y: tuple(float(v) for v in world((x, y)))
 for x0, x1, z0, z1 in ((-36, 60, -32, 46), (-18, 60, -132, -32), (30, 50, -BLOCK, BLOCK), (-BLOCK, BLOCK, -27, -13)):   # what world/old_city.gd builds itself, and its two roads
     taken[int((z0-Z0)/5):int((z1-Z0)/5)+1, int((x0-X0)/5):int((x1-X0)/5)+1] = True
-for kind, x, y, yaw in [('mahal', 540, 672, 0), ('mahal', 526, 588, 0), ('mahal', 452, 560, 0), ('step_tower', 456, 728, 0), ('mahal', 588, 655, 0)]: put(kind, *W(x, y), yaw, force=True)
+for kind, x, y, yaw in [('mahal', 540, 672, 0), ('mahal', 526, 588, 0), ('mahal', 452, 560, 0), ('temple_tower', 456, 732, 0), ('mahal', 588, 655, 0)]: put(kind, *W(x, y), yaw, force=True)
 ox, oz = W(*OLD[:2])
 for q, r_ in zip(laid, ROADS):   # a gate where the two main roads cross the wall of the Old City
     if r_[0] not in ('west_east', 'north_south'): continue
     far = np.hypot(q[0][:, 0]-ox, q[0][:, 1]-oz)-(OLD[2]*3-4)
     for k in np.flatnonzero(np.sign(far[1:]) != np.sign(far[:-1])): p = q[0][k]; t = q[0][min(k+3, len(far)-1)]-q[0][max(k-3, 0)]; t = t*np.sign(t @ (p-np.array([ox, oz])))/np.linalg.norm(t); put('city_gate', *(p+t*5), math.atan2(*t), y=float(q[1][k])-.03, force=True)
 z = -20-OLD[2]*3   # the Old City: rows of houses back to back, lanes of 6 m between them
-MIX = 'tile_house_b tile_house_a haveli tile_house_a tile_house_b shop_house tile_house_low tile_house_a apartment tile_house_b sweet_shop tile_house_a garage tile_house_b tile_house_low haveli'.split()
+MIX = 'tile_house_b tile_house_a haveli tile_house_a tile_house_b shop_house tile_house_low tile_house_a apartment tile_house_b sweet_shop tile_house_a garage tile_house_b tile_house_low haveli tile_house_c tile_house_b tile_house_c'.split()
 while z < -20+OLD[2]*3:
     for yaw, front in ((0, z), (math.pi, z-17)):
         x = -OLD[2]*3+28; run = 0
@@ -208,7 +218,7 @@ for x, y, rad, style in VILLAGES:
     for _ in range(want*14):
         a, q = rnd.random()*6.283, math.sqrt(rnd.random())*rad; done += put(names[rnd.integers(len(names))], *W(x+q*math.cos(a), y+q*math.sin(a)), rnd.integers(4)*math.pi/2+rnd.normal()*.12)
         if done >= want: break
-for kind, spots in dict(tower_spire=[(741, 550)], tower_slant=[(686, 575), (714, 584)], tower_fins=[(790, 558), (779, 592), (740, 698), (641, 610)], tower_slab=[(646, 718), (640, 574)], office_wing=[(742, 604), (690, 812)], civic_hall=[(724, 655)],
+for kind, spots in dict(plant_block=[(712, 876), (738, 878)], grey_hall=[(700, 962), (752, 1030), (795, 1022)], pipe_yard=[(775, 945), (756, 905), (800, 968)], tower_spire=[(741, 550)], tower_slant=[(686, 575), (714, 584)], tower_fins=[(790, 558), (779, 592), (740, 698), (641, 610)], tower_slab=[(646, 718), (640, 574)], office_wing=[(742, 604), (690, 812)], civic_hall=[(724, 655)],
         tower_glass=[(714, 552), (804, 588), (702, 704)], tower_round=[(757, 700), (775, 640), (672, 640)], tower_flats=[(684, 712), (778, 702), (806, 640), (684, 772), (806, 716)], office_small=[(800, 622), (816, 630), (660, 770), (655, 796), (672, 545), (766, 530), (690, 640), (650, 640), (700, 612)],
         plant_tower=[(762, 880), (806, 857), (744, 872), (790, 940)], keeper_house=[(842, 1398)], air_cargo=[(530, 903)], air_service=[(448, 908), (393, 943), (597, 942), (378, 1078), (418, 1085), (502, 856)],
         office=[(742, 588), (640, 573), (670, 545), (766, 530), (806, 612), (640, 775), (648, 812), (686, 822), (640, 655)],
@@ -225,9 +235,10 @@ def fill(name, tries, names, road, turn=True):
     """More buildings between the roads of a region, facing the nearest road."""
     where = np.argwhere(area[name] & (any_road > road) & (any_road < 90)); gz_r, gx_r = np.gradient(any_road, STEP); names = names.split()
     for _ in range(tries): j, i = where[rnd.integers(len(where))]; put(names[rnd.integers(len(names))], gx[j, i], gz[j, i], round(math.atan2(-gx_r[j, i], -gz_r[j, i])/(math.pi/2))*math.pi/2, road=road)
-fill('city', 900, 'office office_small office_small city_shops tower_fins office tower_flats city_shops tower_slab office_small tower_glass city_shops', 5); fill('industry', 160, 'factory warehouse blue_shed factory storage_tank warehouse storage_tank', 5)
+fill('city', 900, 'office office_small office_small city_shops tower_fins office tower_flats city_shops tower_slab office_small tower_glass city_shops', 5); fill('industry', 160, 'factory grey_hall pipe_yard warehouse blue_shed factory storage_tank warehouse storage_tank', 5)
 near_house = blur(taken[::2, ::2][:NZ, :NX].astype(float), 9) > .10; s[area['city'] & (any_road > 9) & ~near_house] = S['grass']
-for i in range(32): a = i*math.tau/32; put('stadium', cx+math.sin(a)*102, cz+math.cos(a)*102, a, force=True, y=.55)
+for i in range(32): a = i*math.tau/32; put('stadium', cx+math.sin(a)*102, cz+math.cos(a)*102, a, force=True, y=GROUND)
+put('cricket_ground', cx, cz, force=True, y=GROUND)
 for i in range(14): put('terminal', W(425+i*8.88, 968)[0], W(441, 968)[1], 0, force=True, y=1.0)
 for x in (434, 460, 497, 533):   # nose to the terminal, two bridges round the corner to the front door on the left
     px, pz = W(x, 968); put('airliner', px, pz+9.2, math.pi, force=True, y=1.0); put('jet_bridge', px-18.8, pz+15.2, 0, force=True, y=1.0); put('jet_bridge', px-2, pz+13.6, math.pi/2, force=True, y=1.0)
@@ -238,19 +249,27 @@ for i in range(7):
     for j in range(16):
         if rnd.random() < .8: put('containers', W(108+i*5.2, 0)[0], W(0, 492+j*7.4)[1], 0, road=3)
 put('cargo_ship', *W(62, 600), 0, y=SEA-2, force=True)
+for x, y, yaw in ((74, 512, .3), (72, 690, -.5)): put('tug_boat', *W(x, y), yaw, y=SEA, force=True)
+dz_, dx_ = np.gradient(blur(d, 10), STEP)
+for x, y in ((884, 352), (888, 392), (862, 488), (905, 545), (930, 700), (445, 1287)):   # piers begin on the shore and look back at it
+    wx, wz = W(x, y); far = np.where(np.abs(d+3) < 3, np.hypot(gx-wx, gz-wz), 1e9); j, i = np.unravel_index(far.argmin(), far.shape); n = np.array([dx_[j, i], dz_[j, i]]); n /= np.linalg.norm(n); put('fish_pier', gx[j, i]-n[0]*7, gz[j, i]-n[1]*7, math.atan2(*n), y=SEA, force=True)
+p, y = next(q for q, r_ in zip(laid, ROADS) if r_[0] == 'ring'); t = np.gradient(p, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); px, py = (p[:, 0]-40)/3+491, (p[:, 1]+20)/3+684.5; on = (px > 780) & (py > 520) & (py < 800)
+for at in np.arange(run[on][0], run[on][-1], 6.0):   # the low wall of the sea promenade, on the outer side of the ring road
+    k = [np.interp(at, run, v) for v in (p[:, 0], p[:, 1], y, t[:, 0], t[:, 1])]; n = np.array([-k[4], k[3]]); n = n if n[0] < 0 else -n
+    if min(math.hypot(k[0]-a, k[1]-b) for a, b in (W(831, 667), W(806, 473))) > 34: put('sea_wall', k[0]-n[0]*8.2, k[1]-n[1]*8.2, math.atan2(*n), y=k[2]-.12, force=True)
 fx, fz = W(535, 107)
-def walls(cx, cz, R, gates, towers, y=None, ruin=False):
+def walls(cx, cz, R, gates, towers, y=None, ruin=False, look='fort_wall', tower='fort_tower'):
     """A round wall of short pieces, open at the gates: (x, z, half the opening)."""
     n = round(math.tau*R/12)
     for i in range(n):
         a = (i+.5)*math.tau/n; x, z = cx+math.sin(a)*R, cz+math.cos(a)*R
-        if min(math.hypot(x-p, z-q)-m for p, q, m in gates) > 5.5: put('fort_wall_broken' if ruin and i % 5 == 2 else 'fort_wall', x, z, a, y=y, force=True)
+        if min(math.hypot(x-p, z-q)-m for p, q, m in gates) > 5.5: put('fort_wall_broken' if ruin and i % 5 == 2 else look, x, z, a, y=y, force=True)
     for i in range(towers):
         a = (i+.5)*math.tau/towers; x, z = cx+math.sin(a)*(R+3), cz+math.cos(a)*(R+3)
-        if min(math.hypot(x-p, z-q)-m for p, q, m in gates) > 8: put('fort_tower', x, z, a, y=y, force=True)
+        if min(math.hypot(x-p, z-q)-m for p, q, m in gates) > 8: put(tower, x, z, a, y=y, force=True)
 p, y = next(q for q, r_ in zip(laid, ROADS) if r_[0] == 'fort_road'); k = int(np.argmax(np.hypot(p[:, 0]-fx, p[:, 1]-fz) < 116)); t = p[k-3]-p[k+3]; yaw = math.atan2(*t); gx_, gz_ = p[k]+t/np.linalg.norm(t)*6; put('fort_gate', gx_, gz_, yaw, y=float(y[k])-.05, force=True); walls(fx, fz, 118, [(p[k][0], p[k][1], 11)], 10, ruin=True)
 for x, z, yaw in ((fx-38, fz-42, .4), (fx+46, fz-20, -1.1), (fx+8, fz-70, 0)): put('fort_ruin', x, z, yaw, force=True)
-cross = [(float(x), float(z)) for q, r_ in zip(laid, ROADS) if r_[0] in ('west_east', 'north_south') for x, z in q[0] if abs(math.hypot(x-ox, z-oz)-OLD[2]*3+4) < 6]; walls(ox, oz, OLD[2]*3-4, [(x, z, 11) for x, z in cross], 12)
+cross = [(float(x), float(z)) for q, r_ in zip(laid, ROADS) if r_[0] in ('west_east', 'north_south') for x, z in q[0] if abs(math.hypot(x-ox, z-oz)-OLD[2]*3+4) < 6]; walls(ox, oz, OLD[2]*3-4, [(x, z, 11) for x, z in cross], 16, look='city_wall', tower='city_wall_tower')
 a, c = np.array(W(638, 436)), np.array(W(737, 452)); n = 13; yaw = math.atan2(-(c-a)[1], (c-a)[0])
 for i in range(n): m = a+(c-a)*(i+.5)/n; put('dam', m[0], m[1], yaw, y=LAKE+2.5-20, force=True)
 
