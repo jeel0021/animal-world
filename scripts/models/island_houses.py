@@ -26,10 +26,80 @@ def mahal():
                 (171, 36), (152, 22), (143, 6), (120, 2)], 6, sample=173)
     return h
 
-def fort_tower(): return Hull('FortTower', 'fort_tower', 'fort_tower', 17).bands(round=14, eps=5)
-def lighthouse(): return Hull('Lighthouse', 'lighthouse', 'lighthouse', 25).bands(round=14, eps=4)
-def chimney(): h = Hull('Chimney', 'chimney', 'chimney', 44); h.bands(y1=836, round=12); h.bands(y0=836); return h
-def storage_tank(): h = Hull('StorageTank', 'storage_tank', 'storage_tank', 11); h.bands(160, x=(108, 700), round=18); return h
+def shaft(h, x, d, profile, count, side_x, side_radius, front_angle=math.pi/4):
+    # Only the front sector sees the entry or ladder. Wrap the blank side
+    # elevation around the other sectors, with the same courses at each height.
+    def paint(q, n):
+        if abs(n.z) > .8: return h.flat(q, n)
+        if n.y < -math.cos(front_angle) or all(h.g-p.z/h.s <= 133 for p in q): return h.front(q)
+        angle = math.atan2(n.y, n.x)
+        return [h.A.uv('side', side_x+side_radius*math.sin(math.atan2(p.y/h.s-d,
+                p.x/h.s+h.cx-x)-angle), h.g-p.z/h.s) for p in q]
+    h.m.loft([[h.at(x+r*math.sin(t), y, d-r*math.cos(t))
+               for t in (i*math.tau/count for i in range(count))] for y, r in profile], paint)
+
+def fort_tower():
+    h = Hull('FortTower', 'fort_tower', 'fort_tower', 17, wall=866)
+    shaft(h, 445, 248, [(960, 273), (919, 273), (910, 264), (754, 264),
+        (738, 274), (726, 264), (575, 264), (562, 274), (547, 264),
+        (410, 264), (395, 274), (377, 264)], 10, 1110, 240)
+    rock = h.swatch(995, 433, 1125, 528, 'side')
+    for i in range(10):
+        t = math.tau*i/10
+        a, b = 445+225*math.sin(t), 248-225*math.cos(t)
+        h.box(a-34, a+34, 281+(i%3)*10, 380, b-35, b+35, rock, h.front if i == 0 else None)
+    h.turret(446, 248, [(195, 94), (179, 94), (167, 79), (126, 69), (98, 32), (89, 10), (42, 3)], 6)
+    for x in (383, 509):
+        for d in (195, 301): h.box(x-10, x+10, 191, 379, d-10, d+10, h.swatch(371, 207, 384, 270))
+    h.solid(199, 691, 377, 2, 494)
+    return h
+
+def lighthouse():
+    h = Hull('Lighthouse', 'lighthouse', 'lighthouse', 25, wall=937)
+    shaft(h, 464, 131, [(990, 155), (912, 145), (905, 135), (322, 92),
+        (291, 111), (284, 123), (269, 123), (266, 78), (215, 78),
+        (211, 66), (133, 66), (128, 76), (100, 54), (76, 14), (55, 12), (12, 2)],
+        14, 1009, 84)
+    h.solid(354, 574, 291, 20, 242)
+    h.solid(398, 530, 100, 65, 197, 291)
+    return h
+
+def chimney():
+    h = Hull('Chimney', 'chimney', 'chimney', 44, wall=925)
+    def base(q, n):
+        if abs(n.z) > .9: return h.flat(q, n)
+        return [h.A.uv('side', 1078+(p.y/h.s if abs(n.x) > .5 else p.x/h.s+107)*.21,
+                       h.g-p.z/h.s) for p in q]
+    h.box(388, 601, 840, h.g, 0, 205, base, h.front)
+    shaft(h, 495, 102, [(845, 104), (819, 104), (816, 92), (535, 80),
+        (530, 95), (499, 95), (495, 77), (293, 71), (287, 85), (253, 85),
+        (249, 65), (72, 61), (67, 72), (34, 72), (26, 7)], 14, 1025, 74)
+    h.solid(388, 601, 840, 0, 205)
+    h.solid(425, 565, 34, 32, 172, 840)
+    return h
+
+def storage_tank():
+    h = Hull('StorageTank', 'storage_tank', 'storage_tank', 11, wall=842)
+    # Both elevations include the same stair. The far half uses clean steel
+    # below its upper landing and above the bottom flight.
+    def paint(q, n):
+        if abs(n.z) > .7: return h.flat(q, n)
+        def uv(p):
+            y = h.g-p.z/h.s
+            angle = math.atan2(p.x/h.s+h.cx-409, 296-p.y/h.s)
+            if n.y < 0:
+                return h.A.uv('front', 408+angle*189, max(172, y))
+            local = math.sin(angle-math.atan2(n.x, -n.y))
+            if upper: return h.A.uv('front', 342+local*286, max(172, y))
+            return h.A.uv('side', 1120+local*286, y)
+        upper = sum(h.g-p.z/h.s for p in q)/len(q) < 393
+        return [uv(p) for p in q]
+    h.m.loft([[h.at(409+r*math.sin(t), y, 296-r*math.cos(t))
+               for t in (i*math.tau/20 for i in range(20))]
+              for y, r in [(880, 310), (844, 310), (842, 299), (393, 299), (174, 299), (157, 290)]], paint)
+    h.solid(154, 666, 160, 39, 552)
+    return h
+
 def control_tower(): return Hull('ControlTower', 'control_tower', 'control_tower', 30).bands()
 def fort_gate():
     h = Hull('FortGate', 'fort_gate', 'fort_gate', 24, wall=1210)
