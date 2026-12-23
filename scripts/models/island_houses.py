@@ -1306,6 +1306,7 @@ def metro_station():
     for a, b in ((40, 52), (717, 729)): stamp(h, top[729:790, a:b], a, 790, b, 851, 'top')
     if h.far:
         for a, b, c, t, u in ((1174, 1204, 1207, 290, 324), (1426, 1464, 1386, 300, 318)): stamp(h, far[t:u, c:c+b-a], a, t, b, u, 'left')
+    stamp(h, tiled(art(h, 1247, 293, 1269, 341), 38), 1209, 293, 1247, 341, 'side'); stamp(h, tiled(art(h, 1444, 283, 1468, 341), 32), 1468, 283, 1500, 341, 'side')   # the roof edge without the caps painted on it
     spare(h, 'cap', top[844:869, 62:86].copy(), 1); cap, clay = wear(h, 0, 0, 24, 25, 'cap'), wear(h, 4, 5, 20, 15, 'cap')   # caps: the framed top of the picture, plain clay on their sides
     # Hall on its platform, columns through both.
     slab(h, 72, 1068, 341.6, 488.4, 4, 229, stone, h.front, h.side, h.back, skip='tu')
