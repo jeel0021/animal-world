@@ -5,9 +5,19 @@ from pathlib import Path
 sys.path.insert(0, str(Path.cwd()/'scripts/models'))
 from hull import *
 
-PLAIN = dict(tower_glass=('TowerGlass', 66), tower_round=('TowerRound', 54),
-             tower_flats=('TowerFlats', 39), warehouse=('Warehouse', 9),
-             step_tower=('StepTower', 27), hideout=('Hideout', 6))
+def step_tower():
+    return Hull('StepTower', 'step_tower', 'step_tower', 27).bands()
+
+def hideout():
+    return Hull('Hideout', 'hideout', 'hideout', 6).bands(eps=9)
+
+def tower_glass():
+    h = Hull('TowerGlass', 'tower_glass', 'tower_glass', 66, wall=995)
+    h.bands(y0=36, y1=921)
+    h.box(251, 743, 917, h.g, 0, 275, h.flat, h.front, h.side, h.back)
+    h.solid(251, 743, 917, 0, 275)
+    for x in (286, 708): h.box(x-33, x+33, 24, 38, 0, 275, h.flat, h.front)
+    return h
 
 def mahal():
     h = Hull('Mahal', 'mahal', 'mahal', 24, wall=1000)
@@ -102,7 +112,69 @@ def storage_tank():
     h.solid(154, 666, 160, 39, 552)
     return h
 
-def control_tower(): return Hull('ControlTower', 'control_tower', 'control_tower', 30).bands()
+def control_tower():
+    h = Hull('ControlTower', 'control_tower', 'control_tower', 30, wall=968)
+    h.bands(y0=104, y1=835, eps=6)
+    cement = h.swatch(1105, 510, 1142, 575, 'side')
+    iron = h.swatch(384, 115, 605, 130)
+    def base(q, n):
+        return [h.A.uv('side', 976+(.91*p.y/h.s if abs(n.x) > .5 else .60*(p.x/h.s+188)),
+                       min(998, max(840, h.g-p.z/h.s))) for p in q]
+    def entrance(q, n):
+        return [h.A.uv('front', min(681, max(316, h.cx+p.x/h.s)),
+                       min(998, max(839, h.g-p.z/h.s))) for p in q]
+    h.box(311, 686, 834, h.g, 0, 248, cement, entrance, base, base)
+    h.solid(311, 686, 834, 0, 248)
+    h.box(422, 573, 851, 869, -43, 0, iron, h.front)
+    for x in (366, 632):
+        h.box(x-5, x+5, 81, 105, 117, 127, iron, h.front)
+    for x in (462, 538):
+        h.timber((x, 41, 117), (x, 108, 117), 4, cement)
+    h.timber((500, 6, 117), (500, 108, 117), 6, iron)
+    for row in (38, 61): h.timber((490, row, 117), (510, row, 117), 4, iron)
+    return h
+
+def tower_flats():
+    h = Hull('TowerFlats', 'tower_flats', 'tower_flats', 39, wall=1087)
+    cement = h.swatch(1171, 204, 1233, 245, 'side')
+    h.box(290, 868, 31, h.g, 0, 181, cement, h.front, h.side, h.back)
+    h.solid(290, 868, 31, 0, 181)
+    for y in (47, 122, 196, 270, 344, 439, 515, 589, 663, 757, 831, 906):
+        for a, b in ((313, 519), (638, 845)):
+            h.box(a, b, y, y+18, -58, 0, cement, h.front, h.side)
+    for y in (30, 430, 667, 905):
+        h.box(285, 874, y, y+17, -62, 188, cement,
+              lambda q, n: [h.A.uv('front', h.cx+p.x/h.s, max(36, h.g-p.z/h.s)) for p in q], h.side)
+    return h
+
+def tower_round():
+    h = Hull('TowerRound', 'tower_round', 'tower_round', 54, wall=981)
+    roof = h.swatch(1085, 553, 1170, 601, 'side')
+    def paint(q, n):
+        if abs(n.z) > .8: return roof(q, n)
+        if n.y < -.68: return h.front(q)
+        def side(p):
+            u = (p.x/h.s+254)/508 if n.y > .68 else p.y/h.s/310
+            return h.A.uv('side', 997+285*u, max(39, min(997, h.g-p.z/h.s)))
+        return [side(p) for p in q]
+    def level(top, foot, lip):
+        radius = 84+lip
+        outline = [(233-lip, -lip)]+[(657+radius*math.sin(t), 84-radius*math.cos(t))
+                   for t in (i*math.pi/8 for i in range(5))]+[(741+lip, 310+lip), (233-lip, 310+lip)]
+        h.m.loft([[h.at(x, y, d) for x, d in outline] for y in (foot, top)], paint, flat=True)
+    level(28, h.g, 0)
+    for y in (28, 211, 379, 550, 718, 889): level(y, y+16, 11)
+    h.solid(233, 657, 28, 0, 310)
+    h.solid(657, 741, 28, 42, 310)
+    return h
+
+def warehouse():
+    h = Hull('Warehouse', 'warehouse', 'warehouse', 9, wall=1068)
+    h.box(48, 995, 339, h.g, 0, 418, h.flat, h.front, h.side, h.back)
+    h.box(38, 1006, 290, 344, -12, 430, h.flat, h.front, h.side, h.front)
+    h.solid(48, 995, 339, 0, 418)
+    return h
+
 def fort_gate():
     h = Hull('FortGate', 'fort_gate', 'fort_gate', 24, wall=1210)
     masonry = h.patch(1222, 307, 1310, 370, 'side')
@@ -713,8 +785,8 @@ def metro_station():
     return h
 
 def build(n):
-    if n in PLAIN: h = Hull(PLAIN[n][0], n, n, PLAIN[n][1]); h.bands(eps=9 if n in ('tower_flats', 'hideout') else 4.5)
-    else: h = globals()[n]()
+    h = globals()[n]()
     h.save()
     o = bpy.data.objects['Body']; print('HOUSE', n, h.m.tris, 'triangles', tuple(round(v, 1) for v in o.dimensions), 'y from', round(min(v.co.y for v in o.data.vertices), 2), 'metres per pixel', round(h.s, 5))
-for n in sys.argv[sys.argv.index('--')+1:]: build(n)
+if __name__ == '__main__':
+    for n in sys.argv[sys.argv.index('--')+1:]: build(n)
