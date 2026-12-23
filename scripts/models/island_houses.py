@@ -685,6 +685,130 @@ def hangar():
     for d in (223, 440): h.box(150, 681, 488, 500, d-7, d+7, steel)
     h.solid(153, 678, 488, 646, 655); h.solid(34, 790, 348, 0, 655, 488); return h
 
+def terminal():
+    """A glass hall under a wavy roof slab with standing seams. Columns, mullions, beams and the two door frames stand in front of the glass, lamps hang under the eaves."""
+    def ready(rgb): raw = rgb.copy(); a = raw[377:389, 1122:1490]; return dict(soffit=(np.concatenate([a, a[::-1]]*2), .8), shell=(raw[262:300, 1230:1500], 1), stone=(raw[430:560, 66:96].transpose(1, 0, 2), 1), bar=(raw[577:588, 110:490], 1), red=(raw[743:772, 64:99], 1), lamp=(raw[366:376, 1159:1192], 1))
+    h = Works('Terminal', 'terminal', 'terminal', 14.5, wall=1078, ready=ready); soffit, shell, stone, bar, red = [h.grain(k) for k in ('soffit', 'shell', 'stone', 'bar', 'red')]; F, B = -28, 433; face = lambda q, p: h.m.face(q, p, True)
+    def level(pts):   # the side picture shows its beam a little higher
+        out = [p.copy() for p in pts]
+        for p in out: p.z = (h.g-float(np.interp(h.g-p.z/h.s, [340, 402, 575, 590, 740, 774], [352, 390, 556, 572, 737, 774])))*h.s
+        return out
+    side = lambda q, n: h.side(q if h.far and n.x < 0 else level(q), n); rear = lambda q, n: h.back(q, n) if h.far else h.front(q)
+    # The roof slab and its seams
+    edge = [(x, y+1) for x, y in h.edge_top(26, 999, 1.6)]; edge[0], edge[-1] = (25, edge[0][1]+3), (1000, edge[-1][1]+3); xs, ys = zip(*edge); top = lambda x: float(np.interp(x, xs, ys)); T = 57
+    for (a, y), (b, z) in zip(edge, edge[1:]):
+        face([h.at(a, y+T, F), h.at(b, z+T, F), h.at(b, z, F), h.at(a, y, F)], h.front); face([h.at(b, z+T, B), h.at(a, y+T, B), h.at(a, y, B), h.at(b, z, B)], h.back if h.far else h.front)
+        face([h.at(a, y, F), h.at(b, z, F), h.at(b, z, B), h.at(a, y, B)], h.overhead); face([h.at(b, z+T, F), h.at(a, y+T, F), h.at(a, y+T, B), h.at(b, z+T, B)], soffit)
+    for x, m in ((1000, 1), (25, -1)): y = top(x); face([h.at(x, y+T, F), h.at(x, y+T, B), h.at(x, y, B), h.at(x, y, F)][::m], lambda q, n: h.side(q, n) if h.far and n.x < 0 else [h.A.uv('side', 1050+(p.y/h.s-F)/(B-F)*460, 256+(h.g-p.z/h.s-y)/T*90) for p in q])
+    for p in (77, 116, 152, 189, 226, 264, 303, 343, 383, 424, 466, 504, 544, 580, 614, 651, 690):
+        x = 25+(p-35)/698*975; y, z = top(x-2), top(x+2); a, b, c, d = [[h.at(x+e, v, w) for w in (F+3, B-3)] for e, v in ((-2.2, y+.5), (-1.2, y-2.5), (1.2, z-2.5), (2.2, z+.5))]
+        for u, v in ((a, b), (b, c), (c, d)): face([u[0], v[0], v[1], u[1]], h.overhead)
+        face([a[0], d[0], c[0], b[0]], shell); face([d[1], a[1], b[1], c[1]], shell)
+    lamp = lambda c, u, v: h.quad([c-u-v, c+u-v, c+u+v, c-u+v], 'lamp', [(1, 1), (32, 1), (32, 9), (1, 9)])
+    for x in (174, 293, 417, 613, 742, 863):
+        for d in (-12,) if not h.far else (-12, 427): y, z = top(x-14)+T+.7, top(x+14)+T+.7; lamp((h.at(x-14, y, d)+h.at(x+14, z, d))/2, (h.at(x-14, y, d)-h.at(x+14, z, d))/2, V((0, 4.5*h.s, 0)))
+    for d in (97, 222, 350):
+        for x in (984, 45): lamp(h.at(x, top(x)+T+.7, d), V((0, 14*h.s, 0)), V((4.5*h.s, 0, 0)))
+    # Glass walls, eight pixels behind the columns
+    L, R, D0, D1 = 72, 964, 14, 414; cut = [L]+[x for x in xs if L < x < R]+[R]; low = lambda x: top(x)+T
+    for a, b in zip(cut, cut[1:]):
+        face([h.at(a, h.g, D0), h.at(b, h.g, D0), h.at(b, low(b), D0), h.at(a, low(a), D0)], h.front); face([h.at(b, h.g, D1), h.at(a, h.g, D1), h.at(a, low(a), D1), h.at(b, low(b), D1)], rear)
+    for x, m in ((R, 1), (L, -1)): face([h.at(x, h.g, D0), h.at(x, h.g, D1), h.at(x, low(x), D1), h.at(x, low(x), D0)][::m], side)
+    for a, b, l, r in ((65, 99, 61, 102), (500, 533, 497, 538), (941, 971, 934, 975)):
+        for d, e, k in ((1, 37, 3),) if a != 500 else ((1, 20, 3),):
+            y, z = low(a), low(b); P, Q = [[h.at(x, v, w) for w in (d, e)] for x, v in ((a, y), (b, z))]; p, q = [[h.at(x, 740.4, w) for w in (d, e)] for x in (a, b)]
+            face([p[0], q[0], Q[0], P[0]], h.front if d < 9 else stone); face([q[0], q[1], Q[1], Q[0]], side if a != 500 else stone); face([q[1], p[1], P[1], Q[1]], rear if d > 9 else stone); face([p[1], p[0], P[0], P[1]], side if a != 500 else stone)
+            h.box(l, r, 740, h.g, d-2, e+3, red, h.front if d < 9 else None, side if a != 500 else None, rear if d > 9 else None)
+    for a, b in ((L-6, L+3), (R-3, R+6)): h.box(a, b, low(a)-1, h.g, D1-6, D1+7, bar, None, side, rear)
+    def fin(look, a, y0, y1, w=3, t=5):   # an upright bar in front of the glass
+        at = {'front': lambda o, k: (a+o, D0-k), 'back': lambda o, k: (a-o, D1+k), 'right': lambda o, k: (R+k, a+o), 'left': lambda o, k: (L-k, a-o)}[look]; g = [[h.at(at(o, k)[0], y, at(o, k)[1]) for y in (y1, y0)] for o, k in ((-w, 0), (-w, t), (w, t), (w, 0))]; paint = {'front': h.front, 'back': rear, 'left': side, 'right': side}[look]
+        for i in range(3): face([g[i][0], g[i+1][0], g[i+1][1], g[i][1]], paint if i == 1 else bar)
+    for x in (171, 241, 305, 372, 440, 597, 664, 732, 799, 867): [fin('back', x, low(x)-.3, h.g) if not h.far else 0]; fin('front', x, low(x)-.3, 646 if 244 < x < 437 or 599 < x < 796 else h.g)
+    for d in (108, 186, 264, 342): [fin(k, d, low(x)-.3, h.g) for k, x in (('right', R), ('left', L))]
+    for a, b in ((98, 501), (532, 942)): h.box(a, b, 575, 590, D0-8, D0+1, bar, h.front); h.box(a, b, 450, 455, D0-3, D0+1, bar, h.front); h.box(a, b, 575, 590, D1-1, D1+6, bar, None, None, rear)
+    for a, b in ((98, 245), (436, 501), (532, 600), (795, 942)): h.box(a, b, 765, h.g, D0-6, D0+1, bar, h.front)
+    h.box(L, R, 765, h.g, D1-1, D1+6, bar, None, None, rear)
+    for a, b in ((R-1, R+6), (L-6, L+1)): h.box(a, b, 575, 590, 36, D1-5, bar, None, side); h.box(a, b, 765, h.g, 36, D1-5, bar, None, side)
+    for a, b in ((244, 437), (599, 796)):
+        h.box(a, b, 644, 663, -6, D0+1, bar, h.front); [h.box(l, r, 662, h.g, -5, D0+1, bar, h.front) for l, r in ((a, a+9), (b-9, b))]
+        for i in range(1, 4): x = a+(b-a)*i/4; h.box(x-(4 if i == 2 else 2), x+(4 if i == 2 else 2), 663, h.g, 5, D0+1, bar, h.front)
+    h.solid(65, 971, 306, 0, 422); return h
+
+def dam():
+    """A weir between two piers: sloping buttresses, a spillway, a ribbed steel gate in its rails, a bridge with railings, the winch and two gate houses."""
+    def ready(rgb): raw = rgb.copy(); return dict(stone=(raw[625:745, 1230:1460], 1), steel=(raw[583:626, 360:436], 1), gold=(raw[238:240, 290:425].repeat(2, 0), 1.3), rust=(raw[238:288, 600:622].transpose(1, 0, 2), 1), red=(raw[292:304, 60:290], 1), wall=(np.concatenate([raw[212:232, 1270:1455], raw[231:211:-1, 1270:1455]]*2), 1), rail=(raw[330:405, 342:350].transpose(1, 0, 2), 1.3), lamp=(raw[158:190, 276:315], 1.3), slab=(raw[292:305, 370:680], 1))
+    def roof(rgb): [heal(rgb, b, m, None, None, 3) for b, m in (((1052, 650, 1118, 714), (-68, 0)), ((1114, 650, 1182, 714), (-130, 0)), ((1178, 650, 1248, 714), (78, 0)))]
+    h = Works('Dam', 'dam', 'dam', 22, wall=1200, ready=ready, roof=roof); stone, steel, gold, rust, red, wall, bar, slab = [h.grain(k) for k in ('stone', 'steel', 'gold', 'rust', 'red', 'wall', 'rail', 'slab')]; face = lambda q, p: h.m.face(q, p, True); side = lambda q, n: h.side(q, n)
+    rear = lambda q, n: h.back(q, n) if h.far else stone(q, n); room = lambda q, n: h.back(q, n) if h.far else h.front(q)
+    def over(x0, x1, d0, d1, box):   # a place of the top picture laid on a floor
+        l, t, r, b = box; return lambda q, n=None: [h.A.uv('top', l+(p.x/h.s+h.cx-x0)/(x1-x0)*(r-l), b-(p.y/h.s-d0)/(d1-d0)*(b-t)) for p in q]
+    def loft(rows, back=None):   # rows from the top: (y, left, right, front, back)
+        P = [[h.at(x, y, d) for x, d in ((l, f), (r, f), (r, b), (l, b))] for y, l, r, f, b in rows]
+        def cheek(q, n):   # sides that lean two ways: level courses, drawn square to the face
+            if abs(n.z) < .02 and abs(n.y) < .02: return side(q, n)
+            u = V((-n.y, n.x, 0)).normalized()*(1 if n.x > 0 else -1); v = n.cross(u)*(1 if n.x > 0 else -1); return [h.A.uv('side', h.w+p.dot(u)/h.s, h.g-abs(p.dot(v))/h.s) for p in q]
+        for u, v in zip(P, P[1:]):
+            for i in range(4): j = (i+1) % 4; face([v[i], v[j], u[j], u[i]], (h.front, cheek, back or rear, cheek)[i])
+        face(P[0], stone); face(P[-1][::-1], h.dark)
+    # Piers and their buttresses, the spillway between them
+    for l, r, s in ((80, 296, 1), (738, 944, -1)):
+        loft([(306, l, r, 51, 265), (503, l, r, 51, 265), (884, l, r, -116, 265)]); loft([(884, l-6*(s > 0), r+6*(s < 0), -120, 266), (h.g, l-6*(s > 0), r+7*(s < 0), -124, 266)])
+        q = lambda *v: v if s > 0 else (v[0], 1029-v[2], 1029-v[1], *v[3:])
+        loft([q(306, 218, 290, 39, 60), q(503, 214, 289.5, 39, 60), q(884, 176, 288, -129, 60)], h.front); loft([q(884, 168, 295, -131, 60), q(h.g, 166.5, 295.5, -132.5, 60)], h.front)
+        h.solid(l-1, r, 305, 44, 265); h.solid(l-1, r, 706, -55, 44)
+    e, f = 296.3, 737.7; face([h.at(e, h.g, -120), h.at(f, h.g, -120), h.at(f, 671, 35), h.at(e, 671, 35)], h.front); face([h.at(e, 671, 35), h.at(f, 671, 35), h.at(f, 671, 265), h.at(e, 671, 265)], stone); face([h.at(f, h.g, 265), h.at(e, h.g, 265), h.at(e, 671, 265), h.at(f, 671, 265)], rear); face([h.at(e, h.g, 265), h.at(f, h.g, 265), h.at(f, h.g, -120), h.at(e, h.g, -120)], h.dark)
+    for a, b in ((295, 318), (716, 739)): h.box(a, b, 408, 672, 30, 56, stone, h.front)
+    # Gate: plate, ribs, rails and clamps
+    h.box(317, 717, 409, 672, 28, 45, steel, h.front, None, rear if h.far else steel)
+    for y0, y1 in ((409, 417), (484, 497), (567, 580), (628, 640)): h.box(317, 717, y0, y1, 19, 29, bar, h.front)
+    for x in (321, 355, 440, 516, 592, 677, 713): h.box(x-2.8, x+2.8, 416, 671, 22.5, 29, bar, h.front)
+    for m in (0, 1):
+        k = lambda x: 1033-x if m else x
+        for x in (326.5, 346): h.box(*sorted((k(x-4.5), k(x+4.5))), 306.5, 636, 7, 19.5, bar, h.front)
+        for y0, y1 in ((414, 435), (579, 609)): h.box(*sorted((k(319.5), k(354))), y0, y1, 3, 20, rust, h.front)
+        h.pipe([(k(336.5), 306, 14), (k(336.5), 636, 14)], 2, 4, bar)
+    # Bridge: slab, red ledges, corbels
+    def deck(l, r, y0, y1, d0, d1, edge):   # a slab whose tread plate is laid in three strips
+        P = [[h.at(x, y, d) for x, d in ((l, d0), (r, d0), (r, d1), (l, d1))] for y in (y1, y0)]; face(P[0][::-1], stone)
+        for i in range(4): j = (i+1) % 4; face([P[0][i], P[0][j], P[1][j], P[1][i]], (h.front, side, rear if h.far else edge, side)[i])
+        for i in range(3): a, b = d0+(d1-d0)*i/3, d0+(d1-d0)*(i+1)/3; u, v = (711, 652) if i % 2 else (652, 711); h.quad([h.at(l, y0, a), h.at(r, y0, a), h.at(r, y0, b), h.at(l, y0, b)], 'top', [(968, v), (968+(r-l)*.82, v), (968+(r-l)*.82, u), (968, u)])
+    deck(294, 739, 290.5, 306, -9, 271, slab); h.box(294, 739, 305.5, 328, 0, 262, stone, h.front, None, rear)
+    for l, r in ((51, 295), (737, 973)): deck(l, r, 290, 307, -13, 273, red); h.solid(l, r, 290, -13, 272, 310)
+    h.solid(290, 740, 290, -13, 272, 310)
+    def corbel(x, w, k=1.0, t0=8): h.section(x-w/2, x+w/2, [(51, 307), (3, 307), (3, 314), (14, 324), (32, 331), (39, 356), (51, 364)], lambda q, n: h.front(q) if n.y < -.4 else red(q, n), side)
+    for x in (96, 929): corbel(x, 20)
+    for x, s in ((80, -1), (944, 1)):
+        for d in (75, 240):
+            p = [(0, 307), (17, 307), (15, 318), (6, 330), (3, 343), (0, 343)]; f, g = [[h.at(x+s*a, y, d+w) for a, y in p] for w in (-9, 9)]; face(f[::-s], stone); face(g[::s], stone); [face([f[i], f[i+1], g[i+1], g[i]][::-s], stone) for i in range(1, 4)]
+    for x, s in ((296, 1), (738, -1)): p = [(0, 327), (21, 327), (12, 340), (3, 362), (0, 362)]; f, g = [[h.at(x+s*a, y, w) for a, y in p] for w in (42, 60)]; face(f[::-s], h.front); face(g[::s], stone); [face([f[i], f[i+1], g[i+1], g[i]][::-s], stone) for i in (1, 2)]
+    for x in (130, 158, 187, 843, 870, 897): h.box(x-4, x+4, 306.5, 330, 38, 52, stone, h.front)
+    # Gate houses: walls with door and windows set back, frieze, cornice and a sunk roof
+    for l, r, win, door, o in ((80.5, 276, (107, 175), (202, 252), 0), (751, 943.5, (850, 918), (776, 826), 1)):
+        F, B = 59, 262; h.pierced('front', F, l, r, 143, 290.5, [(*win, 161, 210, 5, h.front), (*door, 181, 290.5, 6, h.front)], h.front, wall); h.pierced('back', B, l, r, 143, 290.5, [], room if h.far else wall, wall)
+        for look, x in (('right', r), ('left', l)): h.pierced(look, x, F, B, 143, 290.5, [(102, 223, 161, 210, 5, side)], side, wall)
+        rows = [(143, 3), (135, 3), (134.9, 0), (104, 0), (103.9, 4), (97, 5), (96, 7), (86.5, 7)]; P = [[h.at(x, y, d) for x, d in ((l-e, F-e), (r+e, F-e), (r+e, B+e), (l-e, B+e))] for y, e in [(143, 0)]+rows]
+        for (u, v) in zip(P, P[1:]):
+            for i in range(4): j = (i+1) % 4; face([u[i], u[j], v[j], v[i]], (h.front, side, room, side)[i] if abs(u[0].z-v[0].z) > .02 else red)
+        cap = over(l-7, r+7, F-7, B+7, (815, 617, 963, 736) if not o else (1343, 617, 1491, 735)); I = [[h.at(x, y, d) for x, d in ((l+8, F+9), (r-8, F+9), (r-8, B-9), (l+8, B-9))] for y in (86.5, 93)]
+        for i in range(4): j = (i+1) % 4; face([P[-1][i], P[-1][j], I[0][j], I[0][i]], cap); face([I[0][i], I[0][j], I[1][j], I[1][i]], red)
+        face(I[1], cap); h.solid(l-7, r+7, 86, 57, 261, 291); a, b = win; h.box(a-3, b+3, 209, 213, F-3, F+1, wall, h.front)
+        light = lambda c, e, ax: lambda q, n: [h.A.uv('lamp', 25+max(-11, min(11, (p.x/h.s+h.cx-c) if abs(n.y) >= abs(n.x) else p.y/h.s-e)), h.g-p.z/h.s-158) for p in q]
+        x, s = (r, 1) if not o else (l, -1); dx = (door[0]+door[1])/2
+        for path, c, e in (([(x-s, 173, 95), (x+s*10, 164, 95), (x+s*19, 163, 95), (x+s*25, 170, 95), (x+s*25, 177, 95)], x+s*25, 95), ([(dx, 173, 60), (dx, 164, 48), (dx, 163, 39), (dx, 170, 31), (dx, 177, 31)], dx, 31)): h.pipe(path, 1.8, 4, rust); h.m.lathe(h.at(c, h.g, e), (0, 0, 1), [((h.g-y)*h.s, w*h.s) for y, w in ((187, .1), (187, 12.5), (183, 11.5), (178, 6), (174, 2))], 8, light(c, e, 0))
+    # Railings along the bridge and round the houses
+    def rail(path):
+        for y, w in ((240, 1.9), (264, 1.4), (276, 1.2)): h.pipe([(x, y, d) for x, d in path], w, 3, gold)
+        for (x, d), (u, e) in zip(path, path[1:]):
+            m = max(1, round(math.dist((x, d), (u, e))/88))
+            for i in range(m): t = i/m; h.rod((x+(u-x)*t, 291, d+(e-d)*t), (x+(u-x)*t, 239, d+(e-d)*t), 4.4, gold, 4)
+        x, d = path[-1]; h.rod((x, 291, d), (x, 239, d), 4.4, gold, 4)
+    rail([(60, 266), (60, -4), (965, -4), (965, 266)]); rail([(286, 264), (741, 264)])
+    # The winch: drum with cable between flanges, bearings on pedestals
+    def turn(q, n): return [h.A.uv('front', h.cx+p.x/h.s, 226-min(1, max(-1, math.atan2(p.z/h.s-(h.g-224), abs(p.y/h.s-105)+.01)/1.4))*max(3, .92*math.hypot(p.z/h.s-(h.g-224), p.y/h.s-105))) for p in q]
+    prof = [(428, .1), (428, 11), (453, 11), (453, 19), (472, 19), (472, 24), (481, 24), (481, 15), (565, 15), (565, 24), (575, 24), (575, 19), (597, 19), (597, 11), (627, 11), (627, .1)]; h.m.lathe(h.at(h.cx, 224, 105), (1, 0, 0), [((x-h.cx)*h.s, w*h.s) for x, w in prof], 8, lambda q, n: turn(q, n) if abs(n.x) < .7 else rust(q, n))
+    for a, b in ((430, 452), (598, 624)): h.box(a, b, 234, 291, 92, 118, rust, h.front); h.box(a-4, b+4, 283, 291, 86, 124, rust, h.front)
+    h.solid(296, 738, 409, 7, 50, 671); h.solid(295, 739, 671, 43, 265); return h
+
 def tower_flats():
     h = Hull('TowerFlats', 'tower_flats', 'tower_flats', 39, wall=1087)
     cement = h.swatch(1171, 204, 1233, 245, 'side')
@@ -756,55 +880,6 @@ def city_gate():
         h.push([(edge, 506), (486, 506)]+[(486+sign*(x-486), y) for x, y in arc]+[(edge, 686)],
                0, 368, back='front', under=stone, sides=stone)
         h.solid(min(edge, 486-sign*145), max(edge, 486-sign*145), 506, 0, 368, 686)
-    return h
-
-def dam():
-    h = Hull('Dam', 'dam', 'dam', 22, wall=1200)
-    concrete = h.swatch(1270, 529, 1451, 614, 'side')
-    steel = h.swatch(444, 440, 500, 475)
-    rail = h.swatch(435, 221, 466, 239)
-    for a, b in ((79, 296), (738, 944)):
-        h.section(a, b, [(44, 305), (265, 305), (265, h.g), (-132, h.g),
-                         (-132, 893), (44, 501)], concrete, concrete)
-        h.solid(a, b, 305, 44, 265)
-        h.solid(a, b, 706, -55, 44)
-        h.box(a, b, 94, 291, 57, 261, concrete, h.front, h.side, h.front)
-        h.box(a-6, b+6, 86, 103, 49, 271, concrete, h.front, h.side, h.front)
-        h.solid(a, b, 86, 57, 261, 291)
-    for a, b in ((79, 218), (217, 295), (738, 811), (811, 944)):
-        h.push([(a, 309), (b, 309), (b, h.g), (a, h.g)], 41, 45,
-               back='front', sides=concrete)
-    for a, b in ((169, 289), (746, 863)):
-        h.section(a, b, [(0, 307), (50, 307), (50, h.g), (-132, h.g),
-                         (-132, 892), (0, 461)], concrete, concrete)
-    h.box(51, 973, 290, 310, -13, 272, concrete, h.front, h.side, h.front)
-    h.solid(51, 973, 290, -13, 272, 310)
-    h.box(296, 738, 409, 671, 7, 50, steel, h.front, None, h.front)
-    h.solid(296, 738, 409, 7, 50, 671)
-    h.push([(295, 671), (739, 671), (739, h.g), (295, h.g)], 43, 265,
-           back='front', sides=concrete)
-    h.solid(295, 739, 671, 43, 265)
-    for x in (338, 697):
-        h.box(x-11, x+11, 289, 640, -3, 9, steel, h.front)
-    h.box(429, 627, 210, 291, 45, 113, steel, h.front)
-    for x in range(61, 966, 62): h.timber((x, 239, -3), (x, 291, -3), 4, rail)
-    for y in (240, 264, 275): h.timber((59, y, -3), (965, y, -3), 4, rail)
-    return h
-
-def terminal():
-    h = Hull('Terminal', 'terminal', 'terminal', 14.5, wall=1078)
-    roof = h.patch(1060, 258, 1500, 337, 'side')
-    edge = h.edge_top(26, 999, 2)
-    # Keep boundary vertices inside the fascia. Each bay has a vertical UV seam.
-    for (a, y), (b, z) in zip(edge, edge[1:]):
-        h.push([(a, y+2), (b, z+2), (b, z+55), (a, y+55)],
-               -28, 432, back='front', top=roof, under=roof, sides=roof)
-    xs, ys = zip(*edge)
-    bays = [65]+[x for x in xs if 65 < x < 971]+[971]
-    for a, b in zip(bays, bays[1:]):
-        y, z = np.interp([a, b], xs, ys)+54
-        h.push([(a, y), (b, z), (b, h.g), (a, h.g)], 0, 422, back='front')
-    h.solid(65, 971, 306, 0, 422)
     return h
 
 def ladder(h, left, right, top, foot, start, end, width, count, wood):
