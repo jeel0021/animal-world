@@ -69,7 +69,7 @@ def sweet_shop():
     rear(h, 58, 812, 320, 722.3, 453, strips); rear(h, 54, 817, 722, g, 458, [(1000, 1480), (1480, 1200)])
     P = h.at; h.m.face([P(150, 737, 170), P(715, 737, 170), P(715, 440, 170), P(150, 440, 170)], place(h, 'room', 150, 440, 'x'), True)
     # The side shelf stands on the right inner wall, taken out of its perspective; the left one is plain.
-    h.m.face([P(150.4, 737, 0), P(150.4, 737, 170), P(150.4, 440, 170), P(150.4, 440, 0)][::-1], wear(h, 2, 2, 168, 168, 'dark'), True)
+    h.m.face([P(150.4, 737, 0), P(150.4, 737, 170), P(150.4, 440, 170), P(150.4, 440, 0)], wear(h, 2, 2, 168, 168, 'dark'), True)
     for x, s in ((714.6, 1),):
         for i in range(8):
             u, v = i/8, (i+1)/8; q = lambda t: (697-104*(k := t/(.775+.225*t)), 452+6*k, 728-56*k); (a, t0, b0), (c, t1, b1) = q(u), q(v)
