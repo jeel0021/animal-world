@@ -16,6 +16,7 @@ const Ground := preload("res://world/old_city.gd")
 
 const ENTER_REACH := 6.8  ## metres
 const HORN_REACH := 7.0
+const AWAKE_REACH := 48.0  ## people further away sleep
 const FOE_REACH := 7.0  ## the app shows the guard button within this
 
 var save_mgr: Node
@@ -28,7 +29,8 @@ var pacing := preload("res://host/frame_pacing.gd").new()
 
 var vehicles: Array[CharacterBody3D] = []
 var active_vehicle: CharacterBody3D = null
-var bystanders: Array[CharacterBody3D] = []
+var bystanders: Array[CharacterBody3D] = []  ## the two practice partners
+var people: Array[CharacterBody3D] = []  ## everyone else in the street
 
 var loading := 0.0  ## 0 to 1, the game can be played at 1
 
@@ -73,7 +75,9 @@ func _ready() -> void:
 	var clock := Timer.new()
 	clock.timeout.connect(func() -> void:
 		ground.near_first(player.global_position)
-		weather_mgr.refresh_lights())
+		weather_mgr.refresh_lights()
+		for person in people:
+			person.wake_near(player.global_position, AWAKE_REACH))
 	add_child(clock)
 	clock.start(1.0)
 	_build_player_and_vehicles()
@@ -84,7 +88,7 @@ func _ready() -> void:
 	cam_rig.reset_behind_target()
 	if Engine.has_singleton("JungleCityHost"):
 		add_child(preload("res://host/bridge.gd").new())
-	_warm_up([ground, player] + bystanders + vehicles)
+	_warm_up([ground, player] + bystanders + people + vehicles)
 
 
 ## Shows the world piece by piece. The phone prepares each new material the first time it is drawn, which takes
@@ -108,7 +112,7 @@ func _build_player_and_vehicles() -> void:
 	player = PlayerScript.new()
 	player.name = "Player"
 	var saved_hero := str(save_mgr.get_value("character", "Tiger"))
-	player.current_char = saved_hero if Heroes.HEROES.has(saved_hero) else "Tiger"
+	player.current_char = saved_hero if Heroes.playable(saved_hero) else "Tiger"
 	player.audio_mgr = audio_mgr
 	player.weather_mgr = weather_mgr
 	player.camera_ref = cam_rig.camera
@@ -123,22 +127,32 @@ func _build_player_and_vehicles() -> void:
 	bike.set_monster_tyres(bool(save_mgr.get_value("monster_tyres", false)))
 
 
-## Two practice partners: a bear that hits back and a doe that runs away.
+## Two practice partners, a bear that hits back and a doe that runs away, and the people of the street.
 func _build_bystanders() -> void:
 	for entry in [["Bear", true, Vector3(0.0, 0.0, -2.2), PI], ["Doe", false, Vector3(3.0, 0.0, -3.0), PI]]:
-		var person: CharacterBody3D = BystanderScript.new()
-		person.name = "Practice" + entry[0]
-		person.current_char = entry[0]
-		person.brave = entry[1]
-		person.position = Ground.PRACTICE + entry[2]
-		person.rotation.y = entry[3]
-		person.player = player
-		person.audio_mgr = audio_mgr
-		add_child(person)
-		bystanders.append(person)
+		bystanders.append(_add_person("Practice" + entry[0], entry[0], entry[1], Ground.PRACTICE + entry[2], entry[3]))
+	for i in Ground.PEOPLE.size():
+		var entry: Array = Ground.PEOPLE[i]
+		people.append(_add_person("Person%d" % i, entry[0], entry[1], entry[2], entry[3], entry[4], entry[5] if entry.size() > 5 else null))
 	var bumps := BumpsScript.new()
 	bumps.vehicles = vehicles
 	add_child(bumps)
+
+
+func _add_person(title: String, who: String, brave: bool, at: Vector3, yaw: float, habit := "idle", walk_to: Variant = null) -> CharacterBody3D:
+	var person: CharacterBody3D = BystanderScript.new()
+	person.name = title
+	person.current_char = who
+	person.brave = brave
+	person.position = at
+	person.rotation.y = yaw
+	person.habit = habit
+	if walk_to != null:
+		person.route.assign([walk_to, at])
+	person.player = player
+	person.audio_mgr = audio_mgr
+	add_child(person)
+	return person
 
 
 func _create_vehicle(kind: String, pos: Vector3, yaw: float) -> CharacterBody3D:
@@ -202,7 +216,7 @@ func _connect_commands() -> void:
 	commands.character_selected.connect(func(cname: String):
 		player.set_character(cname)
 		save_mgr.set_value("character", cname)
-		commands.say("Hero: %s" % cname)
+		commands.say("New clothes" if Heroes.OUTFITS.has(cname) else "Hero: %s" % cname)
 	)
 
 
@@ -287,7 +301,7 @@ func _on_enter_exit() -> void:
 
 
 func foe_near() -> bool:
-	return bystanders.any(func(person): return person.global_position.distance_to(player.global_position) < FOE_REACH)
+	return (bystanders + people).any(func(person): return person.visible and person.global_position.distance_to(player.global_position) < FOE_REACH)
 
 
 func _teleport_actor(pos: Vector3, yaw: float) -> void:

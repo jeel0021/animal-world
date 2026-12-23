@@ -23,9 +23,9 @@ else:
     paint = next(p for p in (root/f'assets/{folder}/textures/{name}.webp', root/f'assets/{folder}/{name}.webp', *sorted((root/f'assets/{folder}/textures').glob('*.webp')), *sorted((root/f'assets/{folder}').glob('*.png'))) if p.exists()); im = bpy.data.images.load(str(paint))
     for o in obs:
         m = bpy.data.materials.new('Paint'); m.use_nodes = True; c = m.node_tree.nodes.new('ShaderNodeTexImage'); c.image = im; m.node_tree.links.new(c.outputs[0], m.node_tree.nodes['Principled BSDF'].inputs['Base Color']); o.data.materials.clear(); o.data.materials.append(m)
-n = im.size[0]; ground = np.zeros((n, n), bool)
-if built: mask = bpy.data.images[name+'_MASK']; px = np.empty(n*n*4, np.float32); mask.pixels.foreach_get(px); ground = px.reshape(n, n, 4)[..., 0] > .5
-px = np.empty(n*n*4, np.float32); im.pixels.foreach_get(px); atlas = px.reshape(n, n, 4)[..., :3].copy()
+n, m_ = im.size; ground = np.zeros((m_, n), bool)
+if built: mask = bpy.data.images[name+'_MASK']; px = np.empty(n*m_*4, np.float32); mask.pixels.foreach_get(px); ground = px.reshape(m_, n, 4)[..., 0] > .5
+px = np.empty(n*m_*4, np.float32); im.pixels.foreach_get(px); atlas = px.reshape(m_, n, 4)[..., :3].copy()
 if len(obs) > 6 and folder != 'heroes' and built:   # a set of things: stand them side by side
     big = max(max(o.dimensions) for o in obs)
     for i, o in enumerate(obs): k = 1/max(o.dimensions); o.scale = (k, k, k); o.location = (i % 8*1.3, i//8*1.3, 0)
@@ -37,17 +37,17 @@ for o in obs:
     me = o.data; uv = me.uv_layers[0].data; mw = o.matrix_world; col = me.color_attributes.new('Mark', 'FLOAT_COLOR', 'CORNER'); flags = marks[o.name] = [0, 0]
     for f in me.polygons:
         i = f.loop_indices; p = [mw @ me.vertices[me.loops[k].vertex_index].co for k in i]; t = [uv[k].uv for k in i]; e, g = p[1]-p[0], p[2]-p[0]; area = e.cross(g).length/2; total += area; mark = None
-        hit = sum(ground[min(max(int((t[0].y*(1-a-b)+t[1].y*a+t[2].y*b)*n), 0), n-1), min(max(int((t[0].x*(1-a-b)+t[1].x*a+t[2].x*b)*n), 0), n-1)] for a, b in B)/len(B)
-        d1, d2 = (t[1]-t[0])*n, (t[2]-t[0])*n; det = d1.x*d2.y-d1.y*d2.x; plain = max((t[a]-t[b]).length for a, b in ((0, 1), (1, 2), (2, 0)))*n < 3
+        hit = sum(ground[min(max(int((t[0].y*(1-a-b)+t[1].y*a+t[2].y*b)*m_), 0), m_-1), min(max(int((t[0].x*(1-a-b)+t[1].x*a+t[2].x*b)*n), 0), n-1)] for a, b in B)/len(B)
+        full = V((n, m_)); d1, d2 = (t[1]-t[0])*full, (t[2]-t[0])*full; det = d1.x*d2.y-d1.y*d2.x; plain = max((t[a]-t[b]).length for a, b in ((0, 1), (1, 2), (2, 0)))*n < 3
         if hit > .12: back += area*hit; mark = (1, 0, 0); flags[0] += area*hit; worst.append((area*hit, 'background', o.name, f.center))
-        look = lambda: np.array([atlas[min(max(int((t[0].y*(1-a-b)+t[1].y*a+t[2].y*b)*n), 0), n-1), min(max(int((t[0].x*(1-a-b)+t[1].x*a+t[2].x*b)*n), 0), n-1)] for a, b in B]).std(0).max()
+        look = lambda: np.array([atlas[min(max(int((t[0].y*(1-a-b)+t[1].y*a+t[2].y*b)*m_), 0), m_-1), min(max(int((t[0].x*(1-a-b)+t[1].x*a+t[2].x*b)*n), 0), n-1)] for a, b in B]).std(0).max()
         if hit <= .12 and not plain:   # texture pixels per metre along the best and the worst direction
             x = e.normalized(); y = e.cross(g).normalized().cross(x); J = np.array([[d1.x, d2.x], [d1.y, d2.y]]) @ np.linalg.inv(np.array([[e.dot(x), g.dot(x)], [0, g.dot(y)]])) if area > 1e-7 else np.eye(2); s = np.linalg.svd(J, compute_uv=False)
             if s[1] < s[0]/7 and area > .0015 and look() > .02:   # stretched plain cloth cannot be seen
                 pulled += area; mark = (1, .45, 0); flags[1] += area; worst.append((area*.5, 'pulled', o.name, f.center))
         for k in i: col.data[k].color = (*(mark or (.42, .44, .46)), 1)
         for a in range(3):   # the UV edges on the atlas
-            q, r = t[a]*n, t[(a+1) % 3]*n; m = int(max(abs(r.x-q.x), abs(r.y-q.y)))+1; ys, xs = np.linspace(q.y, r.y, m).astype(int).clip(0, n-1), np.linspace(q.x, r.x, m).astype(int).clip(0, n-1); sheet[ys, xs] = (1, .1, .1) if mark else (.2, 1, .9)
+            q, r = t[a]*full, t[(a+1) % 3]*full; m = int(max(abs(r.x-q.x), abs(r.y-q.y)))+1; ys, xs = np.linspace(q.y, r.y, m).astype(int).clip(0, m_-1), np.linspace(q.x, r.x, m).astype(int).clip(0, n-1); sheet[ys, xs] = (1, .1, .1) if mark else (.2, 1, .9)
 # open edges: the rim of a sheet that has nothing within a few millimetres on its open side
 V_, F_ = [], []
 for o in obs: k = len(V_); V_ += [o.matrix_world @ v.co for v in o.data.vertices]; F_ += [tuple(k+v for v in f.vertices) for f in o.data.polygons]

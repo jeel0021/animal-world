@@ -1,8 +1,8 @@
 {
  "Apartment": {
-  "mark": "1f086330675c6579",
+  "mark": "7461dd360e874d82",
   "passed": true,
-  "note": "background 0.01%, pulled 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, open edge 3.42 m"
  },
  "AutoRickshaw": {
   "mark": "c2a30000adbfec55",
@@ -14,6 +14,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 3.5%, open edge 0.72 m"
  },
+ "Buffalo": {
+  "mark": "fc0a6b07ff7fbcae",
+  "passed": true,
+  "note": "background 0.18%, pulled 0.5%, open edge 0.15 m"
+ },
  "ChaiTapri": {
   "mark": "754000c68a733782",
   "passed": true,
@@ -24,10 +29,20 @@
   "passed": true,
   "note": "background 0.00%, pulled 1.0%, open edge 0.00 m"
  },
+ "Fox": {
+  "mark": "681f24f062403bd7",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, open edge 0.00 m"
+ },
  "Garage": {
   "mark": "6edf2dd5d33847e4",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Goat": {
+  "mark": "ee01fd19ff420669",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.1%, open edge 0.00 m"
  },
  "Hatchback": {
   "mark": "6f517c8340cdec2d",
@@ -43,6 +58,21 @@
   "mark": "1dcd4f2afcb870a8",
   "passed": true,
   "note": "background 0.01%, pulled 3.3%, open edge 4.34 m"
+ },
+ "Langur": {
+  "mark": "41c736af606d9b1e",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Lion": {
+  "mark": "772302160f8f4b55",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Lioness": {
+  "mark": "30a955efd7fb0848",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
  },
  "Motorcycle": {
   "mark": "8e656e648e140974",
@@ -84,9 +114,24 @@
   "passed": true,
   "note": "background 0.00%, pulled 3.4%, open edge 0.00 m"
  },
+ "TigerKurta": {
+  "mark": "38c5ea39ba4b4193",
+  "passed": true,
+  "note": "background 0.34%, pulled 0.8%, open edge 0.14 m"
+ },
  "Tigress": {
   "mark": "2485142422fa87cf",
   "passed": true,
   "note": "background 0.00%, pulled 3.0%, open edge 0.00 m"
+ },
+ "TigressJacket": {
+  "mark": "24aa7d947807d888",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, open edge 0.00 m"
+ },
+ "Wolf": {
+  "mark": "a4f15fe5a843ee0f",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, open edge 0.00 m"
  }
 }

@@ -1,5 +1,5 @@
 extends RefCounted
-## Every playable hero in one table. A new hero needs one line here, a material, and a portrait in app/assets/.
+## Every playable hero in one table, then their other clothes, then the townspeople. A new hero needs one line here, a material, and a portrait in app/assets/.
 
 const HEROES := {
 	"Tiger": "Male",
@@ -8,6 +8,21 @@ const HEROES := {
 	"SheBear": "SheBear",
 	"Stag": "Stag",
 	"Doe": "Doe",
+}
+## Other clothes: a whole second model on the same joints. Its name works wherever a hero's name works.
+const OUTFITS := {
+	"TigerKurta": "Male",
+	"TigressJacket": "Female",
+}
+## Townspeople. They have their own joints and borrow the clips of the body size whose hips stand as high.
+const PEOPLE := {
+	"Buffalo": "Bear",
+	"Fox": "Female",
+	"Goat": "Male",
+	"Langur": "Male",
+	"Lion": "Male",
+	"Lioness": "Female",
+	"Wolf": "Male",
 }
 const LOOPS := ["idle", "walk", "run", "sprint", "drive_bike", "drive_auto", "drive_car", "sit_passenger", "talk", "block", "scared", "run_scared", "hands_up"]
 ## Ground speed in m/s that each clip covers at normal playback, from scripts/hero/check_motion.py.
@@ -23,20 +38,30 @@ const STRIDE := {
 static var _motion: Dictionary = {}
 
 
+## Body size of a hero, an outfit or a townsperson. Empty when there is no such model.
+static func size_of(who: String) -> String:
+	return HEROES.get(who, OUTFITS.get(who, PEOPLE.get(who, "")))
+
+
+static func playable(who: String) -> bool:
+	return HEROES.has(who) or OUTFITS.has(who)
+
+
 static func stride(hero: String, clip: String) -> float:
-	return STRIDE[HEROES[hero]].get(clip, 0.0)
+	return STRIDE[size_of(hero)].get(clip, 0.0)
 
 
 ## Returns the hero scene with its material and an AnimationPlayer child named "Motion".
 static func create(hero: String) -> Node3D:
-	var node := (load("res://assets/heroes/%s.glb" % hero) as PackedScene).instantiate() as Node3D
+	var path := "res://assets/%s/%s" % ["heroes" if HEROES.has(hero) else "outfits" if OUTFITS.has(hero) else "people", hero]
+	var node := (load(path + ".glb") as PackedScene).instantiate() as Node3D
 	var mesh := node.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	mesh.set_surface_override_material(0, load("res://assets/heroes/%s.tres" % hero) as Material)
+	mesh.set_surface_override_material(0, load(path + ".tres") as Material)
 	var player := AnimationPlayer.new()
 	player.name = "Motion"
 	node.add_child(player)
 	player.root_node = NodePath("..")
-	player.add_animation_library("", _library(HEROES[hero]))
+	player.add_animation_library("", _library(size_of(hero)))
 	return node
 
 

@@ -8,6 +8,10 @@ const portraits = {
   Stag:require('../../assets/Stag.webp'), Doe:require('../../assets/Doe.webp'),
 };
 
+// the first of each list is the hero's own look, the others are models with other clothes
+const clothes = {Tiger:[['Jacket','Tiger'],['Kurta','TigerKurta']], Tigress:[['Coat','Tigress'],['Zip jacket','TigressJacket']]};
+const wearer = look => Object.keys(clothes).find(name => clothes[name].some(([, model]) => model === look)) || look;
+
 module.exports = function Creator({state}) {
   const [choice, setChoice] = React.useState({hero:state.hero});
   const angle = React.useRef(0);
@@ -20,10 +24,10 @@ module.exports = function Creator({state}) {
     command('turn', angle.current);
   }
   const portrait = name => h(View,{key:name,style:{width:'48.5%',flexDirection:'row'}},pill(name,null,()=>change({hero:name}),{
-    wide:true, active:choice.hero === name,
+    wide:true, active:wearer(choice.hero) === name,
     art:h(Image,{source:portraits[name],style:{width:44,height:44},fadeDuration:0}),
   }));
-  const names = Object.keys(portraits);
+  const names = Object.keys(portraits), who = wearer(choice.hero);
   return h(View,{style:{...fill,flexDirection:'row'}},
     h(View,{style:{...row,width:'46%',alignItems:'flex-end',justifyContent:'space-around'}},
       round('Rotate left','left',()=>turn(-1)), round('Rotate right','right',()=>turn(1))),
@@ -32,5 +36,7 @@ module.exports = function Creator({state}) {
         round('Close','close',()=>command('screen','phone'),'small')),
       h(ScrollView,{contentContainerStyle:{gap:6}},
         h(View,{style:{...row,flexWrap:'wrap'}},...names.map(portrait))),
-      pill('Play as '+choice.hero,'hero',()=>command('apply',choice),{active:true})));
+      clothes[who] && h(View,{style:row},...clothes[who].map(([title, model]) =>
+        pill(title,null,()=>change({hero:model}),{wide:true, active:choice.hero === model}))),
+      pill('Play as '+who,'hero',()=>command('apply',choice),{active:true})));
 };

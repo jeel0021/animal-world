@@ -43,13 +43,19 @@ blender -b blender/heroes/HeroRig_Male.blend -P scripts/hero/preview.py -- "walk
 
 The builder fits the mesh to the source pictures and paints the atlas from them. Do not edit the atlas or the .blend by hand, since a rebuild replaces both.
 
-## Changing clothes
+## Changing clothes and townspeople
 
-Not built yet. Clothes are part of each hero's single mesh, so an outfit is a whole second model of that hero, and the player swaps complete outfits. This keeps one mesh and one material on screen.
+An outfit is a whole second model of the hero, and the player swaps complete outfits in the hero picker. This keeps one mesh and one material on screen. Tiger has a kurta and Tigress a zip jacket. The choice is saved.
 
-- **New colours** of the same suit need only a new texture.
-- **New clothes** need two pictures and a spec. Joints stay the same, so all clips work without a new bake. `build_hero.py` only knows an open coat today. A closed kurta and a short jacket need new functions.
-- Load only the outfit being worn. The chosen outfit is saved with the hero.
+`scripts/hero/build_person.py` builds outfits (`OUTFITS`) and townspeople (`PEOPLE`) from a front and a back picture:
+
+`blender -b --factory-startup --python-exit-code 1 -P scripts/hero/build_person.py -- Fox TigerKurta`
+
+- The outline is cut into head, body with arms, legs and feet, and each part is blown up like a balloon. The pictures are the paint.
+- An outfit keeps the hero's own head, hands, feet and tail. Only the clothes are new.
+- A townsperson has its own joints and borrows the clips of the body size whose hips stand as high.
+- A new one also needs a line in `OUTFITS` or `PEOPLE` in `scripts/heroes.gd`. Look at it in several poses, not only standing.
+- New colours of the same clothes need only a new texture.
 
 ## Walking and running
 

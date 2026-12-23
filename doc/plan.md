@@ -13,9 +13,9 @@ One phase at a time. A phase starts when the one before it passes on the emulato
 | 2 | Fight, get hit, fall, get up, get scared | none | built |
 | 3 | Play as Bear, SheBear, Stag or Doe | Batch 1, done | done |
 | 4 | Drive across the whole island in plain grey shapes | Batch 2, done | map approved |
-| 5 | Drive the new bike, auto, car and jeep | Batch 3, done | working on it |
-| 6 | Explore one finished Old City block | Batches 4 and 7, done | |
-| 7 | Meet townspeople, traffic and police | Batch 5, done | |
+| 5 | Drive the new bike, auto, car and jeep | Batch 3, done | built |
+| 6 | Explore one finished Old City block | Batches 4 and 7, done | built |
+| 7 | Meet townspeople, traffic and police | Batch 5, done | people walk the street, no traffic or police behaviour yet |
 | 8 | Earn money, do missions, own a garage | none yet | |
 | 9 | Explore every region finished | one batch per region | |
 | 10 | Install a smooth release build | store pictures | |

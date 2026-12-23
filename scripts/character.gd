@@ -51,7 +51,7 @@ func _ready() -> void:
 
 
 func set_character(hero: String) -> void:
-	current_char = hero if Heroes.HEROES.has(hero) else "Tiger"
+	current_char = hero if Heroes.size_of(hero) != "" else "Tiger"
 	if char_instance != null:
 		visual_root.remove_child(char_instance)
 		char_instance.queue_free()

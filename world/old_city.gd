@@ -8,6 +8,19 @@ const Things := preload("res://scripts/things.gd")
 const SPAWN := Vector3(0.0, 0.1, 6.0)
 const PRACTICE := Vector3(-14.0, 0.1, 16.0)
 const STUNT := Vector3(40.0, 0.1, 40.0)
+## who, brave, place, yaw (0 looks north), what they do, and where they walk to and back
+const PEOPLE := [
+	["Langur", false, Vector3(16.0, 0.1, 0.8), PI, "talk"],
+	["Goat", false, Vector3(13.2, 0.1, 2.9), -0.8, "idle"],
+	["Fox", false, Vector3(3.9, 0.1, -31.0), PI / 2.0, "talk"],
+	["Buffalo", false, Vector3(2.3, 0.1, -31.3), -PI / 2.0, "idle"],
+	["Wolf", true, Vector3(-3.6, 0.1, -58.0), -PI / 2.0, "idle"],
+	["Lion", true, Vector3(-11.0, 0.1, -12.6), 0.0, "idle", Vector3(20.0, 0.1, -12.6)],
+	["Lioness", true, Vector3(-1.2, 0.1, -29.0), 0.0, "idle", Vector3(-1.2, 0.1, -74.0)],
+	["Fox", false, Vector3(3.0, 0.1, -112.0), 0.0, "idle", Vector3(3.0, 0.1, -36.0)],
+	["Goat", false, Vector3(-3.0, 0.1, -42.0), 0.0, "idle", Vector3(-3.0, 0.1, -110.0)],
+	["Buffalo", false, Vector3(1.0, 0.1, -84.0), 0.0, "idle", Vector3(1.0, 0.1, 24.0)],
+]
 const HALF := 150.0  ## the block ends here
 const CELL := 40.0
 const TILE := 2.0  ## ground squares

@@ -1,0 +1,329 @@
+"""Build a townsperson on HeroRig from one front and back picture.
+blender -b --factory-startup --python-exit-code 1 -P scripts/hero/build_person.py -- Fox [Goat TigerKurta ...]
+The painted outline is cut into head, body, legs and feet. Each piece is blown up from its outline like a balloon, so ears,
+horns, sleeves and fingers keep their painted shape and share one skin. The paint is the picture itself, so nothing is drawn twice.
+A person uses the joints of its own body but the clips of a hero's body size, because its hips stand at the same height."""
+import bpy, math, sys
+import numpy as np
+from pathlib import Path
+from mathutils import Vector as V
+from mathutils.geometry import delaunay_2d_cdt
+root = Path.cwd(); sys.path[:0] = [str(root/'scripts/hero'), str(root/'scripts/models')]
+from specs import SPECS, SIZES
+from outline import figure
+from kit import IMPORT, TRES
+import rig as Rig
+# All numbers are picture pixels. arm: shoulder and wrist of the arm on the right of the picture. hem: rows where the cloth ends.
+# head: centre x, row where it meets the neck at the side, chin row, neck half width. muzzle: row, half width, half height, length in metres. eye: distance from centre, row
+PEOPLE = dict(
+ Buffalo=dict(pic='buffalo_farmer', size='Bear', cx=403, back=1267, arm=((522, 232), (660, 420)), aw=46, hem=[580], legs=(60, 66, 90), thick=.80, chest=2.5, waist=-.08, join=.13, head=(398, 160, 184, 50), muzzle=(133, 36, 46, .13), eye=(34, 94), nose=(131, 24)),
+ Fox=dict(pic='fox_shopkeeper', size='Female', cx=408, back=1256, arm=((490, 214), (612, 400)), aw=32, hem=[626], legs=(48, 59, 85), thick=.70, head=(407, 142, 149, 28), muzzle=(127, 21, 24, .105), eye=(22, 91), nose=(123, 9)),
+ Goat=dict(pic='goat_driver', size='Male', cx=404, back=1262, arm=((500, 210), (646, 404)), aw=38, hem=[490], legs=(56, 72, 100), thick=.68, head=(403, 153, 162, 32), muzzle=(127, 28, 40, .12), eye=(37, 77), nose=(122, 14)),
+ Langur=dict(pic='langur_chai', size='Male', cx=403, back=1266, arm=((502, 195), (650, 396)), aw=34, hem=[452, 764], legs=(46, 58, 84), thick=.68, head=(404, 126, 138, 38), muzzle=(93, 25, 24, .045), eye=(18, 62), nose=(84, 8), lungi=True),
+ Lion=dict(pic='lion_police', size='Male', cx=413, back=1256, arm=((512, 208), (646, 408)), aw=40, tucked=True, hem=[380], legs=(56, 74, 100), thick=.68, head=(416, 157, 164, 40), muzzle=(112, 29, 30, .075), eye=(23, 69), nose=(100, 14), badge=(474, 210)),
+ Lioness=dict(pic='lioness_police', size='Female', cx=414, back=1255, arm=((492, 204), (622, 396)), aw=32, tucked=True, hem=[354], legs=(50, 65, 95), thick=.70, head=(415, 121, 135, 26), muzzle=(107, 26, 27, .07), eye=(23, 66), nose=(98, 13), badge=(467, 207)),
+ Wolf=dict(pic='wolf_goon', size='Male', cx=404, back=1263, arm=((498, 204), (650, 404)), aw=38, hem=[480], legs=(56, 74, 106), thick=.68, head=(405, 140, 153, 36), muzzle=(127, 22, 26, .115), eye=(22, 87), nose=(130, 10)))
+# New clothes for a hero: cloth from this picture, but the hero's own joints, head, hands, feet and tail. head: centre x, collar rows at the side and front, collar half width
+OUTFITS = dict(
+ TigerKurta=dict(hero='Tiger', pic='tiger_kurta', size='Male', cx=415, back=1257, arm=((556, 203), (656, 386)), aw=48, hem=[570], legs=(62, 85, 97), thick=.72, chest=1.75, neck=50, head=(415, 134, 146, 50), end=843),
+ TigressJacket=dict(hero='Tigress', pic='tigress_jacket', size='Female', cx=420, back=1255, arm=((524, 210), (622, 394)), aw=36, hem=[354], legs=(47, 70, 82), thick=.74, chest=1.95, neck=40, under=12, head=(420, 146, 152, 34), end=846))
+ANKLE = 58; A = 1024                       # rows above the sole where the foot mesh takes over; atlas size
+ease = lambda a, b, x: (lambda t: t*t*(3-2*t))(max(0, min(1, (x-a)/(b-a))))
+def mix(a, b, t): t = max(0, min(1, t)); return {a: 1-t, b: t} if a != b else {a: 1}
+def blend(p, q, t):
+    o = {k: v*(1-t) for k, v in p.items()}
+    for k, v in q.items(): o[k] = o.get(k, 0)+v*t
+    return o
+
+# ---------- picture tools
+def shift(m, d, ax): return np.roll(m, d, ax)
+def grow(p, m, n):
+    """Carry paint n pixels past the outline."""
+    p = p.copy(); m = m.copy()
+    for _ in range(n):
+        c = np.zeros_like(p); k = np.zeros(m.shape, np.float32)
+        for a, b in ((np.s_[1:], np.s_[:-1]), (np.s_[:-1], np.s_[1:]), (np.s_[:, 1:], np.s_[:, :-1]), (np.s_[:, :-1], np.s_[:, 1:])): c[a] += p[b]*m[b][..., None]; k[a] += m[b]
+        t = ~m & (k > 0); p[t] = c[t]/k[t][:, None]; m |= t
+    return p
+def soft(m, r):
+    q = m.astype(np.float32)
+    for ax in (0, 1): q = sum(shift(q, d, ax) for d in range(-r, r+1))/(2*r+1)
+    return q > .5
+def bulge(m, up, down, end, cols):
+    """Height of a soap film over the mask: round over limbs, flat ends at the open rows up and down."""
+    k = 2; q = m[::k, ::k]; u = np.zeros(q.shape, np.float32); yy, xx = np.indices(q.shape); red = (yy+xx) % 2 == 0; r0 = np.flatnonzero(q.any(1))[0]; r1 = end//k-1; c = np.s_[cols[0]//k:cols[1]//k+1]
+    for n in range(700):
+        for half in (red, ~red):
+            e = u.copy()
+            if up: e[r0-1] = e[r0+1]
+            if down: e[r1+1, c] = e[r1-1, c]
+            v = (shift(e, 1, 0)+shift(e, -1, 0)+shift(e, 1, 1)+shift(e, -1, 1)+4)/4; t = q & half; u[t] += 1.85*(v[t]-u[t])
+    v = np.sqrt(np.maximum(u, 0))*k; return v.repeat(k, 0).repeat(k, 1)[:m.shape[0], :m.shape[1]]
+def depth_in(m, up, down, end, cols):
+    """Distance to the outline, not counting the open rows."""
+    rows = np.flatnonzero(m.any(1)); e = m.copy()
+    if up: e[:rows[0]] = e[rows[0]]
+    if down: c = np.s_[cols[0]:cols[1]+1]; e[end:, c] |= e[end-1, c]
+    d = np.zeros(m.shape, np.float32); n = 0
+    while e.any() and n < 90:
+        d += e; o = e.copy(); o[1:] &= e[:-1]; o[:-1] &= e[1:]; o[:, 1:] &= e[:, :-1]; o[:, :-1] &= e[:, 1:]
+        if n % 2: o[1:, 1:] &= e[:-1, :-1]; o[:-1, :-1] &= e[1:, 1:]; o[1:, :-1] &= e[:-1, 1:]; o[:-1, 1:] &= e[1:, :-1]
+        e = o; n += 1
+    return d*m
+def trace(m):
+    """Longest outline loop as pixel-corner points."""
+    nxt = {}; ys, xs = np.nonzero(m)
+    for y, x in zip(ys.tolist(), xs.tolist()):
+        if not m[y-1, x]: nxt.setdefault((x, y), []).append((x+1, y))
+        if not m[y, x+1]: nxt.setdefault((x+1, y), []).append((x+1, y+1))
+        if not m[y+1, x]: nxt.setdefault((x+1, y+1), []).append((x, y+1))
+        if not m[y, x-1]: nxt.setdefault((x, y+1), []).append((x, y))
+    best = []
+    while nxt:
+        p = next(iter(nxt)); loop = []
+        while p in nxt:
+            loop.append(p); q = nxt[p].pop()
+            if not nxt[p]: del nxt[p]
+            p = q
+        if len(loop) > len(best): best = loop
+    return best
+def simplify(loop, tol, longest):
+    P = np.array(loop, float); P = sum(np.roll(P, d, 0) for d in (-2, -1, 0, 1, 2))/5; n = len(P)
+    a = int(P[:, 1].argmin()); b = int(P[:, 1].argmax()); keep = {a, b}; todo = [(a, b), (b, a+n)]
+    while todo:
+        i, j = todo.pop()
+        if j-i < 2: continue
+        q = P[np.arange(i, j+1) % n]; d = q[-1]-q[0]; l = math.hypot(*d) or 1; e = np.abs((q[:, 0]-q[0, 0])*d[1]-(q[:, 1]-q[0, 1])*d[0])/l; k = int(e.argmax())
+        if e[k] < tol and l <= longest: continue
+        if e[k] < tol: k = (j-i)//2
+        keep.add((i+k) % n); todo += [(i, i+k), (i+k, j)]
+    return P[sorted(keep)]
+
+def person(name):
+    worn = name in OUTFITS; C = (OUTFITS if worn else PEOPLE)[name]; S0 = SPECS[next(k for k in ('tiger', 'tigress', 'bear') if SPECS[k]['name'] == SIZES[C['size']])]
+    for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
+    for im in list(bpy.data.images): bpy.data.images.remove(im)
+    im = bpy.data.images.load(str(root/(f'concept/heroes/{C["pic"]}_body.webp' if worn else f'concept/people/npc_{C["pic"]}.webp'))); w, h = im.size
+    pic = np.array(im.pixels[:], np.float32).reshape(h, w, 4)[::-1, :, :3].copy(); mask = figure(pic); bpy.data.images.remove(im)
+    core = mask.copy()
+    for _ in range(3): core[1:-1, 1:-1] &= core[:-2, 1:-1] & core[2:, 1:-1] & core[1:-1, :-2] & core[1:-1, 2:]
+    paint = grow(pic*core[..., None], core, 40); front = mask.copy(); front[:, w//2:] = False
+    cf, cb, s = C['cx'], C['back'], S0['s']; sole = int(np.flatnonzero(front.sum(1) > 3)[-1])+1
+    # ---- joints: the hero's own heights, the person's own arms, legs and head
+    row = lambda z: sole-z/s; Zo = lambda y: (S0['sole']-y)*S0['s']; P, Q = map(V, C['arm']); hcx, hside, chin, neckw = C['head']; r0 = S0['rig']; ed, ey = C.get('eye', (1, 1)); D = S0['head']; hk = ed/D['eye'][0]*s
+    sp = r0['spine']; z = [Zo(a) for a, _ in sp]; top = (P.y+chin)/2+8; zn = (sole-top)*s; zc = z[0]+(z[2]-z[0])*(zn-z[0])/(z[3]-z[0]); zs = z[0]+(z[1]-z[0])*(zn-z[0])/(z[3]-z[0])
+    leg = [(d, row(Zo(y)), b) for d, (_, y, b) in zip(C['legs'], r0['leg'])]
+    hand_len = 78*s; H0 = S0['hand']; H = {**H0, 'scale': hand_len/(530-H0['wrist'])}; F = dict(S0['foot'])
+    S = {**S0, 's': s, 'sole': sole, 'front_cx': cf, 'armF': (tuple(P), tuple(Q), 0), 'hand': H, 'foot': F, 'head': {**D, 'scale': hk, 'eye_z': (sole-ey)*s},
+         'skirt': [(row(Zo(q[0])), *q[1:]) for q in S0['skirt']], 'rig': {**r0, 'arm_len': 1.0, 'leg': leg, 'spine': [(row(a), b) for a, (_, b) in zip((z[0], zs, zc, zn, (sole-chin+14)*s), sp)]}}
+    if worn: S = S0; sole = S0['sole']
+    arm = Rig.build(S); arm.data.pose_position = 'REST'; bone = lambda n: arm.data.bones[n].head_local.copy()
+    verts, wts, faces, uvs = [], [], [], []
+    # ---- atlas: both views of the body, then both views of the head, larger
+    xs = np.flatnonzero(front.any(0)); bx0, bx1 = xs[0]-6, xs[-1]+7; by0, by1 = hside-34, sole+5; bk = min(505/(bx1-bx0), 570/(by1-by0)); hy1 = chin+8; hm = front[:hy1].copy(); hm[hside+3:] &= np.abs(np.arange(w)-hcx) < 60
+    hx = np.flatnonzero(hm[:hside].any(0)); hw = max(hcx-hx[0], hx[-1]-hcx)+7; hk2 = min(505/(2*hw), (A-12-570-6)/hy1)
+    REC = {('body', 1): (3, 3, bk, bx0, by0), ('body', 0): (515, 3, bk, cb+cf-bx1, by0), ('head', 1): (3, 582, hk2, hcx-hw, 0), ('head', 0): (515, 582, hk2, cb+cf-hcx-hw, 0)}
+    size = dict(body=(bx1-bx0, by1-by0), head=(2*hw, hy1)); atlas = np.zeros((A, A, 3), np.float32); ground = np.ones((A, A), bool); near = mask.copy()
+    for _ in range(3): near |= shift(near, 1, 0) | shift(near, -1, 0) | shift(near, 1, 1) | shift(near, -1, 1)
+    for (kind, f), (ax, ay, k, x0, y0) in REC.items():
+        W, H_ = (int(q*k) for q in size[kind]); X = x0+(np.arange(W+4)-2+.5)/k-.5; Y = y0+(np.arange(H_+4)-2+.5)/k-.5; X = np.clip(X, 0, w-1.01); Y = np.clip(Y, 0, h-1.01)
+        a, b = X.astype(int), Y.astype(int); u, v = (X-a)[None, :, None], (Y-b)[:, None, None]; g = lambda i, j: paint[np.ix_(b+j, a+i)]
+        out = np.s_[ay-2:ay+H_+2, ax-2:ax+W+2]; atlas[out] = (g(0, 0)*(1-u)+g(1, 0)*u)*(1-v)+(g(0, 1)*(1-u)+g(1, 1)*u)*v; ground[out] = ~near[np.ix_(Y.round().astype(int), X.round().astype(int))]
+    def at(kind, f, x, y):
+        """Atlas place of a front-picture point, seen from the front or from the back."""
+        ax, ay, k, x0, y0 = REC[kind, f]; W, H_ = size[kind]; x = x if f else cb+cf-x
+        X, Y = min(max(x, 1), w-2), min(max(y, 1), h-2)
+        if not core[int(Y), int(X)]:   # the two views differ by a few pixels: step to the nearest painted point
+            q = np.argwhere(core[max(0, int(Y)-14):int(Y)+15, max(0, int(X)-14):int(X)+15])
+            if len(q): o = np.array((min(int(Y), 14), min(int(X), 14))); n = q[((q-o)**2).sum(1).argmin()]-o; X, Y = X+n[1], Y+n[0]
+        return ((ax+min(max(X-x0, 0), W)*k)/A, 1-(ay+min(max(Y-y0, 0), H_)*k)/A)
+    # ---- one blown-up piece
+    def piece(m, kind, place, weight, grid, up=False, down=False, tol=1.3, longest=30, row_of=lambda y: y, spread=.42, end=None):
+        m = soft(m, 1) & m; rows = np.flatnonzero(m.any(1)); lo, hi = rows[0], end or rows[-1]+1; row_ = np.flatnonzero(m[hi-2]); cols = (row_[0]-4, row_[-1]+4) if down else (0, 1)
+        if down: mid_ = np.split(row_, np.flatnonzero(np.diff(row_) > 40)+1); mid_ = min(mid_, key=lambda q: abs(q.mean()-cf)) if end and len(mid_) > 2 else row_; cols = (mid_[0]-4, mid_[-1]+4)
+        hgt = bulge(m, up, down, hi, cols); d = depth_in(m, up, down, hi, cols); low = lambda x, y: down and hi-3 < y < hi+3 and cols[0] <= x <= cols[1]
+        ring = simplify(trace(m), tol, longest); ring[:, 1] = np.where(up & (ring[:, 1] < lo+3), lo, np.where(down & (abs(ring[:, 1]-hi) < 3) & (ring[:, 0] > cols[0]) & (ring[:, 0] < cols[1]), hi, ring[:, 1])); mh, mw = m.shape; look = lambda t, x, y: float(t[min(mh-1, max(0, int(y)))][min(mw-1, max(0, int(x)))])
+        full = []
+        for i, p in enumerate(ring):              # an open end needs points along its edge to keep its curve
+            q = ring[(i+1) % len(ring)]; full.append(p); on = (up and max(p[1], q[1]) < lo+2) or (low(*p) and low(*q)); n = int(math.hypot(*(q-p))/(grid*.7)) if on else 0
+            full += [p+(q-p)*k/(n+1) for k in range(1, n+1)]
+        ring = np.array(full); gy, gx = np.gradient(sum(shift(shift(d, i, 0), j, 1) for i in (-1, 0, 1) for j in (-1, 0, 1))/9)
+        def inward(x, y, n=60):
+            """Walk uphill to the middle line. Returns the path."""
+            path = [(x, y, look(d, x, y))]
+            for _ in range(n):
+                a, b = look(gx, x, y), look(gy, x, y); l = math.hypot(a, b)
+                if l < .35: break
+                x += a/l; y += b/l; path.append((x, y, look(d, x, y)))
+            return path
+        pts = [tuple(p) for p in ring]; N = len(pts); inner = []
+        for i, p in enumerate(ring):
+            t = ring[(i+1) % N]-ring[i-1]; l = math.hypot(*t) or 1; n = (-t[1]/l, t[0]/l); on = (up and p[1] < lo+2) or low(*p)
+            if on: continue
+            path = inward(p[0]+n[0]*1.5, p[1]+n[1]*1.5); r = max(q[2] for q in path); want = r if r < 9 else r*.36; q = next((q for q in path if q[2] >= want-.5), path[-1]); inner.append((q[0], q[1], max(2.6, min(r, 30)*.55)))
+        for y in np.arange(lo+grid*.5, rows[-1], grid):
+            for x in np.arange(xs[0]-3, xs[-1]+3, grid):
+                if look(d, x, y) > 9 and look(d, x, y) > grid*.45: inner.append((x, y, grid*.62))
+        kept = []
+        for x, y, r in inner:
+            if all((x-a)**2+(y-b)**2 > r*r for a, b in kept) and all((x-a)**2+(y-b)**2 > (r*.55)**2 for a, b in pts[:N]): kept.append((x, y))
+        pts += kept; cv, _, cfs, src, _, _ = delaunay_2d_cdt([V(p) for p in pts], [(i, (i+1) % N) for i in range(N)], [], 1, 1e-4)
+        ids = {1: [], 0: []}; uv = {1: [], 0: []}; edge = [min(o) < N if o else True for o in src]
+        for i, p in enumerate(cv):
+            x, y = p; yi = max(lo+2, y) if up else y; yi = min(yi, hi-3) if low(x, y) else yi; hh = look(hgt, x, yi); rim = edge[i] and not ((up and y < lo+2) or low(x, y)); path = inward(x, yi); r = max(q[2] for q in path); hh = 0 if rim else max(hh, .8)
+            c = 0 if r < 3 or rim is None else max(0, 1-(0 if rim else look(d, x, yi))/r); k = 1-math.acos(min(1, c))/(math.pi/2); back = max(0, c-((1-spread)*c+spread*k))*r if not rim else min(2.5, r*.3); e = path[min(len(path)-1, int(back))]
+            for f in (1, 0):
+                if rim and not f: ids[0].append(ids[1][-1])
+                else:
+                    pos = place(x, y, hh, f); verts.append(pos); wts.append(weight(x, y, pos, f, rim)); ids[f].append(len(verts)-1)
+                uv[f].append(at(kind, f, e[0], row_of(e[1])))
+        for t in cfs:
+            for f in (1, 0):
+                o = [ids[f][i] for i in t]
+                if len(set(o)) < 3: continue
+                a, b, c = (cv[i] for i in t[:3]); turn = (b-a).cross(c-a) > 0     # picture y runs down
+                q = list(t) if turn != bool(f) else list(t)[::-1]
+                faces.append([ids[f][i] for i in q]); uvs.append([uv[f][i] for i in q])
+    # ---- head
+    def add_head():
+        piece(hm, 'head', place_head, lambda x, y, p, f, rim: {'Head': 1} if y < hside-12 else mix('Head', 'Neck', (y-hside+12)/90), 11, tol=1.6, longest=26)
+    cut = lambda x: hside+(chin-hside)*max(0, 1-((x-hcx)/(neckw*1.25))**2); X = np.arange(w); line = np.array([cut(x) for x in X]); Y = np.arange(h)[:, None]
+    hm = front & (Y < line); mz, ma, mb, ml = C.get('muzzle', (1, 1, 1, 1)); oy = bone('Head').y
+    def place_head(x, y, d, f):
+        dx = x-hcx; o = -d*s*(.95 if f else 1.12)*(1 if f else -1)
+        if f: q = ((dx/ma)**2+((y-mz)/mb)**2)**.5; o -= ml*(1-ease(.25, 1.75, q)); o -= .010*math.exp(-((abs(dx)-ed)/13)**2-((y-ey+13)/8)**2)-.008*math.exp(-((abs(dx)-ed)/10)**2-((y-ey)/7)**2)
+        return V(((x-cf)*s, oy+.004+o, (sole-y)*s))
+    if not worn: add_head()
+    # ---- body with both arms
+    ax_ = (Q-P); al = ax_.length; ad = ax_/al; aw = C['aw']; hem = C['hem'][0]; far = (np.abs(X-cf)-(P.x-cf))*ad.x+(Y-P.y)*ad.y > al*.45; far = far & (np.abs((np.abs(X-cf)-(P.x-cf))*ad.y-(Y-P.y)*ad.x) < 95); bm = front & ((Y < hem) | far) & ((Y >= line) | ((np.abs(X-hcx) < neckw) & (Y > line-26)))
+    if worn: bm = front & ((Y < hem) | far) & (Y >= hside) & ((Y >= hside+34) | (np.abs(X-hcx) < C['head'][3]+12+(Y-hside)*4))
+    reach = (bone('HandL')-bone('UpperArmL')).length/s/al if worn else 1      # the hero's arm is a little longer than the painted one
+    if worn: bm &= ~(((np.abs(X-cf)-(P.x-cf))*ad.x+(Y-P.y)*ad.y > al*1.10) & far)
+    hipz = bone('Hips').z
+    armx = lambda x, y: ((abs(x-cf)+cf-P.x)*ad.x+(y-P.y)*ad.y, (abs(x-cf)+cf-P.x)*ad.y-(y-P.y)*ad.x)     # along the arm, and across it towards the thumb
+    def armness(x, y): t, u = armx(x, y); t /= al; return ease(-.20, .16, t)*(1-ease(*((1.05*aw, 1.6*aw) if t < .7 else (62, 80)), abs(u)))
+    chest = C.get('chest', 2.15); limit = lambda d, cap: d*cap/(d**4+cap**4)**.25 if d else 0      # a body is flatter than it is wide
+    waist = lambda y, f, a: 1-math.exp(-(((sole-y)*s-hipz-.16)/.11)**2)*a*(C.get('waist', .10) if f else .20)
+    def place_body(x, y, d, f):
+        t, u = armx(x, y); a = armness(x, y); up_ = (1-ease(P.y-12, P.y+30, y))*(1-ease(neckw, neckw*1.6, abs(x-hcx))); k = C['thick']+(1-C['thick'])*max(a*.92, up_); k *= 1-.38*ease(1.0, 1.12, t/al)*a; k *= 1+.07*ease(hem-30, hem, y)*(1-a); cap = aw*(1.0*a+(1-a)*chest)
+        if worn: cap += (C['neck']*(.9 if f else 1.06)-cap)*(1-ease(hside+4, hside+46, y))*up_       # the collar follows the hero's neck
+        d = limit(d*k, cap)*waist(y, f, 1-a); o = d*s*(1 if f else -1); sg = 1 if x > cf else -1
+        if a > 0 and reach != 1: e_ = max(0, t)*(reach-1)*a; x += sg*ad.x*e_; y += ad.y*e_
+        base = V(((x-cf)*s*(1+.03*ease(hem-30, hem, y)*(1-a)), -o, (sole-y)*s))
+        if a > .5 and t/al > .5:     # turn the forearm so the palm faces the body, as the clips expect
+            q = ease(.52, 1.0, t/al)*math.pi/2; c = V((sg*(P.x+ad.x*t*reach-cf)*s, 0, (sole-P.y-ad.y*t*reach)*s)); n = V((sg*ad.y, 0, ad.x)); fw = V((0, -1, 0)); base = c+(n*(u*s)+fw*o)*math.cos(q)+(fw*(u*s)-n*o)*math.sin(q)
+        return base+V((0, bone('LowerArmL').y*.6*a, 0))
+    zb, zc2, zn2, zh = (bone(n).z for n in ('Spine', 'Chest', 'Neck', 'Head'))
+    def spine(z): return mix('Hips', 'Spine', (z-hipz)/(zb-hipz)) if z < zb else mix('Spine', 'Chest', (z-zb)/(zc2-zb)) if z < zc2 else {'Chest': 1} if z < zn2-.03 else mix('Chest', 'Neck', (z-zn2+.03)/.07) if z < zn2+.04 else mix('Neck', 'Head', (z-zn2-.04)/.09)
+    coat = bone('CoatFL').z; fe = .535
+    def weight_body(x, y, p, f, rim):
+        z_ = (sole-y)*s; b = spine(z_); sg = 'L' if x > cf else 'R'
+        if z_ < coat: q = .8*min(1, 1.5*(coat-z_)/.42); l = ease(-.05, .05, (x-cf)*s); fr = .5 if rim else 1 if f else 0; b = blend(b, {'CoatFL': fr*l, 'CoatFR': fr*(1-l), 'CoatBL': (1-fr)*l, 'CoatBR': (1-fr)*(1-l)}, q)
+        a = armness(x, y)
+        if a == 0: return b
+        t, u = armx(x, y); t /= al; sh, up, low, tw, hd = (n+sg for n in ('Shoulder', 'UpperArm', 'LowerArm', 'LowerArmTwist', 'Hand'))
+        if t < .22: v = mix(sh, up, .35+(t-.02)/.18)
+        elif t < .72: v = mix(up, low, (t-fe+.09)/.18)
+        elif t < .97: v = mix(low, tw, (t-.70)/.2)
+        else: v = mix(tw, hd, (t-.97)/.07)
+        g = (t-1)*al
+        if u > 21 and 8 < g < 62: v = mix('Thumb'+sg, 'Thumb2'+sg, (g-24)/16) if g > 16 else mix(hd, 'Thumb'+sg, (g-6)/10)
+        elif g > 34: v = mix(hd, 'Middle'+sg, (g-34)/9) if g < 45 else mix('Middle'+sg, 'Middle2'+sg, (g-46)/10) if g < 58 else mix('Middle2'+sg, 'Middle3'+sg, (g-58)/10)
+        return blend(b, v, a)
+    piece(bm, 'body', place_body, weight_body, 27, up=worn, down=True, tol=1.4, longest=34, end=hem)
+    # ---- legs, and a wrapped cloth over them when there is one
+    kz, az = bone('LowerLegL').z, bone('FootL').z
+    def lower(top_row, end_row, wrap, slim):
+        def place(x, y, d, f):
+            t = 1-ease(top_row, top_row+26, y); q = 1-.09*t-(.0 if not slim else .02); z_ = (sole-y)*s; k = C['thick'] if wrap else C['thick']+(.96-C['thick'])*ease(0, .30, hipz-z_)
+            mid = 0 if y < 560 or wrap else (1 if x > cf else -1)*C['legs'][1]*1.05; yc = bone('LowerLegL').y+(bone('FootL').y-bone('LowerLegL').y)*max(0, min(1, (kz-z_)/(kz-az)))
+            d = limit(d*k, aw*chest*(.90+.12*ease(top_row, top_row+60, y)))*q*waist(y, f, 1); return V(((mid+(x-cf-mid)*q)*s, yc-d*s*(1 if f else -1), z_))
+        def weight(x, y, p, f, rim):
+            z_ = (sole-y)*s; l = ease(-.11, .11, p.x) if wrap else ease(-C.get('join', .045), C.get('join', .045), p.x); o = {}
+            for sd, v in (('L', l), ('R', 1-l)):
+                if v > 0:
+                    q = mix('Hips', 'UpperLeg'+sd, (hipz+.05-z_)/.13) if z_ > kz+.10 else mix('UpperLeg'+sd, 'LowerLeg'+sd, (kz+.075-z_)/.15*(.75 if wrap else 1)) if z_ > az+.05 else mix('LowerLeg'+sd, 'Foot'+sd, (az+.05-z_)/.06)
+                    for n, e in q.items(): o[n] = o.get(n, 0)+e*v
+            return o
+        start = top_row-(6 if C.get('tucked') else C.get('under', 34)); m = front & (Y >= start) & (Y < end_row) & (np.abs(X-cf) < 165)
+        for y in range(start, top_row+3):       # above the hem the cloth is hidden: keep only what lies under it
+            m[y] &= front[top_row+3] | front[min(h-1, top_row+12)]
+        if wrap:      # grey checks look like the grey background, so close the bites they leave in the outline
+            for y in range(start, end_row): q = np.flatnonzero(m[max(start, y-14):min(end_row, y+15)].any(0)); m[y, q[0]:q[-1]+1] = True
+        on = np.flatnonzero(m[end_row-1]); split = slim and np.diff(on).max() > 5 and not m[start:start+40, int(cf)].any()
+        for part in ([m & (X < cf), m & (X >= cf)] if split else [m]): piece(part, 'body', place, weight, 26, up=True, down=True, tol=1.5, longest=36, row_of=lambda y: y if y > top_row+4 else 2*(top_row+4)-y)
+    ends = [*C['hem'][1:], C.get('end', sole-ANKLE+20)]
+    for i, (a, b) in enumerate(zip(C['hem'], ends)): lower(a, b, bool(C.get('lungi')) and i == 0, i > 0)
+    if worn: return dress(name, C, arm, verts, wts, faces, uvs, atlas, ground)
+    # ---- feet, swept forward from the heel. The front picture runs up over the toes to the ankle
+    r1 = front[sole-22]; on = np.flatnonzero(r1 & (X > cf)); fx, fw_ = (on[0]+on[-1])/2, (on[-1]-on[0])/2+1; onk = np.flatnonzero(front[sole-ANKLE] & (X > cf)); akx, ak = (onk[0]+onk[-1])/2, (onk[-1]-onk[0])/2
+    for sd, sg in (('L', 1), ('R', -1)):
+        yf = bone('Foot'+sd).y; ty = bone('Toes'+sd).y; ST = [(.066, .55, .070, 1), (.056, .82, .112, .95), (.030, .92, .132, .86), (-.012, .84, .128, .74), (-.052, .90, .092, .58), (-.092, .99, .070, .42), (-.128, 1.0, .056, .24), (-.150, .84, .036, .12), (-.158, .5, .018, .05)]; g = []; n = 10
+        for dy, k, top_, v in ST:
+            line = []; cxx = akx+(fx-akx)*ease(.04, -.08, dy) if False else akx+(fx-akx)*ease(-.04, .08, -dy)
+            for i in range(n+1):
+                a_ = math.pi*i/n; c = math.cos(a_); u_ = math.copysign(abs(c)**.75, c)*k*(fw_ if dy < 0 else max(ak, fw_*.86)); zz = max(0, top_*math.sin(a_)**.6) if 0 < i < n else 0
+                verts.append(V((sg*(cxx-cf+u_)*s, yf-.004+dy, zz))); wts.append(mix('Foot'+sd, 'Toes'+sd, (ty+.03-yf-dy)/.06)); arc = u_*(.9 if abs(c) < .95 else .84); drop = (1-math.sin(a_))*.12
+                line.append((len(verts)-1, at('body', 1, cf+sg*(cxx-cf+arc), sole-3-(ANKLE-4)*max(0, v-drop*v)), at('body', 0, cf+sg*(cxx-cf+arc*.9), sole-4-top_/s*.8*math.sin(a_))))
+            g.append(line)
+        def add(q, pick):
+            if sg < 0: q = q[::-1]
+            faces.append([e[0] for e in q]); uvs.append([e[pick] for e in q])
+        for k in range(len(ST)-1):
+            for i in range(n): add([g[k][i], g[k][i+1], g[k+1][i+1], g[k+1][i]][::-1], 2 if k == 0 else 1)
+            add([g[k][n], g[k][0], g[k+1][0], g[k+1][n]][::-1], 1)
+        add(g[0], 2); add(g[-1][::-1], 1)
+    # ---- masks: R roughness, G metal, B occlusion
+    rma = np.zeros((A, A, 3), np.float32); rma[...] = (.88, 0, 1); yy, xx = np.mgrid[:A, :A]
+    def spot(kind, x, y, rx, ry, v): ax, ay, k, x0, y0 = REC[kind, 1]; t = ((xx-ax-(x-x0)*k)/(rx*k))**2+((yy-ay-(y-y0)*k)/(ry*k))**2 < 1; rma[t] = v
+    for sg in (1, -1): spot('head', hcx+sg*ed, ey, 5, 4, (.12, 0, 1))
+    spot('head', hcx, C['nose'][0], C['nose'][1], C['nose'][1]*.8, (.42, 0, 1))
+    if 'badge' in C: spot('body', *C['badge'], 15, 17, (.36, .8, 1))
+    save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground)
+
+def dress(name, C, arm, verts, wts, faces, uvs, atlas, ground):
+    """Put the hero's own head, hands, feet and tail on the new clothes. The hero's atlas is the left half, the cloth the right half."""
+    hero = C['hero']; uvs = [[(.5+u/2, v) for u, v in f] for f in uvs]
+    with bpy.data.libraries.load(str(root/f'blender/heroes/{hero}.blend')) as (a, b): b.objects = [hero]
+    ob = b.objects[0]; me = ob.data; names = [g.name for g in ob.vertex_groups]; uv = me.uv_layers[0].data; keep = [(6, 6, 500, 506), (590, 470, 424, 252), (590, 732, 350, 220), (950, 812, 60, 40), (950, 912, 60, 40)]; new = {}
+    for f in me.polygons:
+        q = [uv[k].uv for k in f.loop_indices]; x, y = sum(t.x for t in q)/len(q)*A, (1-sum(t.y for t in q)/len(q))*A
+        if not any(a-1 <= x <= a+w+1 and b-1 <= y <= b+h+1 for a, b, w, h in keep) or 750 <= x and 836 <= y <= 958 and x < 945: continue
+        for i in f.vertices:
+            if i not in new: new[i] = len(verts); verts.append(me.vertices[i].co.copy()); wts.append({names[g.group]: g.weight for g in me.vertices[i].groups})
+        faces.append([new[i] for i in f.vertices]); uvs.append([(t.x/2, t.y) for t in q])
+    bpy.data.objects.remove(ob)
+    def read(n, size): im = bpy.data.images.load(str(root/f'assets/heroes/textures/{n}.webp')); im.colorspace_settings.name = 'Non-Color'; w, h = im.size; p = np.array(im.pixels[:], np.float32).reshape(h, w, 4)[::-1, :, :3]; bpy.data.images.remove(im); return p.repeat(size//h, 0).repeat(size//h, 1)
+    rma = np.zeros((A, A, 3), np.float32); rma[...] = (.86, 0, 1)
+    save(name, C, arm, verts, wts, faces, uvs, np.hstack([read(hero, A), atlas]), np.hstack([read(hero+'_RMA', A), rma]), np.hstack([np.zeros((A, A), bool), ground]), 'outfits')
+
+def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='people'):
+    out = root/f'assets/{folder}'; out.mkdir(exist_ok=True); (root/f'blender/{folder}').mkdir(exist_ok=True)
+    def image(n, a, path=None, data=False):
+        im = bpy.data.images.new(n, a.shape[1], a.shape[0], alpha=False); im.colorspace_settings.name = 'Non-Color' if data or path else 'sRGB'
+        im.pixels.foreach_set(np.dstack([a, np.ones(a.shape[:2], np.float32)])[::-1].astype(np.float32).ravel()); im.update()
+        if path: im.filepath_raw = str(path); im.file_format = 'WEBP'; im.save(quality=92 if not data else 100); bpy.data.images.remove(im)
+        else: im.pack(); return im
+    image(name+'_w', atlas, out/f'{name}.webp'); half = rma.reshape(A//(q := 2 if folder == 'outfits' else 4), q, -1, q, 3).mean((1, 3)); image(name+'_r', half, out/f'{name}_RMA.webp', True)
+    for t in (name, name+'_RMA'):
+        if not (out/f'{t}.webp.import').exists(): (out/f'{t}.webp.import').write_text(IMPORT)
+    (out/f'{name}.tres').write_text(TRES.format(folder, name))
+    ia = image(name, atlas); mk = image(name+'_MASK', np.repeat(ground[..., None], 3, 2).astype(np.float32), data=True); mk.use_fake_user = True
+    me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); uv = me.uv_layers.new(name='UVMap')
+    for p, c in zip(me.polygons, uvs):
+        p.use_smooth = True
+        for l, q in zip(p.loop_indices, c): uv.data[l].uv = q
+    ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); ob.parent = arm; ob.modifiers.new('Skin', 'ARMATURE').object = arm
+    for b in arm.data.bones: ob.vertex_groups.new(name=b.name)
+    for i, v in enumerate(wts):
+        top4 = sorted(v.items(), key=lambda q: -q[1])[:4]; t = sum(q[1] for q in top4)
+        for b, x in top4:
+            if x > 1e-4: ob.vertex_groups[b].add([i], x/t, 'REPLACE')
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .88; t = nt.nodes.new('ShaderNodeTexImage'); t.image = ia; nt.links.new(t.outputs[0], b.inputs['Base Color']); me.materials.append(m)
+    me.calc_loop_triangles(); print('BUILT', name, 'tris', len(me.loop_triangles), 'verts', len(verts))
+    bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=str(root/f'blender/{folder}/{name}.blend'), compress=True)
+    ia_mat = me.materials[0]; nt.nodes.remove(t)          # the game puts its own paint on, so the model carries none
+    arm.data.pose_position = 'POSE'; bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); arm.select_set(True); bpy.context.view_layer.objects.active = ob
+    bpy.ops.export_scene.gltf(filepath=str(out/f'{name}.glb'), use_selection=True, export_format='GLB', export_animations=False, export_yup=True, export_def_bones=False, export_image_format='NONE')
+if __name__ == '__main__':
+    for n in sys.argv[sys.argv.index('--')+1:]: person(n)
