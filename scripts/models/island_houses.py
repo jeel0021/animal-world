@@ -4183,6 +4183,79 @@ def pipe_yard():
     return h
 
 
+def grey_hall():
+    """Group 3. Plastered hall with two louvred vents and a double sliding door."""
+    def ready(rgb):
+        sky = picture('buildings/grey_hall_top.webp')
+        track = rgb[495:539,377:723].copy()
+        rgb[495:519,377:723] = np.tile(rgb[492:504,309:372],(2,6,1))[:,:346]
+        for x in (459,646): rgb[519:537,x-6:x+6] = rgb[519:537,x+9:x+21]
+        return dict(track=(track,1.4), trim=(tiles(rgb, 87, 467, 229, 471, 340, 24), 1),
+                    iron=(tiles(track, 95, 12, 261, 17, 220, 22), 1),
+                    stone=(tiles(rgb, 190, 584, 286, 616, 240, 44), 1),
+                    cap=(sky[510:572,378:437].copy(), 1.3))
+    def clean(rgb):
+        for x in (407,1127): rgb[495:592,x-45:x+45] = rgb[495:592,x+64:x+154]
+    h = Works('GreyHall','grey_hall','grey_hall',10,wall=1107,ready=ready,roof=clean)
+    h.cx = 541
+    trim, iron, stone = [h.grain(k) for k in ('trim','iron','stone')]
+    def back(q,n=None): return [h.A.uv('back',541-p.x/h.s,h.g-p.z/h.s) for p in q]
+    def side(q,n):
+        return [h.A.uv('left' if n.x < 0 else 'side',min(1490,max(1108,1491-p.y/h.s if n.x < 0 else 1107+p.y/h.s)),h.g-p.z/h.s) for p in q]
+    def roof(q,n):
+        if n.z < .7: return trim(q,n)
+        return [h.A.uv('top',768+1.435*p.x/h.s,545+(192-p.y/h.s)*1.44) for p in q]
+    for look,d,paint,windows in (('front',0,h.front,[(85,218),(238,362),(736,859),(879,1002)]),
+                                 ('back',384,back,[(1082-b,1082-a) for a,b in ((85,218),(238,364),(399,528),(560,690),(717,845),(873,1001))])):
+        holes = [(a,b,508,560,5,paint) for a,b in windows]
+        if not d: holes.append((406,698,519,h.g,7,h.front))
+        h.pierced(look,d,45,1036,468,h.g,holes,paint,stone)
+        lo, hi = (383,390) if d else (-6,1)
+        for a,b in windows: h.box(a-2,b+2,560,565,lo,hi,stone,paint,None,paint)
+        for x in (55,170,293,417,540,662,785,907,1026):
+            h.section(x-3,x+3,[(d,467),(d,489),(d+(19 if d else -19),467)],trim,trim)
+    for look,x in (('left',45),('right',1036)):
+        holes = [(a,a+132,508,560,5,side) for a in (42,209)]
+        if look == 'left': holes.append((158,232,591,h.g,6,side))
+        h.pierced(look,x,0,384,468,h.g,holes,side,stone)
+        for a in (42,209): h.box(x-6 if x==45 else x-1,x+1 if x==45 else x+6,560,565,a-2,a+134,stone,None,side)
+    floor = [(45,384),(1036,384),(1036,0),(698,0),(698,7),(406,7),(406,0),(45,0),(45,158),(51,158),(51,232),(45,232)]
+    h.m.face([h.at(x,h.g,d) for x,d in floor],h.dark,True)
+    h.solid(45,1036,468,0,384)
+    for x in (44,1014):
+        for d in (-2,364):
+            h.box(x,x+22,464,694,d,d+22,stone,h.front,side,back)
+            h.box(x-1,x+23,693,h.g,d-1,d+23,stone,h.front,side,back)
+    # Track, roller straps and two stand-off handles.
+    def hardware(q,n):
+        return [h.A.uv('track',164+p.x/h.s,h.g-p.z/h.s-495) for p in q]
+    h.box(380,720,505,513,-7,1,iron,hardware)
+    for x in (459,646):
+        h.box(x-4,x+4,498,535,-10,-5,iron,hardware)
+        h.box(x-3,x+3,523,533,-6,8,iron)
+    for x in (544,560):
+        h.pipe([(x,643,7),(x,644,1),(x,657,1),(x,658,7)],1.7,4,iron)
+    h.section(45,1036,[(0,470),(0,455),(192,371),(384,455),(384,470)],stone,side)
+    def verge(q,n):
+        return [h.A.uv('side',1298+(p.y/h.s-192)*.984,h.g-p.z/h.s+1) for p in q]
+    for profile in (((-21,464),(192,367),(192,375),(-21,472)),
+                    ((192,367),(405,464),(405,472),(192,375))):
+        h.section(43,1038,profile,roof,verge)
+    h.section(43,1038,[(184,370),(192,366),(200,370),(200,374),(184,374)],roof,trim)
+    h.wedge([(x,y,d) for x in (43,1038) for y,d in ((-21,466),(367,192),(466,405))])
+    for x in (299,789):
+        def vent(q,n):
+            if n.z > .95: return [h.A.uv('cap',29+(541+p.x/h.s-x)*1.51,31+(192-p.y/h.s)*1.6) for p in q]
+            if abs(n.z) > .1: return stone(q,n)
+            return [h.A.uv('front',x+(p.y if abs(n.x)>.9 else p.x)/h.s-(192 if abs(n.x)>.9 else x-541),h.g-p.z/h.s) for p in q]
+        h.box(x-22,x+22,341,379,170,214,iron,vent,vent,vent)
+        h.box(x-24,x+24,375,381,168,216,trim)
+        h.m.loft([[h.at(x+i*r,y,192+j*r) for i,j in ((-1,-1),(1,-1),(1,1),(-1,1))]
+                  for y,r in ((342,24),(337,24),(331,18))],vent,flat=True)
+        h.solid(x-22,x+22,331,170,214,379)
+    return h
+
+
 def metro_station():
     h = Hull('MetroStation', 'metro_station', 'metro_station', 20*543/1080, wall=1242); h.cx = 568; k = .8*h.A.at['front'][2]
     for n, q in (('rose', (44, 719, 123, 768)), ('palm', (352, 692, 430, 768)), ('tub', (339, 768, 436, 805)), ('small', (56, 766, 104, 805))): spare(h, n, art(h, *q))
