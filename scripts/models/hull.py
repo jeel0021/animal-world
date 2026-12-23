@@ -116,7 +116,7 @@ class Hull(House):
         """Keep each quadrant on the same local tower, including offset cupolas."""
         centre = x if sample is None else sample
         def paint(q, n):
-            if abs(n.z) > .96 and abs(q[0].z-q[-1].z) < .0001: return self.flat(q, n)
+            if abs(n.z) > .96: return self.flat(q, n)
             return [self.A.uv('front', centre+(p.x/self.s+self.cx-x if abs(n.y) >= abs(n.x)
                     else p.y/self.s-d), self.g-p.z/self.s) for p in q]
         rings = [[self.at(x+r*math.cos(t), y, d+r*math.sin(t))

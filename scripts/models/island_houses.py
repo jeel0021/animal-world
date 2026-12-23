@@ -8,25 +8,68 @@ from hull import *
 PLAIN = dict(tower_glass=('TowerGlass', 66), tower_round=('TowerRound', 54), tower_flats=('TowerFlats', 39), office=('Office', 17), mall=('Mall', 13), city_shops=('CityShops', 11), warehouse=('Warehouse', 9),
     village_house=('VillageHouse', 5.2), village_hut=('VillageHut', 4.6), beach_house=('BeachHouse', 8.6), hill_lodge=('HillLodge', 8.2), step_tower=('StepTower', 27), hideout=('Hideout', 6), farm_barn=('FarmBarn', 6.4), lake_house=('LakeHouse', 6.6), beach_cafe=('BeachCafe', 5.6))
 def mahal():
-    h = Hull('Mahal', 'mahal', 'mahal', 24); h.bands(y0=286); n = len(h.m.f); h.bands(12, 288, x=(326, 612), d=(1096-h.w, 1310-h.w), round=12, eps=3); n = len(h.m.f)
-    h.bands(114, 288, x=(None, 218), d=(1010-h.w, 1104-h.w), round=8, eps=3); one = len(h.m.f)-n
-    def again(dx, dd): k = len(h.m.f); keep = h.m.f[n:n+one]; [h.m.f.append(f) or h.m.flat.append(True) for f in keep]; new = h.m.f[k:]; del h.m.f[k:], h.m.flat[k:]; o = V((dx*h.s, dd*h.s, 0)); [(lambda b: (h.m.v.extend([h.m.v[i]+o for i in f]), h.m.uv.extend([h.m.uv[i] for i in f]), h.m.f.append(tuple(range(b, b+len(f)))), h.m.flat.append(True)))(len(h.m.v)) for f in new]
-    for dx in (0, 108, 482, 588):
-        for dd in (0, 292):
-            if dx or dd: again(dx, dd)
+    h = Hull('Mahal', 'mahal', 'mahal', 24, wall=1000)
+    h.box(121, 816, 336, h.g, 0, 411, h.flat, h.front, h.side, h.back)
+    h.solid(121, 816, 336, 0, 411)
+    for y in (336, 525, 719):
+        h.box(113, 823, y, y+18, -6, 420, h.flat, h.front, h.side, h.back)
+    for y in (368, 557):
+        h.box(313, 626, y, y+166, -48, 0, h.flat, h.front, h.side)
+        h.box(299, 638, y-9, y+5, -57, 0, h.flat, h.front, h.side)
+    h.box(118, 819, 280, 336, 0, 412, h.flat, h.front, h.side, h.front)
+    h.turret(468, 206, [(291, 130), (245, 130), (244, 141), (211, 141),
+        (198, 132), (159, 126), (126, 108), (102, 76), (88, 53),
+        (67, 12), (51, 16), (37, 6), (13, 2)], 13)
+    for x in (173, 282, 655, 760):
+        for d in (54, 357):
+            h.turret(x, d, [(285, 39), (218, 39), (210, 52), (201, 42),
+                (171, 36), (152, 22), (143, 6), (120, 2)], 6, sample=173)
     return h
+
 def fort_tower(): return Hull('FortTower', 'fort_tower', 'fort_tower', 17).bands(round=14, eps=5)
 def lighthouse(): return Hull('Lighthouse', 'lighthouse', 'lighthouse', 25).bands(round=14, eps=4)
 def chimney(): h = Hull('Chimney', 'chimney', 'chimney', 44); h.bands(y1=836, round=12); h.bands(y0=836); return h
 def storage_tank(): h = Hull('StorageTank', 'storage_tank', 'storage_tank', 11); h.bands(160, x=(108, 700), round=18); return h
 def control_tower(): return Hull('ControlTower', 'control_tower', 'control_tower', 30).bands()
 def fort_gate():
-    h = Hull('FortGate', 'fort_gate', 'fort_gate', 24, wall=984); deep = 1470-984; h.bands(x=(None, 262), d=(0, 220), round=12); k = h.f[2]; h.bands(x=(704, None), d=(0, 220), round=12)
-    for x, y0, y1 in (((250, 400), 176, None), ((554, 716), 176, None), ((400, 554), 176, 690)): h.bands(y0, y1, x=x, d=(60, deep), eps=9)
+    h = Hull('FortGate', 'fort_gate', 'fort_gate', 24, wall=1210)
+    masonry = h.patch(1222, 307, 1310, 370, 'side')
+    for x in (157, 805):
+        h.turret(x, -110, [(959, 115), (882, 110), (868, 100),
+            (648, 98), (644, 108), (618, 108), (614, 98), (419, 98),
+            (416, 108), (391, 108), (386, 98), (201, 98), (166, 116),
+            (150, 116), (144, 99), (78, 99), (65, 13)], 12, sample=x)
+        h.solid(x-90, x+90, 78, -200, -20)
+    # The doors in the painting are open in play. Keep the arch and its reveals.
+    for a, b in ((218, 401), (564, 742)):
+        h.box(a, b, 248, h.g, -52, 274, masonry, h.front, h.side, h.front)
+        h.solid(a, b, 248, -52, 274)
+    h.push([(218, 249), (218, 178), (343, 226), (432, 165), (486, 165),
+            (552, 228), (660, 180), (742, 182), (742, 249)], -52, 274,
+           back='front', sides=masonry, top=masonry)
+    h.box(401, 564, 248, 727, -52, 274, masonry, h.front, None, h.front)
+    h.solid(401, 564, 248, -52, 274, 727)
+    h.box(332, 632, 299, 509, -83, -52, masonry, h.front)
     return h
+
 def city_gate():
-    h = Hull('CityGate', 'city_gate', 'city_gate', 24); h.bands(y1=506); h.bands(y0=686, x=(None, 336)); h.bands(y0=686, x=(636, None)); a, b, _ = h.span; d = h.span[2]
-    arc = [(486-150*math.sin(t), 686-180*math.cos(t)) for t in (0, .35, .7, 1.05, 1.35, math.pi/2)]; h.push([(a, 506)]+arc+[(a, 686)], 0, d, back='front', under=h.dot(170, 720)); h.push([(b, 686)]+[(972-x, y) for x, y in arc[::-1]]+[(b, 506)], 0, d, back='front', under=h.dot(170, 720)); return h
+    h = Hull('CityGate', 'city_gate', 'city_gate', 24, wall=1054)
+    h.bands(y0=63, y1=506)
+    for x in (107, 303, 667, 863):
+        for d in (11, 355):
+            h.box(x-11, x+11, 32, 65, d-10, d+10, h.patch(100, 41, 114, 61), h.front)
+    stone = h.patch(1076, 464, 1148, 620, 'side')
+    for a, b in ((88, 341), (632, 886)):
+        h.box(a, b, 686, h.g, 0, 368, stone, h.front, h.side, h.front)
+        h.solid(a, b, 686, 0, 368)
+    arc = [(486, 520), (456, 542), (408, 558), (379, 594), (349, 636), (341, 686)]
+    for sign in (1, -1):
+        edge = 486-sign*398
+        h.push([(edge, 506), (486, 506)]+[(486+sign*(x-486), y) for x, y in arc]+[(edge, 686)],
+               0, 368, back='front', under=stone, sides=stone)
+        h.solid(min(edge, 486-sign*145), max(edge, 486-sign*145), 506, 0, 368, 686)
+    return h
+
 def dam():
     h = Hull('Dam', 'dam', 'dam', 22); w = h.w
     for x in ((None, 284), (746, None)): h.bands(y1=290, x=x, d=(1398-w, None))
