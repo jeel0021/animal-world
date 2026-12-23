@@ -65,6 +65,14 @@ ROADS = [   # name, metres wide, points. An earlier road decides the height wher
     ('city_1', 8, [(616, 603), (667, 601), (735, 603), (790, 601), (837, 600)]), ('city_2', 8, [(667, 601), (667, 680), (667, 760), (665, 842)]), ('city_3', 8, [(735, 603), (735, 674)]), ('city_4', 8, [(790, 601), (791, 669)]), ('city_5', 8, [(667, 800), (720, 812), (780, 808), (820, 797)]), ('city_6', 8, [(612, 726), (667, 726)]),
     ('industry_1', 8, [(655, 895), (740, 912), (870, 905)]), ('industry_2', 8, [(740, 912), (738, 1005), (742, 1060)]), ('south_bridge', 10, [(471, 1115), (470, 1160), (469, 1210), (466, 1236), (452, 1256), (445, 1280), (452, 1303), (478, 1309), (507, 1315), (535, 1308), (562, 1325), (595, 1336), (622, 1348), (645, 1357), (685, 1357), (702, 1365), (735, 1380), (765, 1392), (800, 1400), (832, 1392)]),
     ('runway', 48, [(308, 1039), (488, 1039), (668, 1039)]), ('taxiway', 16, [(400, 1039), (402, 1008), (420, 1002), (560, 1002), (572, 1010), (574, 1039)])]
+# Keep the passenger approach separate from the airside taxi lanes.
+ROADS += [
+    ('terminal_access', 8, [(480,926), (480,946), (487,952), (544,952), (560,947)]),
+    ('taxiway_west', 15, [(328,1039), (329,1011), (340,1002), (420,1002)]),
+    ('taxiway_east', 15, [(560,1002), (627,1002), (640,1012), (641,1039)]),
+    ('taxiway_mid', 15, [(480,1039), (480,1002), (480,987)]),
+    ('taxiway_cargo', 14, [(372,1002), (372,979)]),
+    ('taxiway_service', 14, [(603,1002), (603,977)])]
 ROUND = [((495, 273), 15), ((831, 667), 18), ((806, 473), 14), ((471, 1115), 17), ((136, 673), 17), ((351, 684), 15), ((618, 681), 15), ((484, 812), 13), ((480, 926), 15), ((962, 665), 12)]
 SEA_RIVERS = [(9, [(118, 790), (145, 820), (180, 835), (180, 852), (155, 880), (200, 905), (222, 930), (215, 947), (175, 970), (185, 995), (152, 1025), (137, 1080), (134, 1095)]), (9, [(365, 812), (335, 825), (300, 840), (260, 870), (275, 910), (245, 937), (215, 947)]), (7, [(400, 870), (370, 890), (355, 920), (310, 940), (310, 985), (300, 1005), (275, 1050), (272, 1073), (299, 1087), (326, 1091)])]
 SEA_RIVERS += [
@@ -252,7 +260,7 @@ def smooth(y, k):
 roads, laid = [], []
 for name, wide, points in ROADS:
     p = curve(points, closed=name == 'ring'); y = height(p[:, 0], p[:, 1]); wet = y < SEA+.6; y = np.maximum(y, SEA+2.4); y[(np.abs(p[:, 0]) <= BLOCK) & (np.abs(p[:, 1]) <= BLOCK)] = 0
-    if name in ('runway', 'taxiway'): y[:] = 1.15
+    if name == 'runway' or name.startswith('taxiway'): y[:] = 1.15
     pin = np.zeros(len(p), bool); goal = np.zeros(len(p))
     for q, qy in laid:   # every place close to an earlier road takes its height
         far = np.hypot(p[:, None, 0]-q[None, :, 0], p[:, None, 1]-q[None, :, 1]); n = far.argmin(1); hit = far.min(1) < 8; pin |= hit; goal[hit] = qy[n[hit]]
@@ -371,7 +379,13 @@ for index in np.unique(plot[field]):
     s[cells] = S['ripe'] if yellow[cells].mean() > .32 else S['green']
 s[field & (bund > .46)] = S['grass']
 s[(hamlet > .64) & ~port] = S['grass']
-s[old] = S['paving']; s[area['city']] = np.where((g > r+12), S['grass'], S['concrete'])[area['city']]; s[area['industry']] = S['concrete']; s[area['port']] = S['concrete']; apron = inside([(400, 945), (590, 945), (590, 1012), (400, 1012)]); s[apron] = S['concrete']
+s[old] = S['paving']; s[area['city']] = np.where((g > r+12), S['grass'], S['concrete'])[area['city']]; s[area['industry']] = S['concrete']; s[area['port']] = S['concrete']
+# Passenger stands, freight apron, maintenance hardstand and forecourt.
+apron = inside([(343,952),(395,952),(412,959),(558,959),(580,940),(633,940),
+                (633,991),(614,1005),(353,1005),(343,991)])
+forecourt = inside([(397,936),(465,936),(485,943),(572,932),(579,955),(550,965),(414,963)])
+s[apron | forecourt | inside([(504,890),(558,890),(558,912),(504,912)])] = S['concrete']
+s[area['airport'] & (abs(PZ-1039)<10) & (PX>305) & (PX<671)] = S['asphalt']
 for x, y, a, c in LILIES: s[(((PX-x)/a)**2+((PZ-y)/c)**2 < 1.1) & (h < -2.5)] = S['lily']
 s[sandbar & (d < 39)] = S['sand']
 s[(stream < 13)] = S['mud']; s[(below_dam < 19) & ~lake] = S['gravel']; s[(falls < 44) & ~lake] = np.where((slope > .5) | (falls < 18), S['rock'], S['moss'])[(falls < 44) & ~lake]; s[(fort < 110) & (ripple < -.18)] = S['moss']
@@ -569,7 +583,15 @@ put('cricket_ground', cx, cz, force=True, y=GROUND)
 for i in range(14): put('terminal', W(425+i*8.88, 968)[0], W(441, 968)[1], 0, force=True, y=1.0)
 for x in (434, 460, 497, 533):   # nose to the terminal, two bridges round the corner to the front door on the left
     px, pz = W(x, 968); put('airliner', px, pz+9.2, math.pi, force=True, y=1.0); put('jet_bridge', px-18.8, pz+15.2, 0, force=True, y=1.0); put('jet_bridge', px-2, pz+13.6, math.pi/2, force=True, y=1.0)
-for x in (404, 410): put('small_plane', *W(x, 985), math.pi, force=True, y=1.0)
+for x, z in [(353,968), (377,968), (389,968), (585,960), (597,960), (622,960)]:
+    put('hangar', *W(x,z), force=True, y=1)
+for x, z in [(362,946), (610,934)]:
+    put('air_cargo', *W(x,z), force=True, y=1)
+for x in (403, 415, 557, 569):
+    put('air_service', *W(x,948), force=True, y=1)
+for x in (390, 560):
+    put('airliner', *W(x,974), math.pi, force=True, y=1)
+for x in (350,356,362,378,384,404,410,580,586,592,612,618,624): put('small_plane', *W(x, 985), math.pi, force=True, y=1.0)
 for y in (505, 560, 612): put('port_crane', *W(99.5, y), -math.pi/2, force=True, y=-.4)
 for x, y in ((128, 470), (112, 655), (112, 690)): put('warehouse', *W(x, y), 0)
 for i in range(7):
@@ -713,6 +735,10 @@ grow(wild & ~north & ~wet, .20*dark, 'Neem Coconut Coconut Gulmohar JungleTree N
 grow((s == S['sand']) & (d > 16), .05, 'Coconut', 5, (.75, 1.15)); grow(np.isin(s, [S['ripe'], S['green']]), .004, 'Coconut'); grow(area['farms'] & (s == S['grass']), .09, 'Coconut Neem Banana Palm'); grow(area['city'] & (s == S['grass']), .05, 'Neem Palm Gulmohar Palm', 4); grow(area['city'] & (s == S['grass']), .05, 'Hibiscus Grass', 3, low=True)
 grow((s == S['rock']) & north & (h > 8), .05, 'Pine Fern Bracken Boulder', 6, low=True)
 # The raised centre in the road mesh rises from .25 to .55 m above its kerb datum.
+# Plant the perimeter away from the runway and the clear approach at either end.
+fence = area['airport'] & (far_from(~area['airport'])<16) & (abs(PZ-1039)>19) & green
+grow(fence, .21, 'Palm Neem Coconut', 10, (.78,1.05))
+grow(fence, .33, 'Hibiscus Bracken', 7, low=True)
 for centre, radius in ROUND:
     x, z = W(*centre)
     deck = min((np.hypot(p[:,0]-x,p[:,1]-z).min(), y[np.hypot(p[:,0]-x,p[:,1]-z).argmin()]) for p,y in laid)[1]
