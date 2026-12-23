@@ -24,6 +24,10 @@ public final class JungleCityPlugin extends GodotPlugin {
     @UsedByGodot public void publish(String event, String payload) {
         activity.runOnUiThread(() -> activity.publish(event, payload));
     }
+    @UsedByGodot public void doing(String state) { CloseReport.doing(state); }
+    /** Test only: "x y z tx ty tz" places the camera, to compare the island with its picture. */
+    @UsedByGodot public String view() { String at = activity.getIntent().getStringExtra("jc_view"); return at == null ? "" : at; }
+    @UsedByGodot public int highestRate() { return activity.highestRate(); }
     @UsedByGodot public void setTargetFrameRate(int fps) {
         activity.runOnUiThread(() -> activity.requestRate(fps));
     }

@@ -1,5 +1,6 @@
 package org.monsoon.host;
 
+import android.content.Intent;
 import com.facebook.react.bridge.ReactApplicationContext;
 import com.facebook.react.bridge.ReactContextBaseJavaModule;
 import com.facebook.react.bridge.ReactMethod;
@@ -24,6 +25,14 @@ public final class JungleCityModule extends ReactContextBaseJavaModule {
     @ReactMethod public void look(double x, double y) {
         MainActivity game = MainActivity.active;
         if (game != null) game.slot.look(x, y);
+    }
+
+    /** Lets the player send the close report with any app on the phone. */
+    @ReactMethod public void shareReport() {
+        MainActivity game = MainActivity.active;
+        if (game == null) return;
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, CloseReport.text());
+        game.runOnUiThread(() -> game.startActivity(Intent.createChooser(send, "Report")));
     }
 
     @ReactMethod public void subscribe() {

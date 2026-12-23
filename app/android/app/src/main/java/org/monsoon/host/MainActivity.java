@@ -4,8 +4,10 @@ import android.app.Activity;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.Display;
 import android.view.Surface;
 import android.view.SurfaceView;
+import android.view.WindowManager;
 import android.widget.FrameLayout;
 import androidx.core.graphics.Insets;
 import androidx.core.view.*;
@@ -13,6 +15,7 @@ import com.facebook.react.ReactActivity;
 import com.facebook.react.ReactActivityDelegate;
 import com.facebook.react.bridge.ReactContext;
 import com.facebook.react.defaults.DefaultReactActivityDelegate;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
@@ -36,6 +39,7 @@ public final class MainActivity extends ReactActivity implements GodotHost {
     private String safeArea;
     private int rate = 30;
     private boolean diagnostics;
+    private boolean playing;
 
     @Override protected String getMainComponentName() { return "JungleCity"; }
 
@@ -57,6 +61,7 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         if (replacement) {
             if (!restarting) {
                 restarting = true;
+                CloseReport.add("RESTARTED: Android built the screen again, change " + Integer.toHexString(getChangingConfigurations()));
                 Intent launch = new Intent(getIntent()).setComponent(getComponentName());
                 Runnable restart = () -> ProcessPhoenix.triggerRebirth(this, launch);
                 if (closing) restart.run();
@@ -88,6 +93,11 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         bars.hide(WindowInsetsCompat.Type.systemBars());
     }
 
+    @Override public void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+    }
+
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
         if (focus) immersive();
@@ -106,6 +116,11 @@ public final class MainActivity extends ReactActivity implements GodotHost {
     }
 
     @Override public void onGodotForceQuit(Godot godot) { runOnUiThread(this::finish); }
+    /** The phone took the graphics memory away. The engine cannot draw any more, so begin again instead of showing a frozen picture. */
+    @Override public void onGodotRestartRequested(Godot godot) {
+        CloseReport.add("RESTARTED: graphics were lost");
+        runOnUiThread(() -> ProcessPhoenix.triggerRebirth(this, new Intent(getIntent()).setComponent(getComponentName())));
+    }
     @Override public void onGodotMainLoopStarted() { runOnUiThread(() -> requestRate(rate)); }
 
     void requestRate(int fps) {
@@ -115,6 +130,31 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         SurfaceView view = engine.getRenderView().getView();
         Surface surface = view.getHolder().getSurface();
         if (surface.isValid()) surface.setFrameRate(fps, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+        Display.Mode best = null;
+        for (Display.Mode mode : modes())
+            if (mode.getRefreshRate() < fps + 1 && (best == null || mode.getRefreshRate() > best.getRefreshRate())) best = mode;
+        WindowManager.LayoutParams window = getWindow().getAttributes();
+        int id = best == null || fps <= 60 ? 0 : best.getModeId();   // 0 leaves the choice to the phone
+        if (window.preferredDisplayModeId == id) return;
+        window.preferredDisplayModeId = id;
+        getWindow().setAttributes(window);
+    }
+
+    /** Screen modes with the present size. */
+    private List<Display.Mode> modes() {
+        Display display = getWindowManager().getDefaultDisplay();
+        Display.Mode now = display.getMode();
+        List<Display.Mode> same = new ArrayList<>();
+        for (Display.Mode mode : display.getSupportedModes())
+            if (mode.getPhysicalWidth() == now.getPhysicalWidth() && mode.getPhysicalHeight() == now.getPhysicalHeight()) same.add(mode);
+        return same;
+    }
+
+    /** Pictures a second the screen can show. */
+    int highestRate() {
+        float best = 60;
+        for (Display.Mode mode : modes()) best = Math.max(best, mode.getRefreshRate());
+        return Math.round(best);
     }
 
     void publish(String event, String payload) {
@@ -122,7 +162,12 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         if (diagnostics && !event.equals("insets")) android.util.Log.i("JungleCity", event + " " + payload);
         if ("state".equals(event)) snapshot = payload;
         ReactContext context = getReactHost().getCurrentReactContext();
-        if (context != null && context.hasActiveReactInstance()) context.emitDeviceEvent("JC_" + event, payload);
+        if (context == null || !context.hasActiveReactInstance()) return;
+        context.emitDeviceEvent("JC_" + event, payload);
+        if (!playing && "state".equals(event) && payload.contains("\"screen\":\"play\"")) {
+            playing = true;
+            if (CloseReport.takeUnexpected()) publish("notice", "{\"message\":\"The game closed last time. Phone, then Report\",\"duration\":8}");
+        }
     }
 
     void replay() {
@@ -138,6 +183,7 @@ public final class MainActivity extends ReactActivity implements GodotHost {
 
     @Override protected void onPause() {
         slot.pause();
+        CloseReport.hidden();
         super.onPause();
     }
 

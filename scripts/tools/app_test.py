@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Play the real app on the emulator by touch and check the game's live state after every step.
-Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [outfits] [menus] [phone] [police] [soak]
+Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [outfits] [menus] [phone] [rate] [closing] [police] [soak]
 With no part named it runs them all except soak, the long one.
 Screenshots go to tmp/test_*.png. Look at them: this script cannot judge how things look."""
 import json, os, re, subprocess, sys, time
@@ -220,17 +220,37 @@ def memory():
     text = run(*ADB, "shell", "dumpsys", "meminfo", "org.monsoon.world").stdout
     return {k: round(int(re.search(k + r":?\s+(\d+)", text)[1]) / 1024) for k in ("Native Heap", "Graphics", "TOTAL PSS")}
 
+# New theme colours and system updates send the same message, "asset paths changed", which once closed the game on many phones.
+THEME = """'{"android.theme.customization.system_palette":"%s","android.theme.customization.color_source":"preset"}'"""
+
 def phone():
     """The phone's own changes: leaving and coming back, text size, screen density, dark mode. The game must go on."""
     first = pid()
     run(DEVICE, "home"); time.sleep(2); run(DEVICE, "open", "org.monsoon.world"); time.sleep(2)
     check("still running after leaving", pid() == first)
     for name, change, undo in (("text size", "settings put system font_scale 1.15", "settings put system font_scale 1.0"),
-                               ("density", "wm density 440", "wm density reset"), ("dark mode", "cmd uimode night yes", "cmd uimode night no")):
+                               ("density", "wm density 440", "wm density reset"), ("dark mode", "cmd uimode night yes", "cmd uimode night no"),
+                               ("theme colour", *[f"settings put secure theme_customization_overlay_packages {THEME % c}" for c in ("B1611C", "1C61B1")]),
+                               ("navigation bar", *["cmd overlay enable-exclusive --category com.android.internal.systemui.navbar." + b for b in ("threebutton", "gestural")])):
         for step in (change, undo):
             run(*ADB, "shell", *step.split()); time.sleep(1.5)
         check(f"still running after {name}", pid() == first, f"{first} became {pid()}")
     expect("still playing", screen="play")
+
+def rate():
+    """Low runs at the full rate of the screen, the emulator has 120 Hz. In the menu it rests."""
+    tap("Phone"); tap("Low"); tap("Sun"); tap("Start"); time.sleep(1.5); check("menu rests", state()["fps"] <= 31, str(state()["fps"])); tap("Close"); time.sleep(3)
+    for name, act in (("standing", lambda: None), ("running", lambda: during("tap", *stick, *free, "--hold-ms", "5000"))):
+        seen = [q["fps"] for q in watch(act, 3 if name == "standing" else 0)][-20:]
+        check(f"120 FPS on Low, {name}", sorted(seen)[len(seen) // 2] >= 114, str(seen)); print("     FPS", min(seen), "to", max(seen))
+
+def closing():
+    """After a crash the next start says so, and Report opens the share sheet with the reason."""
+    run(*ADB, "shell", "am", "crash", "org.monsoon.world"); time.sleep(1)
+    launch("opens after a crash"); check("says that it closed", "closed last time" in log("JungleCity")); shot("closed")
+    note = run(*ADB, "shell", "dumpsys", "activity", "exit-info", "org.monsoon.world").stdout
+    check("notes what the game was doing", "state=empty" not in note.split("ApplicationExitInfo #1")[0], note[:600])
+    tap("Phone"); tap("Report"); time.sleep(1.5); shot("report"); run(DEVICE, "back"); time.sleep(.5); expect("back from the share sheet", screen="phone"); tap("Close")
 
 def police():
     """The patrol drives its loop by itself. Taking the car puts the officer on the street."""
@@ -241,10 +261,10 @@ def police():
     tap("Enter"); expect("in the police car", driving=True); tap("Forward", 1500); shot("police_drive"); tap("Exit")
 
 def soak():
-    """Ten rounds of everything, about eight minutes. Stops at the first problem. Memory must not keep growing."""
+    """Ten rounds of everything, about eight minutes, or ROUNDS=40 in front for a long one. Stops at the first problem. Memory must not keep growing."""
     first = pid(); used = []
     looks = [("Bear",), ("Tiger", "Kurta"), ("Stag",), ("Tigress", "Zip jacket"), ("Doe",), ("Tiger", "Jacket"), ("SheBear",)]
-    for turn in range(10):
+    for turn in range(int(os.environ.get("ROUNDS", 10))):
         hero, *cloth = looks[turn % len(looks)]
         tap("Phone"); tap("Hero"); tap(hero); [tap(c) for c in cloth]; tap(f"Play as {hero}")
         tap("Phone"); tap(("Sun", "Rain", "Night")[turn % 3]); tap(("Low", "Medium", "High")[turn // 2 % 3]); tap("Practice"); tap("Close")
@@ -259,7 +279,7 @@ def soak():
             return
     check("memory stays level", used[-1]["TOTAL PSS"] < used[4]["TOTAL PSS"] * 1.1, str(used))
 
-parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, outfits=outfits, menus=menus, phone=phone, police=police, soak=soak)
+parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, police=police, soak=soak)
 for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
     print("--", part)
     parts[part]()
