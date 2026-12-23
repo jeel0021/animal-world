@@ -18,7 +18,7 @@ class View:
     def back(self, pts, n=None): return [self.A.uv('back', self.bc-p.x/self.xs, self.eg-(self.ground-self.py(p))/self.k) for p in pts]
     def dot(self, crop, px, py): return lambda pts, n=None: [self.A.uv(crop, px, py)]*len(pts)
 
-def skin(m, pts, paint, inside=None, out=None, gap=.018):
+def skin(m, pts, paint, inside=None, out=None, gap=.005):
     """One sheet of metal: painted outside, lined inside. out: a direction pointing outwards."""
     pts = [V(p) for p in pts]; n = sum(((pts[i]-pts[0]).cross(pts[i+1]-pts[0]) for i in range(1, len(pts)-1)), V())
     if out is not None and n.dot(V(out)) < 0: pts.reverse(); n = -n
@@ -43,7 +43,7 @@ def steering_wheel(A, c, crop, cx, cy, r):
     paint = lambda pts, n=None: [A.uv(crop, cx+(p-c).dot(w)/(R+.014)*r, cy-(p-c).dot(up)/(R+.014)*r) for p in pts]
     ring = [[c+a*(.014*math.sin(q))+(up*math.cos(t)+w*math.sin(t))*(R+.014*math.cos(q)) for q in (2*math.pi*k/6 for k in range(6))] for t in (2*math.pi*k/20 for k in range(21))]; m.loft(ring, paint, False)
     for t in (90, 180, 270):
-        t = math.radians(t); d = up*math.cos(t)+w*math.sin(t); e = d.cross(a); m.loft([[c+d*q+e*(s*h)+a*(g*.007-(.02 if q < .1 else 0)) for s, g in ((1, -1), (1, 1), (-1, 1), (-1, -1))] for q, h in ((.02, .032), (R*.96, .017))], paint, False)
+        t = math.radians(t); d = up*math.cos(t)+w*math.sin(t); e = d.cross(a); m.loft([[c+d*q+e*(s*h)+a*(g*.007-(.02 if q < .1 else 0)) for s, g in ((-1, -1), (-1, 1), (1, 1), (1, -1))] for q, h in ((.02, .032), (R*.96, .017))], paint, False)
     m.lathe(c-a*.02, a, [(-.02, .05), (.022, .05), (.028, .038), (.03, .001)], 10, paint); m.tube([c-a*.035, c-a*.30+V((0, 0, -.02))], .024, 6, lambda pts, n=None: [A.uv(crop, cx, cy)]*len(pts), False); return m
 def seat(m, A, at, w, crop, l, r, back, cushion, height=.56, head=None, lean=.20, depth=.46, gap=.17):
     """at: the hip point. back and cushion: top and bottom pixels of each part. head: the same for a separate headrest.

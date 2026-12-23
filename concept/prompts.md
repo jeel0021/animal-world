@@ -2,7 +2,7 @@
 
 The author allowed on 2026-12-23 that the working agent briefs the image agent directly (Astra 6.3, medium). Send **the shared top** plus **one batch**. Look at every picture before the next batch goes out. When a batch is in the folder and checked, delete it here and tick it in [assets](../doc/assets.md).
 
-Batches 1 to 8 are done. Batches 9 to 15 are every picture the [island map](map.md) still needs, in building order.
+Batches 1 to 8 are done. Batches 9 to 17 are the things already ordered. Batch 18 is what the [island map](map.md) shows and the game still lacks.
 
 ## Shared top
 
@@ -264,4 +264,105 @@ small_plane shop_house sweet_shop garage apartment haveli chai_tapri
 Seen from below as well, one picture <name>_bottom.webp, 1536 x 1024, the thing in the
 middle, front points up: airliner, small_plane, port_crane, metro_station (underside of the
 upper floor), stadium (underside of the roof), blue_shed (underside of the roof).
+```
+
+## Batch 18 · New objects the map shows, 29 buildings with three pictures each, 1 surface
+
+```text
+Look at concept/map/island_map.webp very closely, enlarge each region first. These things
+are on the map and are still missing in the game. Each must be recognisable as the thing on
+the map: same outline, same proportions, same colours, in the same painted style as the
+pictures in concept/buildings/.
+
+For each name make three pictures in concept/buildings/, 1536 x 1024, flat #808080, no shadow:
+  <name>.webp       front on the left half, right side on the right half (front points left)
+  <name>_back.webp  back on the left half, left side on the right half (front points right)
+  <name>_top.webp   straight from above, front points down, as large as fits. With the bottom
+                    beside it where noted "+ bottom"
+Straight drawing views without perspective. The first two pictures have exactly one scale
+and one ground line. Finish all three pictures of a thing before the next one, compare them
+piece by piece and remake what does not agree. Stairs, rails, balconies, pipes and roof
+things are at the same place in every view. No writing, logo, flag or religious sign.
+
+Old City (on the map: orange tiled roofs everywhere, a wall all around):
+1. tile_house_a: narrow house, 2 floors, sloped terracotta tile roof with a ridge, wooden
+   shutters, small shop door, 6 m wide, 8 m high
+2. tile_house_b: wide house, 2 floors, tiled roof with two slopes, small balcony, stone
+   steps, 9 m wide, 9 m high
+3. tile_house_c: corner house, 3 floors, L-shaped, two tiled roofs of different height, a
+   flat terrace with a real stair up to it, 10 m wide, 12 m high
+4. tile_house_low: low row house, 1 floor, long tiled roof, open porch on wooden posts, 8 m
+   wide, 5 m high
+5. temple_tower: the broad stepped tower south-west of the crossroads. Wide base with a
+   doorway, 9 steps that get smaller, carved bands and small niches, flat top with a ridge,
+   24 m wide, 34 m high
+6. dome_hall: the pale palace with one big cream dome, a walled court with arcades on both
+   sides and a high arched gate, 26 m wide, 20 m high
+7. round_dome: the large dark grey dome on two round stone steps with a small top, 22 m
+   wide, 16 m high
+8. city_wall: piece of the city wall, sandstone, walkway with battlements on the outside
+   and a stair on the inside, 12 m long, 8 m high, both ends cut straight so pieces join
+9. city_wall_tower: round tower that stands between two wall pieces, 9 m wide, 11 m high
+
+Suryanagar (on the map: slim blue and silver glass towers, white-grey offices):
+10. tower_spire: the tallest one, dark blue glass, slanted glass roof with a pointed corner,
+   thin steel lines, entrance hall, 26 m wide, 95 m high
+11. tower_slant: steel-blue glass, white frame lines, sloped roof, 22 m wide, 68 m high
+12. tower_fins: silver-grey tower with upright fins and one rounded corner, 20 m wide, 55 m high
+13. tower_slab: white-grey tower with level bands on a two-floor base, 24 m wide, 48 m high
+14. office_wing: white-grey office with two wings in a V, 8 floors, 34 m wide, 30 m high
+15. office_small: small white-grey office, 4 floors, coolers and a stair house on the roof,
+   14 m wide, 15 m high
+16. civic_hall: long low hall, glass roof in a white frame, columns in front, wide steps,
+   44 m wide, 11 m high
+17. stadium_field.webp, only one picture from above: green football field with mown stripes
+   and white lines, red-brown running track around it, 3:2, fills the picture
+
+Airport:
+18. jet_bridge: closed walkway from the terminal to a plane, on two wheeled legs, 18 m long,
+   6 m high (+ bottom)
+19. air_service: white-grey service building, flat roof with ducts, two roller doors, 20 m
+   wide, 8 m high
+20. air_cargo: long hall with blue-grey ribbed roof and glass strip, 40 m wide, 11 m high
+
+Industrial area:
+21. plant_block: the big grey plant, three joined blocks of different height, small windows,
+   outside steel stairs, ducts, 34 m wide, 28 m high
+22. plant_tower: tall steel tower with round vessels, platforms, ladders and pipes, 9 m
+   wide, 32 m high (+ bottom)
+23. pipe_yard: group of pipes, two lying tanks and valves on a steel frame, 14 m long, 6 m high
+24. grey_hall: long hall with grey ribbed roof, roof vents, big sliding door, 30 m wide, 10 m high
+
+Port, coast, hills and small islands:
+25. tug_boat: small harbour tug, red and white, 14 m long, FRONT is the bow (+ bottom)
+26. fish_pier: wooden pier on posts with a small hut and steps down to the water, 16 m
+   long, 5 m high (+ bottom)
+27. sea_wall: beach promenade wall with openings and thick posts, as in concept/map/beach.webp,
+   6 m long, 1.2 m high, both ends cut straight
+28. keeper_house: small white house with red tiled roof beside the lighthouse, 9 m wide, 5 m high
+29. fort_ruin: broken inner hall of the hill fort, open arches, half fallen walls, grass on
+   top, 18 m wide, 9 m high
+30. fort_wall_broken: piece of dark fort wall with a gap and fallen stones, 12 m long, 7 m
+   high, both ends cut straight at full height so pieces join
+```
+
+## Batch 19 · Back, left and top of the props, 30 pictures
+
+```text
+These sheets in concept/props/ show four things each, front above and right side below:
+road_edge road_city road_bridge props_city props_port props_factory props_airport
+props_waiting village_farm village_home water_boats water_props beach_fun jungle_props
+hill_props
+
+For each sheet make two more, 1536 x 1024, flat #808080, no shadow, the same four things in
+the same four columns, exactly the same scale as in <sheet>.webp:
+  <sheet>_back.webp  top row: exact BACK view. Bottom row: exact LEFT side (front points
+                     right). Same heights and base lines as in <sheet>.webp
+  <sheet>_top.webp   top row: straight from above, front points down. Bottom row: straight
+                     from below, front points down, only for things whose underside can be
+                     seen (roofs, boats, carts, shelters, tables); otherwise leave it empty
+It must be the same thing: every part, colour and wear at the same place. The back is the
+mirrored outline of the front, the left the mirrored outline of the right, unless a part
+stands on one side only. Width in the top view is the width of the front view, depth is the
+width of the side view. Nothing crosses a column.
 ```

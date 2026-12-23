@@ -267,7 +267,7 @@ def person(name):
                 line.append((len(verts)-1, at('body', 1, cf+sg*(cxx-cf+arc), sole-3-(ANKLE-4)*max(0, v-drop*v)), at('body', 0, cf+sg*(cxx-cf+arc*.9), sole-4-top_/s*.8*math.sin(a_))))
             g.append(line)
         def add(q, pick):
-            if sg < 0: q = q[::-1]
+            if sg > 0: q = q[::-1]   # the outside of the shoe looks outwards
             faces.append([e[0] for e in q]); uvs.append([e[pick] for e in q])
         for k in range(len(ST)-1):
             for i in range(n): add([g[k][i], g[k][i+1], g[k+1][i+1], g[k+1][i]][::-1], 2 if k == 0 else 1)
