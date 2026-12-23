@@ -151,7 +151,7 @@ def place(h, view, ox, oy, axis='d'):
     return lambda pts, n=None: [h.A.uv(view, (p.y/h.s if axis == 'd' else h.cx+p.x/h.s)-ox, h.g-p.z/h.s-oy) for p in pts]
 def deck(h, l, t, r, b, x0, x1, d0, d1):
     """Group 1. Roof paint: this piece of the top picture laid over the roof itself, without what stands in the street before it."""
-    return lambda pts, n=None: h.A.face('top', [(l+(h.cx+p.x/h.s-x0)/(x1-x0)*(r-l), b-(p.y/h.s-d0)/(d1-d0)*(b-t)) for p in pts])
+    return lambda pts, n=None: [h.A.uv('top', l+(h.cx+p.x/h.s-x0)/(x1-x0)*(r-l), b-(p.y/h.s-d0)/(d1-d0)*(b-t)) for p in pts]
 def tiled(a, w):
     """Group 1. A piece of picture repeated to w columns, every second one turned round so the ends meet."""
     return np.concatenate([a, a[:, ::-1]]*(w//a.shape[1]//2+1), 1)[:, :w]
@@ -220,11 +220,11 @@ def crown(h, x0, x1, y0, y1, d0, d1, t, floor, front, side, back, top, inner, gr
         h.m.face([P(o[k], y1), P(o[j], y1), P(o[j], y0), P(o[k], y0)], (front, side, back, side)[k], True) if k != 2 or back else None; h.m.face([P(o[k], y0), P(o[j], y0), P(i[j], y0), P(i[k], y0)], top, True)
         h.m.face([P(i[j], floor), P(i[k], floor), P(i[k], y0), P(i[j], y0)], inner, True)
     h.m.face([h.at(q[0], floor, q[1]) for q in i], ground, True)
-def rim(h, outer, inner, y0, y1, floor, paint, top, inside, ground):
-    """Group 1. The same for any outline: outer and inner hold as many (column, depth) points, anticlockwise from above. paint: its outside."""
+def rim(h, outer, inner, y0, y1, floor, paint, top, inside, ground, leave=()):
+    """Group 1. The same for any outline: outer and inner hold as many (column, depth) points, anticlockwise from above. paint: its outside, leave: outer faces drawn elsewhere."""
     n = len(outer); P = lambda q, y: h.at(q[0], y, q[1])
     for k in range(n):
-        j = (k+1) % n; h.m.face([P(outer[k], y1), P(outer[j], y1), P(outer[j], y0), P(outer[k], y0)], paint, True); h.m.face([P(outer[k], y0), P(outer[j], y0), P(inner[j], y0), P(inner[k], y0)], top, True); h.m.face([P(inner[j], floor), P(inner[k], floor), P(inner[k], y0), P(inner[j], y0)], inside, True)
+        j = (k+1) % n; k in leave or h.m.face([P(outer[k], y1), P(outer[j], y1), P(outer[j], y0), P(outer[k], y0)], paint, True); h.m.face([P(outer[k], y0), P(outer[j], y0), P(inner[j], y0), P(inner[k], y0)], top, True); h.m.face([P(inner[j], floor), P(inner[k], floor), P(inner[k], y0), P(inner[j], y0)], inside, True)
     h.m.face([P(q, floor) for q in inner], ground, True)
 def rear(h, x0, x1, y0, y1, d, pieces):
     """Group 1. The back wall: the back picture when it is drawn, until then strips of the side."""
@@ -344,30 +344,31 @@ def tower_glass():
     stamp(h, tiled(art(h, 254, 934, 276, 1003), 73), 276, 934, 349, 1003); stamp(h, tiled(art(h, 718, 934, 740, 1003), 73), 645, 934, 718, 1003); stamp(h, tiled(art(h, 989, 932, 1014, 1003), 74), 1014, 932, 1088, 1003, 'side')
     stone, band, clay = h.swatch(1050, 300, 1125, 360, 'side'), h.swatch(1070, 736, 1200, 742, 'side'), wear(h, 3, 1, 67, 12, 'tub'); strips = [(1012, 1273), (1273, 1012)]
     # Body, with the glass bay standing before it, bars and mullions before the glass.
-    slab(h, 252, 742, 60, 916.4, 15, 280, stone, h.front, h.side, skip='tbu'); slab(h, 250, 744, 929.6, h.g, -10, 280, stone, h.front, h.side, skip='tb'); rear(h, 252, 742, 60, h.g, 280, strips)
-    slab(h, 333, 661, 60, 916.4, 2, 15.3, stone, h.front, h.side, skip='tbu')
-    for x in (398, 464, 530, 596): slab(h, x-2, x+2, 60, 916.4, -1, 2.3, stone, h.front, skip='tbu')
+    slab(h, 252, 742, 60, 916.3, 15, 280, stone, h.front, h.side, skip='tbu'); slab(h, 250, 744, 929.7, h.g, -10, 280, stone, h.front, h.side, skip='tb'); rear(h, 252, 742, 60, 930, 280, strips); rear(h, 250, 744, 929.7, h.g, 280, strips)
+    slab(h, 333, 661, 60, 916.3, 2, 15.3, stone, h.front, h.side, skip='tbu')
+    for x in (398, 464, 530, 596): slab(h, x-2, x+2, 60, 916.3, -1, 2.3, stone, h.front, skip='tbu')
     for y in (103, 145, 187, 229, 329, 372, 415, 458, 561, 604, 647, 690, 791, 834, 876): slab(h, 333, 661, y-3, y+3, -3, 2.3, band, h.front, skip='blr')
     for y0, y1 in ledges: slab(h, 246, 748, y0, y1, -15, 282, band, h.front, h.side, skip='b'); rear(h, 246, 748, y0, y1, 282, strips)
+    sole(h, 250, 744, -10, 280)
     # Roof.
-    slab(h, 248, 746, 45, 60, -8, 281.6, band, h.front, h.side, skip='b'); rear(h, 248, 746, 45, 60, 281.6, strips); roof = deck(h, 806, 52, 1500, 402, 248, 746, -8, 282)
-    crown(h, 250, 744, 33, 45.4, -5, 280, (32, 32, 20, 38), 43.6, h.front, h.side, None, roof, stone, roof); rear(h, 250, 744, 33, 45.4, 280, strips)
-    for a, b, d, e, q in ((248, 342, -7, 41, (810, 346, 866, 400)), (652, 746, -7, 41, (1440, 346, 1496, 400)), (248, 330, 210, 282, (810, 54, 866, 108)), (664, 746, 210, 282, (1440, 54, 1496, 108))): slab(h, a, b, 25, 45.4, d, e, stone, h.front, h.side, h.back if h.far else h.front, top=wear(h, *q, 'top'), skip='u')
-    slab(h, 602, 639, 36, 44, 157, 199, stone, top=roof, skip='u')
+    slab(h, 248, 746, 45, 60, -8, 281.6, band, h.front, h.side, skip='b'); rear(h, 248, 746, 45, 60, 281.6, strips); roof = deck(h, 806, 67, 1500, 402, 248, 746, -8, 282)
+    crown(h, 250, 744, 33, 45.3, -5, 280, (32, 32, 20, 38), 43.6, h.front, h.side, None, roof, stone, roof); rear(h, 250, 744, 33, 45.3, 280, strips)
+    for a, b, d, e, q in ((248, 342, -7, 41, (810, 346, 866, 400)), (652, 746, -7, 41, (1440, 346, 1496, 400)), (248, 330, 210, 281.7, (810, 54, 866, 108)), (664, 746, 210, 281.7, (1440, 54, 1496, 108))): slab(h, a, b, 25, 45.3, d, e, stone, h.front, h.side, h.back if h.far else h.front, top=wear(h, *q, 'top'), skip='u')
+    slab(h, 602, 639, 36, 43.9, 157, 199, stone, top=roof, skip='u')
     for x in (657, 669): handrail(h, [(x, 41, 14), (x, 41, 236)], 5, roof)
     # Entrance frame, planters on the ground and planting on the ledges.
-    for a, b, y0, y1 in ((455, 465, 943, h.g), (530, 540, 943, h.g), (465, 530, 943, 952)): slab(h, a, b, y0, y1, -14, -9.6, stone, h.front, stone, skip='b')
-    slab(h, 455, 540, h.g-3, h.g, -26, -9.6, stone)
-    leaf, pink, vine = ((26, 34), (38, 34), (12, 10)), ((14, 14), (28, 15), (20, 4)), ((4, 4), (14, 4), (9, 32))
+    for a, b, y0, y1 in ((455, 465, 943, h.g), (530, 540, 943, h.g), (465, 530, 943, 952)): slab(h, a, b, y0, y1, -14, -9.7, stone, h.front, stone, skip='b')
+    slab(h, 455, 540, h.g-3, h.g, -26, -9.7, stone)
+    leaf, pink, vine = ((26, 34), (38, 34), (12, 10)), ((3, 14), (11, 14), (6, 8)), ((4, 4), (14, 4), (9, 32))
     for a, b in ((279, 349), (646, 716)):
-        slab(h, a, b, 990, h.g, -34, -9.6, clay, clay, clay, skip='b'); hedge(h, a+2, b-2, 976, 990.4, -32, -9.6, wear(h, 4, 38, 60, 49, 'fern'), leaf, 0); blades(h, (a+b)/2, 990, -21, 46, 8, leaf, .3, 1.2, .5, 'fern', True); h.solid(a, b, 980, -34, -10)
+        slab(h, a, b, 990, h.g, -34, -9.7, clay, clay, clay, skip='b'); hedge(h, a+2, b-2, 976, 990.3, -32, -9.7, wear(h, 4, 38, 60, 49, 'fern'), leaf, 0); blades(h, (a+b)/2, 990, -21, 46, 8, leaf, .3, 1.2, .5, 'fern', True); h.solid(a, b, 980, -34, -10)
     for x in (250, 744):
-        o = (x-22, x+.4) if x == 250 else (x-.4, x+22); slab(h, *o, 990, h.g, 22, 90, clay, clay, clay, skip='r' if x == 250 else 'l'); slab(h, *o, 981, 990.4, 24, 88, wear(h, 4, 38, 60, 49, 'fern'), skip='u'+('r' if x == 250 else 'l')); blades(h, (o[0]+o[1])/2, 990, 56, 46, 8, leaf, .3, 1.2, .5, 'fern', True); h.solid(*o, 980, 22, 90)
+        o = (x-22, x+.3) if x == 250 else (x-.3, x+22); slab(h, *o, 990, h.g, 22, 90, clay, clay, clay, skip='r' if x == 250 else 'l'); slab(h, *o, 981, 990.3, 24, 88, wear(h, 4, 38, 60, 49, 'fern'), skip='u'+('r' if x == 250 else 'l')); blades(h, (o[0]+o[1])/2, 990, 56, 46, 8, leaf, .3, 1.2, .5, 'fern', True); h.solid(*o, 980, 22, 90)
     for y0, y1 in ledges:
         for a, b in ((250, 342), (652, 744)):
-            slab(h, a, b, y0-6, y0+.4, -12, 15.4, wear(h, 2, 2, 52, 12, 'hedge'), skip='bu')
+            slab(h, a, b, y0-6, y0+.3, -12, 15.2, wear(h, 2, 2, 52, 12, 'hedge'), skip='bu')
             for x, paint, view in ((a+14 if a < 400 else b-14, pink, 'flower'), ((a+b)/2, leaf, 'fern'), (b-14 if a < 400 else a+14, leaf, 'fern')): blades(h, x, y0-3, -2, 21, 6, paint, x, .8, .75, view, True)
-            blades(h, a+16 if a < 400 else b-16, y0-1, -15.6, 32, 3, vine, -math.pi/2-.4, -3, .5, 'vine', True)
+            blades(h, a+16 if a < 400 else b-16, y0-1, -15.6, 32, 3, vine, -math.pi/2-.3, -3, .5, 'vine', True)
     h.solid(251, 743, 25, 0, 280)
     repaint(h); return h
 
@@ -378,35 +379,40 @@ def tower_round():
     stamp(h, stacked(art(h, 1180, 921, 1276, 951), 38), 1180, 951, 1276, 989, 'side')
     stone, band, clay = h.swatch(1080, 240, 1130, 275, 'side'), h.swatch(1090, 891, 1170, 896, 'side'), wear(h, 3, 1, 74, 13, 'tub'); strips = [(1075, 1291), (1291, 1075), (1075, 1180)]
     def skin(pts, n):   # the round corner takes the front picture up to its middle, the side picture from there
-        if n.y > .5: return h.back(pts) if h.far else [h.A.uv('side', (1075+abs((u % 432)-216)) if (u := 741-(h.cx+p.x/h.s)) >= 0 else 1291, h.g-p.z/h.s) for p in pts]
         return h.front(pts) if -n.y > abs(n.x) else h.side(pts, n)
     def shape(lip, inset=(0, 0, 0, 0)):
         l, r, f, b = inset; q = 80+lip-max(r, f); return [(233-lip+l, -lip+f), (661, -lip+f)]+[(661+(80+lip-r)*math.sin(t), 80-(80+lip-f)*math.cos(t)) for t in (i*math.pi/12 for i in range(1, 7))]+[(741+lip-r, 301+lip-b), (233-lip+l, 301+lip-b)]
+    def ends(lip, y0, y1):   # back, and the left side with its square stone corner: the drum of the side picture is only on the right
+        rear(h, 233-lip, 741+lip, y0, y1, 301+lip, strips)
+        for a, b in ((301+lip, 80), (80, -lip)):
+            f = [h.at(233-lip, y, d) for y, d in ((y1, a), (y1, b), (y0, b), (y0, a))]
+            h.m.face(f, h.side if h.far else lambda pts, n: [h.A.uv('side', min(1291, 992+(d if (d := p.y/h.s) >= 80 else 164-d)), h.g-p.z/h.s) for p in pts], True)
     # Walls between the ledges: round glass corner, pillars before the windows.
     P = lambda q, y: h.at(q[0], y, q[1]); o = shape(0)
     for k_ in range(1, len(o)):
         a, b = o[k_], o[(k_+1) % len(o)]
-        if k_ == len(o)-2:
-            rear(h, 233, 741, 57, h.g, 301, strips); continue
-        h.m.face([P(a, h.g), P(b, h.g), P(b, 57), P(a, 57)], skin, k_ in (len(o)-1, len(o)-3))
-    slab(h, 233, 661, 57, h.g, 4, 5, stone, h.front, skip='lrbtu')
-    for a, b in ((233, 266), (348, 367), (449, 466), (548, 567), (649, 661)): slab(h, a, b, 57, 889.6, 0, 4.4, stone, h.front, skip='btu'+('l' if a == 233 else 'r' if b == 661 else ''))
-    for a, b in ((233, 266), (348, 367), (392, 413), (499, 520), (548, 567), (649, 661)): slab(h, a, b, 907.6, h.g, 0, 4.4, stone, h.front, skip='btu'+('l' if a == 233 else 'r' if b == 661 else ''))
-    sole(h, 233, 741, 0, 301)
+        if k_ < len(o)-2: h.m.face([P(a, h.g), P(b, h.g), P(b, 57), P(a, 57)], skin, k_ == len(o)-3)
+    ends(0, 57, h.g)
+    slab(h, 233, 661, 57, h.g, 4.3, 5, stone, h.front, skip='lrbtu')
+    for a, b in ((233, 266), (348, 367), (449, 466), (548, 567), (649, 661)): slab(h, a, b, 57, 889.2, 0, 4.4, stone, h.front, skip='btu'+('l' if a == 233 else ''))
+    for a, b in ((233, 266), (348, 367), (392, 413), (499, 520), (548, 567), (649, 661)): slab(h, a, b, 907.6, h.g, 0, 4.4, stone, h.front, skip='btu'+('l' if a == 233 else ''))
+    h.m.face([P(e, h.g) for e in o][::-1], h.dark, True)
     def ring(y0, y1, lip, top):
         q = shape(lip); n = len(q)
-        for i in range(n): h.m.face([P(q[i], y1), P(q[(i+1) % n], y1), P(q[(i+1) % n], y0), P(q[i], y0)], skin, i in (0, n-1, n-2, n-3))
+        for i in range(n-2): h.m.face([P(q[i], y1), P(q[i+1], y1), P(q[i+1], y0), P(q[i], y0)], skin, i in (0, n-3))
+        ends(lip, y0, y1)
         h.m.face([P(e, y1) for e in q][::-1], band, True); top and h.m.face([P(e, y0) for e in q], band, True)
     for y0, y1 in ((211, 231), (380, 401), (549, 570), (718, 739), (889, 908)): ring(y0, y1, 11, True)
-    ring(36, 57, 11, False)
+    ring(37, 57, 11, False)
     # Roof with its rounded wall.
     roof = deck(h, 37, 553, 731, 984, 219, 755, -14, 315)
-    rim(h, shape(14), shape(14, (33, 30, 38, 34)), 27, 37, 41, skin, roof, stone, roof); h.m.face([P(e, 37) for e in shape(14)][::-1], band, True)
-    slab(h, 611, 652, 33, 42, 199, 240, stone, top=roof, skip='u')
+    rim(h, shape(14), shape(14, (33, 30, 38, 34)), 27, 37, 41, skin, roof, stone, roof, (len(o)-2, len(o)-1)); ends(14, 27, 37); u, v = shape(14), shape(11)
+    for i in range(len(u)): j = (i+1) % len(u); h.m.face([P(u[j], 37), P(u[i], 37), P(v[i], 37), P(v[j], 37)], band, True)
+    slab(h, 611, 652, 33, 41.3, 199, 240, stone, top=roof, skip='u')
     handrail(h, [(679, 39, 56), (679, 39, 262), (645, 39, 262), (645, 39, 278)], 5, roof)
     # Entrance and planting.
     slab(h, 413, 499, 914, h.g, -5, 4.4, band, h.front, band, skip='b'); slab(h, 408, 504, h.g-3, h.g, -20, .4, band)
-    leaf, bloom = ((38, 30), (48, 30), (26, 6)), ((6, 12), (16, 12), (11, 3))
+    leaf, bloom = ((58, 12), (67, 12), (62, 3)), ((15, 12), (20, 12), (17, 7))
     def bed(x0, x1, d0, d1, skip):
         slab(h, x0, x1, 988, h.g, d0, d1, clay, clay, clay, skip=skip); slab(h, x0+2, x1-2, 981, 988.4, d0+2, d1, wear(h, 6, 24, 76, 35, 'fern'), skip='u'); h.solid(x0, x1, 980, d0, d1)
         for t in (.17, .5, .83):
@@ -896,32 +902,76 @@ def village_hut():
     return h
 
 def stadium():
-    h = Hull('Stadium', 'stadium', 'stadium', 17, wall=919)
-    stone = h.patch(93, 432, 253, 484)
-    steel = h.patch(38, 206, 810, 219)
-    seat = h.patch(1010, 384, 1027, 389, 'side')
-    h.box(51, 800, 326, h.g, 0, 31, stone, h.front, h.side)
-    h.solid(51, 800, 326, 0, 31)
-    profile = [(31, 381), (66, 381)]
-    for i in range(18):
-        d, y = 66+24*i, 401+21*i
-        profile.extend([(d, y), (d+24, y)])
-        h.box(54, 797, y-10, y, d+1, d+23, seat)
-        h.box(54, 797, y-27, y-10, d+1, d+6, seat)
-        if i % 3 == 0: h.solid(51, 800, y, d, d+72)
-    h.section(51, 800, profile+[(498, 768), (585, 768), (585, h.g), (31, h.g)],
-           stone)
-    h.solid(51, 800, 768, 498, 585)
-    h.box(29, 821, 203, 223, -18, 591, steel, h.front, h.side, h.front)
+    h = Hull('Stadium', 'stadium', 'stadium', 17, wall=919); g = h.g
+    # Clean paint: walls and gates without the painted hand hoops.
+    for a, b in ((124, 257), (360, 492), (596, 729)):
+        for l, r in ((a-15, a), (b, b+15)): stamp(h, tiled(art(h, a-31, 740, a-17, 868), 15), l, 740, r, 868)
+        stamp(h, stacked(art(h, a, 782, a+8, 822), 46), a, 822, a+8, 868); stamp(h, stacked(art(h, b-8, 782, b, 822), 46), b-8, 822, b, 868)
+    stamp(h, tiled(art(h, 950, 780, 964, 868), 27), 964, 780, 991, 868, 'side'); stamp(h, tiled(art(h, 1109, 780, 1120, 868), 25), 1084, 780, 1109, 868, 'side')
+    stone, dim, steel = h.swatch(96, 440, 250, 484), h.swatch(953, 422, 998, 464, 'side'), h.swatch(63, 240, 72, 316); D = 919
+    spare(h, 'floor', tiled(art(h, 92, 545, 284, 625), 750), .35)
+    # Outer wall: panels lie back, pillars with their heads, beam, foot and canopies stand before them.
+    slab(h, 51, 800, 335, g, 10, 29, stone, h.front, h.side, stone, skip='u'); sole(h, 56, 795, 10, 585)
+    for a, b in ((51, 84), (289, 322), (530, 562), (767, 800)):
+        slab(h, a, b, 432.7, g, 0, 10.3, stone, h.front, h.side, skip='bt')
+        h.section(a, b, [(-2, 334.7), (-2, 411), (0, 433), (10.3, 433), (10.3, 334.7)], lambda p, n: h.front(p) if n.y < -.5 else stone(p, n), h.side)
+        slab(h, a-1, b+1, 325, 335, -3, 30, stone, h.front, h.side, stone)
+        c = (a+b)/2; slab(h, c-7, c+7, 223, 325.3, 7, 24, steel, h.front, h.side, h.front, skip='tu')
+    for (a, b), (l, r) in zip(((84, 289), (322, 530), (562, 767)), ((124, 257), (360, 492), (596, 729))):
+        slab(h, a-.4, b+.4, 335, 402, 3, 10.3, stone, h.front, skip='blr')
+        for u, v, t in ((a-.4, l, g), (r, b+.4, g), (l, r, 736)): slab(h, u, v, 678, t, 3, 10.3, stone, h.front, skip='b')
+        slab(h, l-15, r+11, 717, 735, -36, 3.3, stone, h.front, h.side, skip='b'); v = (a+b)/2; slab(h, v-90, v+90, 495, 538, 6, 10.3, stone, h.front, skip='b')
+        for c in (l-3, r+3): handrail(h, [(c-9, 827, -6), (c+9, 827, -6)], 4, steel); [flatbar(h, (e, g, -6), (e, 826, -6), 4, steel, (1, 0, 0)) for e in (c-8, c+8)]
+    for a, b in ((32, 51.3), (799.7, 818)): slab(h, a, b, 678, g, 0, 29, stone, h.front, h.side, stone, skip='r' if a == 32 else 'l')
+    # Stand: every step as in the side picture, on a sloped slab, side walls behind the frame of beams and posts.
+    steps_ = [(1002, 381), (1031, 408), (1043, 425), (1065, 440), (1083, 457), (1106, 476), (1132, 497), (1153, 518), (1175, 537), (1201, 557), (1225, 579), (1247, 599), (1267, 617), (1286, 635), (1308, 653), (1331, 671), (1354, 690), (1371, 709), (1397, 728), (1422, 749), (1504, 768)]
+    outline = [(29, 381)]; last = 29
+    for k, (x, y) in enumerate(steps_): outline += ([(last, y)] if k else [])+[(x-D, y)]; last = x-D
+    riser = wear(h, 875, 641, 1431, 659, 'top')
+    def tread(pts, n): z = min(p.y for p in pts); return [h.A.uv('floor', min(max(h.cx+p.x/h.s-51, 1), 749), 79-min((p.y-z)/h.s, 82)*.94) for p in pts]
+    h.section(51, 800, outline+[(585, 790), (509, 790), (69, 401), (29, 401)], lambda p, n: tread(p, n) if n.z > .5 else riser(p, n) if n.y > .9 else dim(p, n), h.side)
+    for x, q in ((56, 1), (795, -1)):
+        h.m.face([h.at(x, y, d) for d, y in ((29, 401), (69, 401), (509, 790), (585, 790), (585, g), (29, g))][::-q], h.side, True)
+        a, b, e = (51, 56.3, 'r') if q > 0 else (794.7, 800, 'l')
+        for l, r, t, u in ((948, 1121, 540, 560), (948, 1271, 651, 670), (948, 1121, 755, 773), (1145, 1390, 755, 773)): slab(h, a, b, t, u, l-D, r-D, stone, None, h.side, skip='f'+e)
+        slab(h, a, b, 519, g, 202, 226, stone, stone, h.side, stone, skip='t'+e); slab(h, a, b, 789.7, g, 569, 585, stone, stone, h.side, stone, skip='t'+e)
+    backing(h, 56, 795, 789.7, g, 585, [(1147, 1410), (1410, 1147), (1147, 1410)])
+    # Seats: a row on every step, stairs left free at both ends.
+    foot = lambda x: next(y for e, y in steps_ if x <= e); n = 0
+    for (x, _), (e, y) in zip(steps_, steps_[1:-1]):
+        if e-x < 15: continue
+        d = x-D+1; t = 570+45*(n % 3); n += 1; blue = wear(h, 899, t, 1405, t+23, 'top'); edge = wear(h, 899, t+15, 1405, t+23, 'top'); end = h.swatch(903, t+6, 915, t+16, 'top')
+        slab(h, 79, 771, y-26, y-17, d, d+(26 if e-x > 25 else 21), edge, end, end, edge, top=blue); slab(h, 79, 771, y-44, y-26, d, d+5.3, edge, blue, end, blue, skip='u')
+        for c in (150, 425, 700): flatbar(h, (c, y, d+13), (c, y-17, d+13), 5, h.dark, (1, 0, 0))
+    for x in (54, 797):
+        for a, b, y, f in ((957, 995, 332, 381), (1458, 1496, 718, 768)): handrail(h, [(x, y, a-D), (x, y, b-D)], 4, steel); [flatbar(h, (x, f, e-D), (x, y, e-D), 4, steel, (0, 1, 0)) for e in (a+2, b-2)]
+        for (a, t), (b, u), posts in (((1012, 340), (1165, 468), (1015, 1051, 1083, 1117, 1163)), ((1183, 488), (1442, 712), (1185, 1241, 1297, 1341, 1389, 1440))):
+            handrail(h, [(x, t, a-D), (x, u, b-D)], 4, steel); [flatbar(h, (x, foot(e), e-D), (x, t+(u-t)*(e-a)/(b-a), e-D), 3, steel, (0, 1, 0)) for e in posts]
+    # Gate rails before the side doors.
+    for x in (47, 804):
+        for a, b in ((966, 988), (1086, 1107)): handrail(h, [(x, 826, a-D), (x, 826, b-D)], 4, steel); [flatbar(h, (x, g, e-D), (x, 825, e-D), 4, steel, (0, 1, 0)) for e in (a+2, b-2)]
+    # Roof: ribbed sheet inside a raised rim, thinner towards the field.
+    roof = deck(h, 861, 693, 1443, 992, 29, 821, -18, 592); o = [(29, -18), (821, -18), (821, 592), (29, 592)]; i = [(44, 10), (806, 10), (806, 574), (44, 574)]; low = lambda d: 224-7*(d+18)/610
+    P = lambda c, y: h.at(c[0], y, c[1])
+    for k in range(4):
+        j = (k+1) % 4; h.m.face([P(o[k], low(o[k][1])), P(o[j], low(o[j][1])), P(o[j], 203), P(o[k], 203)], (h.front, h.side, h.front, h.side)[k], True)
+        h.m.face([P(o[k], 203), P(o[j], 203), P(i[j], 203), P(i[k], 203)], roof, True); h.m.face([P(i[j], 207), P(i[k], 207), P(i[k], 203), P(i[j], 203)], steel, True)
+    h.m.face([P(c, 207) for c in i], roof, True); h.m.face([P(c, low(c[1])) for c in o][::-1], wear(h, 861, 693, 1443, 992, 'top'), True)
+    # Trusses: four that carry the roof over the stand, three between the posts.
+    bar = lambda a, b, w=5: handrail(h, [a, b], w, steel); under = 221
     for x in (68, 306, 546, 784):
-        h.box(x-7, x+7, 223, 327, 7, 23, steel, h.front)
-        h.timber((x, 308, 16), (x, 223, 572), 6, steel)
-        for d in (162, 262, 356, 424):
-            h.timber((x, 308-85*(d-16)/556, d), (x, 222, d-86), 4, steel)
-    for a, b in ((68, 306), (306, 546), (546, 784)):
-        for x in (a, b): h.timber((x, 305, 15), ((a+b)/2, 224, 15), 5, steel)
-        h.timber((a, 305, 15), (b, 305, 15), 5, steel)
-    return h
+        bar((x, 303, 24), (x, 224, 577), 8)
+        for a, b, c in ((948, 1080, 0), (1085, 1180, 1), (1190, 1262, 1), (1275, 1338, 1), (1345, 1400, 1)):
+            z = lambda q: 303-79*(q-943)/553
+            bar((x, under if c else 300, a-D), (x, z(b) if c else under, b-D)); flatbar(h, (x, z(b+2), b+2-D), (x, under-1, b+2-D), 5, steel, (0, 1, 0))
+    for a, b in ((75, 299), (313, 539), (553, 777)):
+        m = (a+b)/2; slab(h, a, b, 303, 311, 12, 19, steel, steel, None, steel, skip='lr'); slab(h, a, b, 221, 236, 13, 18, dim, steel, None, dim, skip='lr'); flatbar(h, (m, 304, 15), (m, 235, 15), 5, steel, (1, 0, 0))
+        for u, v in ((a+2, a+50), (a+6, m-3), (b-6, m+3), (b-2, b-50)): bar((u, 301, 15), (v, 234, 15))
+    for a, b in ((62, 42), (790, 810)): bar((a, 299, 15), (b, 222, 15))
+    for d in (263, 430): slab(h, 60, 792, 219, 227, d-3, d+3, steel)
+    h.solid(51, 800, 326, 0, 31); h.solid(51, 800, 381, 31, 83); h.solid(51, 800, 768, 503, 585)
+    for k in range(1, 20, 2): h.solid(51, 800, steps_[k][1], steps_[k-1][0]-D, steps_[min(k+1, 19)][0]-D)
+    repaint(h); return h
 
 
 def port_crane():
