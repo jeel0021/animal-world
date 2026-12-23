@@ -67,7 +67,7 @@ ROADS = [   # name, metres wide, points. An earlier road decides the height wher
     ('runway', 48, [(308, 1039), (488, 1039), (668, 1039)]), ('taxiway', 16, [(400, 1039), (402, 1008), (420, 1002), (560, 1002), (572, 1010), (574, 1039)])]
 ROUND = [((495, 273), 15), ((831, 667), 18), ((806, 473), 14), ((471, 1115), 17), ((136, 673), 17), ((351, 684), 15), ((618, 681), 15), ((484, 812), 13), ((480, 926), 15), ((962, 665), 12)]
 SEA_RIVERS = [(9, [(118, 790), (145, 820), (180, 835), (180, 852), (155, 880), (200, 905), (222, 930), (215, 947), (175, 970), (185, 995), (152, 1025), (137, 1080), (134, 1095)]), (9, [(365, 812), (335, 825), (300, 840), (260, 870), (275, 910), (245, 937), (215, 947)]), (7, [(400, 870), (370, 890), (355, 920), (310, 940), (310, 985), (300, 1005), (275, 1050), (240, 1112), (232, 1165)])]
-STREAMS = [(7, [(622, 92), (636, 105), (640, 135), (645, 160), (637, 195), (632, 215), (621, 240), (627, 270), (632, 292)]), (6, [(240, 357), (255, 378), (280, 387), (277, 398), (255, 402), (255, 418), (300, 423), (350, 423), (377, 440), (370, 455), (352, 470), (377, 488)]), (12, [(688, 445), (682, 467), (671, 486), (656, 492), (650, 503), (621, 521), (617, 535), (615, 547), (607, 551), (602, 565), (594, 571)])]
+STREAMS = [(7, [(622, 92), (636, 105), (640, 135), (645, 160), (637, 195), (632, 215), (621, 240), (627, 270), (632, 292)]), (6, [(240, 357), (247, 376), (281, 389), (278, 396), (251, 406), (255, 416), (283, 421), (308, 427), (343, 422), (364, 428), (378, 445), (353, 466), (351, 479), (379, 489)]), (12, [(688, 445), (682, 467), (671, 486), (656, 492), (650, 503), (621, 521), (617, 535), (615, 547), (607, 551), (602, 565), (594, 571)])]
 TALL = ([0, .13, .22, .31, .40, .50, .60, .72, .83, 1], [-.5, 0, 3, 8, 16, 29, 46, 76, 114, 170])   # grey of the height picture and its metres
 GROUND = 13.0   # height of the cricket ground
 LILIES = [(120, 850, 40, 17), (142, 915, 27, 14), (240, 975, 48, 19), (245, 1033, 30, 12), (355, 822, 24, 11), (350, 855, 24, 9), (285, 890, 20, 12), (160, 965, 14, 11), (300, 945, 20, 9)]
@@ -121,6 +121,19 @@ h = np.maximum(h, (cascade(PZ)+6+np.minimum(falls*.33, 27)+5*rough)*rim)
 def flat(where, level, metres):   # flat ground that runs out into the land around it
     global h
     t = step(metres, 0, far_from(where)); h = h*(1-t)+level*t
+# The reserve descends from the western bluffs into a winding valley.
+# Use a smooth margin so its outline never becomes a polygonal escarpment.
+forest = blur(area['jungle'].astype(float), 53)
+stream = channel(STREAMS[1][1])
+def brook(z):
+    return 1.7+12*step(498, 344, z)
+
+foothills = (21*hill(162, 347, 63, 73)+16*hill(318, 334, 90, 47, .5)
+             +16*hill(206, 438, 45, 54, -.6)+14*hill(425, 401, 38, 72, .4)
+             +11*hill(314, 462, 34, 35)+5*noise(42, 83)+3*ridge(29, 84))
+h += forest*np.maximum(0, foothills+5)
+banks = step(98+12*rough, 9, stream)
+h += banks*(brook(PZ)+.155*stream-h)
 fields = step(0, 1, blur(area['farms'].astype(float), 25)); q = 2.2; k = np.floor(h/q); terrace = (k+step(.62, 1, h/q-k))*q; h = h*(1-fields)+terrace*fields   # fields lie in broad steps
 works = step(0, 1, blur(area['industry'].astype(float), 20)); q = 5; k = np.floor(h/q); terrace = (k+step(.7, 1, h/q-k))*q; h = h*(1-works)+terrace*works
 h = np.where(area['wetland'], np.minimum(-1.7+.35*rough+np.maximum(h-3, 0)*.5, 9), h); h = blur(h, 7)
@@ -231,7 +244,7 @@ def carve(points, wide, deep, floor=None, profile=None):
             h[c] = np.minimum(h[c], h[c]*(1-t)+(v-deep)*t)
     return p, y
 rivers = [carve(p, w*2, 1.6, SEA) for w, p in SEA_RIVERS] and []
-for (w, p), profile in zip(STREAMS, (cascade, None, outflow), strict=True):
+for (w, p), profile in zip(STREAMS, (cascade, brook, outflow), strict=True):
     q, y = carve(p, w*2, 1.4, profile=profile)
     rivers.append(dict(wide=w*2+5, p=q, y=y-.45))
 for _ in range(6):   # the ground never shows through a road
@@ -249,7 +262,7 @@ s[area['wetland'] & (h < -1.9)] = S['mud']; s[(stony > .42) | (slope > .62)] = S
 yellow = blur(((r > g-14) & (r > 140) & (b < 120)).astype(float), 6) > .5; field = area['farms'] & (blur((np.abs(r-g) < 70).astype(float), 5) > .5); s[field] = np.where(yellow, S['ripe'], S['green'])[field]; s[field & (blur(((g > r+25) & (r < 110)).astype(float), 6) > .5)] = S['grass']
 s[old] = S['paving']; s[area['city']] = np.where((g > r+12), S['grass'], S['concrete'])[area['city']]; s[area['industry']] = S['concrete']; s[area['port']] = S['concrete']; apron = inside([(400, 945), (590, 945), (590, 1012), (400, 1012)]); s[apron] = S['concrete']
 for x, y, a, c in LILIES: s[(((PX-x)/a)**2+((PZ-y)/c)**2 < 1.1) & (h < -2.5)] = S['lily']
-s[(below_dam < 19) & ~lake] = S['gravel']; s[(falls < 21) & ~lake] = S['rock']; s[(fort < 125)] = S['stone']; s[(near < 4) & (s != S['concrete']) & (s != S['paving'])] = S['gravel']
+s[(stream < 13)] = S['mud']; s[(below_dam < 19) & ~lake] = S['gravel']; s[(falls < 21) & ~lake] = S['rock']; s[(fort < 125)] = S['stone']; s[(near < 4) & (s != S['concrete']) & (s != S['paving'])] = S['gravel']
 
 # ---------- buildings: kind, x, z, yaw (0 looks south), turned to the nearest road where that makes sense
 kinds, houses, taken = [], [], np.zeros((NZ*2, NX*2), bool)
@@ -272,7 +285,7 @@ def put(kind, x, z, yaw=0, y=None, force=False, road=3.0):
     w, dep, _ = SIZE[kind]; mx, mz = x-math.sin(yaw)*dep/2, z-math.cos(yaw)*dep/2   # the origin is the middle of the front wall
     if not force:
         i, j = int((mx-X0)/STEP), int((mz-Z0)/STEP)
-        if not (0 < i < NX-1 and 0 < j < NZ-1) or d[j, i] < 12 or to_lake[j, i] < max(w, dep)/2+6 or below_dam[j, i] < max(w, dep)/2+17 or any_road[j-1:j+3, i-1:i+3].min() < max(w, dep)/2+road or h[j:j+2, i:i+2].min() < SEA+.7 or np.ptp(h[j:j+2, i:i+2]) > 3 or not claim(mx, mz, w, dep, yaw): return False
+        if not (0 < i < NX-1 and 0 < j < NZ-1) or d[j, i] < 12 or to_lake[j, i] < max(w, dep)/2+6 or stream[j, i] < max(w, dep)/2+11 or below_dam[j, i] < max(w, dep)/2+17 or any_road[j-1:j+3, i-1:i+3].min() < max(w, dep)/2+road or h[j:j+2, i:i+2].min() < SEA+.7 or np.ptp(h[j:j+2, i:i+2]) > 3 or not claim(mx, mz, w, dep, yaw): return False
         if y is None: level(mx, mz, w, dep, yaw)
     else: claim(mx, mz, w, dep, yaw, False)
     if y is None: u, v = np.array([-w/2, w/2, w/2, -w/2]), np.array([0, 0, -dep, -dep]); y = float(height(x+u*math.cos(yaw)+v*math.sin(yaw), z-u*math.sin(yaw)+v*math.cos(yaw)).min())-.05
@@ -365,7 +378,7 @@ def rock(kind, j, i, size, sink):
     size = round(size*4)/4; x, z = gx[j, i]+rnd.uniform(-2, 2), gz[j, i]+rnd.uniform(-2, 2); r = FOOT[kind]*size; a, b = int((x-X0)/5), int((z-Z0)/5); q = max(1, round(r*1.05/5))
     if any_road[j, i] < r+3.5 or full[max(b-q, 0):b+q+1, max(a-q, 0):a+q+1].any(): return False
     full[max(b-q, 0):b+q+1, max(a-q, 0):a+q+1] = True; ang = np.arange(8)*.785; y = float(height(x+r*.6*np.cos(ang), z+r*.6*np.sin(ang)).min()); things.append((N[kind], x, y-sink*size, z, down[j, i]+rnd.normal()*.35, size)); return True
-spots = np.argwhere((below_dam > 23) & (falls > 13) & ((stony > .34) | (slope > .95)) & (d > -10) & ~lake & ~block & ~built & (fort > 140)); rnd.shuffle(spots); heads = []
+spots = np.argwhere((stream > 17) & (below_dam > 23) & (falls > 13) & ((stony > .34) | (slope > .95)) & (d > -10) & ~lake & ~block & ~built & (fort > 140)); rnd.shuffle(spots); heads = []
 for j, i in spots:   # crags: a broad rock in the middle and smaller ones leaning on it
     high = PZ[j, i] < 300; near_sea = d[j, i] < 12; gap = 40 if high else 30
     if any((j-a)**2+(i-c)**2 < (gap/STEP)**2 for a, c in heads[-900:]): continue
@@ -380,7 +393,7 @@ for j, i in spots:   # crags: a broad rock in the middle and smaller ones leanin
     full |= mine
 for j, i in np.argwhere((d < -9) & (d > -45) & (stony > .12) & (rnd.random((NZ, NX)) < .012)): rock('SeaRock', j, i, rnd.uniform(.7, 1.5), .8)
 # ---------- trees and plants: thick where the picture is dark green
-dark = blur(((g > r+12) & (r < 105)).astype(float), 8); free = (below_dam > 16) & (falls > 12) & (d > 4) & ~lake & ~block & (h > SEA-.4); green = np.isin(s, [S['grass'], S['moss']]); north = PZ < 480; wet = area['wetland']; done = np.zeros((NZ, NX), bool)
+dark = blur(((g > r+12) & (r < 105)).astype(float), 8); free = (stream > 11) & (below_dam > 16) & (falls > 12) & (d > 4) & ~lake & ~block & (h > SEA-.4); green = np.isin(s, [S['grass'], S['moss']]); north = PZ < 480; wet = area['wetland']; done = np.zeros((NZ, NX), bool)
 def grow(where, density, names, road=6.0, sizes=(.8, 1.25), low=False):
     pick = where & free & ~done & (any_road > road) & (rnd.random((NZ, NX)) < density); names = names.split()
     for j, i in np.argwhere(pick):
@@ -388,7 +401,7 @@ def grow(where, density, names, road=6.0, sizes=(.8, 1.25), low=False):
         if full[int((z-Z0)/5), int((x-X0)/5)] or (not low and taken[int((z-Z0)/5)-1:int((z-Z0)/5)+2, int((x-X0)/5)-1:int((x-X0)/5)+2].any()): continue
         done[j, i] = True; things.append((N[names[rnd.integers(len(names))]], x, float(height(x, z))-.06, z, rnd.random()*6.28, rnd.uniform(*sizes)))
 wild = green & ~built; J = s == S['jungle']
-grow(J, .22+.16*dark, 'JungleTree JungleTree JungleTree Coconut Coconut Banyan Neem JungleTree Coconut Palm Gulmohar JungleTree', 7, (.8, 1.35)); grow(J, .34, 'Bracken Bracken Fern Banana Bracken Hibiscus', 3, low=True)
+grow(J, .29+.20*dark, 'JungleTree JungleTree JungleTree Coconut Coconut Banyan Neem JungleTree Coconut Palm Gulmohar JungleTree', 7, (.8, 1.35)); grow(J, .31, 'Bracken Bracken Fern Banana Bracken Hibiscus', 3, low=True)
 grow(wild & north & ~J, .24*dark, 'Pine Neem JungleTree Pine Banyan Neem JungleTree Gulmohar'); grow(wild & north & ~J, .07, 'Bracken Fern Hibiscus Grass Boulder Fern', 3, low=True)
 grow(wild & wet, .10, 'Mangrove Mangrove Mangrove Coconut JungleTree'); grow((s == S['mud']) & wet, .07, 'Mangrove'); grow(((s == S['mud']) | wild) & wet, .20, 'Reed Reed Reed Banana Bracken', 3, low=True)
 grow(wild & ~north & ~wet, .20*dark, 'Neem Coconut Coconut Gulmohar JungleTree Neem Palm Coconut Banyan'); grow(wild & ~north, .06, 'Hibiscus Fern Grass Banana Bracken', 3, low=True)
@@ -413,6 +426,9 @@ data = dict(origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LA
 COLOR = np.array([(88, 128, 48), (214, 178, 114), (84, 74, 38), (84, 56, 34), (104, 98, 92), (96, 104, 60), (120, 106, 92), (118, 74, 46), (48, 48, 52), (158, 150, 136), (160, 92, 68), (112, 104, 92), (170, 146, 44), (66, 96, 60), (92, 138, 44), (40, 84, 72)], float)
 img = COLOR[s]*np.clip(1+(np.gradient(h, axis=1)*.05+np.gradient(h, axis=0)*.05), .5, 1.5)[..., None]; img = np.where((h < SEA)[..., None], np.array([20, 90, 150])+np.clip(h, -14, 0)[..., None]*3, img); img[lake] = (30, 100, 150); big = np.repeat(np.repeat(np.clip(img, 0, 255), 2, 0), 2, 1).astype(np.uint8)
 def dot(x, z, c, k=1): i, j = int((x-X0)/STEP*2), int((z-Z0)/STEP*2); big[max(j-k, 0):j+k+1, max(i-k, 0):i+k+1] = c
+for river in rivers:
+    for x, z in river['p']:
+        dot(x, z, (48, 144, 184), round(river['wide']/STEP))
 for t in order: dot(t[1], t[3], (30, 70, 24) if t[0] not in (8, 9, 10, 11) else (90, 84, 80), 0)
 for q in roads: [dot(x, z, (235, 200, 140) if not v else (255, 90, 90), 1) for (x, z), v in zip(q['p'], q['bridge'])]
 for k, x, y, z, yaw in houses: dot(x, z, (220, 100, 60) if SIZE[kinds[k]][2] < 15 else (240, 240, 250), 1)
