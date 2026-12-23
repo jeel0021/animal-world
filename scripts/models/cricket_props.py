@@ -11,7 +11,7 @@ def wicket(d):
     for x in (5,75):
         def bail(pts,q):
             if q.z>.6: return [d.uv('T', .5+p.x/d.k/148, .5-p.y/d.k/70) for p in pts]
-            if q.z<-.6: return d.sample('U',.5,.5)(pts,q)
+            if q.z<-.6: return d.strip('U',.424,.26,.58,.73)(pts,q)
             return d.paint(pts,q)
         d.m.lathe(d.p(x,15,390), (1,0,0),
                   [(a*d.k,r*d.k) for a,r in ((0,5),(13,5),(16,9),(52,9),(55,5),(68,5))],
