@@ -577,7 +577,22 @@ def fill(name, tries, names, road, turn=True):
     where = np.argwhere(area[name] & (any_road > road) & (any_road < 90)); gz_r, gx_r = np.gradient(any_road, STEP); names = names.split()
     for _ in range(tries): j, i = where[rnd.integers(len(where))]; put(names[rnd.integers(len(names))], gx[j, i], gz[j, i], round(math.atan2(-gx_r[j, i], -gz_r[j, i])/(math.pi/2))*math.pi/2, road=road)
 fill('city', 900, 'office office_small office_small city_shops tower_fins office tower_flats city_shops tower_slab office_small tower_glass city_shops', 5); fill('industry', 160, 'factory grey_hall pipe_yard warehouse blue_shed factory storage_tank warehouse storage_tank', 5)
-near_house = blur(taken[::2, ::2][:NZ, :NX].astype(float), 9) > .10; s[area['city'] & (any_road > 9) & ~near_house] = S['grass']
+# Infill the spaces around tall buildings with lower offices. Keep the
+# service streets, the river margin and the stadium approaches open.
+towers = [(x,z) for k,x,_,z,_ in houses if kinds[k].startswith('tower_')]
+for x,z in towers:
+    for angle in (0, math.pi, math.pi/2, -math.pi/2):
+        dx, dz = math.sin(angle), math.cos(angle)
+        px, pz = x+dx*31, z+dz*31
+        j, i = round((pz-Z0)/STEP), round((px-X0)/STEP)
+        if area['city'][j,i] and put('office_small', px, pz, angle, road=5): break
+# Concrete blocks with paved frontages, narrow green verges and an open pitch.
+city = area['city'] & ~old
+pitch = np.hypot(PX-748,PZ-757)*3
+s[city] = S['concrete']
+s[city & (any_road<16)] = S['paving']
+s[city & (((any_road>4)&(any_road<11)) | (pitch<100) |
+          ((any_road>64)&(g>r+16)&(ripple>.1)))] = S['grass']
 for i in range(32): a = i*math.tau/32; put('stadium', cx+math.sin(a)*102, cz+math.cos(a)*102, a, force=True, y=GROUND)
 put('cricket_ground', cx, cz, force=True, y=GROUND)
 for i in range(14): put('terminal', W(425+i*8.88, 968)[0], W(441, 968)[1], 0, force=True, y=1.0)
@@ -735,6 +750,21 @@ grow(wild & ~north & ~wet, .20*dark, 'Neem Coconut Coconut Gulmohar JungleTree N
 grow((s == S['sand']) & (d > 16), .05, 'Coconut', 5, (.75, 1.15)); grow(np.isin(s, [S['ripe'], S['green']]), .004, 'Coconut'); grow(area['farms'] & (s == S['grass']), .09, 'Coconut Neem Banana Palm'); grow(area['city'] & (s == S['grass']), .05, 'Neem Palm Gulmohar Palm', 4); grow(area['city'] & (s == S['grass']), .05, 'Hibiscus Grass', 3, low=True)
 grow((s == S['rock']) & north & (h > 8), .05, 'Pine Fern Bracken Boulder', 6, low=True)
 # The raised centre in the road mesh rises from .25 to .55 m above its kerb datum.
+# Follow the local road tangent so the trees stay in rows on bends.
+for road in roads:
+    if not (road['name'].startswith('city_') or road['name'] in ('west_east','ring')): continue
+    line = road['p']
+    for i in range(2,len(line)-2,4):
+        tangent = line[i+1]-line[i-1]
+        normal = np.array([-tangent[1],tangent[0]])/np.linalg.norm(tangent)
+        for sign in (-1,1):
+            x,z = line[i]+normal*sign*(road['wide']/2+7)
+            row,col = round((z-Z0)/STEP),round((x-X0)/STEP)
+            if not (city[row,col] and free[row,col] and 3<any_road[row,col]<12): continue
+            if not claim(x,z,6,6,0) or done[row,col]: continue
+            species = 'Palm' if road['name'] in ('ring','west_east') else 'Neem'
+            things.append((N[species], x, float(height(x,z))-.05, z, i%6, .8))
+            done[row,col] = True
 # Plant the perimeter away from the runway and the clear approach at either end.
 fence = area['airport'] & (far_from(~area['airport'])<16) & (abs(PZ-1039)>19) & green
 grow(fence, .21, 'Palm Neem Coconut', 10, (.78,1.05))
