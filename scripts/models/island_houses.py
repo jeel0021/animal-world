@@ -396,7 +396,10 @@ def chimney():
         radius = lambda y: np.interp(y, [66, 290, 530, 845], [61, 69, 80, 92]); sag = lambda y: np.interp(y, [66, 300, 600, 720], [4.5, 4, 1.5, 0]); to = lambda *q: lambda y: np.interp(y, rows, q); rear = to(0, 62, 146, 237, 354, 455, 603, 714, 1024)
         c = drum([(rgb, X, radius, lambda y: y, sag), (side, 1031, radius, to(*there), sag), (far, 497, radius, rear, sag), (far, 1032, radius, rear, sag)], 64, 844, w, 14); more['wall'] = (np.roll(c, -round(w*.625), 1), 1); return more
     h = Works('Chimney', 'chimney', 'chimney', 44, wall=924, ready=ready, dark=(458, 940)); n = 12; ph = [i*360/n-180 for i in range(n+1)]; P = lambda q, p, y: h.at(*h.ring(X, D, q, p, y))
-    gold, floor, iron, stone = (h.grain(k) for k in ('gold', 'rim', 'iron', 'stone'))
+    gold, iron, stone = (h.grain(k) for k in ('gold', 'iron', 'stone'))
+    # Keep the rolled lip on top, even where the longest edge reverses direction.
+    def floor(q, n):
+        return [h.A.uv('rim', u, v) for u, v in ((2, 9), (53, 9), (53, 2), (2, 2))]
     for y, z in ((840.3, 690), (690, 530), (530, 290), (290, 67)):
         for i in range(n): a, b = ph[i], ph[i+1]; u, v = (a+180)/360*584, (b+180)/360*584; h.quad([P(r(y), a, y), P(r(y), b, y), P(r(z), b, z), P(r(z), a, z)], 'wall', [(u, y-64), (v, y-64), (v, z-64), (u, z-64)])
     # The mouth of the flue is open and black inside
