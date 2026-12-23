@@ -330,7 +330,10 @@ def apartment():
     h.solid(126, 713, 76, -8, 462); h.solid(290, 557, 982, -74, 0); h.solid(327, 530, 268, -52, 0, 726); h.save()
 
 def haveli():
-    h = Old('Haveli', 'haveli', 'buildings/haveli.webp', .0125, (76, 30, 820, 990), (894, 30, 1460, 990), 447, 988, 985, (1010, 440, 1140, 620), (430, 270), (92, 803, 455), reach=(78, 818, -88, 472)); g = h.g; P = h.at
+    h = Old('Haveli', 'haveli', 'buildings/haveli.webp', .0125, (76, 30, 820, 990), (894, 30, 1460, 990), 447, 988, 985, (1010, 440, 1140, 620), (430, 270), (92, 803, 455), detail=.83, reach=(78, 818, -88, 472)); g = h.g; P = h.at
+    far = picture('buildings/haveli_back.webp')
+    spare(h, 'shutter', far[188:370, 166:290], .75)
+    spare(h, 'entry', far[739:988, 398:501], .72)
     # Paint kept apart: corbel, back wall of the balconies. Then band and wall without corbels.
     spare(h, 'corbel', art(h, 322, 385, 346, 425)); niche = tiled(stacked(art(h, 332, 262, 342, 310), 172), 270); door = art(h, 420, 240, 479, 311)
     for x in (22, 104, 186): niche[34:105, x:x+59] = door; niche[105:, x:x+59] = stacked(door[20:], 67)
@@ -340,19 +343,52 @@ def haveli():
     for a in (268, 470): stamp(h, picture('buildings/top_11.webp')[352:378, a+40:a+76].copy(), a, 352, a+36, 378, 'top')
     plaster, stone, wood = h.swatch(1010, 440, 1140, 520, 'side'), h.swatch(1000, 940, 1430, 984, 'side'), h.swatch(312, 368, 584, 379); strips = [(987, 1438), (1438, 1194)]
     # Walls, plinth, bands, corner pillars, window sills.
-    slab(h, 98, 795, 153, 933.3, 0, 455, plaster, h.front, h.side, skip='tbu'); rear(h, 98, 795, 153, 933.3, 455, strips); slab(h, 92, 360.3, 933, g, -28, 458, stone, h.front, lambda q, n: h.side(q, n) if n.x < 0 else stone(q, n), skip='b'); slab(h, 540.7, 803, 933, g, -28, 458, stone, h.front, lambda q, n: h.side(q, n) if n.x > 0 else stone(q, n), skip='b'); slab(h, 360, 541, 933, g, 0, 458, stone, h.front, skip='blrt'); rear(h, 92, 803, 933, g, 458, strips)
+    slab(h, 98, 795, 153, 933.3, 0, 455, plaster, h.front, h.side, skip='tbu'); rear(h, 98, 795, 153, 933.3, 455, strips); slab(h, 92, 360.3, 933, g, -28, 458, stone, h.front, lambda q, n: h.side(q, n) if n.x < 0 else stone(q, n), skip='b'); slab(h, 540.7, 803, 933, g, -28, 458, stone, h.front, lambda q, n: h.side(q, n) if n.x > 0 else stone(q, n), skip='b'); slab(h, 360, 541, 933, g, 0, 458, stone, h.front, skip='blr'); rear(h, 92, 803, 933, g, 458, strips)
     for y in (386, 643): slab(h, 93, 802, y, y+29, -17, 460, wood, h.front, h.side, skip='b'); rear(h, 92, 803, y, y+29, 460, strips)
-    for a in (98, 766): slab(h, a, a+31, 671.7, 933.3, -20, .3, wood, h.front, h.side, skip='btu')
+    for a in (98, 766): slab(h, a, a+31, 671.7, 933.3, -20, .3, wood, h.front, h.side, skip='u')
     for y in (357, 614, 888):
         for a in (147, 629): slab(h, a, a+121, y, y+14, -13, .3, wood, h.front, skip='b')
-        for a, b, e in ((86, 98.3, 'r'), (794.7, 807, 'l')): slab(h, a, b, y, y+14, 172, 292, wood, wood, h.side, wood, skip=e)
+        slab(h, 794.7, 807, y, y+14, 172, 292, wood, wood, h.side, wood, skip='l')
+    # Jambs stand proud of the shutters. The projecting sills have two short feet.
+    def frame(view, x, y, sill, door=False):
+        back = view == 'back'
+        w, opening, head, end = (51, 37, 57, 232) if door else (56, 44, 67, 169)
+        def part(l, t, r, b, depth, paint):
+            if back: slab(h, 897-x-r, 897-x-l, y+t, y+b, 454.7, 455+depth, rail, back=paint, skip='' if door else 'f')
+            else: slab(h, 98-depth, 98.3, y+t, y+b, 1368-x-r, 1368-x-l, rail, side=paint, skip='r')
+        def panel(l, t, r, b, depth, u, v):
+            off = 51 if door else 62
+            part(l, t, r, b, depth, wear(h, off+l, u, off+r, v, 'entry' if door else 'shutter'))
+        base = sill-y
+        panel(-w, 0, w, head, 9, 0, head)
+        panel(-opening, head, opening, base, 6 if door else 3, head, end)
+        for l, r in ((-w, -opening), (opening, w)): panel(l, head, r, base, 8, head, end)
+        if door:
+            panel(-51, base, 51, base+17, 17, end, 249)
+            stamp(h, far[y:933, 292:392], x-53, y-2, x+53, 933, view)
+            stamp(h, far[933:988, 292:392], x-53, 933, x+53, 988, view)
+        else:
+            panel(-62, base, 62, base+13, 14, 169, 182)
+            for l in (-54, 44): part(l, base+13, l+10, base+21, 8, rail)
+            src = 304 if x < 400 else 512 if back else 1210
+            stamp(h, far[y:sill+22, src:src+80], x-66, y-2, x+66, sill+24, view)
+    rail = h.swatch(3, 2, 179, 27, 'stone')
+    for y, sill in ((188, 357), (439, 614), (715, 888)):
+        for x in (228, 668): frame('back', x, y, sill)
+        frame('left', 1138, y, sill)
+    frame('back', 449, 739, 971, True)
+    for x in (98, 766):
+        slab(h, x-2, x+31, 671.7, 933.3, 426, 462, rail, side=wear(h, 910, 672, 943, 933, 'left'), back=wear(h, 96, 672, 129, 933, 'back'))
     # Roof: cornice, frieze, lattice wall with posts and balls, floor with hatch.
-    roof, rail = deck(h, 116, 82, 651, 375, 113, 783, 12, 431), h.swatch(1, 1, 827, 29, 'stone'); slab(h, 78, 818, 135, 153.3, -32, 472, wood, h.front, h.side, skip='bt'); ledge(h, (78, 818, -32, 472), (99, 798, -17, 454), 135, rail); rear(h, 78, 818, 135, 153.3, 472, strips)
+    roof, rail = deck(h, 116, 82, 651, 375, 113, 783, 12, 431), h.swatch(1, 1, 827, 29, 'stone'); slab(h, 78, 818, 135, 153.3, -32, 472, wood, h.front, h.side, skip='bt'); ledge(h, (78, 818, -32, 472), (100, 797, -18, 455), 135, rail); rear(h, 78, 818, 135, 153.3, 472, strips)
     slab(h, 95, 800, 153, 182, -14, 458, wood, h.front, h.side, skip='tb'); rear(h, 95, 800, 153, 182, 458, strips)
     crown(h, 100, 797, 62, 135.3, -18, 455, (13, 14, 30, 24), 124, h.front, h.side, None, rail, along(h, 'lattice', -60, 66), roof); rear(h, 100, 797, 62, 135.3, 455, strips); slab(h, 594, 697, 113, 124.3, 230, 388, wood, top=roof, skip='u')
+    # Rear posts share the front spacing. Keep the two side finials aligned across the roof.
+    for x in (306, 593): stamp(h, far[62:135, 193:225], x-16, 62, x+16, 135, 'back')
+    stamp(h, far[62:135, 1130:1164], 1273, 62, 1307, 135, 'left')
     f = wear(h, 295, 54, 318, 133); k = wear(h, 90, 64, 119, 86, 'top')
     for a, b, d, e in [(a, b, d, e) for a, b in ((99, 127), (293, 320), (579, 606), (770, 798)) for d, e in ((-20, 10), (428, 457))]+[(99, 127, 326, 352), (770, 798, 326, 352)]:
-        slab(h, a, b, 52, 135.3, d, e, wood, f, f, f, skip='u', top=k); h.round((a+b)/2, (d+e)/2, [(52, 5), (46, 9), (38, 9), (31, 1)], 6, lambda pts, n=None, c=(a+b)/2: [h.A.uv('front', 306+(h.cx+p.x/h.s-c)*.85, max(33, h.g-p.z/h.s)) for p in pts])
+        slab(h, a, b, 52, 135.3, d, e, wood, f, f, f, top=k); h.round((a+b)/2, (d+e)/2, [(52, 5), (46, 9), (38, 9), (31, 1)], 6, lambda pts, n=None, c=(a+b)/2: [h.A.uv('front', 306+(h.cx+p.x/h.s-c)*.85, max(33, h.g-p.z/h.s)) for p in pts])
     # Two balconies: floor, corbels, posts, lattice, arches and roof.
     lattice = wear(h, 332, 313, 399, 366)
     for y in (0, 257):
@@ -367,8 +403,8 @@ def haveli():
         for a in (322, 398, 481, 552): h.section(a, a+22, [(.3, 383.7+y), (-66, 383.7+y), (-62, 396+y), (-44, 408+y), (-22, 425+y), (.3, 425+y)], wear(h, 1, 1, 23, 39, 'corbel'), snug(h.side))
     # Gate: arch and pillars before the door, step.
     h.push([(331, 684), (570, 684), (570, 796), (541, 796), (540, 770), (526, 746), (506, 728), (478, 716), (449, 700), (420, 716), (392, 728), (372, 746), (359, 770), (360, 796), (331, 796)], -17, .3, back='front', sides=wood, under=wood, top=wood)
-    for a, b in ((328, 360), (541, 573)): slab(h, a, b, 795.7, 975, -23, .3, wood, h.front, wear(h, a, 796, b, 974), skip='b')
-    slab(h, 328, 573, 972, g, -44, .3, stone, h.front, stone, skip='b')
+    for a, b in ((328, 360), (541, 573)): slab(h, a, b, 795.7, 975, -23, .3, wood, h.front, wear(h, a, 796, b, 974))
+    slab(h, 328, 573, 972, g, -44, .3, stone, h.front, stone)
     h.solid(92, 803, 62, -26, 458); [h.solid(310, 586, y+168, -76, 0, y+384) for y in (0, 257)]; h.solid(328, 572, 972, -40, 0); h.save()
 
 def chai_tapri():
