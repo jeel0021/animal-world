@@ -85,9 +85,9 @@ def hull(d):
 
 
 def net(d):
-    rope = d.sample('F',.5,.856)
+    rope = d.strip('F',.09,.852,.91,.861)
     def pole(pts,q):
-        return d.sample('F',.03,.98)(pts,q) if q.z<-.5 else d.paint(pts,q)
+        return d.strip('F',.015,.66,.046,.972)(pts,q) if q.z<-.5 else d.paint(pts,q)
     for x in (10,311):
         d.bar((x,10.5,0),(x,10.5,240),10,pole,8)
         for z in (34,103,196):
@@ -110,11 +110,11 @@ def net(d):
     # Close the sheet edges with the same cutout as the weave.
     a,b = faces
     for i in range(4):
-        d.m.face([a[i-1],b[i-1],b[i],a[i]],weave)
+        d.m.face([a[i-1],b[i-1],b[i],a[i]],rope)
 
 
 def jetty(d):
-    timber = d.sample('F',.32,.18)
+    timber = d.strip('U',.11,.15,.89,.23)
     d.box(0,348,0,166,111,126)
     for y in (23,143):
         d.box(6,342,y-9,y+9,96,112)
