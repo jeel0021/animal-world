@@ -3858,6 +3858,53 @@ def air_service():
     return h
 
 
+def air_cargo():
+    """Group 3. Three loading bays beneath a continuous clerestory and a standing-seam roof."""
+    def ready(rgb):
+        return dict(frame=(tiles(rgb, 107, 524, 371, 528, 360, 24), 1.2),
+                    reveal=(tiles(rgb, 152, 544, 299, 555, 260, 28), 1),
+                    sheet=(tiles(rgb, 241, 421, 321, 473, 180, 72), .9))
+    h = Works('AirCargo','air_cargo','air_cargo',11,wall=1123,ready=ready)
+    h.cx = 547
+    frame, reveal, sheet = [h.grain(k) for k in ('frame','reveal','sheet')]
+    def back(q,n=None): return [h.A.uv('back',547-p.x/h.s,h.g-p.z/h.s) for p in q]
+    def side(q,n):
+        return [h.A.uv('left' if n.x < 0 else 'side',1512-p.y/h.s if n.x < 0 else 1123+p.y/h.s,h.g-p.z/h.s) for p in q]
+    def roof(q,n):
+        return [h.A.uv('top',768+p.x/h.s*1.367,511+(194.5-p.y/h.s)*1.362) for p in q] if n.z > .6 else frame(q,n)
+    glass = [(42,387),(403,707),(723,1053)]
+    doors = [(137,314),(468,645),(795,971)]
+    front = [(a,b,502,521,4,h.front) for a,b in glass]+[(a,b,542,h.g,10,h.front) for a,b in doors]
+    h.pierced('front',0,29,1066,497.5,h.g,front,h.front,reveal)
+    h.pierced('back',389,29,1066,497.5,h.g,[(1094-b,1094-a,502,521,4,back) for a,b in glass],back,frame)
+    for look,x in (('left',29),('right',1066)):
+        holes = [(14,375,502,521,4,side)]
+        if look == 'left': holes.append((61,98,575,h.g,5,side))
+        h.pierced(look,x,0,389,497.5,h.g,holes,side,frame)
+    h.box(31,35,616,620,62,68,reveal)
+    h.m.face([h.at(x,h.g,d) for x,d in ((29,389),(1066,389),(1066,0),(971,0),(971,10),(795,10),(795,0),
+                                                  (645,0),(645,10),(468,10),(468,0),(314,0),(314,10),(137,10),(137,0),(29,0))],h.dark,True)
+    h.solid(29,1066,491,0,389)
+    # Facing strips on the jambs and pilasters, with a continuous head flashing.
+    for a,b in doors:
+        for x in (a-5,b): h.box(x,x+5,537,h.g,-3,1,frame,h.front)
+        h.box(a,b,537,542,-3,1,frame,h.front)
+    for a,b in ((28,40),(389,401),(709,721),(1055,1067)):
+        h.box(a,b,497.5,h.g,-5,1,frame,h.front)
+    for x in (28,1059):
+        for d in (0,378): h.box(x,x+8,497.5,h.g,d,d+11,frame,h.front,side,back)
+    # Gables behind the verge boards. The lip casts a shadow over the glass.
+    h.section(28,1067,[(0,492),(194.5,410),(389,492)],sheet,side)
+    h.box(22,1073,489,498,-6,395,frame,h.front,side,back)
+    for profile in (((-9,487),(194.5,403),(194.5,410),(-9,494)),
+                    ((194.5,403),(398,487),(398,494),(194.5,410))):
+        h.section(21,1074,profile,roof,side)
+        for x in (20,1069): h.section(x,x+6,[(d,y-1) for d,y in profile],frame,frame)
+    h.section(20,1075,[(187,404),(194.5,401),(202,404),(202,410),(187,410)],roof,side)
+    h.wedge([(x,y,d) for x in (21,1074) for y,d in ((490,0),(403,194.5),(490,389))])
+    return h
+
+
 def metro_station():
     h = Hull('MetroStation', 'metro_station', 'metro_station', 20*543/1080, wall=1242); h.cx = 568; k = .8*h.A.at['front'][2]
     for n, q in (('rose', (44, 719, 123, 768)), ('palm', (352, 692, 430, 768)), ('tub', (339, 768, 436, 805)), ('small', (56, 766, 104, 805))): spare(h, n, art(h, *q))
