@@ -120,6 +120,38 @@ def scard_alpha(w0=0, w1=1, v0=0, v1=1, u=.5):
 # SET 1: IslandRoad (road_edge, road_city, road_bridge, props_port, props_factory,
 #                    props_airport, props_waiting, props_city) -> 32 props
 # =============================================================================
+def forklift(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+    def colour(u,v):
+        return lambda pts,q: [A.uv(n+'S',u*sm.shape[1],v*sm.shape[0])]*len(pts)
+    steel, dark, yellow = colour(.292,.32), colour(.39,.86), colour(.74,.68)
+    def panel(pts,q):
+        return side(pts) if abs(q.x)>.7 else yellow(pts,q)
+    def block(x0,x1,v0,v1,w0,w1,uv):
+        m.box(at(x0,v1,w0),at(x1,v0,w1),uv)
+    block(.14,.86,.73,.916,.32,.96,panel)
+    block(.135,.865,.61,.75,.636,.975,panel)
+    block(.10,.90,.56,.87,.84,1,panel)
+    block(.14,.86,.665,.735,.32,.505,yellow)
+    for x in (0,.84):
+        for w,r in ((.395,.148),(.865,.115)):
+            m.tube([at(u,1-r,w) for u in (x,x+.16)],r*H,10 if w<.5 else 8,
+                   lambda pts,q: side(pts) if abs(q.x)>.9 else dark(pts,q))
+    for x in (.135,.811):
+        for low,high in ((.389,.489),(.84,.79)):
+            m.tube([at(x+.027,.72,low),at(x+.027,.087,high)],.029*W,4,steel)
+    block(.13,.87,.055,.10,.464,.822,steel)
+    block(.445,.555,0,.056,.768,.81,colour(.78,.03))
+    block(.33,.67,.52,.614,.59,.78,dark)
+    block(.33,.67,.36,.54,.73,.78,colour(.742,.421))
+    m.tube([at(.5,.74,.38),at(.5,.415,.535)],.038*W,4,steel)
+    m.tube([at(.5,.43,.526),at(.5,.41,.536)],.122*W,6,dark)
+    for x in (.25,.75):
+        block(x-.045,x+.045,.045,.963,.26,.334,steel)
+        block(x-.058,x+.058,.65,.99,.225,.268,colour(.266,.74))
+        block(x-.058,x+.058,.956,1,0,.257,colour(.168,.975))
+    block(.215,.785,.09,.135,.274,.321,steel)
+    block(.155,.845,.606,.665,.232,.318,steel)
+
 ROAD_SHEETS = {
  'road_edge': [
   ('CrashBarrier', ('W', 3.0), [
@@ -187,19 +219,7 @@ ROAD_SHEETS = {
  ],
  'props_port': [
   ('Container', ('D', 6.0), [box(0, 1, 0, 1, 0, 1)]),
-  ('Forklift', ('D', 3.0), [
-   box(.08, .92, .50, .86, .35, .98),
-   box(.12, .88, .06, .50, .40, .86),
-   box(.12, .22, 0, .74, .20, .28),
-   box(.78, .88, 0, .74, .20, .28),
-   box(.12, .88, .12, .20, .20, .28),
-   box(.16, .28, .80, .86, 0, .28),
-   box(.72, .84, .80, .86, 0, .28),
-   wheel_x(0, .14, .30, .84, .16, 6),
-   wheel_x(.86, 1, .30, .84, .16, 6),
-   wheel_x(.02, .14, .84, .88, .12, 6),
-   wheel_x(.86, .98, .84, .88, .12, 6),
-  ]),
+  ('Forklift', ('D', 3.0), [forklift]),
   ('MooringPost', .6, [
    box(0, 1, .76, 1, 0, 1),
    turn_low(.12, .88, 0, .76, .5, segs=8, eps=.02),
@@ -368,6 +388,71 @@ ROAD_TOPS = dict(
 # SET 2: IslandVillage (village_farm, village_home, water_boats, water_props,
 #                       beach_fun) -> 20 props
 # =============================================================================
+def round_body(m, at, W, profile, paints, sides=16):
+    """Follow (height in the picture, radius) from the base over the lip and down inside."""
+    rings = [[at(.5,v,.5)+V((math.cos(t),math.sin(t),0))*r*W
+              for t in (math.tau*i/sides for i in range(sides))] for v,r in profile]
+    m.face(rings[0][::-1], paints[0])
+    for a,b,uv in zip(rings[:-1],rings[1:],paints[1:-1],strict=True):
+        m.loft([a,b],uv,caps=False)
+    m.face(rings[-1], paints[-1])
+
+def radial(front):
+    # Rotate each quadrant into the middle of the front view to avoid edge smears.
+    def uv(pts,q):
+        axis = V((q.x,q.y,0)).normalized()
+        angle = round(math.atan2(axis.x,-axis.y)/(math.pi/2))*math.pi/2
+        return front([V((p.x*math.cos(angle)+p.y*math.sin(angle),0,p.z)) for p in pts])
+    return uv
+
+def harvest(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+    straw = radial(front)
+    profile = [(1,.47),(.96,.49),(.82,.43),(.83,.47),(.62,.37),(.63,.42),
+               (.43,.26),(.44,.31),(.28,.16),(.204,.035)]
+    round_body(m,at,W,profile,[pick((.5,.96))]+[straw]*9+[pick((.5,.23))])
+
+def grain(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+    weave = radial(front)
+    profile = [(1,.285),(.95,.33),(.56,.43),(.26,.47),(.24,.49),(.13,.5),
+               (.01,.47),(.015,.42),(.23,.416),(.88,.285)]
+    def rim(pts,q):
+        return weave([V((p.x,p.y,H*(.74+(p.z/H-.77)*.48))) for p in pts],q)
+    def inner(pts,q):
+        return weave([V((p.x,p.y,.84*p.z)) for p in pts],q)
+    round_body(m,at,W,profile,[pick((.5,.84)),weave,weave,inner,rim,rim,rim,rim,
+                              rim,inner,pick((.47,.82))])
+
+def well(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+    stone = radial(front)
+    rim, shade = pick((.28,.62)), pick((.53,.575))
+    round_body(m,at,W,[(1,.42),(.68,.42),(.67,.444),(.583,.444),(.56,.425),
+                        (.56,.345),(.68,.345),(.95,.345)],
+               [shade,stone,stone,stone,rim,rim,stone,stone,shade],12)
+    for u in (.148,.856):
+        m.box(at(u-.048,.565,.45),at(u+.048,0,.55),front)
+    m.tube([at(.05,.101,.5),at(.95,.101,.5)],.041*H,10,front)
+    rope = pick((.516,.233))
+    m.tube([at(.516,.10,.5),at(.516,.30,.5)],.016*H,6,rope)
+    m.tube([at(u,v,.5) for u,v in ((.404,.406),(.43,.33),(.48,.30),(.54,.30),(.59,.33),(.62,.406))],
+           .009*H,5,pick((.46,.41)))
+    round_body(m,at,W,[(.59,.095),(.397,.12),(.397,.10),(.55,.08)],
+               [shade,radial(front),pick((.46,.40)),pick((.5,.51)),shade],10)
+
+def stove(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+    clay = pick((.24,.54))
+    # Rounded body with a wider foot and a pair of raised pot rests.
+    def ring(v,rx,ry):
+        return [at(.5+rx*math.cos(t),v,.5+ry*math.sin(t)) for t in (math.tau*i/16 for i in range(16))]
+    base = [ring(1,.5,.5),ring(.91,.495,.49),ring(.82,.465,.455),
+            ring(.28,.41,.41),ring(.205,.39,.375)]
+    m.loft(base,lambda pts,q: clay(pts) if abs(q.z)>.7 or min(p.z for p in pts)>.70*H else
+           (front(pts) if q.y<-.68 else side(pts)))
+    for x in (.257,.743):
+        rests = [[at(x+rx*math.cos(t),v,.50+ry*math.sin(t))
+                  for t in (math.tau*i/10 for i in range(10))]
+                 for v,rx,ry in ((.22,.133,.235),(.04,.092,.174),(0,.075,.142))]
+        m.loft(rests,lambda pts,q: clay(pts) if abs(q.z)>.7 else front(pts))
+
 def boat(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
     fishing = n == 'FishingBoat'
     # Stations from bow to stern. The keel returns inboard before the raised tips.
@@ -425,8 +510,8 @@ VILLAGE_SHEETS = {
    wheel_x(.86, .98, .68, .72, .28, 12),
   ]),
   ('Haystack', 2.0, [
-   turn_low(0, 1, .14, 1, .5, segs=10, eps=.045),
-   cyl(.5, 0, .20, .5, .035, 6, (.5, .08)),
+   harvest,
+   cyl(.5, 0, .21, .5, .021, 6, (.5, .08)),
   ]),
   ('WoodenPlough', ('W', 2.0), [
    fcard_alpha(0, 1, 0, 1, .45),
@@ -440,15 +525,9 @@ VILLAGE_SHEETS = {
   ]),
  ],
  'village_home': [
-  ('StoneWell', 1.5, [
-   turn_low(0, 1, .46, 1, .5, segs=8, eps=.045),
-   box(.06, .16, 0, .48, .38, .62),
-   box(.84, .94, 0, .48, .38, .62),
-   hcyl_x(.04, .96, .10, .50, .045, 5, (.5, .10)),
-   turn_low(.36, .64, .30, .50, .5, segs=6, eps=.06),
-  ]),
-  ('ClayStove', .5, [loft_low(0, 1, 0, 1, 0, 1, .045)]),
-  ('GrainBasket', .5, [turn_low(0, 1, 0, 1, .5, segs=10, eps=.04)]),
+  ('StoneWell', 1.5, [well]),
+  ('ClayStove', .5, [stove]),
+  ('GrainBasket', .5, [grain]),
   ('WoodenGate', ('W', 2.0), [
    box(0, .14, 0, 1, 0, 1),
    box(.86, 1, 0, 1, 0, 1),
@@ -530,6 +609,37 @@ def village_fix(n, f, d):
 # =============================================================================
 # SET 3: IslandWild (jungle_props, hill_props) -> 8 props
 # =============================================================================
+def telescope(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+    brass = pick((.25,.092))
+    # Lens, flared bezel, barrel, eyepiece. The wide end faces -Y.
+    profile = [(.012,.053),(0,.083),(.04,.083),(.05,.071),(.24,.059),
+               (.49,.054),(.89,.047),(.92,.047),(.93,.032),(1,.032)]
+    def barrel(pts,q):
+        if q.y<-.65: return front(pts)
+        if q.y>.7: return brass(pts)
+        # Avoid projecting the mounting bracket onto the underside of the tube.
+        return side([V((p.x,p.y,.916*H+abs(p.z-.916*H)*.9+.014*H)) for p in pts])
+    m.lathe(at(.5,.084,0),(0,1,0),[(w*D,r*H) for w,r in profile],12,barrel,caps=True)
+    def shaft(pts,q):
+        if q.y<-.70: return front(pts)
+        return side([V((p.x,.124*D+(p.y if abs(q.x)>.7 else p.x)*.6,p.z)) for p in pts])
+    round_body(m,at,W,[(1,.43),(.946,.43),(.938,.29),(.84,.21),(.28,.21),
+                       (.24,.25),(.20,.18),(.132,.18)],
+               [brass,radial(front),brass,radial(front),shaft,radial(front),
+                brass,radial(front),brass],8)
+    m.tube([at(.01,.106,.5),at(.99,.106,.5)],.029*H,8,lambda pts,q: front(pts) if abs(q.x)<.7 else brass(pts))
+
+def tea(m, at, front, side, paint, pick, W, D, H, fm, sm, A, n):
+    weave = radial(front)
+    leaf = pick((.51,.13))
+    round_body(m,at,W,[(1,.218),(.954,.253),(.32,.37),(.29,.392),(.19,.382),
+                       (.17,.336),(.108,.285),(.044,.16),(.009,.047)],
+               [pick((.5,.93)),weave,weave,weave,weave,weave,weave,weave,weave,leaf],14)
+    for sign in (-1,1):
+        path = [at(.5+sign*x,v,w) for x,v,w in ((.36,.26,.48),(.411,.36,.45),
+                (.464,.63,.40),(.477,.765,.38),(.462,.843,.37),(.419,.884,.37),(.35,.875,.38),(.254,.79,.42))]
+        m.tube(path,.015,5,front)
+
 WILD_SHEETS = {
  'jungle_props': [
   ('RuinedPillar', 3.0, [
@@ -567,22 +677,13 @@ WILD_SHEETS = {
    box(0, .08, .38, .52, .14, .70),
    box(.92, 1, .38, .52, .14, .70),
   ]),
-  ('Telescope', 1.5, [
-   box(.24, .76, .92, 1, .26, .74),
-   turn_low(.34, .66, .24, .92, .5, segs=6, eps=.05),
-   box(.36, .64, .16, .26, .34, .66),
-   box(.34, .66, .02, .18, .04, .96),
-  ]),
+  ('Telescope', 1.5, [telescope]),
   ('StoneWall', ('W', 2.0), [
    box(0, 1, .08, 1, .28, .96),
    box(0, 1, 0, .08, .22, 1),
    fcard_alpha(0, 1, .45, 1, .16),
   ]),
-  ('TeaBasket', .6, [
-   turn_low(.18, .82, .14, 1, .5, segs=8, eps=.06),
-   tube(.022, (.10, .60), (.18, .26, .5), (.04, .60, .5), (.20, .86, .5)),
-   tube(.022, (.90, .60), (.82, .26, .5), (.96, .60, .5), (.80, .86, .5)),
-  ]),
+  ('TeaBasket', .6, [tea]),
  ],
 }
 
