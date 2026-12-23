@@ -1361,18 +1361,32 @@ def hideout():
 def village_house():
     h = Hull('VillageHouse', 'village_house', 'village_house', 5.2, wall=1150)
     wood, dark = h.swatch(331, 492, 350, 632), h.swatch(150, 421, 215, 429); stone = h.swatch(76, 684, 304, 746); lime = h.swatch(196, 453, 296, 470); plaster = h.swatch(1246, 378, 1390, 440, 'side'); xs = (105, 338, 586, 820)
-    front, far, cap = aim(h, 48, 188, 720, 408, 32, 892, -176, 165), aim(h, 48, 33, 720, 166, 32, 892, 165, 357), aim(h, 44, 163, 726, 191, 108, 810, 152, 180)
-    # Roof: narrower at the ridge than at the eaves, with a gentler slope over the porch.
-    ridge, bend, eave, rear_eave = (108, 810, 282, 165), (60, 862, 366, 28), (32, 892, 431, -176), (32, 892, 398, 357)
+    front, far, cap = aim(h, 48, 188, 720, 408, 32, 892, -176, 165), aim(h, 48, 33, 720, 166, 32, 892, 165, 357), aim(h, 44, 163, 726, 191, 32, 892, 152, 180)
+    # Roof: parallel gable ends, with a gentler slope over the porch.
+    ridge, bend, eave, rear_eave = (32, 892, 282, 165), (32, 892, 366, 28), (32, 892, 431, -176), (32, 892, 398, 357)
     edge = lambda q, n: h.side(q) if abs(n.x) > .3 else moved(h, 0, -43 if n.y < 0 else -10)(q)
+    grain = h.swatch(1040, 442, 1149, 461, 'side')
+    def boards(q, n):
+        return h.A.face('side', [(1040, 442), (1149, 442), (1149, 461), (1040, 461)])
     for a, b in ((ridge, bend), (bend, eave), (ridge, rear_eave)):
         o = (0, -1, 0) if b is not rear_eave else (0, 1, 0)
         put(h, [(b[0], b[2], b[3]), (b[1], b[2], b[3]), (a[1], a[2], a[3]), (a[0], a[2], a[3])], front if o[1] < 0 else far, (0, 0, 1))
         low = [(p[0], p[2]+18, p[3]) for p in (a, b)], [(p[1], p[2]+18, p[3]) for p in (a, b)]
-        tiled(h, [low[0][1], low[1][1], low[1][0], low[0][0]], 6, 1, wood, (0, 0, -1))
+        if b is eave:
+            tiled(h, [low[0][1], low[1][1], low[1][0], low[0][0]], 6, 5, boards, (0, 0, -1))
+        else:
+            for l, r in ((32, 112), (806, 892)):
+                tiled(h, [(l, b[2]+18, b[3]), (r, b[2]+18, b[3]), (r, a[2]+18, a[3]), (l, a[2]+18, a[3])], 1, 7, boards, (0, 0, -1))
+            put(h, [(112, b[2]+18, b[3]), (806, b[2]+18, b[3]), (806, a[2]+18, a[3]), (112, a[2]+18, a[3])], wood, (0, 0, -1))
         for i, side in ((0, -1), (1, 1)): put(h, [(a[i], a[2], a[3]), (b[i], b[2], b[3]), (b[i], b[2]+18, b[3]), (a[i], a[2]+18, a[3])], moved(h, 0, 9 if b is eave else 0, 'side'), (side, 0, 0))
         if b is not bend: put(h, [(b[0], b[2], b[3]), (b[1], b[2], b[3]), (b[1], b[2]+18, b[3]), (b[0], b[2]+18, b[3])], (lambda q, n: h.back(q)) if h.far and b is rear_eave else edge, o)
-    h.m.tube([h.at(x, 284, 167) for x in (108, 810)], 13*h.s, 6, lambda q, n: h.side(q) if abs(n.x) > .9 else cap(q) if n.z > .4 else h.front(q))
+    h.m.tube([h.at(x, 284, 167) for x in (32, 892)], 13*h.s, 6, lambda q, n: h.side(q, n) if abs(n.x) > .9 else cap(q) if n.z > .4 else h.A.face('front', [(112+(h.cx+p.x/h.s-32)*.8, h.g-p.z/h.s) for p in q]))
+    # A solid verge rafter on each end follows the change of pitch at the porch.
+    path = [(-171, 446), (28, 381), (165, 297), (352, 410)]
+    def verge(q, n):
+        return h.A.face('side', [(1150+p.y/h.s, h.g-p.z/h.s+(10 if p.y < 28*h.s else 0)) for p in q])
+    for x in (53, 871):
+        h.section(x-8, x+8, path+[(d, y+16) for d, y in reversed(path)], grain, verge)
     # Walls. The spots behind posts and pots go on with the wall beside them.
     facade(h, 'front', 112, 806, 392, 680, 0, [(112, 125, 441, 680, 14, 0), (112, 212, 600, 680, 100, 0), (314, 338, 441, 680, 47, 0), (338, 362, 441, 680, 23, 0), (560, 586, 441, 680, -19, 0), (586, 612, 441, 680, -45, 0), (672, 732, 592, 680, -60, 0), (732, 806, 592, 680, -121, 0), (792, 806, 441, 592, -14, 0),
         (112, 806, 392, 441, plaster), *((x-26, x+26, 441, 484, plaster) for x in xs)])
@@ -1388,9 +1402,9 @@ def village_house():
         for y, z in ((444, 463), (567, 580)): h.box(a, b, y, z, 309, 317, lime, None, None, h.back)
     # Beams and purlins reach out under the tiles.
     h.box(46, 878, 426, 447, -132, -108, dark, moved(h, 0, -15))
-    for y, d in ((347, 80), (324, 165), (340, 238), (380, 300)): h.box(72 if d == 300 else 100, 846 if d == 300 else 818, y, y+18, d-8, d+8, wood)
+    for y, d in ((351, 80), (310, 165), (350, 238), (388, 300)): h.box(53, 871, y, y+18, d-8, d+8, grain)
     for x in xs:
-        h.box(x-7, x+7, 432, 450, -112, 2, wood)
+        h.box(x-7, x+7, 432, 450, -112, 2, grain)
         column(h, x, -120, [(441, 26), (460, 24), (464, 16), (636, 15), (652, 20), (680, 24)], sample=x)
         h.solid(x-15, x+15, 418, -135, -105, 678)
     # Water jars on the porch.
