@@ -4,7 +4,7 @@ from kit import Atlas, Mesh, V, material, picture, pivot, start, studio, painted
 
 
 class Masonry(Hull):
-    def __init__(self, folder, height, top, ground, center, views, prepare=None):
+    def __init__(self, folder, height, top, ground, center, views, prepare=None, size=1024):
         start()
         self.folder = folder
         self.name = ''.join(word.capitalize() for word in folder.split('_'))
@@ -22,7 +22,7 @@ class Masonry(Hull):
             prepare(crop,*sources)
         for key,src,box in zip(('front','side','back','left','top'),(0,0,1,1,2),views):
             crop(key,sources[src],*box)
-        self.A = Atlas(crops,1024,masks=masks)
+        self.A = Atlas(crops,size,masks=masks)
         self.M = material(self.name,self.A,metal=0)
         self.root = pivot(self.name,(0,0,0))
 
