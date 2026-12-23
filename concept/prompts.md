@@ -1,43 +1,176 @@
 # Picture prompts
 
-The author allowed on 2026-12-23 that the working agent briefs the image agent directly. One batch at a time. Copy one box to the image agent. When the pictures are in the folder, delete that box from this page.
+The author allowed on 2026-12-23 that the working agent briefs the image agent directly (Astra 6.3, medium). Send **the shared top** plus **one batch**. Look at every picture before the next batch goes out. When a batch is in the folder and checked, delete it here and tick it in [assets](../doc/assets.md).
 
-Batches 1 to 8 are done. Their pictures are in `concept/heroes/`, `map/`, `ui/`, `vehicles/`, `buildings/`, `props/` and `people/`, and all were checked on 2026-12-22. The author approved the world look on 2026-12-22.
+Batches 1 to 8 are done. Batches 9 to 15 are every picture the [island map](map.md) still needs, in building order.
 
-Batch 9 waits until one Old City block runs well on a real phone.
-
-## Batch 9 · Village, beach, hills and city details, 8 pictures, after the Old City block is finished
+## Shared top
 
 ```text
-Task: IMAGE GENERATION ONLY. 8 source sheets of small things for four regions.
+Task: IMAGE GENERATION ONLY, for a phone game set on an original Indian island.
 
 Project: /Users/jilkumar/Documents/checks/test check/Monsoon
-Style references: concept/map/village.webp, beach.webp, hills.webp, modern_city.webp.
+Look first at concept/map/island_map.webp (the whole island) and at the style
+references named in the batch. Every picture must look like it stands in that world:
+stylized-realistic, hand-painted surfaces, warm colours, worn edges.
 
 Only make pictures. Do not open Blender or Godot, run project scripts, edit or
-delete existing files, or commit.
+delete existing files, or commit. Do not start other agents.
 
-Each sheet 1536 x 1024, flat #808080 background, soft even light, no shadows. Exactly
-4 items in 4 columns. Top row: exact FRONT view. Bottom row: exact RIGHT SIDE view of
-the same item directly below, same size and details. No perspective, nothing touching.
-1. village_farm.webp: bullock cart, 3 m / haystack, 2 m / wooden plough, 2 m / fence
-   piece, 2 m
-2. village_home.webp: stone well with bucket, 1.5 m / clay stove, 50 cm / grain basket,
-   50 cm / wooden gate, 2 m
-3. beach_boats.webp: wooden fishing boat, 6 m / fishing net on poles, 2 m / lobster
-   basket, 50 cm / wooden jetty piece, 3 m
-4. beach_fun.webp: straw umbrella, 2.5 m / deck chair, 1.5 m / coconut stall, 2 m /
-   surfboard, 2 m
-5. hills_road.webp: metal crash barrier, 3 m / blank milestone, 80 cm / wooden view
-   bench, 1.5 m / small rope bridge piece, 3 m
-6. hills_nature.webp: pine tree, 9 m / mossy boulder, 1.5 m / cliff rock, 4 m / fallen
-   log, 2 m
-7. city_street.webp: traffic light, 5 m / bus stop shelter, 4 m / metal bench, 1.5 m /
-   parking meter, 1.3 m
-8. city_shop.webp: food truck, 5 m / newspaper stand, 2 m / planter box, 1 m / blank
-   billboard, 6 m
+Three kinds of picture. Each line of the batch says which kind:
+SHEET: 1536 x 1024. Exactly 4 items in 4 equal columns. Top row: exact FRONT view.
+  Bottom row: exact RIGHT SIDE view of the same item directly below, same scale,
+  same details. Nothing touches or crosses a column.
+BUILDING: 1536 x 1024. One thing only. Exact flat FRONT on the left, exact RIGHT SIDE
+  on the right, same scale, bases on one line. Doors are 2.2 m high, floors 3.2 m.
+SURFACE: 1024 x 1024. 2 x 2 grid of SEAMLESS square surfaces seen straight on. Each
+  square tiles perfectly with itself. No shadows, no single feature that stands out.
 
-No people, letters, numbers, logos, flags or religious symbols.
+SHEET and BUILDING: flat #808080 background, soft even light, no cast shadows, no
+perspective, straight like an engineering drawing, whole object visible with a margin.
 
-Save all 8 as lossless WebP in concept/props/. List the paths with pixel sizes, STOP.
+Our own designs only. No people or animals. No letters, numbers, logos, brands, flags
+or religious symbols. Signs, plates and screens stay blank.
+
+Look at each picture after you make it. Remake it if a view has perspective, if the
+side does not match the front, if items touch, or if something is cut off.
+Save as lossless WebP under the exact names given. List the paths with pixel sizes, STOP.
+```
+
+## Batch 9 · Ground, coast and roads, 10 pictures
+
+```text
+Style references: concept/map/hills.webp, beach.webp, village.webp.
+Save in concept/buildings/:
+1. ground_wild.webp, SURFACE: lush short grass / dry sand / jungle floor with leaves /
+   wet dark mud
+2. ground_rock.webp, SURFACE: grey-brown cliff rock / mossy rock / gravel / farm soil
+   in straight furrows
+3. ground_road.webp, SURFACE: clean dark asphalt / pale concrete slabs / red-brown
+   pavement tiles / rough stone fort blocks
+4. ground_field.webp, SURFACE, seen straight from above: ripe yellow rice / young green
+   rice / tea bushes in rows / lily pads on dark water
+Save in concept/props/:
+5. rocks.webp, SHEET: mossy boulder, 1.5 m / tall cliff rock, 8 m / wide cliff rock,
+   6 m / sea rock with dark wet base, 3 m
+6. trees_wild.webp, SHEET: coconut palm, 9 m / tall jungle tree with buttress roots,
+   12 m / hill pine, 9 m / mangrove on stilt roots, 5 m
+7. plants_wild.webp, SHEET: reed clump, 2 m / fern, 1 m / banana plant, 3 m / flowering
+   bush, 1.5 m
+8. road_edge.webp, SHEET: metal crash barrier, 3 m / black and white concrete road
+   block, 1 m / blank milestone, 80 cm / blank road sign on two poles, 4 m
+9. road_city.webp, SHEET: traffic light, 5 m / tall highway lamp, 8 m / bus stop
+   shelter, 4 m / small stone roundabout fountain, 4 m
+10. road_bridge.webp, SHEET: concrete bridge rail piece, 4 m / concrete bridge pillar,
+   8 m / overhead metro pillar, 8 m / fuel pump, 2 m
+```
+
+## Batch 10 · Landmarks, 10 pictures
+
+```text
+Style references: concept/map/hills.webp, modern_city.webp, old_city.webp.
+Save in concept/buildings/, all BUILDING:
+1. fort_gate.webp: ruined hill fort gate with two round towers, 14 m high
+2. fort_tower.webp: broken round fort tower with a small domed top, 12 m high
+3. city_gate.webp: Old City sandstone gate, one tall arch for cars, 11 m high
+4. mahal.webp: palace with one big dome, four small domes and arches, 18 m high
+5. step_tower.webp: old stepped stone tower, plain carved bands, 26 m high
+6. dam.webp: one concrete dam section with spillway gate and walkway, 20 m high
+7. lighthouse.webp: red and white lighthouse with lamp room, 24 m high
+8. control_tower.webp: airport control tower, 26 m high
+9. stadium.webp: one stadium segment, seats on the inside, white roof edge, 16 m
+   high. FRONT is the outside, RIGHT SIDE is the cut profile
+10. chimney.webp: red and white factory chimney with ladder, 40 m high
+```
+
+## Batch 11 · Suryanagar city, 8 pictures
+
+```text
+Style reference: concept/map/modern_city.webp.
+Save in concept/buildings/, all BUILDING:
+1. tower_glass.webp: blue glass tower, 20 floors, 24 m wide
+2. tower_round.webp: tower with one rounded glass corner, 16 floors, 22 m wide
+3. tower_flats.webp: apartment tower with balconies, 12 floors, 18 m wide
+4. office.webp: wide low office, 5 floors, 24 m wide
+5. mall.webp: shopping centre with glass entrance, 3 floors, 26 m wide
+6. city_shops.webp: three modern shops under two office floors, 14 m wide
+7. metro_station.webp: raised metro station with stairs, 20 m wide
+Save in concept/props/:
+8. props_city.webp, SHEET: food truck, 5 m / newspaper stand, 2 m / long planter with
+   flowers, 2 m / blank billboard on a pole, 8 m
+```
+
+## Batch 12 · Port and industrial area, 8 pictures
+
+```text
+Style references: concept/map/modern_city.webp, concept/buildings/garage.webp.
+Save in concept/buildings/, all BUILDING:
+1. port_crane.webp: yellow quay crane on four legs, 30 m high
+2. warehouse.webp: port warehouse with two roller doors, 20 m wide
+3. cargo_ship.webp: red and black cargo ship with white bridge, 80 m long. FRONT is the
+   bow, make the RIGHT SIDE as wide as fits, same height in both views
+4. factory.webp: factory hall with saw-tooth roof, 24 m wide
+5. blue_shed.webp: open steel shed with blue sheet roof, 18 m wide
+6. storage_tank.webp: white round tank with spiral stairs, 10 m high
+Save in concept/props/:
+7. props_port.webp, SHEET: blank shipping container, 6 m / forklift, 3 m / iron
+   mooring post, 60 cm / stack of wooden pallets, 1.2 m
+8. props_factory.webp, SHEET: pipe rack piece, 5 m / gas cylinder cage, 2 m / metal
+   mesh fence piece, 3 m / electric transformer box, 2 m
+```
+
+## Batch 13 · Airport, 6 pictures
+
+```text
+Style reference: concept/map/modern_city.webp.
+Save in concept/buildings/, all BUILDING:
+1. terminal.webp: one repeating section of a terminal with a wavy white roof and glass
+   front, 24 m wide, 14 m high
+2. hangar.webp: aircraft hangar with arched roof and open door, 26 m wide
+3. airliner.webp: blank white passenger plane with one orange stripe, 36 m long
+4. small_plane.webp: single propeller plane, cream and teal, 8 m long
+Save in concept/props/:
+5. props_airport.webp, SHEET: passenger stairs truck, 6 m / baggage tug with one cart,
+   5 m / runway light, 50 cm / striped wind sock on a pole, 5 m
+6. props_waiting.webp, SHEET: row of waiting seats, 2 m / luggage trolley, 1.2 m /
+   queue post with belt, 1 m / blank flight screen on a stand, 2.5 m
+```
+
+## Batch 14 · Farmland, villages and lake, 8 pictures
+
+```text
+Style references: concept/map/village.webp, beach.webp.
+Save in concept/buildings/, all BUILDING:
+1. village_house.webp: mud and brick house, tiled roof, porch on posts, 8 m wide
+2. village_hut.webp: small round-edged hut with straw roof, 5 m wide
+3. farm_barn.webp: open brick barn with hay loft, 9 m wide
+4. lake_house.webp: wooden fishing house on stilts, red tiled roof, 7 m wide
+Save in concept/props/:
+5. village_farm.webp, SHEET: bullock cart, 3 m / haystack, 2 m / wooden plough, 2 m /
+   stick fence piece, 2 m
+6. village_home.webp, SHEET: stone well with bucket, 1.5 m / clay stove, 50 cm / grain
+   basket, 50 cm / wooden gate, 2 m
+7. water_boats.webp, SHEET: painted wooden fishing boat, 6 m / narrow canoe, 4 m /
+   fishing net on poles, 2 m / wooden jetty piece, 3 m
+8. water_props.webp, SHEET: lobster basket, 50 cm / fish drying rack, 2 m / red round
+   buoy, 80 cm / stack of fish crates, 1 m
+```
+
+## Batch 15 · Beach, jungle, hills and small islands, 8 pictures
+
+```text
+Style references: concept/map/beach.webp, hills.webp.
+Save in concept/buildings/, all BUILDING:
+1. beach_cafe.webp: beach cafe with straw roof and wooden deck, 9 m wide
+2. beach_house.webp: old seaside house, balcony, tiled roof, 2 floors, 9 m wide
+3. hill_lodge.webp: hill rest house, stone base, wooden upper floor, 10 m wide
+4. watch_hut.webp: jungle watch hut on tall wooden legs with ladder, 7 m high
+5. hideout.webp: secret hideout, rusty tin and wood built into rock, 8 m wide
+Save in concept/props/:
+6. beach_fun.webp, SHEET: straw umbrella, 2.5 m / deck chair, 1.5 m / coconut stall,
+   2 m / surfboard standing, 2 m
+7. jungle_props.webp, SHEET: broken stone pillar with vines, 3 m / fallen mossy log,
+   3 m / rope bridge piece, 3 m / camp tent, 2 m
+8. hill_props.webp, SHEET: wooden view bench, 1.5 m / coin telescope on a post, 1.5 m /
+   low stone wall piece, 2 m / tea basket, 60 cm
 ```

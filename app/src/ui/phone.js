@@ -1,6 +1,6 @@
 const {View, ScrollView} = require('react-native');
 const {h, fill, color, row, label, round, pill} = require('./theme');
-const {command} = require('../bridge');
+const {command, report} = require('../bridge');
 
 module.exports = function Phone({state:s}) {
   const item = (name, glyph, action, value, active) =>
@@ -10,6 +10,7 @@ module.exports = function Phone({state:s}) {
     h(View, {style:{backgroundColor:color.solid, borderWidth:1, borderColor:color.line, borderRadius:28, padding:14,
         width:'93%', maxWidth:600, maxHeight:'100%', gap:10}},
       line(label('Phone', {flex:1, fontSize:18, marginLeft:8}),
+        pill('Map', 'map', () => command('screen', 'map')),
         pill('Hero', 'hero', () => command('screen', 'creator')),
         round('Close', 'close', () => command('screen', 'play'), 'small')),
       h(ScrollView, {contentContainerStyle:{gap:8}},
@@ -21,5 +22,6 @@ module.exports = function Phone({state:s}) {
           item('Rain', 'rain', 'weather', 'monsoon', s.weather === 'monsoon'),
           item('Night', 'night', 'weather', 'night', s.weather === 'night'),
           item('Practice', 'practice', 'practice'), item('Wave', 'wave', 'wave')),
-        line(...['Low', 'Medium', 'High'].map((name, i) => item(name, null, 'quality', i, s.quality === i))))));
+        line(...['Low', 'Medium', 'High'].map((name, i) => item(name, null, 'quality', i, s.quality === i)),
+          pill('Report', null, report, {wide:true})))));
 };

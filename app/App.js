@@ -7,6 +7,7 @@ const Splash = require('./src/ui/splash');
 const Hud = require('./src/ui/hud');
 const Phone = require('./src/ui/phone');
 const Creator = require('./src/ui/creator');
+const Island = require('./src/ui/map');
 
 function Pause() {
   return h(View,{style:{...fill,alignItems:'center',justifyContent:'center',gap:16}},
@@ -15,7 +16,7 @@ function Pause() {
       round('Resume','play',()=>command('screen','play'),'large'),
       round('Phone','phone',()=>command('screen','phone'),'large')));
 }
-const screens = {play:Hud, phone:Phone, creator:Creator, pause:Pause};
+const screens = {play:Hud, phone:Phone, map:Island, creator:Creator, pause:Pause};
 
 // A finger that lands on no control turns the camera, on the right side of the screen.
 const playTouch = screenTouch(first => {
@@ -32,7 +33,7 @@ module.exports = function App() {
   const {state, insets:[left,top,right,bottom], notice} = useGame();
   const Page = screens[state.screen];
   if (!Page) return h(Splash, {loading:state.loading || 0});
-  const menu = state.screen === 'phone' || state.screen === 'pause';
+  const menu = state.screen === 'phone' || state.screen === 'map' || state.screen === 'pause';
   return h(View,{style:{flex:1},collapsable:false,...(state.screen === 'play' ? playTouch : {pointerEvents:'box-none'})},
     menu && h(View,{style:{...fill,backgroundColor:'#0D101199'}}),
     h(View,{style:{flex:1,marginLeft:left+10,marginRight:right+10,marginTop:top+8,marginBottom:bottom+8},

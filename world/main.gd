@@ -14,10 +14,12 @@ const PatrolScript := preload("res://scripts/patrol.gd")
 const Commands := preload("res://scripts/commands.gd")
 const Heroes := preload("res://scripts/heroes.gd")
 const Ground := preload("res://world/old_city.gd")
+const Island := preload("res://world/island.gd")
 
 const ENTER_REACH := 6.8  ## metres
 const HORN_REACH := 7.0
 const AWAKE_REACH := 48.0  ## people further away sleep
+const SLEEP_REACH := 180.0  ## vehicles further away stand still, because the ground there is not loaded
 const FOE_REACH := 7.0  ## the app shows the guard button within this
 
 var save_mgr: Node
@@ -33,6 +35,10 @@ var active_vehicle: CharacterBody3D = null
 var bystanders: Array[CharacterBody3D] = []  ## the two practice partners
 var people: Array[CharacterBody3D] = []  ## everyone else in the street
 var patrol: Node  ## the officer driving the police car, until somebody takes it
+
+var island: Node3D
+var _dry := Ground.SPAWN  ## the last place on land
+var _dry_yaw := 0.0
 
 var loading := 0.0  ## 0 to 1, the game can be played at 1
 
@@ -70,6 +76,9 @@ func _ready() -> void:
 	weather_mgr.setup(env_node, sun, cam_rig.camera)
 	audio_mgr.set_weather(weather_mgr.current_mood)
 
+	island = Island.new()
+	add_child(island)
+	island.follow(Ground.SPAWN, true)
 	var ground := Ground.new()
 	add_child(ground)
 	weather_mgr.night_lights = ground.lamps
@@ -79,7 +88,11 @@ func _ready() -> void:
 		ground.near_first(player.global_position)
 		weather_mgr.refresh_lights()
 		for person in people:
-			person.wake_near(player.global_position, AWAKE_REACH))
+			person.wake_near(player.global_position, AWAKE_REACH)
+		for v in vehicles:
+			if v != active_vehicle:
+				v.process_mode = PROCESS_MODE_INHERIT if v.global_position.distance_to(player.global_position) < SLEEP_REACH else PROCESS_MODE_DISABLED
+		_keep_dry())
 	add_child(clock)
 	clock.start(1.0)
 	_build_player_and_vehicles()
@@ -108,6 +121,29 @@ func _warm_up(parts: Array) -> void:
 	loading = 1.0
 	pacing.set_playing(true)
 	print("JC playable")
+
+
+func _physics_process(_delta: float) -> void:
+	island.follow(player.global_position)
+
+
+## Nobody swims yet. In deep water you come back to the last dry place.
+func _keep_dry() -> void:
+	var actor: CharacterBody3D = active_vehicle if active_vehicle != null else player
+	var at := actor.global_position
+	if Island.drowning(at) or at.y < Island.height(at.x, at.z) - 12.0:
+		_teleport_actor(_dry, _dry_yaw)
+		commands.say("Out of the water")
+	elif actor.is_on_floor() and at.y > Island.sea + 0.3:
+		_dry = at
+		_dry_yaw = actor.global_rotation.y
+
+
+## Travel to a place of the map.
+func go(index: int) -> void:
+	var p: Array = Island.places[index]
+	_teleport_actor(Vector3(p[4], 0.0, p[5]), 0.0)
+	commands.say(p[0])
 
 
 func _build_player_and_vehicles() -> void:
@@ -241,7 +277,7 @@ func _on_spawn_vehicle(kind: String) -> void:
 	var box: Vector3 = Vehicles.VEHICLES[kind].box
 	var ahead: float = 2.2 + box.z / 2.0 + (ref_node.half_size.z if active_vehicle != null else 0.0)
 	var spawn_at := _free_place(ref_node.global_position + fwd * ahead, ref_node.global_rotation.y, box, target_veh)
-	spawn_at.y = 0.25
+	spawn_at.y = _ground_at(spawn_at, ref_node.global_position.y) + 0.25
 	if target_veh == null:
 		target_veh = _create_vehicle(kind, spawn_at, ref_node.global_rotation.y)
 	else:
@@ -350,16 +386,27 @@ func _free_place(at: Vector3, yaw: float, size: Vector3, who: CollisionObject3D)
 	for ring in 6:
 		for step: Vector2 in [Vector2(0, -1), Vector2(1, 0), Vector2(-1, 0), Vector2(1, -1), Vector2(-1, -1), Vector2(0, 1)]:
 			var place := at + turn * Vector3(step.x, 0.0, step.y) * ring * 1.6
-			query.transform = Transform3D(turn, Vector3(place.x, 0.75, place.z))
+			query.transform = Transform3D(turn, Vector3(place.x, _ground_at(place, at.y) + 0.85, place.z))
 			if get_world_3d().direct_space_state.intersect_shape(query, 1).is_empty():
 				return place
 	return at
 
 
+## Height of the ground, road or bridge at a place. from: about how high to look.
+func _ground_at(at: Vector3, from: float) -> float:
+	var top := maxf(from, Island.height(at.x, at.z)) + 6.0
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(Vector3(at.x, top, at.z), Vector3(at.x, top - 40.0, at.z), 1))
+	return hit.position.y if hit else Island.height(at.x, at.z)
+
+
 func _teleport_actor(pos: Vector3, yaw: float) -> void:
+	island.follow(pos, true)
+	await get_tree().physics_frame  # the new ground is solid from the next step
 	var actor := active_vehicle if active_vehicle != null else player
 	var box: Vector3 = active_vehicle.half_size * 2.0 if active_vehicle != null else Vector3(0.7, 1.7, 0.7)
-	actor.global_position = _free_place(pos, yaw, box, actor) + Vector3(0.0, 0.15, 0.0)
+	var to := _free_place(pos, yaw, box, actor)
+	to.y = _ground_at(to, pos.y) + 0.15
+	actor.global_position = to
 	actor.global_rotation = Vector3(0.0, yaw, 0.0)
 	actor.velocity = Vector3.ZERO
 	if active_vehicle != null:

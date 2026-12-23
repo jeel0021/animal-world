@@ -29,6 +29,7 @@ const PATROL: Array[Vector3] = [
 	Vector3(40.0, 0.1, -106.0), Vector3(44.0, 0.1, -100.0), Vector3(44.3, 0.1, -60.0), Vector3(44.3, 0.1, -26.0), Vector3(43.6, 0.1, -20.0), Vector3(36.0, 0.1, -17.2)]
 const HALF := 150.0  ## the block ends here
 const CELL := 40.0
+const FAR := 330.0  ## metres from which the block is drawn
 const TILE := 2.0  ## ground squares
 const SOUTH := 0.0
 const EAST := PI / 2.0
@@ -67,7 +68,7 @@ func _ready() -> void:
 # ---------- ground
 
 static func surface_at(x: float, z: float) -> String:
-	if x >= 34.0 and x < 46.0 or z >= -24.0 and z < -16.0 and x > -70.0:
+	if x >= 34.0 and x < 46.0 or z >= -24.0 and z < -16.0:
 		return "Asphalt"
 	if absf(x) < 22.0 and z >= -16.0 and z < 30.0 or absf(x) < 6.0 and z < -24.0 and z >= -118.0:
 		return "Paving"
@@ -76,8 +77,10 @@ static func surface_at(x: float, z: float) -> String:
 	return "Grass"
 
 
-## The name of a place, for the app.
+## The name of a place in this block, for the app. Empty outside it.
 static func place(at: Vector3) -> String:
+	if maxf(absf(at.x), absf(at.z)) > HALF:
+		return ""
 	if at.x >= 30.0 and at.x < 50.0:
 		return "Main road"
 	if at.z >= -26.0 and at.z < -15.0:
@@ -117,10 +120,6 @@ func _ground() -> void:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(part)
 	_wall(Vector3(0.0, -0.5, 0.0), Vector3(HALF * 2.0, 1.0, HALF * 2.0))
-	for side in [Vector3(HALF, 2.0, 0.0), Vector3(-HALF, 2.0, 0.0)]:
-		_wall(side, Vector3(1.0, 6.0, HALF * 2.0))
-	for side in [Vector3(0.0, 2.0, HALF), Vector3(0.0, 2.0, -HALF)]:
-		_wall(side, Vector3(HALF * 2.0, 6.0, 1.0))
 
 
 func _strip(tool: SurfaceTool, x0: float, x1: float, z: float, size: float) -> void:
@@ -235,6 +234,7 @@ func _house(house: String, at: Vector3, yaw: float) -> void:
 	part.mesh = visual.mesh
 	part.material_override = load(path + ".tres") as Material
 	part.transform = place
+	part.visibility_range_end = FAR
 	add_child(part)
 	for solid: CollisionShape3D in scene.find_children("*", "CollisionShape3D", true, false):
 		var shape := CollisionShape3D.new()
@@ -358,6 +358,7 @@ func _commit() -> void:
 		var part := Things.merge(_cells[key], key[0])
 		if key[0] == "nature":
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		part.visibility_range_end = FAR
 		add_child(part)
 	var lines := PackedVector3Array()
 	for i in _wires.size() - 2:

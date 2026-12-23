@@ -32,5 +32,6 @@ module.exports = {
   rain: require('../../assets/icons/rain.xml'),
   night: require('../../assets/icons/night.xml'),
   home: require('../../assets/icons/home.xml'),
+  map: require('../../assets/icons/map.xml'),
   ramp: require('../../assets/icons/ramp.xml'),
 };

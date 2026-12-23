@@ -9,7 +9,6 @@ const COLUMN := Vector3(0.0, 0.6, -0.8)  ## the way a steering wheel faces, from
 const REVERSE := 9.0
 const HAND_TURN := 0.7  ## radians the steering wheel turns, as far as the shortest arms reach
 static var GLOW := {"Beacon_Red": _glow(Color(1.0, 0.16, 0.1)), "Beacon_Blue": _glow(Color(0.2, 0.45, 1.0))}
-const EDGE := 144.0  ## the test ground is 300 m wide
 
 var vehicle_kind := "motorcycle"
 var data: Dictionary
@@ -153,8 +152,6 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if grounded and not is_on_floor():
 		apply_floor_snap()  # climb the ramp, do not bounce off it. Past its end there is nothing to hold on to
-	global_position.x = clampf(global_position.x, -EDGE, EDGE)
-	global_position.z = clampf(global_position.z, -EDGE, EDGE)
 	_push_loose_things(forward)
 	_move_parts(delta, turn)
 	_sit_on_ground(delta)

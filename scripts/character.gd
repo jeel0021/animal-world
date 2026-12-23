@@ -12,7 +12,6 @@ const PICK_UP := 16.0  ## m/s² when speeding up, so walking grows into running
 const SLOW_DOWN := 26.0
 const STEPS := ["walk", "run", "sprint", "run_scared"]
 const GRAVITY := 18.0
-const EDGE := 145.0  ## the ground ends at 150 m
 const SEAT_Y_OFFSET := -0.625
 const HARD_LANDING := 11.0  ## m/s downwards
 
@@ -138,8 +137,6 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 	var falling := -velocity.y
 	move_and_slide()
 	_walk = Vector3(velocity.x, 0.0, velocity.z) - reactions.push
-	global_position.x = clampf(global_position.x, -EDGE, EDGE)
-	global_position.z = clampf(global_position.z, -EDGE, EDGE)
 	if is_on_floor() and not _was_on_floor:
 		_land(falling, speed)
 	_was_on_floor = is_on_floor()

@@ -19,3 +19,19 @@ Every picture in `concept/` that still has to become something in the game. Tick
 | 11 | Outfits: Tiger kurta, Tigress jacket | 4 | in the game |
 
 Townspeople have a front and a back picture only, so on their sides the two pictures meet.
+
+## The whole island
+
+Everything the [island map](../concept/map.md) needs that is not in the game. Sizes and descriptions of each item are in [prompts](../concept/prompts.md). 58 pictures, 124 things.
+
+| Batch | Region | Things to make | Pictures | Picture | Game |
+|---:|---|---|---:|---|---|
+| 9 | Everywhere | 16 tiling surfaces, rocks, wild trees and plants, road edges, lamps, bridge and metro pieces | 10 | sent | |
+| 10 | Landmarks | fort gate and tower, city gate, mahal, stepped tower, dam, lighthouse, control tower, stadium, chimney | 10 | | |
+| 11 | Suryanagar | three towers, office, mall, shops, metro station, city props | 8 | | |
+| 12 | Port, industrial | crane, warehouse, cargo ship, factory, shed, tank, containers, pipes | 8 | | |
+| 13 | Airport | terminal, hangar, two planes, airport props | 6 | | |
+| 14 | Farmland, lake | village houses, barn, stilt house, farm and fishing props, boats | 8 | | |
+| 15 | Beach, jungle, hills, islands | cafe, seaside house, lodge, watch hut, hideout, props | 8 | | |
+
+The Old City needs only the landmarks, because its houses are done. Coast, hills, roads, water, waterfalls and rivers are made in the project and need surfaces only.

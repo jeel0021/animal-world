@@ -97,7 +97,7 @@ func _process(_delta: float) -> void:
 	if rain_particles.emitting:
 		var cp := camera_ref.global_position
 		rain_particles.global_position = Vector3(cp.x, cp.y + 10.0, cp.z)
-		splash_particles.global_position = Vector3(cp.x, 0.04, cp.z)
+		splash_particles.global_position = Vector3(cp.x, cp.y - 2.0, cp.z)
 
 
 func cycle_weather() -> String:
@@ -124,7 +124,7 @@ func apply_weather(mood: String) -> void:
 			_env.ambient_light_color = Color(0.88, 0.85, 0.80)
 			_env.ambient_light_energy = 0.62
 			_env.fog_light_color = Color(0.70, 0.80, 0.88)
-			_env.fog_density = 0.0012
+			_env.fog_density = 0.0002
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 0.0)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 0.0)
 			_set_rain(false)
@@ -140,7 +140,7 @@ func apply_weather(mood: String) -> void:
 			_env.ambient_light_color = Color(0.54, 0.62, 0.68)
 			_env.ambient_light_energy = 0.72
 			_env.fog_light_color = Color(0.52, 0.58, 0.62)
-			_env.fog_density = 0.0068
+			_env.fog_density = 0.0016
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 1.0)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 0.2)
 			_set_rain(true)
@@ -156,7 +156,7 @@ func apply_weather(mood: String) -> void:
 			_env.ambient_light_color = Color(0.24, 0.30, 0.46)
 			_env.ambient_light_energy = 0.55
 			_env.fog_light_color = Color(0.08, 0.12, 0.22)
-			_env.fog_density = 0.0042
+			_env.fog_density = 0.0009
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 0.25)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 1.0)
 			_set_rain(false)
@@ -202,7 +202,7 @@ func apply_quality(level: int) -> void:
 	if splash_particles != null:
 		splash_particles.emitting = (current_mood == "monsoon" and current_quality >= 1)
 	if camera_ref != null:
-		camera_ref.far = 195.0 if current_quality == 0 else (260.0 if current_quality == 1 else 360.0)
+		camera_ref.far = 4200.0  # far land is only a few simple meshes
 	for g in grass_batches:
 		if is_instance_valid(g) and g.multimesh != null:
 			g.multimesh.visible_instance_count = -1

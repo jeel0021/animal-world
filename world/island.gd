@@ -1,0 +1,637 @@
+extends Node3D
+## The whole island. Made by scripts/world/island.py from the approved map picture.
+## Far away: one simple ground, plain boxes for houses and plain crowns for trees. Around the player: tiles of 250 m
+## with real houses, trees and solid ground. Everything that takes time is prepared on another thread.
+
+const Things := preload("res://scripts/things.gd")
+const PATH := "res://assets/island/"
+const TILE := 250.0
+const CHUNK := 500.0  ## far ground pieces
+const CELL := 62.5  ## near things are grouped per cell, so the ones behind the camera cost nothing
+const MEAN := ["#5c7813", "#e0b573", "#714c25", "#5c3a20", "#736251", "#625b28", "#81654b", "#744728", "#45413e", "#bda88e", "#a25b3c", "#7e6c55", "#948115", "#55662e", "#566f14", "#3d6230"]
+const SIZE := [4.0, 5.0, 4.0, 5.0, 9.0, 8.0, 4.0, 5.0, 5.0, 6.0, 3.5, 5.0, 4.0, 6.0, 9.0, 9.0]
+const STONE := 9  ## concrete, for bridges
+const BANK := 6
+## kind of building: model, when it is made. The others stand as plain boxes until then.
+const MODELS := {"shop_house": "shop_house/ShopHouse", "haveli": "haveli/Haveli", "apartment": "apartment/Apartment", "sweet_shop": "sweet_shop/SweetShop", "garage": "garage/Garage"}
+const COLORS := {"shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
+const CROWNS := {"Banyan": ["#3c5a1c", 6.0, 11.0], "Neem": ["#4a6e22", 4.2, 9.0], "Palm": ["#5b7d2a", 2.8, 9.0], "Gulmohar": ["#9c4a1e", 4.6, 8.5], "JungleTree": ["#3a5c1a", 5.0, 12.0], "Pine": ["#3d5c2c", 3.0, 9.5], "Mangrove": ["#4b701f", 3.6, 5.2], "Coconut": ["#5b7d2a", 2.8, 9.0]}
+## sort of plant: model used until its own is made, size of the solid trunk
+const STAND_IN := {"JungleTree": "Banyan", "Pine": "Neem", "Mangrove": "Gulmohar", "Coconut": "Palm"}
+const TRUNK := {"Banyan": 1.6, "Neem": 0.6, "Palm": 0.5, "Gulmohar": 0.6, "JungleTree": 1.6, "Pine": 0.6, "Mangrove": 1.0, "Coconut": 0.5, "Boulder": 1.4, "CliffTall": 4.0, "CliffWide": 5.0, "SeaRock": 2.6}
+
+static var origin := Vector2.ZERO
+static var step := 10.0
+static var wide := 0
+static var deep := 0
+static var heights := PackedFloat32Array()
+static var kinds_of_ground := PackedByteArray()
+static var places: Array = []
+static var sea := -3.0
+static var lake := 14.0
+static var side_cells := 50  ## squares along a tile
+
+var data: Dictionary
+var reach := 1  ## tiles kept around the player in every direction
+var _things := {}  # tile -> places in the list
+var _houses := {}
+var _plants: PackedFloat32Array
+var _built: PackedFloat32Array
+var _near: ShaderMaterial
+var _far: ShaderMaterial
+var _road: ShaderMaterial
+var _patches: Array[MeshInstance3D] = []  # the near ground, moved with the player
+var _tiles := {}  # tile -> Node3D
+var _waiting := {}  # tile -> task number
+var _ready_made := {}  # tile -> prepared parts
+var _lock := Mutex.new()
+var _centre := Vector2i(9999, 9999)
+var _steps: Array[Callable] = []
+var _solids := {}  # kind of building -> [[shape, transform], ...]
+var _meshes := {}
+var _posts := {}
+
+
+func _ready() -> void:
+	name = "Island"
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	data = JSON.parse_string(FileAccess.get_file_as_string(PATH + "island.json"))
+	origin = Vector2(data.origin[0], data.origin[1])
+	wide = int(data.size[0])
+	deep = int(data.size[1])
+	step = data.step
+	side_cells = int(TILE / step)
+	places = data.places
+	var raw := FileAccess.get_file_as_bytes(PATH + "ground.bin")
+	heights = raw.slice(0, wide * deep * 4).to_float32_array()
+	kinds_of_ground = raw.slice(wide * deep * 4)
+	_plants = FileAccess.get_file_as_bytes(PATH + "things.bin").to_float32_array()
+	_built = _plants.slice(int(data.things) * 6)
+	_paint(raw)
+	_sort()
+	_far_ground()
+	_far_things()
+	_water()
+	for road: Dictionary in data.roads:
+		_lay(road)
+	_roundabouts()
+
+
+# ---------- questions others ask
+
+## Height of the ground, the same as drawn and as solid.
+static func height(x: float, z: float) -> float:
+	if absf(x) <= 150.0 and absf(z) <= 150.0:
+		return 0.0
+	var u := clampf((x - origin.x) / step, 0.0, wide - 1.001)
+	var v := clampf((z - origin.y) / step, 0.0, deep - 1.001)
+	var i := int(u)
+	var j := int(v)
+	u -= i
+	v -= j
+	var at := j * wide + i
+	if u + v < 1.0:
+		return heights[at] + (heights[at + 1] - heights[at]) * u + (heights[at + wide] - heights[at]) * v
+	var far := heights[at + wide + 1]
+	return far + (heights[at + wide] - far) * (1.0 - u) + (heights[at + 1] - far) * (1.0 - v)
+
+
+## True when somebody is so deep in water that they cannot stand.
+static func drowning(at: Vector3) -> bool:
+	if at.y < sea - 1.3:
+		return true
+	var i := clampi(roundi((at.x - origin.x) / step), 0, wide - 1)
+	var j := clampi(roundi((at.z - origin.y) / step), 0, deep - 1)
+	return at.y < lake - 1.3 and kinds_of_ground[j * wide + i] > 127
+
+
+static func place(at: Vector3) -> String:
+	var best := "Island road"
+	var least := 1.0
+	for p: Array in places:
+		var far := Vector2(at.x - p[1], at.z - p[2]).length() / float(p[3])
+		if far < least:
+			least = far
+			best = p[0]
+	return best if at.y > sea - 0.6 else "Sea"
+
+
+# ---------- far away, made once
+
+func _paint(raw: PackedByteArray) -> void:
+	var up := ImageTexture.create_from_image(Image.create_from_data(wide, deep, false, Image.FORMAT_RF, raw.slice(0, wide * deep * 4)))
+	var kinds := ImageTexture.create_from_image(Image.create_from_data(wide, deep, false, Image.FORMAT_R8, kinds_of_ground))
+	var mean: Array[Color] = []
+	for text: String in MEAN:
+		mean.append(Color(text))
+	for far in 2:
+		var paint := ShaderMaterial.new()
+		paint.shader = load(PATH + "Terrain.gdshader")
+		paint.set_shader_parameter("paint", load(PATH + "Ground.jpg"))
+		paint.set_shader_parameter("heights", up)
+		paint.set_shader_parameter("surfaces", kinds)
+		paint.set_shader_parameter("size", PackedFloat32Array(SIZE))
+		paint.set_shader_parameter("mean", PackedColorArray(mean))
+		paint.set_shader_parameter("frame", Vector4(origin.x, origin.y, step, far))
+		paint.set_shader_parameter("hole", Vector4())
+		if far == 1:
+			_far = paint
+		else:
+			_near = paint
+	_road = ShaderMaterial.new()
+	_road.shader = load(PATH + "Road.gdshader")
+	_road.set_shader_parameter("paint", load(PATH + "Ground.jpg"))
+
+
+## A flat grid. The shader lifts it. Its rim hangs down a little, so no gap shows beside a coarser piece.
+func _grid(size: float, parts: int, hole := false) -> ArrayMesh:
+	var points := PackedVector3Array()
+	var index := PackedInt32Array()
+	var row := parts + 3
+	for j in row:
+		for i in row:
+			var rim := i == 0 or j == 0 or i == row - 1 or j == row - 1
+			points.append(Vector3(clampf((i - 1.0) / parts, 0.0, 1.0) * size, -5.0 if rim else 0.0, clampf((j - 1.0) / parts, 0.0, 1.0) * size))
+	for j in row - 1:
+		for i in row - 1:
+			if hole and i >= 1 and j >= 1 and i <= parts and j <= parts:
+				continue
+			var a := j * row + i
+			index.append_array([a, a + 1, a + row, a + 1, a + row + 1, a + row])
+	var arrays := []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = points
+	arrays[Mesh.ARRAY_INDEX] = index
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
+
+
+func _show(mesh: Mesh, paint: Material, at := Vector3.ZERO, box := AABB()) -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	part.mesh = mesh
+	part.material_override = paint
+	part.position = at
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	if box.has_volume():
+		part.custom_aabb = box
+	add_child(part)
+	return part
+
+
+func _far_ground() -> void:
+	var grid := _grid(CHUNK, 10)
+	var z := origin.y
+	while z < origin.y + (deep - 1) * step:
+		var x := origin.x
+		while x < origin.x + (wide - 1) * step:
+			var top := -100.0
+			for j in 11:
+				for i in 11:
+					top = maxf(top, height(x + i * 50.0, z + j * 50.0))
+			if top > sea - 1.0:
+				_show(grid, _far, Vector3(x, 0.0, z), AABB(Vector3(0.0, -25.0, 0.0), Vector3(CHUNK, top + 26.0, CHUNK)))
+			x += CHUNK
+		z += CHUNK
+	var near := _grid(TILE, side_cells)
+	for i in 25:
+		var part := _show(near, _near, Vector3.ZERO, AABB(Vector3(0.0, -25.0, 0.0), Vector3(TILE, 150.0, TILE)))
+		part.visible = false
+		_patches.append(part)
+
+
+static func _tile_of(x: float, z: float) -> Vector2i:
+	return Vector2i(floori((x - origin.x) / TILE), floori((z - origin.y) / TILE))
+
+
+func _sort() -> void:
+	for i in int(data.things):
+		var tile := _tile_of(_plants[i * 6 + 1], _plants[i * 6 + 3])
+		if not _things.has(tile):
+			_things[tile] = PackedInt32Array()
+		_things[tile].append(i)
+	for i in int(data.houses):
+		var tile := _tile_of(_built[i * 5 + 1], _built[i * 5 + 3])
+		if not _houses.has(tile):
+			_houses[tile] = PackedInt32Array()
+		_houses[tile].append(i)
+
+
+## Boxes and crowns for the whole island, a few big groups.
+func _far_things() -> void:
+	var paint := StandardMaterial3D.new()
+	paint.vertex_color_use_as_albedo = true
+	paint.roughness = 1.0
+	var cube := BoxMesh.new()
+	var boxes := {}
+	for i in int(data.houses):
+		var kind: String = data.kinds[int(_built[i * 5])]
+		var size := Vector3(data.sizes[kind][0], data.sizes[kind][2], data.sizes[kind][1])
+		if MODELS.has(kind):
+			size *= Vector3(0.9, 0.93, 0.86)  # hidden inside the real house
+		var turn := Basis(Vector3.UP, _built[i * 5 + 4])
+		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
+		var tint := Color(COLORS.get(kind, "#c9a27a"))
+		var key := Vector2i(floori(at.x / 750.0), floori(at.z / 750.0))
+		if not boxes.has(key):
+			boxes[key] = []
+		boxes[key].append([Transform3D(turn * Basis.from_scale(size), at + turn * Vector3(0.0, size.y / 2.0, -float(data.sizes[kind][1]) / 2.0)), tint.lerp(Color.BLACK, (i * 7 % 10) * 0.016)])
+	for key: Vector2i in boxes:
+		add_child(_group(cube, paint, boxes[key]))
+	var leaf := ShaderMaterial.new()
+	leaf.shader = load(PATH + "Far.gdshader")
+	var crown := SphereMesh.new()
+	crown.radial_segments = 5
+	crown.rings = 2
+	crown.radius = 1.0
+	crown.height = 2.0
+	var crowns := {}
+	for i in int(data.things):
+		var sort: String = data.sorts[int(_plants[i * 6])]
+		if not CROWNS.has(sort):
+			continue
+		var look: Array = CROWNS[sort]
+		var size := _plants[i * 6 + 5]
+		var at := Vector3(_plants[i * 6 + 1], _plants[i * 6 + 2] + float(look[2]) * size * 0.62, _plants[i * 6 + 3])
+		var key := Vector2i(floori(at.x / 750.0), floori(at.z / 750.0))
+		if not crowns.has(key):
+			crowns[key] = []
+		crowns[key].append([Transform3D(Basis(Vector3.UP, i).scaled(Vector3(look[1], float(look[2]) * 0.38, look[1]) * size), at), Color(look[0]).lerp(Color.BLACK, (i * 7 % 10) * 0.02)])
+	for key: Vector2i in crowns:
+		add_child(_group(crown, leaf, crowns[key]))
+
+
+func _group(mesh: Mesh, paint: Material, items: Array, colors := true) -> MultiMeshInstance3D:
+	var many := MultiMesh.new()
+	many.transform_format = MultiMesh.TRANSFORM_3D
+	many.use_colors = colors
+	many.mesh = mesh
+	many.instance_count = items.size()
+	for i in items.size():
+		many.set_instance_transform(i, items[i][0])
+		if colors:
+			many.set_instance_color(i, items[i][1])
+	var part := MultiMeshInstance3D.new()
+	part.multimesh = many
+	part.material_override = paint
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return part
+
+
+func _water() -> void:
+	var paint := ShaderMaterial.new()
+	paint.shader = load(PATH + "Water.gdshader")
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(12000.0, 12000.0)
+	_show(plane, paint, Vector3(0.0, sea, 0.0))
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	tool.set_normal(Vector3.UP)
+	for i in range(0, kinds_of_ground.size(), 1):
+		if i % 2 == 1 or (i / wide) % 2 == 1 or kinds_of_ground[i] < 128:
+			continue
+		var at := Vector3(origin.x + i % wide * step, lake, origin.y + i / wide * step)
+		for corner: Vector2 in [Vector2(-5, -5), Vector2(5, -5), Vector2(5, 5), Vector2(-5, -5), Vector2(5, 5), Vector2(-5, 5)]:
+			tool.add_vertex(at + Vector3(corner.x, 0.0, corner.y))
+	_show(tool.commit(), paint)
+	var falls := paint.duplicate() as ShaderMaterial
+	falls.set_shader_parameter("flow", 1.0)
+	falls.set_shader_parameter("deep", Color(0.10, 0.36, 0.46))
+	for river: Dictionary in data.rivers:
+		var line := _points(river.line, 3)
+		var mesh := SurfaceTool.new()
+		mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var half: float = river.wide / 2.0
+		var run := 0.0
+		for i in line.size():
+			var way := (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized()
+			var side := Vector3(-way.z, 0.0, way.x).normalized()
+			mesh.set_normal(side.cross(way).normalized() * -1.0 if side.cross(way).y < 0.0 else side.cross(way).normalized())
+			for q: float in [-1.0, 1.0]:
+				mesh.set_uv(Vector2(q * half, run))
+				mesh.add_vertex(line[i] + side * q * half)
+			if i > 0:
+				var a := i * 2
+				for k: int in [a - 2, a - 1, a, a - 1, a + 1, a]:
+					mesh.add_index(k)
+			if i < line.size() - 1:
+				run += line[i].distance_to(line[i + 1])
+		_show(mesh.commit(), falls)
+
+
+# ---------- roads and bridges
+
+func _points(flat: Array, parts: int) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in flat.size() / parts:
+		out.append(Vector3(flat[i * parts], flat[i * parts + 1], flat[i * parts + 2]))
+	return out
+
+
+func _lay(road: Dictionary) -> void:
+	var line := _points(road.line, 5)
+	var skip := {}
+	for i: float in road.skip:
+		skip[int(i)] = true
+	var bridge := {}
+	for i: float in road.bridge:
+		bridge[int(i)] = true
+	var half: float = road.wide / 2.0
+	var lift: float = 0.02 + 0.012 * (data.roads.find(road) % 8)  # crossing roads must not flicker
+	var closed: bool = road.name == "ring"
+	var count := line.size()
+	var piece := 60
+	for from in range(0, count - 1, piece):
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var used := false
+		for i in range(from, mini(from + piece, count - 1)):
+			if skip.has(i) and skip.has(i + 1):
+				continue
+			used = true
+			var ends := []
+			for k: int in [i, i + 1]:
+				var before := line[k - 1] if k > 0 else (line[count - 2] if closed else line[k])
+				var after := line[k + 1] if k < count - 1 else (line[1] if closed else line[k])
+				var way := after - before
+				var side := Vector3(-way.z, 0.0, way.x).normalized()
+				ends.append([line[k] + Vector3.UP * lift, side, k * 6.0, road.line[k * 5 + 3], road.line[k * 5 + 4], bridge.has(k)])
+			if ends[0][5] and ends[1][5]:
+				_bridge(tool, ends, half)
+				if i % 5 == 0:
+					_pillar(tool, ends[0][0], ends[0][1], half)
+			else:
+				_strip(tool, ends, [-half, half], [0.0, 0.0], 0.0, half * 2.0)
+				_bank(tool, ends, half)
+		if used:
+			var part := _show(tool.commit(), _road)
+			part.visibility_range_end = 1500.0
+			_solid(part)
+
+
+func _corner(tool: SurfaceTool, point: Vector3, uv: Vector2, about: Vector2, up: Vector3) -> void:
+	tool.set_normal(up)
+	tool.set_uv(uv)
+	tool.set_uv2(about)
+	tool.add_vertex(point)
+
+
+func _strip(tool: SurfaceTool, ends: Array, across: Array, up: Array, surface: float, width: float, normal := Vector3.UP) -> void:
+	var p := []
+	for end: Array in ends:
+		for k in 2:
+			p.append([end[0] + end[1] * across[k] + Vector3.UP * up[k], Vector2(across[k] + up[k], end[2])])
+	for k: int in [0, 1, 2, 1, 3, 2]:
+		_corner(tool, p[k][0], p[k][1], Vector2(width, surface), normal)
+
+
+## The slope from the edge of a road down to the ground.
+func _bank(tool: SurfaceTool, ends: Array, half: float) -> void:
+	for side in 2:
+		var s := 1.0 if side == 0 else -1.0
+		var p := []
+		for end: Array in ends:
+			var foot: Vector3 = end[0] + end[1] * s * -1.0 * (half + 2.6)
+			foot.y = end[3 + side]
+			p.append([end[0] - end[1] * s * half, Vector2(0.0, end[2])])
+			p.append([foot, Vector2(3.0, end[2])])
+		var up: Vector3 = (Vector3.UP + ends[0][1] * s * -0.4).normalized()
+		for k: int in ([0, 1, 2, 1, 3, 2] if side == 1 else [0, 2, 1, 1, 2, 3]):
+			_corner(tool, p[k][0], p[k][1], Vector2(half * 2.0, BANK), up)
+
+
+func _bridge(tool: SurfaceTool, ends: Array, half: float) -> void:
+	_strip(tool, ends, [-half, half], [0.0, 0.0], 0.0, half * 2.0)
+	_strip(tool, ends, [half + 0.4, -half - 0.4], [-1.3, -1.3], STONE, 1.0, Vector3.DOWN)
+	for s: float in [-1.0, 1.0]:
+		_strip(tool, ends, [s * half, s * half], [0.0, 0.95], STONE, 1.0, ends[0][1] * -s)
+		_strip(tool, ends, [s * half, s * (half + 0.4)], [0.95, 0.95], STONE, 1.0)
+		_strip(tool, ends, [s * (half + 0.4), s * (half + 0.4)], [0.95, -1.3], STONE, 1.0, ends[0][1] * s)
+
+
+func _pillar(tool: SurfaceTool, at: Vector3, side: Vector3, half: float) -> void:
+	var way := side.cross(Vector3.UP)
+	var ring := [side * half * 0.7 + way * 0.9, -side * half * 0.7 + way * 0.9, -side * half * 0.7 - way * 0.9, side * half * 0.7 - way * 0.9]
+	for i in 4:
+		var a: Vector3 = ring[i]
+		var b: Vector3 = ring[(i + 1) % 4]
+		var wide_: float = a.distance_to(b)
+		var top := at.y - 1.3
+		var p := [[Vector3(at.x, top, at.z) + a, Vector2(0.0, 0.0)], [Vector3(at.x, top, at.z) + b, Vector2(wide_, 0.0)], [Vector3(at.x, -18.0, at.z) + a, Vector2(0.0, 20.0)], [Vector3(at.x, -18.0, at.z) + b, Vector2(wide_, 20.0)]]
+		for k: int in [0, 1, 2, 1, 3, 2]:
+			_corner(tool, p[k][0], p[k][1], Vector2(1.0, STONE), (a + b).normalized())
+
+
+func _solid(part: MeshInstance3D) -> void:
+	var body := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var faces := ConcavePolygonShape3D.new()
+	faces.backface_collision = true
+	faces.set_faces(part.mesh.get_faces())
+	shape.shape = faces
+	body.add_child(shape)
+	part.add_child(body)
+
+
+func _roundabouts() -> void:
+	for r: Array in data.rounds:
+		var middle := Vector3(r[0], float(r[2]) + 0.14, r[1])
+		var out: float = r[3]
+		var tool := SurfaceTool.new()
+		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+		var lane := out * 0.6
+		for i in 32:
+			var a := TAU * i / 32.0
+			var b := TAU * (i + 1) / 32.0
+			var p := Vector3(cos(a), 0.0, sin(a))
+			var q := Vector3(cos(b), 0.0, sin(b))
+			var turn := out * 0.7
+			var rings := [[out + 2.0, -0.6, BANK, 3.0], [out, 0.0, 0.0, lane / 2.0], [out - lane, 0.0, 0.0, -lane / 2.0], [out - lane, 0.3, STONE, 0.0], [out - lane - 0.4, 0.3, STONE, 0.4], [out - lane - 0.4, 0.25, 10.0, 0.0], [0.0, 0.55, 10.0, out - lane]]
+			for k in rings.size() - 1:
+				var o: Array = rings[k]
+				var n: Array = rings[k + 1]
+				if k == 4:
+					continue
+				var surface: float = maxf(o[2], n[2]) if k != 1 else 0.0
+				var pts := [[middle + p * o[0] + Vector3.UP * o[1], Vector2(o[3], a * turn)], [middle + q * o[0] + Vector3.UP * o[1], Vector2(o[3], b * turn)], [middle + p * n[0] + Vector3.UP * n[1], Vector2(n[3], a * turn)], [middle + q * n[0] + Vector3.UP * n[1], Vector2(n[3], b * turn)]]
+				for c: int in [0, 2, 1, 1, 2, 3]:
+					_corner(tool, pts[c][0], pts[c][1], Vector2(lane, surface), Vector3.UP if k != 2 else p)
+		var part := _show(tool.commit(), _road)
+		part.visibility_range_end = 1500.0
+		_solid(part)
+
+
+# ---------- around the player
+
+## Keeps the tiles around a place. now: do not wait, somebody is about to stand there.
+func follow(at: Vector3, now := false) -> void:
+	var tile := _tile_of(at.x, at.z)
+	if now:
+		_finish(tile)
+	if tile != _centre:
+		_centre = tile
+		_move_ground()
+		for old: Vector2i in _tiles.keys():
+			if maxi(absi(old.x - tile.x), absi(old.y - tile.y)) > reach + 1:
+				_tiles[old].queue_free()
+				_tiles.erase(old)
+	for ring in reach + 1:
+		for j in range(-ring, ring + 1):
+			for i in range(-ring, ring + 1):
+				var next := tile + Vector2i(i, j)
+				if not _tiles.has(next) and not _waiting.has(next) and _waiting.size() < 2 and _inside(next):
+					_waiting[next] = WorkerThreadPool.add_task(_prepare.bind(next))
+
+
+func _inside(tile: Vector2i) -> bool:
+	return tile.x >= 0 and tile.y >= 0 and tile.x < (wide - 1) / side_cells and tile.y < (deep - 1) / side_cells
+
+
+func _process(_delta: float) -> void:
+	for tile: Vector2i in _waiting.keys():
+		if WorkerThreadPool.is_task_completed(_waiting[tile]):
+			_finish(tile)
+			break
+	if not _steps.is_empty():
+		_steps.pop_front().call()
+
+
+func _move_ground() -> void:
+	var side := reach * 2 + 1
+	for i in _patches.size():
+		var tile := _centre + Vector2i(i % side - reach, i / side - reach)
+		_patches[i].visible = i < side * side and _inside(tile)
+		_patches[i].position = Vector3(origin.x + tile.x * TILE, 0.0, origin.y + tile.y * TILE)
+	var from := origin + Vector2(_centre - Vector2i(reach, reach)) * TILE
+	_far.set_shader_parameter("hole", Vector4(from.x, from.y, from.x + side * TILE, from.y + side * TILE))
+
+
+## On another thread: the solid ground and the places of everything on it.
+func _prepare(tile: Vector2i) -> void:
+	var faces := PackedVector3Array()
+	var x0 := tile.x * side_cells
+	var z0 := tile.y * side_cells
+	for j in range(z0, z0 + side_cells):
+		for i in range(x0, x0 + side_cells):
+			var x := origin.x + i * step
+			var z := origin.y + j * step
+			if x >= -150.0 and x < 150.0 and z >= -150.0 and z < 150.0:
+				continue  # the finished block has its own ground
+			var at := j * wide + i
+			var a := Vector3(x, heights[at], z)
+			var b := Vector3(x + step, heights[at + 1], z)
+			var c := Vector3(x, heights[at + wide], z + step)
+			var d := Vector3(x + step, heights[at + wide + 1], z + step)
+			faces.append_array([a, b, c, b, d, c])
+	var groups := {}
+	for i: int in _things.get(tile, PackedInt32Array()):
+		var sort: String = data.sorts[int(_plants[i * 6])]
+		var at := Vector3(_plants[i * 6 + 1], _plants[i * 6 + 2], _plants[i * 6 + 3])
+		_add(groups, sort, at, Transform3D(Basis(Vector3.UP, _plants[i * 6 + 4]).scaled(Vector3.ONE * _plants[i * 6 + 5]), at))
+	for i: int in _houses.get(tile, PackedInt32Array()):
+		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
+		_add(groups, data.kinds[int(_built[i * 5])], at, Transform3D(Basis(Vector3.UP, _built[i * 5 + 4]), at))
+	var ground: ConcavePolygonShape3D = null
+	if not faces.is_empty():
+		ground = ConcavePolygonShape3D.new()
+		ground.backface_collision = true
+		ground.set_faces(faces)
+	_lock.lock()
+	_ready_made[tile] = [ground, groups]
+	_lock.unlock()
+
+
+func _add(groups: Dictionary, what: String, at: Vector3, spot: Transform3D) -> void:
+	var key := [what, floori(at.x / CELL), floori(at.z / CELL)]
+	if not groups.has(key):
+		groups[key] = []
+	groups[key].append(spot)
+
+
+func _finish(tile: Vector2i) -> void:
+	if _tiles.has(tile) or not _inside(tile):
+		return
+	if _waiting.has(tile):
+		WorkerThreadPool.wait_for_task_completion(_waiting[tile])
+		_waiting.erase(tile)
+	else:
+		_prepare(tile)
+	_lock.lock()
+	var made: Array = _ready_made[tile]
+	_ready_made.erase(tile)
+	_lock.unlock()
+	var body := StaticBody3D.new()
+	add_child(body)
+	_tiles[tile] = body
+	if made[0] != null:
+		body.shape_owner_add_shape(body.create_shape_owner(body), made[0])
+	for key: Array in made[1]:
+		_steps.append(_place.bind(body, key[0], made[1][key]))
+
+
+## One group of the same thing, with its solid parts.
+func _place(body: Variant, what: String, spots: Array) -> void:
+	if not is_instance_valid(body):
+		return
+	var solids := _solids_of(what)
+	for spot: Transform3D in spots:
+		for solid: Array in solids:
+			PhysicsServer3D.body_add_shape(body.get_rid(), solid[0].get_rid(), spot * solid[1])
+	var look := _look_of(what)
+	if look.is_empty():
+		return
+	var middle: Vector3 = spots[0].origin
+	var items := []
+	for spot: Transform3D in spots:
+		items.append([Transform3D(spot.basis, spot.origin - middle)])
+	var part := _group(look[0], look[1], items, false)
+	part.position = middle
+	part.visibility_range_end = look[2]
+	body.add_child(part)
+
+
+func _look_of(what: String) -> Array:
+	if not _meshes.has(what):
+		if MODELS.has(what):
+			var path: String = "res://assets/" + MODELS[what]
+			var scene := (load(path + ".glb") as PackedScene).instantiate()
+			_meshes[what] = [(scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, load(path + ".tres"), 170.0]
+			scene.free()
+		else:
+			var thing: String = STAND_IN.get(what, what)
+			_meshes[what] = [Things.mesh(thing), Things.paint(Things.set_of(thing)), 170.0 if TRUNK.has(what) else 70.0] if CROWNS.has(what) else []
+	return _meshes[what]
+
+
+func _solids_of(what: String) -> Array:
+	if _solids.has(what):
+		return _solids[what]
+	var out := []
+	if MODELS.has(what):
+		var scene := (load("res://assets/" + MODELS[what] + ".glb") as PackedScene).instantiate()
+		for solid: CollisionShape3D in scene.find_children("*", "CollisionShape3D", true, false):
+			var spot := Transform3D.IDENTITY
+			var up: Node = solid
+			while up != scene:
+				spot = (up as Node3D).transform * spot
+				up = up.get_parent()
+			out.append([solid.shape, spot])
+		scene.free()
+	elif data.sizes.has(what):
+		var size: Array = data.sizes[what]
+		var box := BoxShape3D.new()
+		box.size = Vector3(size[0], size[2], size[1])
+		if what != "city_gate" and what != "fort_gate":
+			out.append([box, Transform3D(Basis.IDENTITY, Vector3(0.0, size[2] / 2.0, -size[1] / 2.0))])
+	elif TRUNK.has(what):
+		var post := BoxShape3D.new()
+		post.size = Vector3(TRUNK[what], 5.0, TRUNK[what])
+		if CROWNS.has(what):
+			out.append([post, Transform3D(Basis.IDENTITY, Vector3(0.0, 2.3, 0.0))])
+	_solids[what] = out
+	return out
+
+
+func _exit_tree() -> void:
+	for tile: Vector2i in _waiting:
+		WorkerThreadPool.wait_for_task_completion(_waiting[tile])

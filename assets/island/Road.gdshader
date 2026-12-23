@@ -1,0 +1,41 @@
+shader_type spatial;
+// Roads and bridges. UV: metres across and along. UV2.x: road width. UV2.y: 0 for the road, else a surface number for walls and banks.
+render_mode diffuse_lambert, cull_disabled;
+
+global uniform float monsoon_wetness;
+uniform sampler2D paint : source_color, repeat_disable, filter_linear_mipmap;
+
+float line(float x, float at, float half_wide) {
+	float soft = max(fwidth(x), 0.01);
+	return 1.0 - smoothstep(half_wide, half_wide + soft, abs(x - at));
+}
+
+// One surface from the sheet of 4 x 4, repeated without a visible join. dx, dy: how fast uv changes on the screen.
+vec3 coat(int kind, vec2 uv, vec2 dx, vec2 dy) {
+	vec2 scale = vec2(480.0 / 2048.0);
+	dx *= scale;
+	dy *= scale;
+	float fast = max(length(dx), length(dy)) * 2048.0;  // stop at the third mip, the rim is not wider
+	float hold = min(1.0, 8.0 / max(fast, 0.001));
+	return textureGrad(paint, (vec2(ivec2(kind % 4, kind / 4)) * 512.0 + 16.0) / 2048.0 + fract(uv) * scale, dx * hold, dy * hold).rgb;
+}
+
+void fragment() {
+	vec2 dx = dFdx(UV), dy = dFdy(UV);
+	if (UV2.y > 0.5) {
+		ALBEDO = coat(int(UV2.y + 0.5), UV / 4.0, dx / 4.0, dy / 4.0);
+		ROUGHNESS = 0.95;
+	} else {
+		float x = abs(UV.x), edge = UV2.x * 0.5;
+		vec3 col = coat(8, UV / 5.0, dx / 5.0, dy / 5.0) * 1.25;
+		col = mix(col, coat(6, UV / 3.0, dx / 3.0, dy / 3.0), smoothstep(edge - 0.25, edge + 0.1, x));
+		bool strip = UV2.x > 30.0;
+		float mark = line(x, edge - (strip ? 2.0 : 0.55), strip ? 0.45 : 0.08);
+		float part = strip ? 60.0 : 9.0;
+		mark = max(mark, line(UV.x, 0.0, strip ? 0.45 : 0.08) * step(fract(UV.y / part), 0.45));
+		float fade = clamp(1.4 - length(VERTEX) / 260.0, 0.0, 1.0);
+		ALBEDO = mix(col, vec3(0.80, 0.77, 0.68), mark * 0.8 * fade) * (1.0 - 0.3 * monsoon_wetness);
+		ROUGHNESS = mix(0.92, 0.35, monsoon_wetness);
+	}
+	SPECULAR = 0.3;
+}

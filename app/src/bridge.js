@@ -57,4 +57,8 @@ function watchSprint(listener) {
 function look(x, y) {
   native.look(x, y);
 }
-module.exports = {command, subscribe, hold, guard, moveStick, setSprint, toggleSprint, watchSprint, look};
+/** Opens the phone's share sheet with the reasons the game closed. */
+function report() {
+  native.shareReport();
+}
+module.exports = {report, command, subscribe, hold, guard, moveStick, setSprint, toggleSprint, watchSprint, look};

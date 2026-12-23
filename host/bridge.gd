@@ -8,6 +8,9 @@ var screen := "splash"
 var studio: CanvasLayer
 var elapsed := 0.0
 var last_controls := 0
+var publishes := 0
+var eye: Camera3D  ## only in a test
+var seen := ""
 
 
 func _ready() -> void:
@@ -23,7 +26,7 @@ func _ready() -> void:
 
 
 func _screen(next: String) -> void:
-	if next not in ["play", "phone", "creator", "pause"]:
+	if next not in ["play", "phone", "map", "creator", "pause"]:
 		return
 	screen = next
 	host.call("clearControls")
@@ -54,6 +57,10 @@ func _command(cmd: Dictionary) -> void:
 		"weather":
 			if value in ["sunny", "monsoon", "night"]:
 				commands.weather_requested.emit(value)
+		"go":
+			if value is float and int(value) in range(world.Island.places.size()):
+				world.go(int(value))
+				_screen("play")
 		"garage": commands.teleport_garage_requested.emit()
 		"stunt": commands.teleport_stunt_requested.emit()
 		"quality":
@@ -139,7 +146,36 @@ func _process(delta: float) -> void:
 	elapsed += delta
 	if elapsed >= 0.125:
 		elapsed = fmod(elapsed, 0.125)
+		_test_view()
 		_publish()
+
+
+func _place(at: Vector3) -> String:
+	var here: String = world.Ground.place(at)
+	return here if here != "" else world.Island.place(at)
+
+
+## A test may look at the island from a fixed place.
+func _test_view() -> void:
+	var text: String = host.call("view")
+	if text == seen:
+		return
+	seen = text
+	if eye != null:
+		eye.queue_free()
+		eye = null
+		world.cam_rig.camera.make_current()
+	if text.is_empty():
+		return
+	var n := text.split_floats(" ")
+	eye = Camera3D.new()
+	world.add_child(eye)
+	eye.far = 6000.0
+	eye.fov = 50.0
+	eye.look_at_from_position(Vector3(n[0], n[1], n[2]), Vector3(n[3], n[4], n[5]))
+	eye.make_current()
+	world.player.global_position = Vector3(n[3], 300.0, n[5])
+	world.player.set_physics_process(false)
 
 
 func _publish() -> void:
@@ -149,7 +185,7 @@ func _publish() -> void:
 	var state := {
 		"screen": screen, "driving": driving,
 		"foe": not driving and world.foe_near(), "grit": snappedf(maxf(0.0, p.reactions.grit) / p.Reactions.GRIT, 0.05),
-		"place": world.Ground.place(p.global_position), "rival": world.rival(),
+		"place": _place(p.global_position), "at": [roundi(p.global_position.x), roundi(p.global_position.y), roundi(p.global_position.z)], "rival": world.rival(),
 		"others": world.bystanders.map(func(person): return person._current_anim),
 		"near": not driving and world._nearest_vehicle(world.ENTER_REACH) != null,
 		"rocket": v != null and v.upgrades.rocket, "monster": v != null and v.upgrades.monster,
@@ -160,3 +196,7 @@ func _publish() -> void:
 		"patrol": [roundi(world.patrol.vehicle.position.x), roundi(world.patrol.vehicle.position.z)] if world.patrol != null else null, "objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
 	}
 	host.call("publish", "state", JSON.stringify(state))
+	publishes += 1
+	if publishes % 40 == 1:  # every five seconds, for the close report
+		host.call("doing", "%s %s %s %s q%d %dfps %dobj at %d,%d" % [screen, p.current_char, "drive" if driving else "walk",
+			state.weather, state.quality, state.fps, state.objects, roundi(p.global_position.x), roundi(p.global_position.z)])
