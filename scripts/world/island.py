@@ -464,7 +464,7 @@ for q, r_ in zip(laid, ROADS):   # a gate where the two main roads cross the wal
     if r_[0] not in ('west_east', 'north_south'): continue
     far = np.hypot(q[0][:, 0]-ox, q[0][:, 1]-oz)-(OLD[2]*3-4)
     for k in np.flatnonzero(np.sign(far[1:]) != np.sign(far[:-1])): p = q[0][k]; t = q[0][min(k+3, len(far)-1)]-q[0][max(k-3, 0)]; t = t*np.sign(t @ (p-np.array([ox, oz])))/np.linalg.norm(t); put('city_gate', *(p+t*5), math.atan2(*t), force=True)
-z = -20-OLD[2]*3   # the Old City: rows of houses back to back, lanes of 6 m between them
+z = -20-OLD[2]*3   # the Old City: back-to-back rows around short walking lanes
 MIX = 'tile_house_b tile_house_a haveli tile_house_a tile_house_b shop_house tile_house_low tile_house_a apartment tile_house_b sweet_shop tile_house_a garage tile_house_b tile_house_low haveli tile_house_c tile_house_b tile_house_c'.split()
 # A block has two continuous frontages separated by a walking lane.
 # Test against earlier blocks, not the coarse grid of the adjoining house.
@@ -495,18 +495,30 @@ for road in roads:
             last = pos+w/2
 print('Frontage houses', len(houses)-city_start)
 reservations = taken.copy()
-for row, z in enumerate(np.arange(-385, 356, 34)):
-    for x0 in np.arange(-373+row%2*26, 408, 66):
-        lane = rnd.uniform(3.5, 5.9)
+# Repeat compact blocks with a narrow passage between their gables.
+# Use the smaller tiled houses for infill and leave a tree court at intervals.
+infill = ['tile_house_a', 'tile_house_b', 'tile_house_c', 'tile_house_low']
+courts = []
+extra = np.random.default_rng(318)
+for row, z in enumerate(np.arange(-385, 356, 25)):
+    for col, x0 in enumerate(np.arange(-373+row%2*26, 408, 66)):
+        # Seven additional rows use their own sequence to preserve the villages.
+        added = row%4 == 2 and row < 28
+        source = extra if added else rnd
+        lane = source.uniform(3.2, 4.8)
+        square = (col+3*row)%5 == 0
         for yaw, front in ((0, z-lane/2), (math.pi, z+lane/2)):
             x = x0
             for _ in range(4):
-                kind = rnd.choice(MIX)
+                kind = source.choice(infill if added else MIX)
                 w = SIZE[kind][0]
                 if math.hypot(x+w/2-ox, front-oz) < OLD[2]*3-22:
                     put(str(kind), x+w/2, front, yaw, road=2)
                 x += w+.08
+        if square and math.hypot(x0+52-ox, z-oz) < 344:
+            courts.append((x0+52,z))
 print('Old City houses', len(houses)-city_start)
+assert len(houses)-city_start <= 1258*1.35
 reservations = taken
 for x, y, rad, style in VILLAGES:
     want = int(rad*rad*9*math.pi/330)
@@ -612,7 +624,7 @@ def blend_plots():
     change = ~gardens & (np.hypot(PX-748, PZ-757)*3 > 114)&~port&((near>5)|(old&(near>2.8)))&~block&~lake&(d>5)&(stream>10)&(below_dam>16)&(falls>16)
     free = change.flat[cells]
     h[:] = natural
-    for _ in range(72):
+    for _ in range(180):
         levels = np.bincount(ids, h.flat[vertices], minlength=len(houses))/count
         target = np.bincount(slots, levels[ids])/weight
         h.flat[cells[free]] = target[free]
@@ -629,7 +641,10 @@ def blend_plots():
         w, depth, _ = SIZE[kinds[k]]
         u, v = np.array([-w/2,w/2,w/2,-w/2]), np.array([0,0,-depth,-depth])
         corners = height(x+u*math.cos(angle)+v*math.sin(angle), z-u*math.sin(angle)+v*math.cos(angle))
-        houses[index] = (k,x,float(corners.min())+min(.38, np.ptp(corners)*.5)-.04,z,angle)
+        # On steep plots centre the floor between the high and low corners.
+        spread = np.ptp(corners)
+        floor = corners.min()+min(.38, spread*.5)-max(0, min(.04, .38-spread*.5))
+        houses[index] = (k, x, float(floor), z, angle)
 
 blend_plots()
 h[block] = 0
@@ -665,6 +680,15 @@ def grow(where, density, names, road=6.0, sizes=(.8, 1.25), low=False):
         x, z = gx[j, i]+rnd.uniform(-2.4, 2.4), gz[j, i]+rnd.uniform(-2.4, 2.4)
         if full[int((z-Z0)/5), int((x-X0)/5)] or (not low and taken[int((z-Z0)/5)-1:int((z-Z0)/5)+2, int((x-X0)/5)-1:int((x-X0)/5)+2].any()): continue
         done[j, i] = True; things.append((N[names[rnd.integers(len(names))]], x, float(height(x, z))-.06, z, rnd.random()*6.28, rnd.uniform(*sizes)))
+for x, z in courts:
+    j, i = round((z-Z0)/STEP), round((x-X0)/STEP)
+    if free[j,i] and any_road[j,i]>10 and claim(x,z,9,9,0):
+        s[j-1:j+2,i-1:i+2] = S['grass']
+        things.append((N['Neem'], x, float(height(x,z))-.05, z, 0, .85))
+        done[j,i] = True
+wall_edge = abs(np.hypot(gx-ox, gz-oz)-368)<9
+garden_edge = (blur(gardens.astype(float), 10)>.12)&~gardens
+grow((wall_edge|garden_edge)&old,.21,'Neem Palm Gulmohar',7,(.72,1.05))
 wild = green & ~built; J = s == S['jungle']
 grow((falls > 20) & (falls < 52) & (slope < 1), .38, 'Bracken Fern Hibiscus Boulder', 4, low=True)
 yard = (fort < 113) & (court > 18) & green
