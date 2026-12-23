@@ -116,15 +116,33 @@ def shop_house():
     h.solid(121, 711, 48, -14, 484); h.solid(188, 645, 392, -84, 0, 507); h.save()
 
 def sweet_shop():
-    h = Old('SweetShop', 'sweet_shop', 'buildings/sweet_shop.webp', .0092, (52, 292, 822, 760), (884, 292, 1484, 760), 436, 757, 1022, (1060, 360, 1300, 600), (560, 480), (58, 812, 453), reach=(54, 820, -134, 459)); g = h.g
+    h = Old('SweetShop', 'sweet_shop', 'buildings/sweet_shop.webp', .0092, (52, 292, 822, 760), (884, 292, 1484, 760), 436, 757, 1022, (1060, 360, 1300, 600), (560, 480), (58, 812, 453), detail=.85, reach=(54, 820, -134, 459)); g = h.g
     # Paint of the room: back wall without counter and side shelf, floor, wall over the opening.
     wall = evened(np.maximum(art(h, 550, 470, 584, 636), np.median(art(h, 550, 470, 584, 636), (0, 1))-.03)); room = art(h, 150, 440, 715, 737); room[:, 385:] = tiled(wall, 180)[np.r_[np.arange(166), np.arange(166)[::-1]][:297]]; room[104:, :385] = tiled(stacked(wall[60:], 193), 385); room[:104, :46] = tiled(stacked(wall[60:], 104), 46); room[:10] = room[10:20][::-1]
     spare(h, 'room', room, .7); spare(h, 'dark', tiled(stacked(wall, 170), 565), .4); spare(h, 'floor', stacked(tiled(art(h, 566, 690, 690, 733), 565), 190), .4); spare(h, 'plain', tiled(art(h, 1080, 420, 1360, 540), 754), .5)
     plaster, stone, wood = h.swatch(1060, 440, 1360, 600, 'side'), h.swatch(1030, 728, 1470, 752, 'side'), h.swatch(170, 641, 530, 647); strips = [(1024, 1474), (1474, 1172)]
+    # The rear threshold interrupts the plinth. Keep the leaf behind the two stone jambs.
+    far = picture('buildings/sweet_shop_back.webp')
+    spare(h, 'entry', far[452:758, 575:714], .78)
+    spare(h, 'vent', far[365:413, 134:181], 1)
+    stamp(h, far[452:758, 331:474], 574, 452, 716, 758, 'back')
+    for x in (157.5, 717.5):
+        stamp(h, far[362:418, int(x)+34:int(x)+88], int(x)-26, 362, int(x)+27, 418, 'back')
+        rings = [[h.at(874-x-22.5*math.cos(i*math.tau/16), 389+23.5*math.sin(i*math.tau/16), d)
+                  for i in range(16)] for d in (452.7, 459)]
+        vent = h.swatch(2, 16, 6, 32, 'vent')
+        h.m.loft(rings, lambda q, n: wear(h, 0, 0, 47, 48, 'vent')(q, n) if n.y > .9 else vent(q, n))
+    def entry(l, t, r, b, depth):
+        slab(h, 874-r, 874-l, t, b, 452.7, depth, stone, back=wear(h, l-575, t-452, r-575, b-452, 'entry'), skip='f')
+    entry(575, 452, 714, 472, 459)
+    entry(591, 472, 698, 737, 455)
+    for x in (581, 698): entry(x, 472, x+10, 737, 458)
+    entry(581, 737, 708, g, 459)
     # Piers, wall over the opening, back wall, plinth.
-    for a, b in ((58, 150), (715, 812)): slab(h, a, b, 320, 722.3, 0, 453, plaster, h.front, lambda q, n, a=a: h.side(q, n) if (n.x < 0) == (a == 58) else plaster(q, n), skip='tbu'); slab(h, a-4 if a == 58 else 704, 158 if a == 58 else b+5, 722, g, -33, 30, stone, h.front, h.side); slab(h, a-4 if a == 58 else a, b if a == 58 else b+5, 722, g, 30, 458, stone, None, h.side, skip='bf')
-    slab(h, 150, 715, 320, 440, .5, 170, wear(h, 2, 2, 563, 168, 'dark'), plaster, skip='lrbt'); slab(h, 150, 715, 722, g, 170, 458, stone, skip='lrbf'); slab(h, 58, 812, 320, 440, -1, .8, plaster, place(h, 'plain', 58, 320, 'x'), plaster, skip='bt'); slab(h, 150, 715, 737, g, -22, 170, stone, h.front, skip='lrb', top=place_floor(h, 'floor', 150, -22))
-    rear(h, 58, 812, 320, 722.3, 453, strips); rear(h, 54, 817, 722, g, 458, [(1000, 1480), (1480, 1200)])
+    for a, b in ((58, 150), (715, 812)): slab(h, a, b, 320, 722.3, 0, 453, plaster, h.front, lambda q, n, a=a: wear(h, 896, 322, 1334, 722, 'left')(q, n) if a == 58 and n.x < 0 else h.side(q, n) if a == 715 and n.x > 0 else plaster(q, n), skip='tbu'); slab(h, a-4 if a == 58 else 704, 158 if a == 58 else b+5, 722, g, -33, 30, stone, h.front, h.side); slab(h, a-4 if a == 58 else a, b if a == 58 else b+5, 722, g, 30, 458, stone, None, h.side, skip='bf')
+    slab(h, 150, 715, 320, 440, .5, 170, wear(h, 2, 2, 563, 168, 'dark'), plaster, skip='lrbt'); slab(h, 150, 715, 722, g, 170, 453, stone, skip='lrf'); slab(h, 58, 812, 320, 440, -1, .8, plaster, place(h, 'plain', 58, 320, 'x'), plaster, skip='bt'); slab(h, 150, 715, 737, g, -22, 170, stone, h.front, skip='b', top=place_floor(h, 'floor', 150, -22))
+    h.m.face([h.at(x, y, 453) for x, y in ((812, 722.3), (58, 722.3), (58, 320), (812, 320))], wear(h, 62, 323, 811, 724, 'back'), True); rear(h, 54, 150, 722, g, 458, strips); rear(h, 715, 817, 722, g, 458, strips)
+    for l, r in ((150, 166), (293, 715)): slab(h, l, r, 722, g, 452.7, 458, stone, back=h.back, skip='f')
     P = h.at; h.m.face([P(150, 737, 170), P(715, 737, 170), P(715, 440, 170), P(150, 440, 170)], place(h, 'room', 150, 440, 'x'), True)
     # The side shelf stands on the right inner wall, taken out of its perspective; the left one is plain.
     h.m.face([P(150.4, 737, 0), P(150.4, 737, 170), P(150.4, 440, 170), P(150.4, 440, 0)], wear(h, 2, 2, 168, 168, 'dark'), True)
@@ -139,7 +157,7 @@ def sweet_shop():
     h.section(167, 537, case, lambda q, n: h.front(q) if n.y < -.3 else wear(h, 170, 548, 530, 636)(q, n) if n.y > .5 else wood(q, n), wear(h, 455, 590, 528, 636))
     # Posts, brackets and awning.
     for a, b in ((122, 152), (712, 740)):
-        slab(h, a, b, 440, 722.3, -20, .3, wood, h.front, wear(h, 1003, 450, 1020, 720, 'side'), skip='btu'); h.section(a+5, b-5, [(-19.7, 440), (-96, 440), (-84, 452), (-62, 460), (-46, 478), (-36, 500), (-26, 522), (-19.7, 522)], h.swatch(96, 445, 130, 460), h.side)
+        slab(h, a, b, 440, 722.3, -20, .3, wood, h.front, wear(h, 1003, 450, 1020, 720, 'side'), skip='bu'); h.section(a+5, b-5, [(-19.7, 440), (-96, 440), (-84, 452), (-62, 460), (-46, 478), (-36, 500), (-26, 522), (-19.7, 522)], h.swatch(96, 445, 130, 460), h.side)
         o = [(152, 440), (216, 440), (200, 452), (178, 463), (165, 482), (158, 499), (152, 499)] if a == 122 else [(712, 440), (712, 499), (706, 499), (698, 482), (686, 463), (668, 452), (652, 440)]; both(h, [P(x, y, -8) for x, y in (o[::-1] if a == 122 else o[::-1])], h.front)
     awning(h, (90, 782, 324, -1), (58, 812, 404, -118, 440), 18, h.front, h.swatch(104, 340, 128, 398))
     for x, t in ((58, 90), (812, 782)): both(h, [P(x, 440, -122), P(x, 404, -118), P(t, 324, -1), P(x, 440, -1)], h.side)
