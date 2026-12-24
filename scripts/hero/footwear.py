@@ -47,7 +47,7 @@ def paint_profile(key,atlas,ground,profile,sole,top,grow):
     return uv
 
 
-def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profile_uv):
+def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profile_uv, drawing, profile):
     """Each section gives height, inside and outside, toe and heel in the side view."""
     for suffix,sign in [('L',1),('R',-1)]:
         foot,toes = 'Foot'+suffix,'Toes'+suffix
@@ -83,7 +83,40 @@ def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profil
                 for j in range(steps): face([a[j-1],a[j],b[j],b[j-1]])
             face(rings[-1])
 
-        if kind=='boot':
+        if kind in ('cloven','paw','bare'):
+            # Width of the leg, ball and toe fan from the front. Instep,
+            # contact patch and heel from the first profile.
+            split = kind=='cloven'
+            count = 2 if split else 5 if kind=='bare' else 4
+            def measure(h):
+                xs = np.flatnonzero(drawing[sole-max(h,1),cx:])
+                other = np.flatnonzero(drawing[sole-max(h,1),:cx])
+                if not len(xs): xs = cx-1-np.flatnonzero(drawing[sole-max(h,1),:cx])[::-1]
+                outside = (xs[-1]+(cx-other[0] if len(other) else xs[-1]))/2
+                inside = min(outside-18,xs[0])
+                low,high = profile[sole-max(h,1)]
+                return h, inside, outside, low, high
+            body = []
+            for height in [0,1,2,3,4,5,11,19,27,36,42,50,58,68,81,94,111]:
+                h,left,right,fore,heel = measure(height)
+                # The heel sits behind the toes, merging into the upper shaft.
+                depth = max(0,1-h/(39 if split else 30))
+                body.append((h,left+(right-left)*.08*depth,right-3*depth,fore+(heel-fore)*.34*depth,heel))
+            loft(body,10,.8)
+            for j in range(count):
+                toe = []
+                for h in ([0,1,2,3,6,15,24,32,40] if split else [0,1,2,4,11,19,25]):
+                    _,left,right,fore,heel = measure(h)
+                    step = (right-left)/count
+                    centre = left+(j+.5)*step
+                    half = step*(.48 if h<20 else .51)
+                    outer = min(1,h/4)
+                    far = fore
+                    if split and h>=2:
+                        far = min(fore,max(fore-17, bone(toes).y/scale+5))
+                    toe.append((h,centre-half,centre+half,far+outer*abs(j-(count-1)/2)*2,fore+(heel-fore)*.56))
+                loft(toe,6 if not split else 8,.69)
+        elif kind=='boot':
             # Rubber outsole, welt, one rounded cap, instep and laced shaft.
             loft([(0,81,140,-53,-22),(1,80,141,-56,-16),(2.25,76,145,-67,-11),
                   (3,74,149,-70,51),(6,73,153,-80,67),(14,72,154,-99,70),

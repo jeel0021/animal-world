@@ -18,6 +18,7 @@ spec={
 
 PAIRS = [('pan_shop','juice_stall'), ('dhaba','cafe'), ('pizza_shop','burger_shop')]
 VIEWS = 'frbltu'
+DHABA_BRICK = ('b',70,610,142,619)
 
 def crops(names):
     result = {}
@@ -53,6 +54,8 @@ class Shop(House):
 
     def uv(self,v,x,y):
         if not self.A: return (0,0)
+        if v=='oven':
+            return self.A.uv('dhaba_oven',x,y)
         l,t,r,b = self.rects[VIEWS.index(v)]
         key = self.folder+v
         a,c,e,f = self.A.at[key][4:]
@@ -106,6 +109,11 @@ class Shop(House):
                 return self.paint(('b',665,391,695,426))(q,n)
             if axis[0] and abs(n.x)>.95:
                 return [self.uv(v,(l+r)/2+(a.y-y)*(r-l)/(2*radius),(t+b)/2-(a.z-z)*(b-t)/(2*radius)) for a in q]
+            if v=='oven':
+                if n.y<-.46:
+                    return [self.uv(v,(l+r)/2+(a.x-x)*(r-l)/(2*radius),
+                                    b-(a.z-z)*(b-t)/height) for a in q]
+                return self.paint(('f',154,240,273,249))(q,n)
             if abs(n.dot(V(axis)))>.57 or self.folder=='cafe' or axis[0] or (self.folder=='pizza_shop' and count==7):
                 return self.paint(p)(q,n)
             return [self.uv(v,(l+r)/2+(a.x-x if axis[2] and abs(n.y)>.7 else a.y-y)*(r-l)/(2*radius),
@@ -142,7 +150,7 @@ class Shop(House):
         wood = ('r',624,101,800,375)
         trim = ('f',85,539,177,553)
         plank = ('u',534,1407,794,1454)
-        self.places((0,1.05,.23),(0,.2,.21))
+        self.places((0,1.01,.23),(0,-.44,0))
         if not self.far:
             for x in (-1,.5):
                 self.solid(x,x+.5,-2.78,1.53,1.625,-.22)
@@ -163,8 +171,8 @@ class Shop(House):
                     z = 1+j*.32
                     self.m.face([(x,1.515,z),(x+.64,1.515,z),(x+.64,1.515,z+.32),(x,1.515,z+.32)],
                                 self.paint(wood,f=('f',a,t,b,u)))
-        B(0,.37,.22,1.96,.34,.69,wood,True,f=('f',79,416,436,536))
-        B(0,.34,.89,2.01,.4,.057,plank,f=('f',72,404,443,413))
+        B(0,.37 if self.far else .19,.22,1.96,.34,.69,wood,True,f=('f',79,416,436,536))
+        B(0,.34 if self.far else .16,.89,2.01,.4,.057,plank,f=('f',72,404,443,413))
         if self.far:
             B(0,.39,.94,1.89,.02,1.25,wood,f=('f',79,173,434,402))
             return
@@ -185,10 +193,10 @@ class Shop(House):
             self.m.tube([(x,.41,1.95),(x,.41,2.2)],.005,3,self.paint(plank),False)
         for i in range(3):
             x=90+42*i
-            self.pot(-.77+.222*i,.505,.947,[(0,.097),(.259,.097),(.326,.076)],('f',x,342,x+34,400),7)
+            self.pot(-.77+.222*i,.325,.947,[(0,.097),(.259,.097),(.326,.076)],('f',x,342,x+34,400),7)
         for x,h,l in [(.61,.266,351),(.823,.21,396)]:
-            self.pot(x,.5,.947,[(0,.066),(h*.54,.101),(h*.82,.065),(h,.085)],('f',l,355,l+28,399),7)
-        self.pot(.297,.5,.947,[(0,.15),(.035,.18),(.105,.057)],('f',277,379,349,401),5)
+            self.pot(x,.32,.947,[(0,.066),(h*.54,.101),(h*.82,.065),(h,.085)],('f',l,355,l+28,399),7)
+        self.pot(.297,.32,.947,[(0,.15),(.035,.18),(.105,.057)],('f',277,379,349,401),5)
         self.rod((0,.32,1.99),(0,.32,2.2),.012,plank)
         self.pot(0,.32,1.86,[(0,.032),(.055,.047),(.063,.156),(.145,.052)],('f',235,202,282,228),7)
 
@@ -199,7 +207,7 @@ class Shop(House):
         metal = ('f',58,171,68,284)
         wood = ('u',1069,748,1221,757)
         steel = ('f',178,189,198,214)
-        self.places((-2,6.77,.2),(-2,5.22,.2))
+        self.places((-1.78,6.43,.2),(-1.78,4.76,.2))
         B(0,.45,0,13.56,7.08,.2,stone,True,f=('f',51,312,848,321),b=('b',54,625,837,635))
         B(0,7.22,.18,13.26,.3,3.62,clay,True,b=('b',57,465,837,623))
         if not self.far:
@@ -236,11 +244,12 @@ class Shop(House):
         for x in (-4.5,-2.92,3.55,2.14):
             panel = ('f',167,176,254,229) if x in (-4.5,2.14) else ('f',618,175,697,225)
             B(x,6.91,1.22,1.51,.33,1.46,wood,f=panel)
+        # The rear elevation has clean courses of brick clear of the tableware.
         for x,w in ((-3.02,4.29),(3.28,3.4)):
-            B(x,5.82,.2,w,.73,1.07,('f',157,239,302,253),True)
-            B(x,5.78,1.23,w+.08,.81,.08,wood)
-        B(-.18,5.86,.2,1.38,1.38,1.08,('f',409,235,462,254),True)
-        self.pot(-.18,6.52,1.27,[(0,.66),(.42,.52),(.65,.31),(.66,.23)],('f',400,197,475,230),10)
+            B(x,5.24,.2,w,.73,1.07,DHABA_BRICK,True)
+            B(x,5.2,1.23,w+.08,.81,.08,wood)
+        B(-.18,5.28,.2,1.38,1.38,1.08,DHABA_BRICK,True)
+        self.pot(-.18,5.94,1.27,[(0,.66),(.42,.52),(.65,.31),(.66,.23)],('oven',338,531,405,561),10)
         B(5.74,5.92,.2,1,1.05,.62,stone,True)
         self.pot(5.74,6.44,.82,[(0,.33),(.14,.39),(.78,.39),(.91,.25),(.96,.29)],('r',1360,203,1400,265),9)
         for x in (-5.19,-2.99):
@@ -263,7 +272,7 @@ class Shop(House):
         red = ('f',128,514,184,529)
         steel = ('f',307,392,326,420)
         yellow = ('t',137,1348,164,1387)
-        self.places((0,1.45,0),(0,.15,0))
+        self.places((0,1.45,0),(0,-.06,0))
         # A pitched tent with its own lining and valance.
         rim = [(-1.5,.32),(1.5,.32),(1.5,2.2),(-1.5,2.2)]
         def fabric(q,n):
@@ -392,7 +401,7 @@ class Shop(House):
         stone = ('t',293,761,618,904)
         brick = ('b',647,571,716,658)
         yellow = ('f',649,279,672,285)
-        self.places((-1.74,1.455,0),(-1.74,.11,0))
+        self.places((-1.74,1.455,0),(-1.74,-.22,0))
         if self.far:
             B(-.25,.78,0,7.24,3.31,2.5,red,f=('f',160,135,727,324),r=('r',1081,135,1326,324),
               l=('l',1015,472,1256,658),b=('b',167,474,630,659))
@@ -545,6 +554,11 @@ def painted_atlas(pair,signs=None):
             iy = lambda u: y+round((u-T)*(c-y)/(D-T))
             if path not in sources: sources[path] = picture(path)
             patch = sources[path][iy(t):iy(b),ix(l):ix(r)]
+            brick = key==('dhaba',*DHABA_BRICK)
+            if brick:
+                # Stagger the joints on alternating courses.
+                patch = np.concatenate([np.roll(row,shift,axis=1) for row,shift in
+                                        ((patch,0),(patch[:,::-1],9),(patch,24),(patch[:,::-1],32))])
             if key[0]=='cafe' and v=='t' and l==209:
                 # Continue each stripe across the awning without repeating the hem.
                 patch = np.concatenate((patch[5:-5],patch[-6:4:-1]))
@@ -552,8 +566,12 @@ def painted_atlas(pair,signs=None):
                 patch = patch.transpose(1,0,2)
             rows,cols = patch.shape[:2]
             rgb = np.tile(patch,(1+height//rows,1+width//cols,1))[:height,:width]
-            data[key] = (rgb,0,0,width,height,1)
+            weight = 2.4 if brick else 1
+            data[key] = (rgb,0,0,width,height,weight)
             masks[key] = np.abs(rgb-.5).max(2)>.055
+    if 'dhaba' in pair:
+        # Reserve the original resolution of the soot-blackened oven mouth.
+        data['dhaba_oven'] = ('buildings/dhaba.webp',335,527,409,564,2.4)
     atlas = Atlas(data,masks=masks)
     for name,paint in (signs or {}).items():
         panel = sign_panel(atlas,name)

@@ -7,7 +7,13 @@ from mathutils import Vector as V
 root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero')); from specs import RIDES, SIZES
 size = Path(bpy.data.filepath).stem.split('_')[1]; hero = SIZES[size]; sc = bpy.context.scene; rig = bpy.data.objects['HeroRig']
 rig.hide_render = bpy.data.objects['RigProxy'].hide_render = True
-with bpy.data.libraries.load(str(root/f'blender/heroes/{hero}.blend')) as (s, d): d.objects = [hero]
+folder = 'heroes'
+if '--person' in sys.argv:
+    from build_person import PEOPLE
+    hero = sys.argv[sys.argv.index('--person')+1]
+    assert PEOPLE[hero]['size'] == size
+    folder = 'people'
+with bpy.data.libraries.load(str(root/f'blender/{folder}/{hero}.blend')) as (s, d): d.objects = [hero]
 h = d.objects[0]; sc.collection.objects.link(h); h.parent = rig
 for m in h.modifiers:
     if m.type == 'ARMATURE': m.object = rig
@@ -42,6 +48,9 @@ for job in sys.argv[-1].split():
     r.image_settings.file_format = 'WEBP' if port else 'PNG'; r.image_settings.color_mode = 'RGBA'; r.image_settings.quality = 100
     p, t, s = VIEW[view]; cam.location = p; look(cam, t); cam.data.ortho_scale = s
     if port and hero == 'Stag': cam.location.z += .1; cam.data.ortho_scale = .68   # room for the antlers
+    if port and folder == 'people':
+        top = max(v.co.z for v in h.data.vertices)
+        cam.data.ortho_scale = max(.44, (top-eye+.04)*2.05)
     for f in frames.split(','):
         fixture = obstacle(clip, int(f)); box.hide_render = not fixture
         if fixture:
