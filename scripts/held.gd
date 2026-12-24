@@ -3,9 +3,11 @@ extends SkeletonModifier3D
 ## attach(body.char_instance, body.current_char, "Briefcase") or "" to clear.
 
 const Grips := preload("res://scripts/held_poses.gd")
+const Things := preload("res://scripts/things.gd")
 const PATH := "res://assets/hand_bits/HandBits"
 static var _meshes: Dictionary = {}
 
+var contact: SkeletonModifier3D
 var _turns: Dictionary = {}
 var _socket: int
 var _offset: Transform3D
@@ -53,6 +55,14 @@ func carry(item: String, clip := "") -> void:
 	_name = item
 	_item.visible = false
 	_item.mesh = null
+	_palms.clear()
+	if item in ["CrateWood", "CrateFish"]:
+		_turns.clear()
+		_box_pose(get_skeleton())
+		_item.mesh = Things.mesh(item)
+		_item.material_override = preload("res://assets/mission_props/MissionProps.tres")
+		return
+	_item.material_override = preload("res://assets/hand_bits/HandBits.tres")
 	if not Grips.HOLDS[_who].has(item):
 		return
 	_pose(Grips.HOLDS[_who][item])
@@ -125,7 +135,10 @@ func _box_pose(skeleton: Skeleton3D) -> void:
 			if clip.track_get_type(track) != Animation.TYPE_ROTATION_3D:
 				continue
 			var bone := skeleton.find_bone(clip.track_get_path(track).get_concatenated_subnames())
-			if bone >= 0 and (bone == shoulder or skeleton.is_bone_parent_of(bone, shoulder)):
+			var parent := bone
+			while parent >= 0 and parent != shoulder:
+				parent = skeleton.get_bone_parent(parent)
+			if parent == shoulder:
 				_turns[bone] = clip.rotation_track_interpolate(track, 0.0)
 
 
@@ -138,6 +151,9 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if not _item.visible:
 		return
 	var skeleton := get_skeleton()
+	if animation == "drink_tea" and contact:
+		_item.transform = tea_pose(contact)
+		return
 	for index: int in _turns:
 		skeleton.set_bone_pose_rotation(index, _turns[index])
 	if _palms.is_empty():
@@ -148,3 +164,12 @@ func _process_modification_with_delta(_delta: float) -> void:
 		var across := (left - right).normalized()
 		var front := across.cross(skeleton.global_basis.inverse() * Vector3.UP).normalized()
 		_item.transform = Transform3D(Basis(across, front.cross(across), front), (left + right) * 0.5)
+
+
+# Follow the fingers during a sip.
+static func tea_pose(grip: SkeletonModifier3D) -> Transform3D:
+	var rig := grip.get_skeleton()
+	var index := rig.get_bone_global_pose(rig.find_bone("IndexR")).origin
+	var pinky := rig.get_bone_global_pose(rig.find_bone("PinkyR")).origin
+	var axis := (index - pinky).normalized()
+	return Transform3D(Basis(Quaternion(Vector3.UP, axis)), grip._fist("R") + axis * 0.006)

@@ -4,6 +4,8 @@ Updated 2026-12-24. Progress on the 47 pictures is in the [asset checklist](asse
 
 ## Working now
 
+- [District life](../world/district_life.gd) uses the same crowd pool for fishing banks, tents, farm work, truck bays, bus shelters and the fountain pavement. BuffaloCow, SheGoat and SheWolf join the street cast. LangurNurse staffs the medical store.
+
 - [Shop counters](../world/shops.gd) borrow keepers and customers from the street crowd. Eleven reusable counters cover the highest crowd setting. The nearest counter has a two-person line. Visitors stop to look in the mall windows. [Shop service](../world/shop_service.gd) passes the item on frame 16, then plays a bite or sip. Salon customers sit and stand before the picker opens for the player. Mechanics carry a wrench to a parked vehicle when the path is clear. Food and drinks restore health, Dress opens the hero picker, Repair cools the vehicle and improves grip for 20 seconds, Fuel boosts speed for 10 seconds and Heal restores full health. Only the dhaba, petrol pump and medical store stay open at night. New models need keeper and customer markers. The five existing shop types use local offsets.
 
 - [Missions](missions.md) has the list of 51 role jobs, four island jobs and two replayable park events. Each role uses its animal move. Start at a marigold column or from Phone → Missions. Points and completed jobs are saved.
