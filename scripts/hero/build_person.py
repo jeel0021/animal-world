@@ -162,6 +162,21 @@ def person(name):
         W, H_ = (int(q*k) for q in size[kind]); X = x0+(np.arange(W+4)-2+.5)/k-.5; Y = y0+(np.arange(H_+4)-2+.5)/k-.5; X = np.clip(X, 0, w-1.01); Y = np.clip(Y, 0, h-1.01)
         a, b = X.astype(int), Y.astype(int); u, v = (X-a)[None, :, None], (Y-b)[:, None, None]; g = lambda i, j: paint[np.ix_(b+j, a+i)]
         out = np.s_[ay-2:ay+H_+2, ax-2:ax+W+2]; atlas[out] = (g(0, 0)*(1-u)+g(1, 0)*u)*(1-v)+(g(0, 1)*(1-u)+g(1, 1)*u)*v; ground[out] = ~near[np.ix_(Y.round().astype(int), X.round().astype(int))]
+        if name == 'Peacock' and kind == 'body' and not f:
+            # The folded train is a separate mesh. Restore the cloth under
+            # it using paint from the matching front kurta and trousers.
+            dx = X[None,:]-cb
+            row = Y[:,None]
+            edge = np.interp(Y,[423,446,545,626,717,800,814],[21,52,58,56,42,14,0])[:,None]
+            covered = (row >= 428) & (row < 814) & (abs(dx)<edge)
+            trouser = cf + np.where(dx>=0,1,-1)*(48+abs(dx)*.24)
+            replacement = np.where(row < 602,cf-dx,trouser)
+            sx = np.rint(replacement).astype(int)
+            sy = np.rint(row).astype(int)
+            patch = paint[sy,sx]
+            blend_edge = np.clip((edge-abs(dx))/8,0,1)*covered
+            atlas[out] = atlas[out]*(1-blend_edge[...,None])+patch*blend_edge[...,None]
+            ground[out] &= ~(covered & near[sy,sx])
     def at(kind, f, x, y):
         """Atlas place of a front-picture point, seen from the front or from the back."""
         ax, ay, k, x0, y0 = REC[kind, f]; W, H_ = size[kind]; x = x if f else cb+cf-x
@@ -323,6 +338,16 @@ def person(name):
         if u > 21 and 8 < g < 62: v = mix('Thumb'+sg, 'Thumb2'+sg, (g-24)/16) if g > 16 else mix(hd, 'Thumb'+sg, (g-6)/10)
         elif g > 34: v = mix(hd, 'Middle'+sg, (g-34)/9) if g < 45 else mix('Middle'+sg, 'Middle2'+sg, (g-46)/10) if g < 58 else mix('Middle2'+sg, 'Middle3'+sg, (g-58)/10)
         return blend(b, v, a)
+    if name == 'Peacock':
+        original_body = place_body
+        def place_body(x, y, d, f):
+            p = original_body(x,y,d,f)
+            if not f and abs(x-cf)<114:
+                edge = ease(hem-56,hem,y)
+                roundness = ease(22,112,abs(x-cf))
+                p.y -= edge*(.018+.050*roundness)
+                p.z += edge*.027*roundness
+            return p
     piece(bm, 'body', place_body, weight_body, 27 if worn else 20, up=worn, down=True, tol=1.4, longest=34, end=hem)
     # ---- legs, and a wrapped cloth over them when there is one
     kz, az = bone('LowerLegL').z, bone('FootL').z

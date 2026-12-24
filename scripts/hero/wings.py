@@ -50,6 +50,20 @@ def plumage(name, label, street):
         keep = np.abs(part-bg).max(2)>.07
         cloth[:,x:x+width] = grow(part*keep[:,:,None],keep,24)
         mask[:,x:x+width] = ~keep
+    if train is not None:
+        u,v = np.meshgrid(np.linspace(-.5,.5,68),np.linspace(0,1,len(cloth)))
+        # The eye on the upper central feather in the display drawing.
+        # One coordinate system follows its shaft instead of the fan arc.
+        x = 179 + u*25 - 24*np.clip((.68-v)/.32,0,1)
+        y = 553 - 108*v
+        head = train[(y*sh/800).astype(int),(x*sw/800).astype(int)]
+        picked = np.abs(head-np.median(train[:8].reshape(-1,3),axis=0)).max(2)>.07
+        cloth[:,812:880] = grow(head*picked[:,:,None],picked,24)
+        mask[:,812:880] = ~picked
+        brown = cloth[:,64:132]
+        value = brown @ np.array([.24,.58,.18])
+        cloth[:,953:1021] = np.stack((value*1.03,value*.89,value*.72),axis=2)
+        mask[:,953:1021] = mask[:,64:132]
     for suffix,band in [('',cloth),('_MASK',np.repeat(mask[:,:,None],3,2))]:
         image = bpy.data.images[label+suffix]
         image.scale(1024,BODY)
@@ -99,6 +113,7 @@ def build(name, street=False):
         for l in f.loops: l[uv].uv.y = 1-(1-l[uv].uv.y)*BODY/1024
     targets = {}
     display_targets = {}
+    tuck_targets = {}
 
     def vertex(p,q,weights):
         v = bm.verts.new(p)
@@ -115,20 +130,13 @@ def build(name, street=False):
             for d,z in [(0,0),(.42,1),(1,0),(.42,-1)]:
                 p,q,weights=section(i/count,d,z,i)
                 vert = vertex(p,q,weights)
-                if tail and name in ('Peahen','Peacock'):
+                if tail and name == 'Peahen':
                     spread = 2*i/count - 1
-                    if name == 'Peacock':
-                        display_targets[vert] = base + V((
-                            spread*(.055+1.06*d),
-                            .025+(1.53-.72*spread**2)*d+z*.025,
-                            -.32*d,
-                        ))
-                    else:
-                        display_targets[vert] = base + V((
-                            spread*(.039+.54*d),
-                            -.01+.33*d+z*.018,
-                            (.78-.28*spread**2)*d,
-                        ))
+                    display_targets[vert] = base + V((
+                        spread*(.039+.54*d), -.01+.33*d+z*.018, (.78-.28*spread**2)*d,
+                    ))
+                elif tail and name == 'Peacock':
+                    tuck_targets[vert] = base + V((0,-.026,.026)) + (p-base)*.07
                 row.append((vert,i/count,d))
             rows.append(row)
         def face(points,under,cap=False):
@@ -181,7 +189,7 @@ def build(name, street=False):
             if name == "Peacock":
                 p = shoulder + axis*(length*(.04+.84*t)) + down*(.008+.028*d) + back*(.024+.012*z)
             return p,q,w
-        surface((4 if street else 26) if name == 'Peacock' else (6 if street else 30),wing,sign)
+        surface((4 if street else 20) if name == 'Peacock' else (6 if street else 30),wing,sign)
     base=bones['Tail0'].head_local
     def fan(t,d,z,i):
         x=2*t-1
@@ -196,12 +204,47 @@ def build(name, street=False):
         flight = base+V((across*(.034+.118*d),.027+1.06*d*length+.021*z,-.65*d*length))
         return folded,flight,mix('Tail0','Tail1',d*.26)
     if name == 'Peacock':
-        surface(7 if street else 23,train_section,1,True)
+        surface(5 if street else 9,train_section,1,True)
+        # The display plumes fold into the root of the compact train. Each
+        # plume has its own UV island in the open pose and a separate reverse.
+        arcs = [(4,.57),(6,.86),(8,1.24)] if street else [(5,.55),(7,.77),(9,1.01),(12,1.25)]
+        for layer,(number,radius) in enumerate(arcs):
+            step = math.radians(188)/number
+            for feather in range(number):
+                angle = (feather-(number-1)/2)*step + (step*.17 if layer%2 else 0)
+                length = radius*(1-.085*abs(math.sin(angle)))
+                width = 2*radius*math.sin(step/2)*1.03
+                along = V((math.sin(angle),math.cos(angle),0))
+                across = V((along.y,-along.x,0))
+                outline = [(0,.02),(-.5,.82),(-.32,.961),(.08,1.015),(.50,.874)]
+                for reverse in (False,True):
+                    vertices = []
+                    for u,v in outline:
+                        radial = length*v
+                        dish = .020*radial*radial-.032*abs(along.x)*radial
+                        depth = -.235*radial + dish + .029*layer + (-.0015 if reverse else .0015)
+                        point = base + along*(v*length) + across*(u*width) + V((0,.018,depth))
+                        folded = base + V((.001*(feather-number/2) + u*.013,
+                                           .028+v*.047 + layer*.004,
+                                           -.035-v*.055+(.001 if reverse else 0)))
+                        vert = vertex(folded,folded,{'Tail0':1})
+                        display_targets[vert] = point
+                        vertices.append((vert,u,v))
+                    for corners in ((0,1,4),(1,2,4),(2,3,4)):
+                        points = [vertices[i] for i in corners]
+                        if not reverse:
+                            points.reverse()
+                        face = bm.faces.new([v for v,_,_ in points])
+                        face.smooth = True
+                        for loop,(_,u,v) in zip(face.loops,points):
+                            x = (987 if reverse else 846) + 62*u
+                            loop[uv].uv = (x/1024,1-(BODY+7+204*v)/1024)
     else:
         surface((4 if name == 'Peahen' else 6) if street else 22,fan,1,True)
     bm.verts.index_update()
     opened = {v.index:q for v,q in targets.items()}
     displayed = {v.index:q for v,q in display_targets.items()}
+    tucked = {v.index:q for v,q in tuck_targets.items()}
     bm.to_mesh(me)
     bm.free()
     me.validate()
@@ -233,6 +276,11 @@ def build(name, street=False):
         fan_key.value = 0.0
         for index, point in displayed.items():
             fan_key.data[index].co = point
+    if tucked:
+        tuck_key = body.shape_key_add(name='TrainTuck',from_mix=False)
+        tuck_key.value = 0.0
+        for index, point in tucked.items():
+            tuck_key.data[index].co = point
     me.calc_loop_triangles()
     print('WINGS',label,len(me.loop_triangles),round(height,3),flush=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
