@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Play the real app on the emulator by touch and check the game's live state after every step.
-Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [outfits] [menus] [phone] [rate] [closing] [missions] [shops] [signals] [police] [soak]
+Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [flight] [outfits] [menus] [phone] [rate] [closing] [missions] [shops] [signals] [police] [soak]
 With no part named it runs them all except soak, the long one.
 Screenshots go to tmp/test_*.png. Look at them: this script cannot judge how things look."""
 import json, os, re, signal, subprocess, sys, time
@@ -219,6 +219,39 @@ def powers():
             check("Doe jumps high", max(q["at"][1] for q in seen) >= before[1] + 3, str([q["at"][1] for q in seen]))
         check(f"{title} needs a rest", min(q["charge"] for q in seen) < .7, str(seen[-1]["charge"]))
     tap("Phone"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
+
+def flight():
+    """All inputs come from the HUD. The first three fingers hold stick, climb and free look."""
+    on_foot()
+    tap("Phone"); tap("Hero"); tap("Women"); tap("Peahen"); tap("Play as Peahen")
+    expect("bird selected", hero="Peahen", power="Fly", screen="play")
+    if state()["first"]:
+        tap("Change view")
+    tap("Phone"); tap("Start"); tap("Close"); time.sleep(.6)
+    start = state()["at"]
+    tap("Fly")
+    wait_for("airborne", lambda q: q["at"][1] > start[1] + 1 and q["clip"].startswith("fly_"))
+    during("tap", *stick, *spot("Jump"), *free, "--hold-ms", "8500")
+    check("held jump climbs", state()["at"][1] > start[1] + 38, str(state()["at"]))
+    let_go("climb releases"); shot("flight_climb")
+    yaw = state()["yaw"]
+    pad = box("Move")
+    right = [str(round(pad["x"] + pad["width"] * .9)), str(round(pad["y"] + pad["height"] / 2))]
+    during("tap", *right, *free, "--hold-ms", "1250")
+    check("banked turn", abs((state()["yaw"] - yaw + 180) % 360 - 180) > 25, str(state()["yaw"]))
+    a = state()["at"]
+    seen = during("tap", *stick, *free, "--hold-ms", "20000")
+    b = state()["at"]
+    check("level glide for 20 s", "fly_glide" in clips(seen) and abs(a[1] - b[1]) <= 4 and
+          (b[0]-a[0])**2 + (b[2]-a[2])**2 > 200**2, str((a, b, clips(seen))))
+    shot("flight_glide")
+    during("pan", *free, "0", "320", "400")
+    seen = during("tap", *stick, *free, "--hold-ms", "1800")
+    check("dive", state()["at"][1] < b[1] - 10, str(state()["at"]))
+    wait_for("soft landing", lambda q: q["clip"] == "idle", 14)
+    shot("flight_landing"); let_go("flight controls released")
+    tap("Phone"); tap("Start"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
+    expect("back on foot", hero="Tiger", screen="play")
 
 def outfits():
     for name, cloth, look in (("Tiger", "Kurta", "TigerKurta"), ("Tigress", "Zip jacket", "TigressJacket")):   # new clothes load, walk, ride and stay
@@ -473,7 +506,7 @@ def soak():
             return
     check("memory stays level", used[-1]["TOTAL PSS"] < used[4]["TOTAL PSS"] * 1.1, str(used))
 
-parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
+parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, flight=flight, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
 for _ in range(60):   # right after a start the device tool may still see an old screen
     if '"Change view"' in run(DEVICE, "snapshot").stdout:
         break

@@ -36,7 +36,7 @@ function useGame() {
       return true;
     });
     return () => back.remove();
-  }, [state.screen, state.driving]);
+  }, [state.screen, state.driving, state.hero]);
   return {state:{...state, jobs}, insets, notice};
 }
 module.exports = useGame;

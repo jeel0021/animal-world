@@ -39,6 +39,16 @@
   "passed": true,
   "note": "background 0.00%, pulled 3.5%, leaning 0.0%, inwards 0.4%, open edge 0.72 m"
  },
+ "BirdMotion_Female": {
+  "mark": "aa4d3d0c971230e3",
+  "passed": true,
+  "note": "flight contacts and joint limits"
+ },
+ "BirdMotion_Male": {
+  "mark": "306096f1ddb78b13",
+  "passed": true,
+  "note": "flight contacts and joint limits"
+ },
  "BlueShed": {
   "mark": "997802730a7a5b1a",
   "passed": true,
@@ -250,32 +260,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.80 m, plain 0%"
  },
  "HeroMotion_Bear": {
-  "mark": "201c49d6a7938d39",
+  "mark": "67d57af709f7efe3",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Doe": {
-  "mark": "1f42faf8681361e6",
+  "mark": "d2a6510f7303bc1d",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Female": {
-  "mark": "a5172b86babc228e",
+  "mark": "831bd6f82f6ba60e",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Male": {
-  "mark": "daf5696796c91f9d",
+  "mark": "6502ce454403be73",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_SheBear": {
-  "mark": "085c962d66244114",
+  "mark": "157afed8429e77db",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Stag": {
-  "mark": "d62456887d53ee69",
+  "mark": "9d677e7e5f111706",
   "passed": true,
   "note": "touches every vehicle"
  },

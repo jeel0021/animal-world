@@ -467,6 +467,7 @@ func _on_enter_exit() -> void:
 		return
 	_take_from_police(near)
 	active_vehicle = near
+	player.flight.stop()
 	player.mount_vehicle(near, near.seat_driver, near.get_drive_anim())
 	near.set_driver_active(true)
 	cam_rig.set_target(near, near.data.view, 1.55, true)

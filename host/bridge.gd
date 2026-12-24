@@ -137,6 +137,7 @@ func _apply(bits: int) -> void:
 		world.player.move_input = Vector2(_axis(bits >> 20), _axis(bits >> 30))
 		world.player.guard_held = bool(bits & (1 << 40))
 		world.player.sprint_held = bool(bits & (1 << 41))
+		world.player.jump_held = bool(bits & (1 << 42))
 	if bits != last_controls:
 		last_controls = bits
 		host.call("publish", "input", str(bits))

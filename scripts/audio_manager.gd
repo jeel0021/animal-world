@@ -4,6 +4,7 @@ extends Node
 var _ambience: AudioStreamPlayer
 var _engine: AudioStreamPlayer
 var _rocket: AudioStreamPlayer
+var _wind: AudioStreamPlayer
 var _skid: AudioStreamPlayer
 var _sfx_pool: Array[AudioStreamPlayer] = []
 var _sfx_idx := 0
@@ -17,6 +18,7 @@ func _ready() -> void:
 	_ambience = _make_player(-12.0)
 	_engine = _make_player(-10.0)
 	_rocket = _make_player(-6.0)
+	_wind = _make_player(-30.0)
 	_skid = _make_player(-14.0)
 	for i in range(6):
 		_sfx_pool.append(_make_player(-6.0))
@@ -87,6 +89,19 @@ func set_weather(mood: String) -> void:
 		_ambience.volume_db = -11.0 if mood == "monsoon" else -16.0
 		_ambience.play()
 	_thunder_timer = randf_range(5.0, 12.0)
+
+
+## The soft hiss under the rain, pitched down as air rushes past the wings.
+func wind(speed: float) -> void:
+	if speed < 4.0:
+		_wind.stop()
+		return
+	if not _wind.playing:
+		_wind.stream = _streams.get("monsoon")
+		if _wind.stream != null:
+			_wind.play()
+	_wind.pitch_scale = 0.55 + speed * 0.012
+	_wind.volume_db = -38.0 + speed * 0.65
 
 
 func stop_vehicle() -> void:
