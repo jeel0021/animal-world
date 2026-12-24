@@ -3,6 +3,7 @@ extends Node3D
 ## Everything stands on a table of places. Things that never move are merged per 32 m cell, so a street costs few draws.
 ## North is -Z. A house stands at the middle of its front wall and looks along its yaw (0 is south, PI / 2 is east).
 
+const Island := preload("res://world/island.gd")
 const Roads := preload("res://world/old_roads.gd")
 const StuntPark := preload("res://world/stunt_park.gd")
 const Things := preload("res://scripts/things.gd")
@@ -27,8 +28,11 @@ const PEOPLE := [
 ## The police drive this loop, on the left side of the road.
 const PATROL: Array[Vector3] = [
 	Vector3(20.0, 0.1, -17.2), Vector3(-20.0, 0.1, -17.2), Vector3(-58.0, 0.1, -17.0), Vector3(-63.0, 0.1, -20.2), Vector3(-58.0, 0.1, -23.0),
-	Vector3(-20.0, 0.1, -22.6), Vector3(28.0, 0.1, -22.6), Vector3(35.6, 0.1, -27.0), Vector3(36.5, 0.1, -60.0), Vector3(36.5, 0.1, -100.0),
-	Vector3(40.0, 0.1, -106.0), Vector3(44.0, 0.1, -100.0), Vector3(44.3, 0.1, -60.0), Vector3(44.3, 0.1, -26.0), Vector3(43.6, 0.1, -20.0), Vector3(36.0, 0.1, -17.2)]
+	Vector3(-20.0, 0.1, -22.6), Vector3(28.0, 0.1, -22.6), Vector3(32.6, 0.1, -26.9), Vector3(36.5, 0.1, -31.0),
+	Vector3(36.5, 0.1, -60.0), Vector3(36.5, 0.1, -100.0), Vector3(40.0, 0.1, -106.0),
+	Vector3(44.0, 0.1, -100.0), Vector3(43.0, 0.1, -60.0), Vector3(43.0, 0.1, -32.0),
+	Vector3(46.9, 0.1, -26.9), Vector3(49.8, 0.1, -20.0), Vector3(46.9, 0.1, -13.1),
+	Vector3(40.0, 0.1, -10.2), Vector3(33.1, 0.1, -13.1), Vector3(28.0, 0.1, -17.2)]
 const HALF := 150.0  ## the block ends here
 const CELL := 32.0
 const FAR := 330.0  ## the tea shop has no skyline substitute
@@ -63,7 +67,8 @@ func _ready() -> void:
 	_rnd.seed = 7
 	add_child(_body)
 	_patches.begin(Mesh.PRIMITIVE_TRIANGLES)
-	_ground()
+	if not Island.old_city_terrain:
+		_ground()
 	_square()
 	StuntPark.new().build(self, _body, _patches)
 	_bazaar()
@@ -193,6 +198,9 @@ func _main_road() -> void:
 	for i in 7:
 		_put(["StreetLamp", 33.85, 60.0 - i * 30.0, EAST])
 		_pole(Vector3(47.0, 0.0, 55.0 - i * 28.0), 0.0)
+	for spot in [["StreetLamp", 22.0, -10.0, EAST], ["StreetLamp", 60.0, -9.0, WEST],
+			["StreetLamp", 26.0, -127.0, EAST], ["StreetLamp", 54.0, -120.0, WEST]]:
+		_put(spot)
 	# Keep Main road clear, including loose props.
 	for spot in [["Barrier", 33.4, 44.0, EAST], ["Barrier", 33.4, 41.6, EAST], ["HandPump", 31.4, -28.4, 0.0], ["Bucket", 30.8, -27.8, 0.0], ["RoofTank", 28.0, -88.0, 0.0], ["BambooFrame", 31.6, -83.0, EAST]]:
 		_put(spot)
@@ -295,7 +303,9 @@ func _put(spot: Array) -> void:
 	var size: float = spot[5] if spot.size() > 5 else 1.0
 	var at := Vector3(spot[1], spot[4] if spot.size() > 4 else 0.0, spot[2])
 	var base := at + Basis(Vector3.UP, spot[3]) * Vector3(0, 0, -0.79 if thing == "StreetLamp" else 0.0)
-	var floor_y := Roads.foot(base.x, base.z)
+	if _on_circle(base):
+		return
+	var floor_y := maxf(Roads.foot(base.x, base.z), Island.height(base.x, base.z))
 	at.y += floor_y
 	var place := Transform3D(Basis(Vector3.UP, spot[3]).scaled(Vector3.ONE * size if thing != "Hump" else Vector3(size, 1.0, 1.0)), at)
 	var key := [Things.set_of(thing), floori(at.x / CELL), floori(at.z / CELL), _seen_from(thing)]
@@ -318,9 +328,16 @@ func _put(spot: Array) -> void:
 		lamps.append(place * Vector3(0.0, 5.49, 0.72))
 
 
+static func _on_circle(at: Vector3) -> bool:
+	var point := Vector2(at.x, at.z)
+	return point.distance_to(Vector2(40, -20)) < 12.7 or point.distance_to(Vector2(40, -117)) < 11.4
+
+
 func _pole(at: Vector3, yaw: float) -> void:
+	if _on_circle(at):
+		return
 	_put(["PowerPole", at.x, at.z, yaw])
-	at.y += Roads.foot(at.x, at.z)
+	at.y += maxf(Roads.foot(at.x, at.z), Island.height(at.x, at.z))
 	for arm in [-0.75, 0.75]:
 		_wires.append(at + Vector3(arm, 7.75, 0.0))
 

@@ -1,7 +1,7 @@
 """Audit exported road geometry. Also runs the terrain and building checks in relief.py."""
 from itertools import combinations
 import numpy as np
-from network import length, radii, radius
+from network import length, radii, radius, road_half
 from streets import data,roads
 from details import PLANTS
 
@@ -79,15 +79,10 @@ def check_lanes():
             gap=q[:,None,:]-a[:-1]
             t=np.clip((gap*d).sum(2)/np.maximum((d*d).sum(1),1e-8),0,1)
             clearance=min(clearance,np.linalg.norm(gap-d*t[:,:,None],axis=2).min())
-    main = [p for lane,p in zip(data['lanes'],lines) if lane['road']=='north_south'
-            and p[:,2].min()<-150 and p[:,2].max()>150]
-    assert len(main)==2
+    main = [p for lane,p in zip(data['lanes'],lines) if lane['road']=='north_south']
+    assert len(main)>=6
     for p in main:
-        block = p[abs(p[:,2])<=150]
-        sign = np.sign(block[-1,2]-block[0,2])
-        offset = (block[:,0]-40)*sign
-        assert np.all(abs(offset-(2+np.clip((150-abs(block[:,2]))/20,0,1)))<.1)
-        assert np.all(abs(block[:,1]-.02)<.001)
+        assert np.all(abs(p[abs(p[:,2])<145,1]-.02)<.001)
     assert clearance>1.2,clearance
     print('Traffic lanes',len(lines),'kerb clearance',clearance,'Low triangles',cost,'draws',calls)
 
@@ -101,7 +96,7 @@ def check_block_mesh():
     assert 'ERROR:' not in result.stderr, result.stderr
     rows = next(row for row in result.stdout.splitlines() if row.startswith('BLOCK '))
     mesh = np.array(json.loads(rows[6:])).reshape(-1,3,7)
-    assert len(mesh) <= 600, len(mesh)
+    assert len(mesh) <= 900, len(mesh)
     # Each row stores position, road UV in metres, width and shader surface.
     def sample(x,z):
         a,b,c = mesh.transpose(1,0,2)
@@ -116,39 +111,21 @@ def check_block_mesh():
         points = (a+u[:,None]*v+t[:,None]*w)[hit]
         assert np.allclose(points,points[0],atol=.001), ('overlapping surfaces',x,z)
         return points[0]
-    assert sample(40,-20)[6] == 8
-    for x,z in ((0,-25),(0,-15),(33,-7)):
-        # There must be no raised bank through a square or lane mouth.
-        xyz = mesh[mesh[:,0,6]==32,:,:3]
-        lo,hi = xyz.min(1),xyz.max(1)
-        assert not ((lo[:,0]<=x)&(hi[:,0]>=x)&(lo[:,2]<=z)&(hi[:,2]>=z)).any()
-    for name,main,centre,radius in [('north_south',True,-20,4),('west_east',False,40,6)]:
-        road,line = next(pair for pair in roads if pair[0]['name']==name)
-        def at(s,d):
-            return sample(40-d,s) if main else sample(s,-20+d)
-        first,last = min(road['skip']),max(road['skip'])
-        for k in (first,last):
-            s = float(np.float32(line[k,int(main)]))
-            assert np.allclose(at(s,1.1)[1:], [.02,s if main else -18.9,1.1,k*data['gap'],8,0],atol=.001)
-        for side,kind in [(-1,34),(1,33)]:
-            for along in (.5,2,3.34):
-                row = at(centre+side*(radius+along),side*1.3)
-                assert row[6]==kind and abs(row[4]-(along if side>0 else 4-along))<.001
-        for s in np.arange(-144.75,145,.5):
-            gap = abs(s-centre)-radius
-            half = 6-2*np.clip((abs(s)-126)/18,0,1) if main else 4
-            if gap>8:
-                for offset in (0,half-.55,.5*half):
-                    row = at(s,offset)
-                    assert np.allclose(row[[1,3,5,6]],[.02,offset,2*half,0],atol=.001), (name,s,row)
-            if gap<4.1: continue
-            for side in (-1,1):
-                if main and side==1 and -11.5<s<-2.5: continue
-                if not main and abs(s)<(23.5 if side==1 else 7.9): continue
-                for out,kind in ((.2,32),(.8,10)):
-                    row = at(s,side*(half+out))
-                    assert row[6]==kind and abs(row[1]-.14)<.001, (name,s,side,row)
-    print('Old City painted roads, four zebras, tapered joins and raised kerbs:',len(mesh),'triangles, one draw')
+    # The hand-built ribbons terminate at the new circle mouths.
+    for x,z in ((40,-20),(40,-117)):
+        xy = mesh[:,:,[0,2]]
+        assert not np.any(np.max(np.linalg.norm(xy-[x,z],axis=2),axis=1)<8)
+    for x,z in ((0,-20),(40,52),(40,-80),(81,-20)):
+        assert sample(x,z)[6] in (42,43)
+    for name,line in roads:
+        if name['name'] not in ('north_south','west_east'): continue
+        for node in data['junctions']:
+            if max(map(abs,node['pos']))>=150 or node['radius']<12: continue
+            for road,i,side in node['arms']:
+                if road!=name['name']: continue
+                p = line[i]+(line[i+side]-line[i])*.45
+                assert sample(*p)[6]==43,(road,p)
+    print('Old City ribbons connect to the circle mouths with six zebras')
 
 def check_main_road():
     """Main road through the hand-built block has nothing standing on it."""
@@ -162,13 +139,19 @@ def check_main_road():
         return abs(x-40)>5+r or z < -60-r or z > 60+r
     for x,z in re.findall(r'_block\(Vector3\(([-.0-9]+), [-.0-9]+, ([-.0-9]+)\)',source): assert clear(float(x),float(z),4),(x,z)
     for x,z in old_city(): assert clear(x,z,.5),(x,z)
-    for _,x,_,z,_,_ in props: assert clear(x,z,1.5),(x,z)
+    for _,x,_,z,_,_ in props:
+        island = any(np.hypot(x-a,z-b)+1.5<.4*r for a,b,_,r in data['rounds'])
+        assert island or clear(x,z,1.5),(x,z)
     for k,x,_,z,yaw in houses:
         w,d,_ = data['sizes'][data['kinds'][int(k)]]
-        if yaw==0:
-            assert abs(x-40)>5+w/2 or z<-60 or z-d>60,(x,z)
-        else:
-            assert clear(x,z,np.hypot(w/2,d)),(x,z)
+        c,t = np.cos(yaw),np.sin(yaw)
+        dx,dz = x-t*d/2-40,z-c*d/2
+        # Separate the oriented roof footprint from the open traffic box.
+        gap = (abs(dx)>5+(abs(c)*w+abs(t)*d)/2 or
+               abs(dz)>60+(abs(t)*w+abs(c)*d)/2 or
+               abs(dx*c-dz*t)>w/2+5*abs(c)+60*abs(t) or
+               abs(dx*t+dz*c)>d/2+5*abs(t)+60*abs(c))
+        assert gap,(x,z)
     loose = source.split('func _loose()')[1].split('func _row')[0]
     for x,z in re.findall(r'\["\w+", ([-.0-9]+), ([-.0-9]+)\]',loose):
         assert clear(float(x),float(z),.7),(x,z)
@@ -477,7 +460,7 @@ def check():
             require(abs(p[i,1]-node['y'])<.001,'step',name,i)
             # Each trimmed ribbon must meet both ends of its kerb opening.
             t=(p[i+1]-p[i-1])[[0,2]]
-            offset=np.array([-t[1],t[0]])*widths[name]/(2*np.linalg.norm(t))
+            offset=np.array([-t[1],t[0]])*road_half(name,p[i,[0,2]],widths[name])/np.linalg.norm(t)
             for edge in (-offset,offset):
                 miss=np.linalg.norm(polygon-p[i,[0,2]]-edge,axis=1).min()
                 require(miss<.005,'gap at mouth',name,i,miss)

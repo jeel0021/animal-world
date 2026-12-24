@@ -76,6 +76,22 @@ static func _ribbon(island: Node3D, tool: SurfaceTool, road: Dictionary) -> void
 	var start := float(road.line[first * 5 + coord])
 	var finish := float(road.line[last * 5 + coord])
 	var cuts := [start, finish, centre - radius, centre + radius]
+	var circles := []
+	var stripes := []
+	for junction: Dictionary in island.data.junctions:
+		if junction.radius < 12 or absf(junction.pos[0]) > 150 or absf(junction.pos[1]) > 150:
+			continue
+		var mouths := []
+		for arm: Array in junction.arms:
+			if arm[0] != road.name:
+				continue
+			var along: float = road.line[int(arm[1]) * 5 + coord]
+			var exit_: float = along + 4.0 * arm[2]
+			mouths.append(along)
+			cuts.append_array([along, exit_])
+			stripes.append(Vector2(minf(along,exit_), maxf(along,exit_)))
+		if mouths.size() == 2:
+			circles.append(Vector2(mouths.min(), mouths.max()))
 	if main:
 		cuts.append_array([-144.0, -126.0, -96.0, -92.0, 30.0, 34.0, 126.0, 144.0])
 	for side: float in [-1.0, 1.0]:
@@ -90,13 +106,24 @@ static func _ribbon(island: Node3D, tool: SurfaceTool, road: Dictionary) -> void
 		var b: float = cuts[i]
 		var mid := (a + b) * 0.5
 		var distance := absf(mid - centre) - radius
+		if mid < start or mid > finish:
+			continue
+		var circle := false
+		for span: Vector2 in circles:
+			circle = circle or (mid > span.x and mid < span.y)
+		if circle:
+			continue
 		if not main and distance < 0:
 			continue  # only Main road fills the junction
-		var paint := 0.0
+		var paint := 42.0
 		if distance < 0 or (distance >= 4 and distance < 8):
 			paint = 8.0
-		elif distance < 4:
-			paint = 34.0 if mid < centre else 33.0
+		var stripe_start := 0.0
+		for span: Vector2 in stripes:
+			if mid >= span.x and mid < span.y:
+				paint = 43.0
+				stripe_start = span.x
+				break
 		var ends := []
 		for along: float in [a, b]:
 			var run := lerpf(first, last, inverse_lerp(start, finish, along)) * float(island.data.gap)
@@ -106,9 +133,9 @@ static func _ribbon(island: Node3D, tool: SurfaceTool, road: Dictionary) -> void
 			var end: Array = ends[k / 2]
 			var across: float = end[1] * (-1 if k % 2 == 0 else 1)
 			var uv := Vector2(across, end[2])
-			if paint >= 33:
+			if paint == 43.0:
 				# Road.gdshader reverses the four-metre interval for kind 34.
-				uv.y = end[3] - (centre - radius - 4 if mid < centre else centre + radius)
+				uv.y = end[3] - stripe_start
 			island._corner(tool, end[0] + normal * across, uv, Vector2(end[1] * 2, paint), Vector3.UP)
 		for side: float in [-1.0, 1.0]:
 			if rise(main, mid, side) == 0.0:

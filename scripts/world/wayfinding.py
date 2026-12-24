@@ -139,7 +139,7 @@ def fixtures(data,things,ground,houses):
     def sign(kind,r,i,side,rows=(),control=False):
         if not 0<=i<len(r.p) or (i in r.excluded and not control): return False
         if i in r.bridge and kind in ('DistanceBoard','PlaceBoard'): return False
-        if max(abs(r.p[i]))<151: return
+        if max(abs(r.p[i]))<151 and kind not in ("GiveWay","Roundabout"): return
         extra = []
         if kind=='HighwayGantry':
             p = r.p[i]

@@ -49,7 +49,7 @@ A ring highway joins every region. Two roads cross the middle. Every region has 
 - Buildings, vehicles and trees keep their model sizes. The stadium has 31 stands and a south entrance around an 87 m radius cricket ground. The airport has a 720 × 48 m runway and nine terminal sections.
 - Only the tile you are on and its neighbours load in full. Farther land is one simple low-detail island mesh plus the landmarks.
 - Each region shares one atlas and one kit of buildings and props.
-- Roads, ground height and water edges must match on every shared tile border.
+- Roads, ground height and water edges must match on every shared tile border. Villages, farms, woods and historic districts follow the existing contours with irregular clusters and curved lanes. The tower district can use blocks along curved roads.
 
 ## Regenerating and checking the island
 
@@ -155,7 +155,11 @@ The outer lip of each ring-road parking apron follows the shop pad. Its crown st
 
 The fishing village, beach and reservoir each have a boat, a canoe, a buoy and a jetty aligned to the shoreline. The larger eastern roundabout has a fountain. The farm roads carry village lamps and the runway lights stand outside the aircraft lanes.
 
-Old City roof footprints cover 65.3% of the circle inside the wall. Each terrace shares a foundation and collision box. The existing tiled façades merge by 96 m cell, use one atlas and hide scenery behind the masonry. The circular wall follows the street to the four gates. The temple forecourt, stepped well court, roads and stunt course remain open.
+Old City rooftops cover just over 60% of the circle inside the wall. Terraces share stone plinths and occlusion boxes. Pitched and flat roofs use the existing façade atlas and merge into 96 m cells. The underground edge of each plinth closes against the terrain.
+
+The Old City uses the same height grid for the square and the outer streets. The practice and stunt area, bazaar and main road entrances stay level. Four longer stone paths cross the quarters and ten shorter paths serve the courts, walls and buildings. Shallow treads follow the collision slope so wheels can use the path. The wells and small furniture sit back from the clear walking width.
+
+The paths join six circular road junctions through the main streets. The two central junctions have six zebra crossings on their approaches. Each roundabout uses the same asphalt outline for the road, collision and connecting traffic lanes.
 
 Three winding channels drain the wetland. Six shallow ponds sit on the outside of bends. Lotus mats grow in small groups away from the deep channel and mangroves gather on the higher silt banks. The village plots allow 225 m² per dwelling including shared yards.
 

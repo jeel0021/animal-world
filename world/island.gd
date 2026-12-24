@@ -123,10 +123,14 @@ func footpaths_near(at: Vector3, reach: float) -> Array[PackedVector3Array]:
 	return result
 
 
+static var old_city_terrain := false
+
+
 func _ready() -> void:
 	name = "Island"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	data = JSON.parse_string(FileAccess.get_file_as_string(PATH + "island.json"))
+	old_city_terrain = data.get("old_city_terrain", false)
 	origin = Vector2(data.origin[0], data.origin[1])
 	wide = int(data.size[0])
 	deep = int(data.size[1])
@@ -156,6 +160,7 @@ func _ready() -> void:
 		_lay(road)
 	_old_roads()
 	_roundabouts()
+	_city_walks()
 
 
 func _old_roads() -> void:
@@ -168,7 +173,7 @@ func _old_roads() -> void:
 
 ## Height of the ground, the same as drawn and as solid.
 static func height(x: float, z: float) -> float:
-	if absf(x) <= 150.0 and absf(z) <= 150.0:
+	if not old_city_terrain and absf(x) <= 150.0 and absf(z) <= 150.0:
 		return 0.0
 	var u := clampf((x - origin.x) / step, 0.0, wide - 1.001)
 	var v := clampf((z - origin.y) / step, 0.0, deep - 1.001)
@@ -378,20 +383,28 @@ func _far_things() -> void:
 	_far_paint = ShaderMaterial.new()
 	_far_paint.shader = load(PATH + "FarHouse.gdshader")
 	_far_paint.set_shader_parameter("paint", load("res://assets/far_houses/FarHouses.webp"))
+	_far_paint.set_shader_parameter("stone", load(PATH + "Ground.jpg"))
 	var scene := (load("res://assets/far_houses/FarHouses.glb") as PackedScene).instantiate()
 	for part: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		_far_looks[str(part.name)] = part.mesh.surface_get_arrays(0)
 	scene.free()
 	_far_looks["stadium"] = _stand()
+	var plinth := _plain_box(Vector3(1, 1, 1))
+	var stone_uv: PackedVector2Array = plinth[Mesh.ARRAY_TEX_UV]
+	stone_uv.fill(Vector2(-2.0, 0))
+	plinth[Mesh.ARRAY_TEX_UV] = stone_uv
+	_far_looks["terrace_plinth"] = plinth
 	# Fit the tiled house to a unit plot once. Shared walls meet exactly,
 	# including the outside edge of each block and its collision box.
-	var bay_mesh: Array = _far_looks["tile_house_a"].duplicate()
-	var vertices: PackedVector3Array = bay_mesh[Mesh.ARRAY_VERTEX]
-	for j in vertices.size():
-		var v := vertices[j]
-		vertices[j] = Vector3(signf(v.x) * .5, v.y, clampf((v.z - .01) / 5.52, -1, 0))
-	bay_mesh[Mesh.ARRAY_VERTEX] = vertices
-	_far_looks["terrace_bay"] = bay_mesh
+	for pair: Array in [["terrace_bay","tile_house_a"],["terrace_flat","shop_house"]]:
+		var bay_mesh: Array = _far_looks[pair[1]].duplicate()
+		var vertices: PackedVector3Array = bay_mesh[Mesh.ARRAY_VERTEX]
+		var back := 5.52 if pair[0] == "terrace_bay" else 4.22
+		for j in vertices.size():
+			var v := vertices[j]
+			vertices[j] = Vector3(signf(v.x) * .5, v.y, clampf((v.z - .01) / back, -1, 0))
+		bay_mesh[Mesh.ARRAY_VERTEX] = vertices
+		_far_looks[pair[0]] = bay_mesh
 	var list := []
 	for i in int(data.houses):
 		var kind: String = data.kinds[int(_built[i * 5])]
@@ -407,13 +420,20 @@ func _far_things() -> void:
 					for column in columns:
 						var shift := Vector3((column + .5) * w - size[0] / 2.0, 0, -row * d)
 						var variation := posmod(i * 13 + row * 7 + column * 11, 9)
-						var height_scale := .95 + .05 * float(variation)
+						var height_scale := .62 + .11 * float(variation)
 						var shape := site.translated_local(shift).scaled_local(Vector3(w, height_scale, d))
 						if variation in [2, 5, 7]:
 							shape = shape.translated_local(Vector3(-.5, 0, -.5)).rotated_local(Vector3.UP, PI * .5)
 						elif row >= rows * .5:
 							shape = shape.translated_local(Vector3.FORWARD).rotated_local(Vector3.UP, PI)
-						list.append(["terrace_bay", shape])
+						# A continuous street can still step between doors.
+						# Use the sill side of each bay to find its floor.
+						var front := shape.origin
+						shape.origin.y = clampf(height(front.x, front.z) + .10, site.origin.y - 3.0, site.origin.y)
+						var base := site.translated_local(shift).scaled_local(Vector3(w, 8, d))
+						base.origin.y = shape.origin.y - 8.0
+						list.append(["terrace_plinth", base])
+						list.append(["terrace_flat" if variation in [0, 4, 8] else "terrace_bay", shape])
 			else:
 				list.append([kind, site])
 	join_far(list)
@@ -432,7 +452,7 @@ func join_far(list: Array) -> void:
 		var place_: Transform3D = list[i][1]
 		var at := place_.origin
 		var key := Vector2i(floori(at.x / 500.0), floori(at.z / 500.0))
-		if kind == "terrace_bay":
+		if kind.begins_with("terrace_"):
 			key = Vector2i(100 + floori(at.x / 96.0), floori(at.z / 96.0))
 		if not cells.has(key):
 			cells[key] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
@@ -450,7 +470,7 @@ func join_far(list: Array) -> void:
 		var tint := PackedColorArray()
 		tint.resize(count)
 		var shade := (Color.WHITE if look[Mesh.ARRAY_TEX_UV][0].x >= 0.0 else Color(COLORS.get(kind, "#c9a27a"))).darkened((i * 7 % 10) * 0.016)
-		if kind == "terrace_bay":
+		if kind in ["terrace_flat", "terrace_bay"]:
 			shade *= [Color("#ffcaa3"), Color("#f5ac8e"), Color("#ffe0bd"), Color("#d49075")][(i * 7 + i / 9) % 4]
 		shade.a = real_reach(kind) / 1000.0 if _made(kind) else 0.0
 		tint.fill(shade)
@@ -1013,7 +1033,7 @@ func _roundabouts() -> void:
 			var v := polygon[index]
 			if junction.radius >= 12:
 				var uv := v - Vector2(junction.pos[0], junction.pos[1])
-				_corner(tool, Vector3(v.x, h, v.y), uv, Vector2(junction.radius * .4, 39), Vector3.UP)
+				_corner(tool, Vector3(v.x, h, v.y), uv, Vector2(junction.radius * .4, 41 if Vector2(v.x - 32, v.y + 23).length() < 226 else 39), Vector3.UP)
 			else:
 				_corner(tool, Vector3(v.x, h, v.y), v, Vector2(0, 8), Vector3.UP)
 		if junction.radius >= 12:
@@ -1027,6 +1047,92 @@ func _roundabouts() -> void:
 				_strip(tool, ends, [r - 0.12, 0.0], [0.25, 0.55], 5.0, 1.0)
 	var part := _show(tool.commit(), _road)
 	_solid(part)
+
+
+## The sandstone surface lies over the terrain collision. Shallow
+## treads share its ramp so wheels and pedestrians have no hard riser.
+func _city_walks() -> void:
+	var walks: Array = data.get("city_walks", [])
+	if walks.is_empty():
+		return
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for index in walks.size():
+		var lane: Array = walks[index]
+		var run := 0.0
+		var previous := []
+		for i in range(0, lane.size(), 2):
+			var a := Vector2(lane[maxi(0, i - 2)], lane[maxi(0, i - 2) + 1])
+			var b := Vector2(lane[mini(lane.size() - 2, i + 2)], lane[mini(lane.size() - 2, i + 2) + 1])
+			var centre := Vector2(lane[i], lane[i + 1]) * .1
+			var normal := Vector2(-(b - a).y, (b - a).x).normalized()
+			var wide_ := (1.70 if index < 4 else 1.0) + .07 * sin(run * .073 + lane[0] * .1)
+			var edge := []
+			for side: float in [-1.0, 1.0]:
+				var p := centre + normal * wide_ * side
+				edge.append(Vector3(p.x, height(p.x,p.y) + .045, p.y))
+			if not previous.is_empty():
+				var mid: Vector3 = (edge[0] + edge[1]) * .5
+				var last: Vector3 = (previous[0] + previous[1]) * .5
+				var length := Vector2(mid.x - last.x, mid.z - last.z).length()
+				if absf(mid.y - last.y) > maxf(.06, length * .145):
+					_city_treads(tool, previous, edge, length)
+				else:
+					_city_paving(tool, previous, edge, run, length)
+				run += length
+			previous = edge
+	var part := _show(tool.commit(), _road)
+	part.visibility_range_end = 700.0
+
+
+func _city_paving(tool: SurfaceTool, from: Array, to: Array, run: float, length: float, drape := true) -> void:
+	# Sample across the path as well as along it. A wide strip with only
+	# corner heights can cut through the ground along a diagonal.
+	var curved := false
+	if drape:
+		for edge: Array in [[from[0],from[1]], [to[0],to[1]], [from[0],to[0]],
+				[from[1],to[1]], [from[0],to[1]]]:
+			var middle: Vector3 = (edge[0] + edge[1]) * .5
+			if absf(height(middle.x,middle.z) + .045 - middle.y) > .018:
+				curved = true
+				break
+	var rows := maxi(1, ceili(length / .55)) if curved else 1
+	var columns := 4 if curved else 1
+	for j in rows:
+		for i in columns:
+			for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN,
+					Vector2.RIGHT, Vector2.ONE, Vector2.DOWN]:
+				var u := (i + corner.x) / columns
+				var v := (j + corner.y) / rows
+				var a: Vector3 = from[0].lerp(from[1], u)
+				var b: Vector3 = to[0].lerp(to[1], u)
+				var p := a.lerp(b, v)
+				if drape:
+					p.y = height(p.x,p.z) + .045
+				_corner(tool, p, Vector2(2.0 * u, run + v * length), Vector2(2.0, 45.0), Vector3.UP)
+
+
+func _city_treads(tool: SurfaceTool, from: Array, to: Array, length: float) -> void:
+	var count := maxi(1, ceili(length / .45))
+	for i in count:
+		var ends := []
+		var ramp := []
+		for side in 2:
+			var a: Vector3 = from[side].lerp(to[side], float(i) / count)
+			var b: Vector3 = from[side].lerp(to[side], float(i + 1) / count)
+			var step_y := maxf(a.y, b.y)
+			# Keep the cap within 10 cm of the collision surface.
+			ramp.append([Vector3(a.x, minf(step_y, a.y + .1), a.z),
+				Vector3(b.x, minf(step_y, b.y + .1), b.z)])
+			ends.append([a, b])
+		_city_paving(tool, [ramp[0][0], ramp[1][0]], [ramp[0][1], ramp[1][1]], 0.0, length / count, false)
+		var side_ := 0 if to[0].y > from[0].y else 1
+		var direction: Vector3 = to[0] - from[0]
+		direction.y = 0.0
+		var normal := direction.normalized() * (-1.0 if side_ == 0 else 1.0)
+		for k: int in [0, 1, 2, 1, 3, 2]:
+			var p: Vector3 = (ends if k < 2 else ramp)[k % 2][side_]
+			_corner(tool, p, Vector2(k % 2 * 2.0, p.y), Vector2(2.0, 44.0), normal)
 
 
 # ---------- around the player
@@ -1136,7 +1242,7 @@ func _prepare(tile: Vector2i) -> void:
 		for i in range(x0, x0 + side_cells):
 			var x := origin.x + i * step
 			var z := origin.y + j * step
-			if x >= -150.0 and x < 150.0 and z >= -150.0 and z < 150.0:
+			if not old_city_terrain and x >= -150.0 and x < 150.0 and z >= -150.0 and z < 150.0:
 				continue  # the finished block has its own ground
 			var at := j * wide + i
 			var a := Vector3(x, heights[at], z)
@@ -1379,9 +1485,10 @@ func _solids_of(what: String, size: float) -> Array:
 	if data.sizes.has(what):
 		var room: Array = data.sizes[what]
 		var box := BoxShape3D.new()
-		box.size = Vector3(room[0], room[2], room[1])
+		var footing := 8.0 if what.begins_with("terrace_") else 0.0
+		box.size = Vector3(room[0], room[2] + footing, room[1])
 		if what != "city_gate" and what != "fort_gate":
-			out.append([box, Transform3D(Basis.IDENTITY, Vector3(0.0, room[2] / 2.0, -room[1] / 2.0))])
+			out.append([box, Transform3D(Basis.IDENTITY, Vector3(0.0, (room[2] - footing) / 2.0, -room[1] / 2.0))])
 	elif what == "StoneLion":
 		var lion := BoxShape3D.new()
 		lion.size = Vector3(0.92, 2.0, 1.1)
