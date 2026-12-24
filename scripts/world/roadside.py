@@ -18,7 +18,7 @@ STALLS = {
 }
 DETAIL = {
     'Old City': 'PostBox PaanStall VegMat Bicycle CycleRickshaw Scooter BarberCorner ShoeRepair NoticeWall BrickPile',
-    'City': 'FootRail Bollard TreeGuard TwinBins CashBooth CableBox Hydrant',
+    'City': 'FootRail Bollard TreeGuard TwinBins HelpBooth CableBox Hydrant',
     'Industry': 'SandHeap PipeStack CementMixer CableBox Hydrant',
     'Port': 'PipeStack Bicycle BrickPile SandHeap',
     'Farms': 'BambooStack FirewoodPile Scarecrow CattleTrough DungCakes MudWall',
@@ -30,7 +30,7 @@ DETAIL = {
 # Small companions share the same patch of pavement as the main activity.
 GROUPS = {
     'Old City': ['PaanStall Bench Bicycle','BarberCorner Stool PostBox','VegMat Bucket Scooter','MudWall ShoeRepair','FruitStand BushPot'],
-    'City': ['BusStop Bench TwinBins','CashBooth Bicycle','NewsStand Planter','FootRail Scooter','TreeGuard Hydrant CableBox'],
+    'City': ['BusStop Bench TwinBins','HelpBooth Bicycle','NewsStand Planter','FootRail Scooter','TreeGuard Hydrant CableBox'],
     'Port': ['FishCrates LobsterBasket','MeshFence PipeStack','Bicycle WoodCrate','NoticeWall Bench','BrickPile SandHeap'],
     'Industry': ['BrickPile SandHeap CementMixer','MeshFence PipeStack','GasCage CableBox','TransformerBox Hydrant','Bicycle WoodCrate'],
     'Airport': ['QueuePost LuggageTrolley','WaitSeats TwinBins','FootRail Bicycle','BusStop Bench','Planter RoadSign'],
@@ -43,7 +43,7 @@ GROUPS = {
 TOWNS = ('City','Old City','Port','Industry','Airport')
 RANGES = dict(HighwayLamp=90,StreetLamp=90,PowerPole=90,TrafficLight=90,Billboard=150,
               Grass=35,Fern=35,Bracken=40,DryLeaves=30,WaterPot=40,WoodCrate=45)
-RADII = dict(CashBooth=1.6,CycleRickshaw=1.5,VegMat=1.5,PaanStall=1.3,CementMixer=1.4,
+RADII = dict(HelpBooth=1.6,CycleRickshaw=1.5,VegMat=1.5,PaanStall=1.3,CementMixer=1.4,
              Hydrant=.4,Bollard=.24,PostBox=.45,TreeStump=.55,StoneCairn=.5,Billboard=3.6,BusStop=2.25,Container=3.4,FoodTruck=3,Forklift=1.9,
              RoadSign=2.5,MeshFence=1.6,CrashBarrier=1.6,MossyLog=1.6,BullockCart=1.9,
              HighwayLamp=.35,StreetLamp=.4,Grass=.32,Fern=.42,Milestone=.35,

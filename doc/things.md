@@ -799,9 +799,9 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 |---|---|---:|
 | Bollard | 0.31, 0.85, 0.31 | 148 |
 | CableBox | 1.17, 1.24, 0.62 | 84 |
-| CashBooth | 2.28, 2.41, 1.97 | 72 |
 | CementMixer | 2.20, 1.49, 1.34 | 292 |
 | FootRail | 2.00, 1.19, 0.29 | 144 |
+| HelpBooth | 2.28, 2.41, 1.97 | 72 |
 | Hydrant | 0.58, 0.79, 0.37 | 144 |
 | PipeStack | 1.60, 1.39, 1.59 | 144 |
 | SandHeap | 2.00, 1.19, 1.35 | 140 |
