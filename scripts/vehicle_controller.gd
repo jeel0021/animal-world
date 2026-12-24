@@ -146,6 +146,11 @@ func _physics_process(delta: float) -> void:
 		top *= 1.62
 		_speed = move_toward(_speed, top, delta * 28.0)
 
+	# Keep cooling, fuel and service clocks running. A parked car only needs
+	# to recheck support at 10 Hz. Input, a push or a respawn wakes it now.
+	if not driven and not pursuit and is_on_floor() and _speed == 0.0 and _settling <= 0.0 and absf(_steer) < 0.001 and velocity.length_squared() < 0.000001:
+		if (Engine.get_physics_frames() + get_instance_id()) % 6 != 0:
+			return
 	var forward := -global_basis.z
 	var grounded := is_on_floor()
 	if grounded:
@@ -212,6 +217,8 @@ func _push_loose_things(forward: Vector3) -> void:
 
 
 func _move_parts(delta: float, turn: float) -> void:
+	if _speed == 0.0 and turn == 0.0 and _steer == 0.0:
+		return
 	_steer = lerpf(_steer, turn, minf(1.0, delta * 10.0))
 	for part: Node3D in _front:
 		part.rotation.y = _steer * data.steer
