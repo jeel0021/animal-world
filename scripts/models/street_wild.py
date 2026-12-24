@@ -35,7 +35,22 @@ def firewood(d):
         for j in range(4-row):
             x, z = 15.5+31*j+15.5*row, 13+25*row
             y = row*2+j%2
-            d.bar((x,y,z), (x,75-y,z), 18, sides=6)
+
+            def grain(pts, q):
+                if abs(q.y) > .8:
+                    return d.paint(pts,q)
+                if abs(q.z) > .7:
+                    # Each sloping facet samples its own half of one bark strip.
+                    key = 'T' if q.z > 0 else 'U'
+                    centre = (.18,.41,.64,.87)[j+row//2]
+                    return [d.uv(key, centre+(p.x-(x-62.5)*.01)*.62,
+                                 .5-p.y*1.17) for p in pts]
+                key = 'R' if q.x > 0 else 'L'
+                centre = (.82,.46,.16)[row]
+                return [d.uv(key, .5+p.y*(1 if q.x > 0 else -1),
+                             centre-(p.z-z*.01)*1.18) for p in pts]
+
+            d.bar((x,y,z), (x,75-y,z), 18, grain, sides=6)
 
 
 def trough(d):
@@ -73,11 +88,20 @@ def sign(d):
 
 
 def stump(d):
+    def bark(pts, q):
+        if q.z > .95:
+            return [d.uv('Cut', .41+p.x, .47-p.y*1.58) for p in pts]
+        # End grain in the elevation belongs on the cap, above the bark.
+        sides = [p.copy() for p in pts]
+        for p in sides:
+            p.z *= .84
+        return d.paint(sides,q)
+
     round_body(d, 12, [(42,33,-5,42,33),(42,33,16,35,28),
-                       (42,33,45,30,24),(42,33,64,28,22)], flutes=.12)
+                       (42,33,45,30,24),(42,33,64,28,22)], paint=bark, flutes=.12)
     d.m.loft([[d.p(x,y,z) for x,z in [(37,60),(53,60),(43,82),(33,78)]]
-              for y in (30,36)], flat=True)
-    d.bar((41,33,77),(82,33,97),3.5,sides=6)
+              for y in (30,36)], d.strip('F',.417,.25,.49,.343), flat=True)
+    d.bar((41,33,77),(82,33,97),3.5,d.strip('T',.53,.446,.95,.488),sides=6)
     for x,z in [(65,38),(67,34)]:
         round_body(d, 5, [(x,26,z-2,2,2),(x,26,z,6,4),(x,26,z+1,3,2)])
 
@@ -148,6 +172,21 @@ def atlas():
                 height,width = mask.shape
                 crops[name+key] = (rgb,0,0,width,height,1)
                 masks[name+key] = mask
+    # Keep the intact overhead view for the axe. On the separate stump cap,
+    # continue the growth rings under the axe with grain at the same radius.
+    rgb,_,_,w,h,_ = crops['TreeStumpT']
+    cut = rgb.copy()
+    v,u = np.indices((h,w))
+    x,y = u-.41*w,v-.47*h
+    covered = (x > -.09*w) & (abs(y)<.095*h) & (x<.31*w)
+    r = np.maximum(16,np.hypot(x,y))
+    theta = np.arctan2(y,x)
+    source = np.where(x>0,theta*.5+math.pi/2,math.pi)
+    sy = np.rint(.47*h+r*np.sin(source)).astype(int)
+    sx = np.rint(.41*w+r*np.cos(source)).astype(int)
+    cut[covered] = rgb[sy[covered],sx[covered]]
+    crops['TreeStumpCut'] = (cut,0,0,w,h,1)
+    masks['TreeStumpCut'] = masks['TreeStumpT']
     return RuralAtlas(crops,1024,masks=masks)
 
 
