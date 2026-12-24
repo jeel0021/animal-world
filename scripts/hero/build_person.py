@@ -20,13 +20,13 @@ PEOPLE = dict(
  Peahen=dict(shoe='slipper',pic='peahen', size='Female', cx=397, back=1272, arm=((474,215),(599,392)), aw=28, hem=[340], leg_grid=20, legs=(45,60,78), thick=.78, chest=2.42, head=(398,119,131,25), muzzle=(104,12,12,.074), eye=(21,86), nose=(102,8)),
  Macaque=dict(shoe='sandal',pic='macaque', size='Male', cx=391, back=1267, arm=((476,206),(611,398)), aw=36, hem=[365], legs=(49,77,103), thick=.72, head=(387,126,143,32), muzzle=(107,23,22,.049), eye=(15,67), nose=(94,8)),
  Nilgai=dict(shoe='hoof',pic='nilgai', size='Male', cx=381, back=1254, arm=((458,236),(603,423)), aw=31, hem=[400], legs=(44,67,87), thick=.78, head=(382,159,183,30), muzzle=(143,19,30,.106), eye=(20,108), nose=(142,11)),
- Buffalo=dict(grid=10,pic='buffalo_farmer', size='Bear', cx=403, back=1267, arm=((522, 232), (660, 420)), aw=46, hem=[402], legs=(60, 66, 90), thick=.80, chest=2.5, waist=-.08, join=.13, head=(398, 160, 184, 50), muzzle=(133, 36, 46, .13), eye=(34, 94), nose=(131, 24)),
- Fox=dict(pic='fox_shopkeeper', size='Female', cx=408, back=1256, arm=((490, 214), (612, 400)), aw=32, hem=[384], legs=(48, 59, 85), thick=.70, head=(407, 142, 149, 28), muzzle=(127, 21, 24, .105), eye=(22, 91), nose=(123, 9)),
- Goat=dict(pic='goat_driver', size='Male', cx=404, back=1262, arm=((500, 210), (646, 404)), aw=38, hem=[490], legs=(56, 72, 100), thick=.68, head=(403, 153, 162, 32), muzzle=(127, 28, 40, .12), eye=(37, 77), nose=(122, 14)),
- Langur=dict(pic='langur_chai', size='Male', cx=403, back=1266, arm=((502, 195), (650, 396)), aw=34, hem=[452, 764], legs=(46, 58, 84), thick=.68, head=(404, 126, 138, 38), muzzle=(93, 25, 24, .045), eye=(18, 62), nose=(84, 8), lungi=True),
- Lion=dict(pic='lion_police', size='Male', cx=413, back=1256, arm=((512, 208), (646, 408)), aw=40, tucked=True, hem=[380], legs=(56, 74, 100), thick=.68, head=(416, 157, 164, 40), muzzle=(112, 29, 30, .075), eye=(23, 69), nose=(100, 14), badge=(474, 210)),
- Lioness=dict(pic='lioness_police', size='Female', cx=414, back=1255, arm=((492, 204), (622, 396)), aw=32, tucked=True, hem=[354], legs=(50, 65, 95), thick=.70, head=(415, 121, 135, 26), muzzle=(107, 26, 27, .07), eye=(23, 66), nose=(98, 13), badge=(467, 207)),
- Wolf=dict(pic='wolf_goon', size='Male', cx=404, back=1263, arm=((498, 204), (650, 404)), aw=38, hem=[480], legs=(56, 74, 106), thick=.68, head=(405, 140, 153, 36), muzzle=(127, 22, 26, .115), eye=(22, 87), nose=(130, 10)))
+ Buffalo=dict(shoe='cloven',grid=13,pic='buffalo_farmer', size='Bear', cx=403, back=1267, arm=((522, 232), (664, 420)), aw=46, hem=[402], legs=(60, 66, 90), thick=.80, chest=2.5, waist=-.08, join=.13, head=(398, 160, 184, 50), muzzle=(133, 36, 46, .13), eye=(34, 94), nose=(131, 24)),
+ Fox=dict(shoe='paw',pic='fox_shopkeeper', size='Female', cx=408, back=1256, arm=((490, 214), (612, 400)), aw=32, hem=[384], legs=(48, 59, 85), thick=.70, head=(407, 142, 149, 28), muzzle=(127, 21, 24, .105), eye=(22, 91), nose=(123, 9)),
+ Goat=dict(shoe='cloven',pic='goat_driver', size='Male', cx=404, back=1262, arm=((500, 210), (646, 404)), aw=38, hem=[490], legs=(56, 72, 100), thick=.68, head=(403, 153, 162, 32), muzzle=(127, 28, 40, .12), eye=(37, 77), nose=(122, 14)),
+ Langur=dict(shoe='bare',pic='langur_chai', size='Male', cx=403, back=1266, arm=((502, 195), (650, 396)), aw=34, hem=[452, 764], legs=(46, 58, 84), thick=.68, head=(404, 126, 138, 38), muzzle=(93, 25, 24, .045), eye=(18, 62), nose=(84, 8), lungi=True),
+ Lion=dict(shoe='paw',pic='lion_police', size='Male', cx=413, back=1256, arm=((512, 208), (646, 408)), aw=40, tucked=True, hem=[380], legs=(56, 74, 100), thick=.68, head=(416, 157, 164, 40), muzzle=(112, 29, 30, .075), eye=(23, 69), nose=(100, 14), badge=(474, 210)),
+ Lioness=dict(shoe='paw',pic='lioness_police', size='Female', cx=414, back=1255, arm=((492, 204), (622, 396)), aw=32, tucked=True, hem=[354], legs=(50, 65, 95), thick=.70, head=(415, 121, 135, 26), muzzle=(107, 26, 27, .07), eye=(23, 66), nose=(98, 13), badge=(467, 207)),
+ Wolf=dict(shoe='paw',pic='wolf_goon', size='Male', cx=404, back=1263, arm=((498, 204), (650, 404)), aw=38, hem=[480], legs=(56, 74, 106), thick=.68, head=(405, 140, 153, 36), muzzle=(127, 22, 26, .115), eye=(22, 87), nose=(130, 10)))
 # New clothes for a hero: cloth from this picture, but the hero's own joints, head, hands, feet and tail. head: centre x, collar rows at the side and front, collar half width
 OUTFITS = dict(
  TigerKurta=dict(hero='Tiger', pic='tiger_kurta', size='Male', cx=415, back=1257, arm=((556, 203), (656, 386)), aw=48, hem=[570], legs=(62, 85, 97), thick=.72, chest=1.75, neck=50, head=(415, 134, 146, 50), end=843),
@@ -369,7 +369,7 @@ def person(name):
     if C.get('shoe'):
         from footwear import footwear, paint_profile
         profile_uv = paint_profile(C['pic'],atlas,ground,side,sole,np.flatnonzero(front.sum(1)>3)[0],grow)
-        footwear(C['shoe'],verts,wts,faces,uvs,at,cf,sole,s,bone,profile_uv)
+        footwear(C['shoe'],verts,wts,faces,uvs,at,cf,sole,s,bone,profile_uv,front,side)
     # ---- masks: R roughness, G metal, B occlusion
     rma = np.zeros((A, A, 3), np.float32); rma[...] = (.88, 0, 1); yy, xx = np.mgrid[:A, :A]
     def spot(kind, x, y, rx, ry, v): ax, ay, k, x0, y0 = REC[kind, 1]; t = ((xx-ax-(x-x0)*k)/(rx*k))**2+((yy-ay-(y-y0)*k)/(ry*k))**2 < 1; rma[t] = v
@@ -438,12 +438,14 @@ def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='peopl
         if C.get('shoe'):
             # Keep the flat contact patch and the silhouette of the sole bevel.
             flexible = ob.vertex_groups.new(name='AboveSole')
-            flexible.add([v.index for v in me.vertices if v.co.z>.018],1,'REPLACE')
+            flexible.add([v.index for v in me.vertices if v.co.z>(.225 if name in ("Buffalo","Wolf") else .018)],1,'REPLACE')
             dec.vertex_group = flexible.name
             dec.vertex_group_factor = 8
         bpy.ops.object.modifier_move_to_index(modifier=dec.name,index=0)
         bpy.ops.object.modifier_apply(modifier=dec.name)
         if C.get('shoe'): ob.vertex_groups.remove(ob.vertex_groups['AboveSole'])
+        if profile is not None and name in ('Buffalo','Wolf'):
+            finish_profile(ob, profile, sole, scale, C['head'][1])
         label = name+'Street'
         me.calc_loop_triangles()
         print('STREET',name,len(me.loop_triangles))
