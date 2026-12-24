@@ -370,7 +370,7 @@ func _stand() -> Array:
 func _far_things() -> void:
 	_far_paint = ShaderMaterial.new()
 	_far_paint.shader = load(PATH + "FarHouse.gdshader")
-	_far_paint.set_shader_parameter("paint", (load("res://assets/far_houses/FarHouses.tres") as StandardMaterial3D).albedo_texture)
+	_far_paint.set_shader_parameter("paint", load("res://assets/far_houses/FarHouses.webp"))
 	var scene := (load("res://assets/far_houses/FarHouses.glb") as PackedScene).instantiate()
 	for part: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		_far_looks[str(part.name)] = part.mesh.surface_get_arrays(0)
