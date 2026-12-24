@@ -134,6 +134,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 14.04 m"
  },
+ "FieldBits": {
+  "mark": "20199bcf69888dd7",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 37.21 m, plain 1%"
+ },
  "FishPier": {
   "mark": "53c7251b030ad10f",
   "passed": true,
