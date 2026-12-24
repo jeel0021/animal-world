@@ -15,7 +15,7 @@ Each hero is one surface with one material.
 
 `scripts/hero/rig.py` holds one bone layout for every hero, 77 bones: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each hero's spec.
 
-`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 86 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
+`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 93 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
 
 `fit.py` measures a new hero from its pictures, with Tiger or Tigress as the template. You give a few landmark rows and widths, as in `bear()` in `specs.py`.
 
@@ -34,6 +34,7 @@ The tail rests on the centre line. `tail_k` in the spec sets its length, so the 
 | Motorcycle loops | bike_trick_up (20), bike_trick_side (20), bike_cheer (20) |
 | Vehicles | enter_exit, drive_bike, drive_auto, drive_car, sit_passenger |
 | Guard and steps, looping | fight_idle (32), fight_forward, fight_back, fight_left, fight_right (10 each) |
+| Animal finishers | headbutt (20), claw_left and claw_right (18 each), back_kick (21), tail_sweep (23), wing_slap (19), spin_kick (23) |
 | Fighting | punch, punch_2, kick, block, dodge, hook (24), uppercut (28), heavy (34), parry (14), block_hit (12) |
 | Street gestures | look_around (72), laugh (48), angry (48), wait (96), stretch (72) |
 | Street loops | phone (72), clap (48), sit_bench (48), sweep (36), sell (60) |
@@ -42,6 +43,20 @@ The tail rests on the centre line. `tail_k` in the spec sets its length, so the 
 | Acting | emote_roar, emote_wave, talk, pickup |
 
 Lengths in parentheses count frames at 24 fps. Frame 0 is the starting pose. The last key of a loop repeats frame 0. The left hook lands at frame 9, the rear uppercut at 10 and the overhand at 16. Both ends of `block_hit` match frame 0 of `block`.
+
+The fourth attack after `punch`, `punch_2` and `hook` comes from `finisher` in `abilities.gd`. If an animal has an `alternate`, it switches after each fourth attack. Both players and bystanders can start the next blow seven frames after contact. A heavy attack still works independently.
+
+| Animal | First finisher and contact frame | Alternate and contact frame |
+|---|---|---|
+| Tiger, Tigress, Lion, Lioness, Bear, SheBear, Wolf | claw_left (8) | claw_right (8) |
+| Stag, Buffalo, Rhino, Goat | headbutt (10) | |
+| Nilgai | headbutt (10) | back_kick (10) |
+| Doe | back_kick (10) | |
+| Fox | back_kick (10) | tail_sweep (12) |
+| Langur, Macaque | tail_sweep (12) | spin_kick (12) |
+| Peahen | wing_slap (9) | |
+
+The motion checker compares the lead toe with its starting point and the sole with the ground on every finisher frame. It checks hand triangles against the other hand, torso, head, coat, legs and tail.
 
 The guarded steps face forward and stay in place. The foot on the side of travel moves first. The [AIBA coaching manual](https://www.iba.sport/wp-content/uploads/2018/07/AIBA-Coach-Regulations-Manual_WEB.pdf) shows the footwork and punches in sections 2.5.2 and 2.5.3. These clips are hand keyed. The bench seat is 0.45 m above the ground. The phone and broom are implied by the hand poses.
 
@@ -65,7 +80,7 @@ The packer removes scale and rest channels. A held pose different from rest need
 
 ## Playing the new moves
 
-- For `turn_180`, turn the character through half a circle during the clip. The skeleton only supplies the pivot and lean. The same root convention lets the controller own the start and skid distances.
+- The controller selects `run_start` and `turn_180` after moving the body. The clips supply the pivot and lean. Releasing the stick, walking or starting an action can interrupt either clip immediately.
 - Hold an object while walking with `upper.play(anim_player.get_animation("carry_box"), true)`. Call `upper.stop()` to release it. Use `pick_up` and `put_down` for the whole body. The original `pickup` is a separate clip.
 - To add gaze, insert the following after `skeleton.add_child(contact)` in `set_character`. Only the player runs the selection pass. It updates the nearest four visible people every 0.2 seconds. Winding up an attack or belonging to the `danger` group raises a character's priority. The layer runs during free movement and standing. It skips vehicle poses and actions. Eye rotation is only visible on models with weighted eyes.
 

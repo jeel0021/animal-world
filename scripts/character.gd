@@ -149,6 +149,13 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 		if watching == Vector3.ZERO:
 			lean = clampf(-turn / delta * _walk.length() * 0.012, -0.16, 0.16)  # into the curve
 	visual_root.rotation.z = lerpf(visual_root.rotation.z, lean, minf(1.0, delta * 8.0))
+	# Sample intent before acceleration, then dress the result after move_and_slide.
+	var transition := ""
+	if speed > 2.6 and is_on_floor() and not fleeing and watching == Vector3.ZERO and gait == "":
+		if _walk.length() < 0.3 and _current_anim == rest_clip:
+			transition = "run_start"
+		elif _walk.length() > 2.6 and _walk.normalized().dot(dir) < -0.8:
+			transition = "turn_180"
 	_walk = _walk.move_toward(dir * speed, delta * agility * (PICK_UP if speed > _walk.length() else SLOW_DOWN))
 	var push := reactions.shove()
 	velocity.x = _walk.x + push.x
@@ -164,7 +171,7 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 	if is_on_floor():
 		set_meta("ground", Plane(get_floor_normal(), global_position))
 	if reactions.rank == Reactions.Rank.FREE:
-		_play_movement()
+		_play_movement(transition, speed)
 
 
 func _land(falling: float, speed: float) -> void:
@@ -184,13 +191,19 @@ func landed_from_climb(speed: Vector3) -> void:
 	set_meta("ground", Plane(Vector3.UP, global_position))
 
 
-func _play_movement() -> void:
+func _play_movement(transition: String, requested: float) -> void:
 	var speed := _walk.length()
 	if gait != "":
 		_play_anim(gait)
 	elif not is_on_floor():
 		if velocity.y < -0.5:
 			_play_anim("leap_air" if _walk.length() > 3.0 else "jump_air")
+	elif requested > 2.6 and watching == Vector3.ZERO and not fleeing and (transition != "" or
+			(_current_anim in ["run_start", "turn_180"] and anim_player.is_playing())):
+		if transition != "":
+			_play_anim(transition, 0.05)
+		anim_player.speed_scale = 1.6
+		return
 	elif watching != Vector3.ZERO and speed > 0.3 and speed < 2.6:
 		_play_anim(_guarded_step())
 	elif speed > 5.6:
