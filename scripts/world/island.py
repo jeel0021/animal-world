@@ -697,6 +697,31 @@ for x, y, rad, style in VILLAGES:
     else:
         rural_walks.extend(complete)
     print('Village',x,y,style,'homes',len(previous),'curved lanes',len(complete))
+# Winding walking lanes through the Suryanagar blocks, laid before the
+# buildings so nothing stands on them. Four of them meet at a round court.
+round_court = W(728, 636)
+for lane in [
+        [(676,604),(687,622),(705,620),(717,632),(728,636)],
+        [(728,636),(743,626),(757,637),(772,624),(786,628),(797,616)],
+        [(728,636),(735,649),(724,660),(733,669),(730,680)],
+        [(664,664),(677,655),(692,662),(706,646),(728,636)],
+        [(757,637),(770,650),(786,646),(800,660),(822,656),(836,646)],
+        [(646,736),(638,752),(651,767),(640,786),(652,805),(645,822),(652,842)],
+        [(600,770),(613,778),(626,770),(640,786)]]:
+    knots = np.array([W(*q) for q in lane], float)
+    ends = np.vstack([2*knots[0]-knots[1], knots, 2*knots[-1]-knots[-2]])
+    curve = []
+    for a,b,c,e in zip(ends,ends[1:],ends[2:],ends[3:]):
+        t = np.linspace(0,1,max(2,round(np.linalg.norm(c-b)/3)),endpoint=False)[:,None]
+        curve.append(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-e)*t*t+(3*b-a-3*c+e)*t**3))
+    curve = np.vstack([*curve,knots[-1:]])
+    gap = any_road[np.rint((curve[:,1]-Z0)/STEP).astype(int),np.rint((curve[:,0]-X0)/STEP).astype(int)]
+    curve = curve[gap>2.5]   # the lane ends at the footpath of the street
+    rural_walks.append(curve)
+    for x,z in curve: claim(x,z,5,5,0,False)
+rural_walks[-1] = np.vstack([np.linspace(W(582,768),rural_walks[-1][0],8,endpoint=False),rural_walks[-1]])   # over the open verge to the street
+claim(*round_court,22,22,0,False)
+village_courts.append(round_court)
 for kind, spots in dict(plant_block=[(712, 876), (738, 878)], grey_hall=[(700, 962), (752, 1030), (795, 1022)], pipe_yard=[(775, 945), (756, 905), (800, 968)], tower_spire=[(741, 550)], tower_slant=[(686, 575), (714, 584)], tower_fins=[(790, 558), (779, 592), (641, 610)], tower_slab=[(646, 718), (640, 574)], office_wing=[(690, 812)],
         tower_glass=[(714, 552), (804, 588)], tower_round=[(775, 640), (672, 640)], tower_flats=[(684, 712), (806, 640), (806, 716)], office_small=[(724, 655), (742, 604), (800, 622), (816, 630), (660, 770), (655, 796), (672, 545), (766, 530), (690, 640), (650, 640), (700, 612)],
         plant_tower=[(762, 880), (806, 857), (744, 872), (790, 940)], keeper_house=[(842, 1398)], air_cargo=[(530, 903)], air_service=[(448, 908), (393, 943), (597, 942), (378, 1078), (418, 1085), (502, 856)],
@@ -714,11 +739,21 @@ def fill(name, tries, names, road, turn=True):
     """More buildings between the roads of a region, facing the nearest road."""
     where = np.argwhere(area[name] & (any_road > road) & (any_road < 90)); gz_r, gx_r = np.gradient(any_road, STEP); names = names.split()
     for _ in range(tries): j, i = where[rnd.integers(len(where))]; put(names[rnd.integers(len(names))], gx[j, i], gz[j, i], math.atan2(-gx_r[j,i],-gz_r[j,i]), road=road)
-# Real tower blocks occupy the broad plots north of the cross street.
-for px in range(638,821,21):
-    for pz in range(538,667,17):
-        if area['city'][cell(px,pz)]:
-            put('tower_round' if px<735 else 'tower_glass', *W(px,pz), road=2)
+# Real tower blocks occupy the broad plots north of the cross street,
+# placed organically and turned to face the nearest street.
+city_rng = np.random.default_rng(735)
+gz_r, gx_r = np.gradient(any_road, STEP)
+for _ in range(90):
+    px = float(city_rng.uniform(638, 821))
+    pz = float(city_rng.uniform(538, 667))
+    j, i = cell(px, pz)
+    if area['city'][j, i]:
+        yaw = math.atan2(-gx_r[j, i], -gz_r[j, i]) + float(city_rng.uniform(-.22, .22))
+        kind = 'tower_round' if px < 735 + city_rng.uniform(-18, 18) else 'tower_glass'
+        w, dep, _ = SIZE[kind]; x, z = W(px, pz)
+        # Room for its own level plot, so it never shares one with a neighbour.
+        if claim(x-math.sin(yaw)*dep/2, z-math.cos(yaw)*dep/2, w+22, dep+22, yaw):
+            put(kind, x, z, yaw, road=9)
 fill('city', 1900, 'tower_round tower_glass tower_flats office office city_shops', 3)
 del houses[-6:]   # open plots between the towers
 fill('industry', 600, 'factory blue_shed storage_tank warehouse', 3)
