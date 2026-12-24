@@ -165,7 +165,7 @@ class Shop:
 
     def places(self,keeper,customer):
         for n,p in [('Keeper',keeper),('Customer',customer)]:
-            pivot(n,(*p,0),self.root)
+            pivot(n,(*p,.065 if self.key not in ('mart','petrol_pump') and p[1]>0 else 0),self.root)
 
     def save(self):
         self.m.build('Body',self.M,self.root)
@@ -266,13 +266,6 @@ def petrol_pump(s):
         for y in (2.42,6.58):
             b(x,y,.18,.42,.42,4.85,(74,79,77,108))
             b(x,y,.19,.51,.51,1.32,(72,108,78,148))
-        u=x-sign*.48
-        b(u,4.5,.2,.98,.74,2.19,steel,(91,111,109,148),back=(91,111,109,148),right=(392,112,405,148,1),left=(445,272,457,310,3))
-        b(u,4.5,2.33,1.12,.84,.12,steel)
-        for k in (-1,1):
-            e=u+k*.49
-            s.tube([(e,4.5,2.02),(e+k*.13,4.5,1.85),(e+k*.24,4.5,.7),(e+k*.18,4.5,.46),(e,4.5,.53),(e,4.5,1.52)],.035,black)
-            b(e,4.47,1.44,.11,.16,.31,black)
     # The canopy origin is on its front edge. The office and mast are outboard.
     b(-9.04,.68,0,1.84,.98,.28,wall,solid=True)
     b(-9.04,.68,.26,1.48,.55,7.29,(11,24,16,146),(10,22,29,148),True,back=(283,184,297,309,2))
