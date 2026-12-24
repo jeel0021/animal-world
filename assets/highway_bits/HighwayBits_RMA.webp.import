@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://3qhgil2xfhdk"
 path.s3tc="res://.godot/imported/HighwayBits_RMA.webp-a80d0be44d091b10a80d4cafacee3122.s3tc.ctex"
+path.etc2="res://.godot/imported/HighwayBits_RMA.webp-a80d0be44d091b10a80d4cafacee3122.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/highway_bits/HighwayBits_RMA.webp"
-dest_files=["res://.godot/imported/HighwayBits_RMA.webp-a80d0be44d091b10a80d4cafacee3122.s3tc.ctex"]
+dest_files=["res://.godot/imported/HighwayBits_RMA.webp-a80d0be44d091b10a80d4cafacee3122.s3tc.ctex", "res://.godot/imported/HighwayBits_RMA.webp-a80d0be44d091b10a80d4cafacee3122.etc2.ctex"]
 
 [params]
 
