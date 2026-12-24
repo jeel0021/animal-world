@@ -61,3 +61,11 @@ monsoon_night={
 "type": "float",
 "value": 0.0
 }
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://scripts/tools/texture_pack/plugin.cfg")
+
+[compression]
+
+formats/zstd/compression_level.editor=15
