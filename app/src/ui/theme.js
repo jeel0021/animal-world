@@ -45,10 +45,10 @@ function Control({title, glyph, onDown, active, big}) {
 const control = (title, glyph, onDown, big = 'normal', active) => h(Control, {key:title, title, glyph, onDown, big, active});
 
 /** Pill for menus. */
-function pill(title, glyph, onPress, {active, wide, art, accessibilityLabel = title} = {}) {
-  return h(Pressable, {key:title, accessible:true, accessibilityRole:'button', accessibilityLabel, onPress,
-    style:({pressed}) => ({...surface(active, pressed), minHeight:48, borderRadius:24, paddingHorizontal:16,
+function pill(title, glyph, onPress, {active, wide, art, compact, accessibilityLabel = title} = {}) {
+  return h(Pressable, {key:title, accessible:true, accessibilityRole:'button', accessibilityLabel, accessibilityState:{selected:!!active}, onPress,
+    style:({pressed}) => ({...surface(active, pressed), minHeight:compact ? 42 : 48, borderRadius:24, paddingHorizontal:compact ? 6 : 16,
       flex:wide ? 1 : undefined, flexDirection:'row', gap:8})},
     art || (glyph && icon(glyph, 20)), label(title));
 }
-module.exports = {h, color, size, row, fill, label, round, control, pill};
+module.exports = {h, icon, color, size, row, fill, label, round, control, pill};
