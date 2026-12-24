@@ -7,7 +7,7 @@ class TrialSave extends "res://scripts/save_manager.gd":
 		pass
 
 var ticket := ""
-var counter: RefCounted
+var marker := Vector3.INF
 var original: Node
 var witnessed := 0
 var light: RefCounted
@@ -16,7 +16,7 @@ var light: RefCounted
 func visit(world: Node, request: String) -> void:
 	var stop := request.get_slice(":", 2)
 	var jobs = world.missions
-	counter = null
+	marker = Vector3.INF
 	if stop == "jobs":
 		# Repeated tests must neither consume real jobs nor overwrite a save.
 		if original == null:
@@ -56,18 +56,18 @@ func visit(world: Node, request: String) -> void:
 
 func _counter(world: Node, kind: String) -> void:
 	var shops = world.crowd.shops
-	for cell: Array in shops._cells.values():
-		for shop in cell:
-			if shop.kind != kind:
-				continue
-			counter = shop
-			var out: Vector3 = (shop.front - shop.staff).slide(Vector3.UP).normalized()
-			await world._teleport_actor(shop.front + out * 0.55, atan2(-out.x, -out.z))
-			if shops.DATA[kind][2] in ["Drink", "Eat", "Heal"]:
-				var health = world.player.reactions
-				health.grit = health.tough * 0.4
-				health._calm = 20.0 # passive recovery must not pass the test
-			return
+	for front: Vector3 in shops._sites:
+		var site: Array = shops._sites[front]
+		if site[0] != kind:
+			continue
+		marker = front
+		var out: Vector3 = (front - site[1]).slide(Vector3.UP).normalized()
+		await world._teleport_actor(front + out * 0.55, atan2(-out.x, -out.z))
+		if shops.DATA[kind][2] in ["Drink", "Eat", "Heal"]:
+			var health = world.player.reactions
+			health.grit = health.tough * 0.4
+			health._calm = 20.0 # passive recovery must not pass the test
+		return
 
 
 func _crossed(_at: Vector3) -> void:
@@ -117,10 +117,13 @@ func add_state(world: Node, state: Dictionary) -> void:
 	state.rest = 0.0
 	state.service = 0.0
 	state.fuel = 0.0
-	if counter != null:
+	if marker != Vector3.INF:
 		var shops = world.crowd.shops
-		state.counter = counter.kind if shops._counter(world) == counter else ""
-		state.rest = maxf(0, counter.ready - shops.clock)
+		for counter in shops.open:
+			if counter.marker == marker:
+				state.counter = counter.kind if shops._counter(world) == counter else ""
+				state.rest = maxf(0, counter.ready - shops.clock)
+				break
 		var car: Node = world.active_vehicle if world.active_vehicle else world._nearest_vehicle(6)
 		state.service = car.service_left if car else 0
 		state.fuel = car.fuel_left if car else 0
