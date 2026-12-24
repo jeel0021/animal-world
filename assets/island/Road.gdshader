@@ -62,7 +62,12 @@ void fragment() {
 	float wear = 0.08 * sin(UV.y * 5.1) + 0.055 * sin(UV.y * 13.7 + UV.x);
 	if (UV2.y > 35.5) {
 		vec3 tarmac = coat(8,UV/5.0,dx/5.0,dy/5.0);
-		if (UV2.y < 36.5) {
+		if (UV2.y > 37.5) {
+			// Three parallel bays with a clear through lane along the road.
+			float stripe = line(mod(UV.y+4.0,8.0),0.0,.11)*step(3.45,UV.x);
+			float mark = max(stripe,line(UV.x,3.45,.08))*step(abs(UV.y),12.1);
+			ALBEDO = mix(tarmac*1.15,vec3(.97,.9,.7),mark);
+		} else if (UV2.y < 36.5) {
 			ALBEDO = mix(tarmac,vec3(.94,.92,.83),runway(UV)*.94);
 		} else {
 			float mark = max(line(UV.x,0.0,.14),line(abs(UV.x),UV2.x*.5-.48,.08));
