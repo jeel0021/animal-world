@@ -55,7 +55,8 @@ def rail(d):
         d.box(x-11,x+11,10,32,7,147)
         post(d,x,21,[(145,13),(172,2)],4)
     for z in (28,128):
-        d.box(31,257,15,27,z,z+11)
+        # Carry each course to the joint so consecutive 2 m units meet.
+        d.box(0,288,15,27,z,z+11,d.strip('F',.14,.20,.86,.24))
     for x in (64,96,128,160,192,224):
         post(d,x,21,[(37,4),(130,4)],3,d.strip('F',.066,.22,.099,.86))
 
@@ -125,12 +126,23 @@ def cabinet(d):
 
 
 def hydrant(d):
+    def cast(pts,q):
+        # The flange overhangs the narrower neck. Unwrap its shoulders
+        # onto solid cast iron away from the chain and cap silhouette.
+        if abs(q.z)>.8 and min(p.z for p in pts)>0:
+            return d.strip('T',.36,.25,.64,.66)(pts,q)
+        return d.paint(pts,q)
     post(d,68,43,[(0,43),(16,43),(18,30),(132,28),(134,39),(146,39),
-                  (150,29),(186,10)],6)
+                  (150,29),(173,21),(186,10)],6,cast)
     for s in (-1,1):
+        def outlet(pts,q):
+            side = 'R' if s>0 else 'L'
+            if abs(q.x)>.95:
+                return d.project(side,pts)
+            return d.strip('F',.81,.39,.91,.53)(pts,q)
         d.m.lathe(d.p(68,43,101),(s,0,0),
                   [(x*d.k,r*d.k) for x,r in ((22,18),(53,20),(68,13))],
-                  4,caps=True)
+                  4,outlet,caps=True)
 
 
 def sand(d):
@@ -164,8 +176,9 @@ def pipes(d):
         a,b,c,e = ring(r,0),ring(r,222),ring(43,222),ring(43,0)
         for i in range(6):
             j = (i+1)%6
-            side = 'TRRULL'[i]
-            outer = d.strip(side,.08,.16,.91,.41)
+            side = 'RTLLUR'[i]
+            outer = (d.strip(side,.35,.08,.65,.92) if side in 'TU'
+                     else d.strip(side,.08,.12,.92,.39))
             inner = d.strip('F',.41,.16,.59,.37)
             for u,v,paint in ((a,b,outer),(b,c,d.paint),(c,e,inner),(e,a,d.paint)):
                 d.m.face([u[j],u[i],v[i],v[j]],paint)
@@ -188,14 +201,14 @@ def mixer(d):
             d.m.lathe(d.p(x,y,32),(0,1,0),[(0,32*d.k),(28*d.k,32*d.k)],8,tyre,True)
     axis = V((-.87,0,.493)).normalized()
     def drum(pts,q):
-        if q.dot(axis)>.96: return d.strip('L',.33,.21,.65,.46)(pts,q)
+        if q.dot(axis)>.96 or all((p-d.p(177,87,107)).dot(axis)>68*d.k and (p-d.p(177,87,107)).cross(axis).length<38*d.k for p in pts): return d.strip('L',.33,.21,.65,.46)(pts,q)
         if abs(q.y)>.58: return d.paint(pts,q)
         return gold(pts,q)
     d.m.lathe(d.p(177,87,107),axis,
               [(t*d.k,r*d.k) for t,r in ((0,28),(24,58),(45,64),(102,42),(102,36),(69,35))],
               8,drum,True)
     for y in (26,148):
-        d.bar((83,y,63),(101,y,127),7,gold,3)
+        d.bar((83,y,63),(133,87+(y-87)*.84,132),7,gold,3)
 
 
 def build():
