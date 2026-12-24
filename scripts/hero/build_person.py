@@ -40,6 +40,114 @@ OUTFITS = dict(
  TigressJacket=dict(hero='Tigress', pic='tigress_jacket', size='Female', cx=420, back=1255, arm=((524, 210), (622, 394)), aw=36, hem=[354], legs=(47, 70, 82), thick=.74, chest=1.95, neck=40, under=12, head=(420, 146, 152, 34), end=846))
 ANKLE = 58; A = 1024                       # rows above the sole where the foot mesh takes over; atlas size
 ease = lambda a, b, x: (lambda t: t*t*(3-2*t))(max(0, min(1, (x-a)/(b-a))))
+# Tail specs: (length_scale, radius, 10-ring profile, tuft_start, tip_mul, base_y_offset, fur_src_xy)
+TAILS = dict(
+    Lion=(1.05, 0.025, (1.10, 1.00, 0.90, 0.84, 0.80, 0.80, 0.98, 1.38, 1.15, 0.40), 0.72, 0.30, -0.045, (42, 235)),
+    Lioness=(1.02, 0.022, (1.10, 1.00, 0.90, 0.84, 0.80, 0.80, 0.98, 1.35, 1.12, 0.38), 0.72, 0.30, -0.040, (42, 235)),
+    Wolf=(0.95, 0.042, (0.95, 1.15, 1.30, 1.38, 1.35, 1.25, 1.10, 0.92, 0.65, 0.25), 0.70, 0.45, -0.040, (42, 235)),
+    SheWolf=(0.92, 0.038, (0.95, 1.15, 1.30, 1.38, 1.35, 1.25, 1.10, 0.92, 0.65, 0.25), 0.70, 0.45, -0.040, (42, 235)),
+    Fox=(0.95, 0.045, (0.90, 1.15, 1.35, 1.45, 1.42, 1.30, 1.12, 0.90, 0.60, 0.25), 0.72, 1.65, -0.040, (42, 235)),
+    Langur=(1.28, 0.017, (1.10, 1.00, 0.95, 0.92, 0.90, 0.88, 0.86, 0.82, 0.72, 0.35), 0.82, 0.85, -0.040, (42, 235)),
+    LangurNurse=(1.25, 0.016, (1.10, 1.00, 0.95, 0.92, 0.90, 0.88, 0.86, 0.82, 0.72, 0.35), 0.82, 0.85, -0.040, (42, 235)),
+    Macaque=(0.55, 0.020, (1.15, 1.05, 0.95, 0.88, 0.82, 0.76, 0.70, 0.60, 0.45, 0.25), 0.80, 0.80, -0.040, (42, 235)),
+    Buffalo=(0.88, 0.022, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.32, 1.10, 0.35), 0.72, 0.28, -0.045, (42, 235)),
+    BuffaloCow=(0.85, 0.020, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.30, 1.08, 0.35), 0.72, 0.28, -0.040, (42, 235)),
+    Goat=(0.30, 0.026, (1.15, 1.10, 1.05, 1.00, 0.92, 0.84, 0.76, 0.65, 0.50, 0.28), 0.80, 0.85, -0.035, (42, 235)),
+    SheGoat=(0.28, 0.024, (1.15, 1.10, 1.05, 1.00, 0.92, 0.84, 0.76, 0.65, 0.50, 0.28), 0.80, 0.85, -0.035, (42, 235)),
+    Nilgai=(0.82, 0.020, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.30, 1.08, 0.35), 0.72, 0.32, -0.040, (42, 235)),
+    Rhino=(0.75, 0.022, (1.10, 0.98, 0.88, 0.82, 0.78, 0.78, 0.95, 1.28, 1.05, 0.35), 0.72, 0.30, -0.045, (42, 235)),
+)
+
+def tail_patch(name, atlas, ground, A):
+    """Paint the animal's tail fur strip into a free atlas rectangle and return (tx, ty, pw, ph)."""
+    length_k, r0, prof, tuft_t, tip_mul, base_y, fur_xy = TAILS[name]
+    pw, ph = 56, 112
+    tx, ty = 12, 410
+    for cy in range(380, 560 - ph, 16):
+        for cx in range(8, 500 - pw, 16):
+            if ground[cy - 2:cy + ph + 2, cx - 2:cx + pw + 2].all():
+                tx, ty = cx, cy
+                break
+        else:
+            continue
+        break
+    # Sample bare forearm fur on the front body panel (avoiding black background and khaki cloth)
+    sx, sy = fur_xy
+    patch = atlas[max(0, sy - 24):sy + 24, max(0, sx - 24):sx + 24]
+    lit = patch[patch.sum(2) > 0.25]
+    if len(lit) < 16:
+        patch = atlas[620:860, 120:380]
+        lit = patch[patch.sum(2) > 0.20]
+    base_col = np.median(lit, axis=0) if len(lit) else np.array([0.55, 0.38, 0.22], np.float32)
+    rng = np.random.default_rng(sum(ord(c) for c in name))
+    yy, xx = np.mgrid[:ph, :pw]
+    v_norm = yy / float(ph - 1)
+    strand = 0.88 + 0.24 * np.sin(xx * 0.9 + rng.uniform(0, 6.28, (1, pw))) * 0.5 + 0.14 * rng.normal(0, 1, (ph, pw))
+    strand = np.clip(strand, 0.72, 1.18)
+    tuft = np.clip((v_norm - tuft_t) / max(0.05, 1.0 - tuft_t), 0.0, 1.0)
+    shade = (1.0 + tuft * (tip_mul - 1.0))[:, :, None]
+    tex = np.clip(base_col[None, None, :] * strand[:, :, None] * shade, 0.0, 1.0).astype(np.float32)
+    atlas[ty - 2:ty + ph + 2, tx - 2:tx + pw + 2] = np.pad(tex, ((2, 2), (2, 2), (0, 0)), mode='edge')
+    ground[ty - 2:ty + ph + 2, tx - 2:tx + pw + 2] = False
+    return tx, ty, pw, ph
+
+def tail_tube(name, arm, rect, A, sides=8, rings_n=10):
+    """Return (verts, wts, faces, uvs) for a closed tubular tail along Tail0..Tail7."""
+    length_k, r0, prof, tuft_t, tip_mul, base_y, _ = TAILS[name]
+    tx, ty, pw, ph = rect
+    B = [arm.data.bones[f'Tail{i}'] for i in range(8)]
+    root = B[0].head_local.copy()
+    raw = [B[0].head_local + V((0, base_y, 0))] + [b.head_local.copy() for b in B[1:]] + [B[7].tail_local.copy(), B[7].tail_local + (B[7].tail_local - B[7].head_local) * 0.35]
+    pts_all = [root + (p - root) * length_k if i else p for i, p in enumerate(raw)]
+    if rings_n == len(pts_all):
+        pts = pts_all
+        rp = prof
+    else:
+        idxs = [round(k * (len(pts_all) - 1) / (rings_n - 1)) for k in range(rings_n)]
+        pts = [pts_all[i] for i in idxs]
+        rp = [prof[i] for i in idxs]
+    verts, wts, faces, uvs, rings = [], [], [], [], []
+    for k, p in enumerate(pts):
+        d = (pts[min(k + 1, rings_n - 1)] - pts[max(k - 1, 0)]).normalized()
+        a = d.cross(V((0, 0, 1)))
+        if a.length < 1e-4:
+            a = d.cross(V((1, 0, 0)))
+        a.normalize()
+        b = a.cross(d)
+        r = r0 * rp[k]
+        bi = k * 7 / max(1, rings_n - 1)
+        b0 = int(bi)
+        b1 = min(7, b0 + 1)
+        w = mix(f'Tail{b0}', f'Tail{b1}', bi - b0) if k else {'Tail0': 1}
+        rings.append([k * sides + i for i in range(sides)])
+        for i in range(sides):
+            ang = 2 * math.pi * i / sides
+            verts.append(p + a * r * math.cos(ang) + b * r * math.sin(ang))
+            wts.append(w)
+    def tuv(k, i):
+        u = 0.05 + 0.90 * (abs(1 - 2 * (i / sides)))
+        v = k / float(rings_n - 1)
+        return ((tx + u * (pw - 1)) / A, 1 - (ty + v * (ph - 1)) / A)
+    for k in range(rings_n - 1):
+        for i in range(sides):
+            q = [(k, i), (k, (i + 1) % sides), (k + 1, (i + 1) % sides), (k + 1, i)]
+            faces.append([rings[a][b] for a, b in q])
+            uvs.append([tuv(a, b) for a, b in q])
+    faces.append(rings[-1])
+    uvs.append([tuv(rings_n - 1, i) for i in range(sides)])
+    return verts, wts, faces, uvs
+
+def add_tail(name, arm, verts, wts, faces, uvs, atlas, ground, A):
+    """Build a closed tubular tail along Tail0..Tail7 with fur sampled from the atlas."""
+    if name not in TAILS:
+        return None
+    rect = tail_patch(name, atlas, ground, A)
+    tv, tw, tf, tu = tail_tube(name, arm, rect, A, sides=8, rings_n=10)
+    off = len(verts)
+    verts.extend(tv); wts.extend(tw)
+    faces.extend([[i + off for i in f] for f in tf]); uvs.extend(tu)
+    return rect
+
 def mix(a, b, t): t = max(0, min(1, t)); return {a: 1-t, b: t} if a != b else {a: 1}
 def blend(p, q, t):
     o = {k: v*(1-t) for k, v in p.items()}
@@ -521,7 +629,8 @@ def person(name):
     for sg in (1, -1): spot('head', hcx+sg*ed, ey, 5, 4, (.12, 0, 1))
     spot('head', hcx, C['nose'][0], C['nose'][1], C['nose'][1]*.8, (.42, 0, 1))
     if 'badge' in C: spot('body', *C['badge'], 15, 17, (.36, .8, 1))
-    save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, profile=side, sole=sole, scale=s, front=front)
+    tail_rect = add_tail(name, arm, verts, wts, faces, uvs, atlas, ground, A)
+    save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, profile=side, sole=sole, scale=s, front=front, tail_rect=tail_rect)
 
 def dress(name, C, arm, verts, wts, faces, uvs, atlas, ground):
     """Put the hero's own head, hands, feet and tail on the new clothes. The hero's atlas is the left half, the cloth the right half."""
@@ -539,7 +648,7 @@ def dress(name, C, arm, verts, wts, faces, uvs, atlas, ground):
     rma = np.zeros((A, A, 3), np.float32); rma[...] = (.86, 0, 1)
     save(name, C, arm, verts, wts, faces, uvs, np.hstack([read(hero, A), atlas]), np.hstack([read(hero+'_RMA', A), rma]), np.hstack([np.zeros((A, A), bool), ground]), 'outfits')
 
-def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='people', profile=None, sole=None, scale=None, front=None):
+def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='people', profile=None, sole=None, scale=None, front=None, tail_rect=None):
     out = root/f'assets/{folder}'; out.mkdir(exist_ok=True); (root/f'blender/{folder}').mkdir(exist_ok=True)
     def image(n, a, path=None, data=False):
         im = bpy.data.images.new(n, a.shape[1], a.shape[0], alpha=False); im.colorspace_settings.name = 'Non-Color' if data or path else 'sRGB'
@@ -599,6 +708,14 @@ def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='peopl
     if folder == 'people':
         # Use the same skin and atlas on the street. Collapse in rest pose.
         arm.data.pose_position = 'REST'
+        if tail_rect is not None:
+            import bmesh as _bm
+            _g = {g.index for g in ob.vertex_groups if g.name.startswith('Tail')}
+            _b = _bm.new(); _b.from_mesh(me)
+            _b.verts.ensure_lookup_table()
+            _drop = [v for v in _b.verts if me.vertices[v.index].groups and max(me.vertices[v.index].groups, key=lambda q: q.weight).group in _g]
+            _bm.ops.delete(_b, geom=_drop, context='VERTS')
+            _b.to_mesh(me); _b.free(); me.update()
         dec = ob.modifiers.new('Street', 'DECIMATE')
         dec.ratio = min(1, (2970 if C.get("wings") else 3045 if name == "Peacock" else 3160)/len(me.loop_triangles))
         if C.get('shoe'):
@@ -613,6 +730,23 @@ def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='peopl
         if profile is not None and (C.get('wings') or name in ('Buffalo','Wolf','Peacock')):
             finish_profile(ob, profile, sole, scale, C['head'][1])
         if C.get('wings'): feather_sections()
+        if tail_rect is not None:
+            import bmesh as _bm
+            tv, tw, tf, tu = tail_tube(name, arm, tail_rect, atlas.shape[0], sides=5, rings_n=6)
+            _b = _bm.new(); _b.from_mesh(me)
+            _uv = _b.loops.layers.uv.verify()
+            _bv = [_b.verts.new(p) for p in tv]
+            for f_ids, f_uvs in zip(tf, tu):
+                _f = _b.faces.new([_bv[i] for i in f_ids])
+                for _l, _t in zip(_f.loops, f_uvs):
+                    _l[_uv].uv = _t
+            _b.to_mesh(me); _b.free(); me.update()
+            base_i = len(me.vertices) - len(tv)
+            for i, w in enumerate(tw):
+                top4 = sorted(w.items(), key=lambda q: -q[1])[:4]; tot = sum(q[1] for q in top4)
+                for b_name, x in top4:
+                    if x > 1e-4: ob.vertex_groups[b_name].add([base_i + i], x / tot, 'REPLACE')
+            print('STREET_TAIL', name, len(tf), 'faces', sum(len(f) - 2 for f in tf), 'tris')
         label = name+'Street'
         me.calc_loop_triangles()
         print('STREET',name,len(me.loop_triangles))
