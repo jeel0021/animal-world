@@ -1,0 +1,181 @@
+"""Flight feathers on the same surface and skeleton as the clothed body."""
+from pathlib import Path
+import math
+import bpy, bmesh
+import numpy as np
+from mathutils import Vector as V, Matrix
+from build_person import ease, grow, mix, PEOPLE, SIZES, SPECS
+from outline import figure
+
+root = Path.cwd()
+# Tip-to-tip span in standing heights, then the top and bottom feather banks.
+BIRDS = {'Eagle':(2.60,81,352), 'Parrot':(2.12,78,351), 'Peahen':(2.10,69,337)}
+BODY = 804
+
+
+def plumage(name, label, street):
+    """Use separate dorsal and ventral paint. Keep the original body UV islands together."""
+    _,top,bottom = BIRDS[name]
+    im = bpy.data.images.load(str(root/f'concept/people/npc_{name.lower()}_wings.webp'))
+    w,h = im.size
+    source = np.array(im.pixels[:],np.float32).reshape(h,w,4)[::-1,:,:3]
+    bpy.data.images.remove(im)
+    # Take the secondary and primary feather rows below the sleeve and hand.
+    cloth = np.zeros((1024-BODY,1024,3),np.float32)
+    mask = np.ones(cloth.shape[:2],bool)
+    for x,off in ((0,top),(404,bottom),(808,top)):
+        tail = x==808
+        width = 216 if tail else 404
+        u,v = np.meshgrid(np.linspace(0,1,width),np.linspace(0,1,len(cloth)))
+        if tail:
+            px = 384+u*35
+            py = 184+v*50-u*16
+        else:
+            px = 407+u*234
+            py = off+v*(56 if name=='Parrot' else 61)-u*8
+        part = source[(py*h/720).astype(int),(px*w/720).astype(int)]
+        bg = np.median(source[:8].reshape(-1,3),axis=0)
+        keep = np.abs(part-bg).max(2)>.07
+        cloth[:,x:x+width] = grow(part*keep[:,:,None],keep,24)
+        mask[:,x:x+width] = ~keep
+    for suffix,band in [('',cloth),('_MASK',np.repeat(mask[:,:,None],3,2))]:
+        image = bpy.data.images[label+suffix]
+        image.scale(1024,BODY)
+        pixels = np.array(image.pixels[:],np.float32).reshape(BODY,1024,4)
+        full = np.concatenate((np.dstack((band[::-1],np.ones(band.shape[:2]))),pixels)).astype(np.float32)
+        image.scale(1024,1024)
+        image.pixels.foreach_set(full.ravel())
+        image.update()
+        image.pack()
+        if street: continue
+        path = root/'assets/people'/f'{name}{suffix}.webp'
+        if suffix:
+            path = path.with_name(name+'_RMA.webp')
+            old = bpy.data.images.load(str(path))
+            old.colorspace_settings.name='Non-Color'
+            old.scale(256,BODY//4)
+            values = np.array(old.pixels[:],np.float32).reshape(BODY//4,256,4)
+            bpy.data.images.remove(old)
+            full = np.concatenate((np.tile([.86,0,1,1],(256-BODY//4,256,1)),values)).astype(np.float32)
+        out = bpy.data.images.new('Paint',full.shape[1],full.shape[0],alpha=False)
+        out.colorspace_settings.name='Non-Color'
+        out.pixels.foreach_set(full.ravel())
+        out.update()
+        out.filepath_raw=str(path)
+        out.file_format='WEBP'
+        out.save(quality=100 if suffix else 92)
+        bpy.data.images.remove(out)
+
+
+def build(name, street=False):
+    label = name+('Street' if street else '')
+    path = root/f'blender/people/{label}.blend'
+    bpy.ops.wm.open_mainfile(filepath=str(path))
+    bpy.context.preferences.filepaths.save_version=0
+    body = bpy.data.objects[label]
+    rig = body.find_armature()
+    bones = rig.data.bones
+    me = body.data
+    assert not me.shape_keys
+    plumage(name,label,street)
+    height = max(v.co.z for v in me.vertices)
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    uv = bm.loops.layers.uv.active
+    deform = bm.verts.layers.deform.verify()
+    for f in bm.faces:
+        for l in f.loops: l[uv].uv.y = 1-(1-l[uv].uv.y)*BODY/1024
+    targets = {}
+    def vertex(p,q,weights):
+        v = bm.verts.new(p)
+        for bone,value in weights.items():
+            if value>0: v[deform][body.vertex_groups[bone].index]=value
+        targets[v]=q
+        return v
+    def surface(count, section, sign, tail=False):
+        # A closed lenticular section. Both sides share every leading and
+        # trailing edge, including across the elbow and wrist.
+        rows=[]
+        for i in range(count+1):
+            row=[]
+            for d,z in [(0,0),(.42,1),(1,0),(.42,-1)]:
+                p,q,weights=section(i/count,d,z,i)
+                row.append((vertex(p,q,weights),i/count,d))
+            rows.append(row)
+        def face(points,under):
+            if sign<0: points=points[::-1]
+            f=bm.faces.new([p[0] for p in points])
+            f.smooth=True
+            for loop,(_,t,d) in zip(f.loops,points):
+                x = 815+192*t if tail else (404 if under else 0)+7+386*t
+                loop[uv].uv=(x/1024,1-(BODY+6+205*d)/1024)
+        for a,b in zip(rows,rows[1:]):
+            for j in range(4):
+                k=(j+1)%4
+                face([a[j],b[j],b[k],a[k]],j>=2)
+        face(rows[0],False)
+        face(rows[-1][::-1],False)
+
+    for sd,sign in [('L',1),('R',-1)]:
+        up,lo,hand = [n+sd for n in ('UpperArm','LowerArm','Hand')]
+        shoulder,wrist = bones[up].head_local,bones[hand].head_local
+        axis=(wrist-shoulder).normalized()
+        down=V((axis.z*sign,0,-abs(axis.x))).normalized()
+        back=V((0,1,0))
+        length=(wrist-shoulder).length
+        span=height*BIRDS[name][0]/2-abs(shoulder.x)
+        def wing(t,d,z,i):
+            # The leading edge follows the bones. Past the wrist the long
+            # primaries radiate outwards, leaving shallow gaps at their tips.
+            a=t*span
+            feather = ease(.50,.84,t)
+            notch = (1 if i%2 else 0)*(.047+.26*feather)
+            chord = height*(.28+.10*math.sin(t*math.pi)-.235*t**5)
+            trail = chord*(1-notch)
+            reach = a + feather*min(span-a,.19)*d
+            w = mix(up,lo,(a/length-.36)/.32) if a<.68*length else mix(lo,hand,(a/length-.68)/.38)
+            q = shoulder+axis*reach+down*(d*trail-.024)+back*(.033+.028*z+.038*math.sin(math.pi*t))
+            # The articulated palm is turned out in the bind pose.
+            angle = math.radians(54*sign)*w.get(hand,0)
+            q = wrist+Matrix.Rotation(angle,3,axis)@(q-wrist)
+            p = shoulder+axis*(length*(.04+.93*t))+down*(.013+d*(.052+.056*math.sin(math.pi*t))*(1-notch))+back*(.051+.014*z)
+            return p,q,w
+        surface(14 if street else 30,wing,sign)
+    base=bones['Tail0'].head_local
+    def fan(t,d,z,i):
+        x=2*t-1
+        reach=(1-.20*x*x)*(.92 if i%2 else 1)
+        p=base+V((x*(.038+.032*d),.026+.096*d+z*.011,-.24*d*reach))
+        q=base+V((x*(.053+.43*d),.038+.17*d+z*.023,-.74*d*reach))
+        return p,q,mix('Tail0','Tail1',d*.64)
+    surface(10 if street else 22,fan,1,True)
+    bm.verts.index_update()
+    opened = {v.index:q for v,q in targets.items()}
+    bm.to_mesh(me)
+    bm.free()
+    body.shape_key_add(name='Basis')
+    key=body.shape_key_add(name='Wings',from_mix=False)
+    for index,q in opened.items(): key.data[index].co=q
+    # Retract the spread toe fan in flight. Keep the ankle hinge in place.
+    for v in me.vertices:
+        if v.index in opened or v.co.z>.17: continue
+        side='L' if v.co.x>0 else 'R'
+        ankle=bones['Foot'+side].head_local
+        factor=ease(.16,.035,v.co.z)
+        toe=ease(.025,.155,ankle.y-v.co.y)
+        delta=v.co-ankle
+        delta.x*=1-.44*factor
+        delta.y*=1-.26*factor
+        delta.z+=.043*factor*toe*toe
+        key.data[v.index].co=ankle+Matrix.Rotation(math.radians(13*factor+19*toe),3,'X')@delta
+    me.calc_loop_triangles()
+    print('WINGS',label,len(me.loop_triangles),round(height,3),flush=True)
+    bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
+    if street:
+        rig.data.pose_position='POSE'
+        bpy.ops.object.select_all(action='DESELECT')
+        body.select_set(True)
+        rig.select_set(True)
+        bpy.ops.export_scene.gltf(filepath=str(root/f'assets/people/{label}.glb'),use_selection=True,
+            export_format='GLB',export_animations=False,export_yup=True,export_def_bones=False,
+            export_image_format='NONE',export_morph_normal=False)

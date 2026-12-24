@@ -16,6 +16,8 @@ import rig as Rig
 # All numbers are picture pixels. arm: shoulder and wrist of the arm on the right of the picture. hem: rows where the cloth ends.
 # head: centre x, row where it meets the neck at the side, chin row, neck half width. muzzle: row, half width, half height, length in metres. eye: distance from centre, row
 PEOPLE = dict(
+ Eagle=dict(shoe='talon',wings=True,grid=10,pic='eagle', size='Male', cx=395, back=1260, arm=((476,185),(614,380)), aw=36, hem=[427], legs=(50,75,86), thick=.70, head=(396,120,149,41), muzzle=(58,13,20,.094), eye=(21,44), nose=(54,8)),
+ Parrot=dict(shoe='talon',wings=True,pic='parrot', size='Female', cx=398, back=1260, arm=((476,189),(615,387)), aw=27, hem=[382], legs=(51,73,84), thick=.70, head=(398,118,133,31), muzzle=(78,19,22,.091), eye=(30,56), nose=(78,14)),
  BuffaloCow=dict(shoe='cloven',grid=12,pic='buffalo_cow', size='SheBear', cx=394, back=1269, arm=((478,214),(605,395)), aw=40, hem=[412], legs=(58,78,97), thick=.79, chest=2.45, head=(394,146,161,41), muzzle=(113,31,27,.116), eye=(28,82), nose=(111,18)),
  SheGoat=dict(shoe='cloven',pic='she_goat', size='Female', cx=404, back=1253, arm=((473,207),(609,399)), aw=31, hem=[395], legs=(47,71,88), thick=.71, head=(403,132,143,27), muzzle=(117,21,24,.11), eye=(27,75), nose=(118,11)),
  LangurNurse=dict(shoe='bare',grid=10,pic='langur_nurse', size='Female', cx=391, back=1269, arm=((466,201),(596,400)), aw=29, hem=[472], legs=(50,73,82), thick=.72, head=(390,135,148,33), muzzle=(103,20,18,.048), eye=(16,74), nose=(99,9)),
@@ -260,6 +262,21 @@ def person(name):
     hipz = bone('Hips').z
     armx = lambda x, y: ((abs(x-cf)+cf-P.x)*ad.x+(y-P.y)*ad.y, (abs(x-cf)+cf-P.x)*ad.y-(y-P.y)*ad.x)     # along the arm, and across it towards the thumb
     def armness(x, y): t, u = armx(x, y); t /= al; return ease(-.20, .16, t)*(1-ease(*((1.05*aw, 1.6*aw) if t < .7 else (62, 80)), abs(u)))
+    if C.get('wings'):
+        # Separate trailing primaries from the waist and the fingers. The
+        # leading edge overlaps the sleeve and is driven by the same elbow.
+        dx = np.abs(X-cf)-(P.x-cf)
+        across_arm = dx*ad.y-(Y-P.y)*ad.x
+        flight = front & (np.abs(X-cf)>75) & (Y>235) & (Y<508) & (across_arm < -aw*.48) & (across_arm > -137)
+        bm &= ~flight | (across_arm > -aw)
+        def feather(x,y,d,f):
+            t,u = armx(x,y)
+            return V(((x-cf)*s, (.006 if f else .026)+max(0,-u)*s*.39, (sole-y)*s))
+        def flight_weights(x,y,p,f,rim):
+            side = 'L' if x>cf else 'R'
+            return mix('UpperArm'+side,'LowerArm'+side,(armx(x,y)[0]/al-.41)/.23)
+        for half in [X<cf,X>cf]:
+            piece(flight & half,'body',feather,flight_weights,23,tol=1.3,longest=30)
     chest = C.get('chest', 2.15); limit = lambda d, cap: d*cap/(d**4+cap**4)**.25 if d else 0      # a body is flatter than it is wide
     waist = lambda y, f, a: 1-math.exp(-(((sole-y)*s-hipz-.16)/.11)**2)*a*(C.get('waist', .10) if f else .20)
     def place_body(x, y, d, f):
@@ -380,7 +397,7 @@ def person(name):
     for sg in (1, -1): spot('head', hcx+sg*ed, ey, 5, 4, (.12, 0, 1))
     spot('head', hcx, C['nose'][0], C['nose'][1], C['nose'][1]*.8, (.42, 0, 1))
     if 'badge' in C: spot('body', *C['badge'], 15, 17, (.36, .8, 1))
-    save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, profile=side, sole=sole, scale=s)
+    save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, profile=side, sole=sole, scale=s, front=front)
 
 def dress(name, C, arm, verts, wts, faces, uvs, atlas, ground):
     """Put the hero's own head, hands, feet and tail on the new clothes. The hero's atlas is the left half, the cloth the right half."""
@@ -398,7 +415,7 @@ def dress(name, C, arm, verts, wts, faces, uvs, atlas, ground):
     rma = np.zeros((A, A, 3), np.float32); rma[...] = (.86, 0, 1)
     save(name, C, arm, verts, wts, faces, uvs, np.hstack([read(hero, A), atlas]), np.hstack([read(hero+'_RMA', A), rma]), np.hstack([np.zeros((A, A), bool), ground]), 'outfits')
 
-def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='people', profile=None, sole=None, scale=None):
+def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='people', profile=None, sole=None, scale=None, front=None):
     out = root/f'assets/{folder}'; out.mkdir(exist_ok=True); (root/f'blender/{folder}').mkdir(exist_ok=True)
     def image(n, a, path=None, data=False):
         im = bpy.data.images.new(n, a.shape[1], a.shape[0], alpha=False); im.colorspace_settings.name = 'Non-Color' if data or path else 'sRGB'
@@ -426,6 +443,27 @@ def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='peopl
     if profile is not None:
         from silhouette import finish_profile
         finish_profile(ob, profile, sole, scale, C['head'][1])
+    def feather_sections():
+        # Keep a section of the trailing edge where the long feathers cross
+        # the sides of the waist. This also preserves their bend at the elbow.
+        import bmesh
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        for sign in (-1,1):
+            bmesh.ops.bisect_plane(bm,geom=[*bm.verts,*bm.edges,*bm.faces],
+                plane_co=(sign*167.5*scale,0,0),plane_no=(1,0,0),dist=1e-6)
+            # Match the last feather at the section to the actual painted
+            # tip. Decimation can otherwise round a narrow primary away.
+            x = C['cx'] + (167 if sign>0 else -168)
+            tip = np.flatnonzero(front[350:510,x])[-1]+350.5
+            section = [v for v in bm.verts if abs(v.co.x/scale-sign*167.5)<.01
+                       and 350<sole-v.co.z/scale<520]
+            z = min(v.co.z for v in section)
+            for v in section:
+                v.co.z += ((sole-tip)*scale-z)*(1-ease(0,16,(v.co.z-z)/scale))
+        bm.to_mesh(me)
+        bm.free()
+    if C.get('wings'): feather_sections()
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .88; t = nt.nodes.new('ShaderNodeTexImage'); t.image = ia; nt.links.new(t.outputs[0], b.inputs['Base Color']); me.materials.append(m)
     me.calc_loop_triangles(); print('BUILT', name, 'tris', len(me.loop_triangles), 'verts', len(verts))
     bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=str(root/f'blender/{folder}/{name}.blend'), compress=True)
@@ -438,18 +476,19 @@ def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='peopl
         # Use the same skin and atlas on the street. Collapse in rest pose.
         arm.data.pose_position = 'REST'
         dec = ob.modifiers.new('Street', 'DECIMATE')
-        dec.ratio = min(1, 3160/len(me.loop_triangles))
+        dec.ratio = min(1, (2970 if C.get("wings") else 3160)/len(me.loop_triangles))
         if C.get('shoe'):
             # Keep the flat contact patch and the silhouette of the sole bevel.
             flexible = ob.vertex_groups.new(name='AboveSole')
-            flexible.add([v.index for v in me.vertices if v.co.z>(.225 if name in ("Buffalo","Wolf") else .018)],1,'REPLACE')
+            flexible.add([v.index for v in me.vertices if v.co.z>(.225 if C.get("wings") or name in ("Buffalo","Wolf") else .018)],1,'REPLACE')
             dec.vertex_group = flexible.name
             dec.vertex_group_factor = 8
         bpy.ops.object.modifier_move_to_index(modifier=dec.name,index=0)
         bpy.ops.object.modifier_apply(modifier=dec.name)
         if C.get('shoe'): ob.vertex_groups.remove(ob.vertex_groups['AboveSole'])
-        if profile is not None and name in ('Buffalo','Wolf'):
+        if profile is not None and (C.get('wings') or name in ('Buffalo','Wolf')):
             finish_profile(ob, profile, sole, scale, C['head'][1])
+        if C.get('wings'): feather_sections()
         label = name+'Street'
         me.calc_loop_triangles()
         print('STREET',name,len(me.loop_triangles))
@@ -468,4 +507,8 @@ if __name__ == '__main__':
         person(n)
         if n in PEOPLE:
             from fit_seat import fit
+            from wings import BIRDS, build
+            if n in BIRDS:
+                build(n)
+                build(n,True)
             fit(n)
