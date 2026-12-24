@@ -429,6 +429,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 2.51 m, plain 0%"
  },
+ "StreetOld": {
+  "mark": "2c16ede2e2b12404",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 3%"
+ },
  "StreetWild": {
   "mark": "ae1137917def8059",
   "passed": true,
