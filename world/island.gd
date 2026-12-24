@@ -8,6 +8,7 @@ const Signals := preload("res://world/signals.gd")
 var signals := Signals.new()
 var _highway := preload("res://world/highway_bits.gd").new()
 var _windows := {}
+const NO_WALL_BAND := ["tower_glass", "tower_round", "tower_spire", "tower_slant", "tower_fins", "tower_slab", "cargo_ship", "airliner", "small_plane", "tug_boat", "jet_bridge", "port_crane", "cricket_ground", "sea_wall", "fish_pier", "storage_tank", "chimney", "control_tower"]
 const Things := preload("res://scripts/things.gd")
 const Cover := preload("res://world/cover.gd")
 const PATH := "res://assets/island/"
@@ -697,14 +698,17 @@ func set_quality(level: int) -> void:
 
 ## A real house. It is drawn a little longer than its light copy is hidden, so there is never a gap.
 func near_house(part: GeometryInstance3D, kind: String) -> void:
-	if kind in ["apartment","village_house"] and part.material_override is StandardMaterial3D:
+	if part.material_override is StandardMaterial3D and not (kind in NO_WALL_BAND):
 		if not _windows.has(kind):
 			var original := part.material_override as StandardMaterial3D
 			var paint := ShaderMaterial.new()
-			paint.shader = preload("res://world/windows.gdshader")
-			paint.set_shader_parameter("paint",original.albedo_texture)
-			paint.set_shader_parameter("rma",original.roughness_texture)
-			paint.set_shader_parameter("village",kind=="village_house")
+			if kind in ["apartment", "village_house"]:
+				paint.shader = preload("res://world/windows.gdshader")
+				paint.set_shader_parameter("village", kind == "village_house")
+			else:
+				paint.shader = preload("res://world/wall_base.gdshader")
+			paint.set_shader_parameter("paint", original.albedo_texture)
+			paint.set_shader_parameter("rma", original.roughness_texture)
 			_windows[kind] = paint
 		part.material_override = _windows[kind]
 	var room := _room(part)
