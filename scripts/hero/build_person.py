@@ -40,6 +40,80 @@ OUTFITS = dict(
  TigressJacket=dict(hero='Tigress', pic='tigress_jacket', size='Female', cx=420, back=1255, arm=((524, 210), (622, 394)), aw=36, hem=[354], legs=(47, 70, 82), thick=.74, chest=1.95, neck=40, under=12, head=(420, 146, 152, 34), end=846))
 ANKLE = 58; A = 1024                       # rows above the sole where the foot mesh takes over; atlas size
 ease = lambda a, b, x: (lambda t: t*t*(3-2*t))(max(0, min(1, (x-a)/(b-a))))
+# Tail specs per animal: (length_scale, radius, 10-ring profile, tuft_start, tuft_dark, base_y_offset, fur_src_xy)
+TAILS = dict(
+    Lion=(1.05, 0.022, (1.15, 1.0, 0.90, 0.84, 0.80, 0.78, 0.86, 1.55, 1.35, 0.35), 0.72, 0.32, -0.045, (440, 210)),
+)
+
+def add_tail(name, arm, verts, wts, faces, uvs, atlas, ground, A):
+    """Build a closed tubular tail along Tail0..Tail7 with fur sampled from the atlas."""
+    if name not in TAILS:
+        return
+    length_k, r0, prof, tuft_t, tuft_dark, base_y, fur_xy = TAILS[name]
+    B = [arm.data.bones[f'Tail{i}'] for i in range(8)]
+    root = B[0].head_local.copy()
+    raw = [B[0].head_local + V((0, base_y, 0))] + [b.head_local.copy() for b in B[1:]] + [B[7].tail_local.copy(), B[7].tail_local + (B[7].tail_local - B[7].head_local) * 0.35]
+    pts = [root + (p - root) * length_k if i else p for i, p in enumerate(raw)]
+    # Find a free patch in the atlas (avoiding existing body/head/shoe paint)
+    pw, ph = 56, 112
+    tx, ty = 12, 410
+    for cy in range(380, 560 - ph, 16):
+        for cx in range(8, 500 - pw, 16):
+            if ground[cy - 2:cy + ph + 2, cx - 2:cx + pw + 2].all():
+                tx, ty = cx, cy
+                break
+        else:
+            continue
+        break
+    # Sample base fur colour from the animal's own atlas paint (around fur_xy, falling back to non-black head fur)
+    sx, sy = fur_xy
+    patch = atlas[max(0, sy - 16):sy + 16, max(0, sx - 16):sx + 16]
+    lit = patch[patch.sum(2) > 0.15]
+    if len(lit) < 16:
+        patch = atlas[620:860, 120:380]
+        lit = patch[patch.sum(2) > 0.15]
+    base_col = np.median(lit, axis=0) if len(lit) else np.array([0.55, 0.38, 0.22], np.float32)
+    rng = np.random.default_rng(sum(ord(c) for c in name))
+    yy, xx = np.mgrid[:ph, :pw]
+    v_norm = yy / float(ph - 1)
+    # Fine longitudinal strand variation + dark tuft blend near tip
+    strand = 0.88 + 0.24 * np.sin(xx * 0.9 + rng.uniform(0, 6.28, (1, pw))) * 0.5 + 0.14 * rng.normal(0, 1, (ph, pw))
+    strand = np.clip(strand, 0.72, 1.18)
+    tuft = np.clip((v_norm - tuft_t) / max(0.05, 1.0 - tuft_t), 0.0, 1.0)
+    shade = (1.0 - tuft * (1.0 - tuft_dark))[:, :, None]
+    tex = np.clip(base_col[None, None, :] * strand[:, :, None] * shade, 0.0, 1.0).astype(np.float32)
+    atlas[ty - 2:ty + ph + 2, tx - 2:tx + pw + 2] = np.pad(tex, ((2, 2), (2, 2), (0, 0)), mode='edge')
+    ground[ty - 2:ty + ph + 2, tx - 2:tx + pw + 2] = False
+    # Build closed tube rings
+    n = 8
+    L = len(pts)
+    rings = []
+    for k, p in enumerate(pts):
+        d = (pts[min(k + 1, L - 1)] - pts[max(k - 1, 0)]).normalized()
+        a = d.cross(V((0, 0, 1)))
+        if a.length < 1e-4:
+            a = d.cross(V((1, 0, 0)))
+        a.normalize()
+        b = a.cross(d)
+        r = r0 * prof[k]
+        w = mix(f'Tail{max(0, min(7, k - 1))}', f'Tail{min(7, k)}', 0.5) if k else {'Tail0': 1}
+        rings.append([len(verts) + i for i in range(n)])
+        for i in range(n):
+            ang = 2 * math.pi * i / n
+            verts.append(p + a * r * math.cos(ang) + b * r * math.sin(ang))
+            wts.append(w)
+    def tuv(k, i):
+        u = 0.05 + 0.90 * (abs(1 - 2 * (i / n)))
+        v = k / float(L - 1)
+        return ((tx + u * (pw - 1)) / A, 1 - (ty + v * (ph - 1)) / A)
+    for k in range(L - 1):
+        for i in range(n):
+            q = [(k, i), (k, (i + 1) % n), (k + 1, (i + 1) % n), (k + 1, i)]
+            faces.append([rings[a][b] for a, b in q])
+            uvs.append([tuv(a, b) for a, b in q])
+    faces.append(rings[-1])
+    uvs.append([tuv(L - 1, i) for i in range(n)])
+
 def mix(a, b, t): t = max(0, min(1, t)); return {a: 1-t, b: t} if a != b else {a: 1}
 def blend(p, q, t):
     o = {k: v*(1-t) for k, v in p.items()}
@@ -521,6 +595,7 @@ def person(name):
     for sg in (1, -1): spot('head', hcx+sg*ed, ey, 5, 4, (.12, 0, 1))
     spot('head', hcx, C['nose'][0], C['nose'][1], C['nose'][1]*.8, (.42, 0, 1))
     if 'badge' in C: spot('body', *C['badge'], 15, 17, (.36, .8, 1))
+    add_tail(name, arm, verts, wts, faces, uvs, atlas, ground, A)
     save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, profile=side, sole=sole, scale=s, front=front)
 
 def dress(name, C, arm, verts, wts, faces, uvs, atlas, ground):

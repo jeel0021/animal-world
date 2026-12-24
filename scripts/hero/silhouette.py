@@ -71,17 +71,20 @@ def fit_depth(verts,wts,faces,side,sole,s,neck,front,cx):
 def finish_profile(ob, profile, sole, s, neck):
     """Cut narrow horizontal sections across abrupt changes at a chin or cuff."""
     import bmesh
+    groups = {g.index for g in ob.vertex_groups if g.name.startswith('Tail')}
+    tail = {v.index for v in ob.data.vertices if v.groups and max(v.groups, key=lambda g: g.weight).group in groups}
     bm = bmesh.new()
     bm.from_mesh(ob.data)
     def point(v): return sole-v.co.z/s
     def intersection(row):
         return [(e,(row-y)/(z-y)) for e in bm.edges
-                if ((y:=point(e.verts[0]))>row) != ((z:=point(e.verts[1]))>row)]
+                if e.verts[0].index not in tail and e.verts[1].index not in tail
+                and ((y:=point(e.verts[0]))>row) != ((z:=point(e.verts[1]))>row)]
     def depth(e,t): return (e.verts[0].co.y*(1-t)+e.verts[1].co.y*t)/s
     for _ in range(12):
         a = np.array([[v.co.y/s, point(v)] for v in bm.verts])
         bm.verts.index_update()
-        edges = np.array([[v.index for v in e.verts] for e in bm.edges])
+        edges = np.array([[v.index for v in e.verts] for e in bm.edges if e.verts[0].index not in tail and e.verts[1].index not in tail])
         span = bounds(a,edges,sole)
         delta = abs(span-profile)
         delta[:neck] = delta[sole-47:] = 0

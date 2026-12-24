@@ -57,7 +57,7 @@ const STRIDE := {
 }
 
 ## The long tails grow from the belt, not from between the legs. Metres above the joint in the model. Clips only turn the tail, so this holds in all of them.
-const TAIL_LIFT := {"Tiger": 0.09, "TigerKurta": 0.09, "Tigress": 0.105, "TigressJacket": 0.105}
+const TAIL_LIFT := {"Tiger": 0.09, "TigerKurta": 0.09, "Tigress": 0.105, "TigressJacket": 0.105, "Lion": 0.09}
 
 static var _motion: Dictionary = {}
 
