@@ -14,7 +14,7 @@ Updated 2026-12-23. Progress on the 47 pictures is in the [asset checklist](asse
 - A slim status strip shows health, place, speed and the health of a rival.
 - Kurta for Tiger and zip jacket for Tigress in the hero picker.
 - The HUD, phone menu, hero picker, pause and splash are in the app only. See [interface](interface.md).
-- New app icon, splash and title are in place, made from `concept/ui/` by `scripts/tools/app_art.py`. The splash and title were seen in the app. The icon was not looked at on the phone's app list.
+- New app icon, splash and title are in place, made from `concept/ui/` by `scripts/tools/app_art.py`. Android draws the splash picture itself (`drawable-nodpi`), so it is there before the app code and the engine start; the app adds title and loading line. The splash and title were seen in the app. The icon was not looked at on the phone's app list.
 
 - Phase 1 controls: drag to look, sprint, attack, guard, and buttons that work with several fingers at once.
 - The camera keeps the same feel at any frame rate, steps in front of walls, hides the hero when a wall pushes it right up close, pulls back at speed, and returns behind the target 1.6 seconds after the last drag.

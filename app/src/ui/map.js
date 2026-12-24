@@ -15,7 +15,7 @@ module.exports = function Island({state:s}) {
       h(Image, {source:require('../../assets/island.jpg'), resizeMode:'stretch', fadeDuration:0, style:{width:WIDE * k, height:high}}),
       h(View, {style:{position:'absolute', left:x - 7, top:y - 7, width:14, height:14, borderRadius:7,
         backgroundColor:color.marigold, borderWidth:2, borderColor:color.solid}})),
-    h(View, {style:{width:300, gap:8}},
+    h(View, {style:{width:328, gap:10, padding:14, backgroundColor:color.solid, borderWidth:1, borderColor:color.line, borderRadius:28}},
       h(View, {style:row}, label('Map', {flex:1, fontSize:18, marginLeft:8}), round('Close', 'close', () => command('screen', 'play'), 'small')),
       h(ScrollView, {contentContainerStyle:{gap:8, flexDirection:'row', flexWrap:'wrap'}},
         ...places.map(([name], i) => places.findIndex(p => p[0] === name) === i && pill(name, null, () => command('go', i))))));

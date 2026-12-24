@@ -11,7 +11,7 @@ const Island = require('./src/ui/map');
 
 function Pause() {
   return h(View,{style:{...fill,alignItems:'center',justifyContent:'center',gap:16}},
-    label('Paused',{fontSize:22}),
+    label('Paused',{fontSize:22,textShadowColor:'#0D1011',textShadowRadius:8}),
     h(View,{style:{flexDirection:'row',gap:16}},
       round('Resume','play',()=>command('screen','play'),'large'),
       round('Phone','phone',()=>command('screen','phone'),'large')));
@@ -33,9 +33,7 @@ module.exports = function App() {
   const {state, insets:[left,top,right,bottom], notice} = useGame();
   const Page = screens[state.screen];
   if (!Page) return h(Splash, {loading:state.loading || 0});
-  const menu = state.screen === 'phone' || state.screen === 'map' || state.screen === 'pause';
-  // The dark behind a menu belongs to this view: as a view of its own it was painted only as large as the buttons' area.
-  return h(View,{style:{flex:1,backgroundColor:menu ? '#0D101199' : 'transparent'},collapsable:false,...(state.screen === 'play' ? playTouch : {pointerEvents:'box-none'})},
+  return h(View,{style:{flex:1},collapsable:false,...(state.screen === 'play' ? playTouch : {pointerEvents:'box-none'})},
     h(View,{style:{flex:1,marginLeft:left+10,marginRight:right+10,marginTop:top+8,marginBottom:bottom+8},
     pointerEvents:'box-none'},
     h(StatusBar,{hidden:true}),

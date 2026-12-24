@@ -224,17 +224,25 @@ def memory():
 # New theme colours and system updates send the same message, "asset paths changed", which once closed the game on many phones.
 THEME = """'{"android.theme.customization.system_palette":"%s","android.theme.customization.color_source":"preset"}'"""
 
-def phone():
-    """The phone's own changes: leaving and coming back, text size, screen density, dark mode. The game must go on."""
-    first = pid()
+def phone(bar=True):
+    """The phone's own changes: leaving and coming back, text size, screen density, dark mode. The game must go on.
+    Android before 15 rebuilds the screen when the navigation bar changes and no app can refuse, so there the app must come back by itself."""
+    first = pid(); old = int(run(*ADB, "shell", "getprop", "ro.build.version.sdk").stdout) < 35
+    bars = "cmd overlay enable-exclusive --category com.android.internal.systemui.navbar."
+    now = re.search(r"\[x\] com.android.internal.systemui.navbar.(\w+)", run(*ADB, "shell", "cmd", "overlay", "list").stdout)
+    now = now[1] if now else "threebutton"
     run(DEVICE, "home"); time.sleep(2); run(DEVICE, "open", "com.multicodegenius.junglecity"); time.sleep(2)
     check("still running after leaving", pid() == first)
     for name, change, undo in (("text size", "settings put system font_scale 1.15", "settings put system font_scale 1.0"),
                                ("density", "wm density 440", "wm density reset"), ("dark mode", "cmd uimode night yes", "cmd uimode night no"),
                                ("theme colour", *[f"settings put secure theme_customization_overlay_packages {THEME % c}" for c in ("B1611C", "1C61B1")]),
-                               ("navigation bar", *["cmd overlay enable-exclusive --category com.android.internal.systemui.navbar." + b for b in ("threebutton", "gestural")])):
+                               ("navigation bar", bars + ("gestural" if now == "threebutton" else "threebutton"), bars + now)):
+        if name == "navigation bar" and not bar:
+            continue
         for step in (change, undo):
             run(*ADB, "shell", *step.split()); time.sleep(1.5)
+        if old and name == "navigation bar" and pid() != first:
+            time.sleep(12); check("back by itself after navigation bar", pid(), "the app is gone"); launch("opens again"); return
         check(f"still running after {name}", pid() == first, f"{first} became {pid()}")
     expect("still playing", screen="play")
 
@@ -274,7 +282,7 @@ def soak():
         during("tap", *stick, *free, "--hold-ms", "4000")
         tap("Phone"); tap("Start"); tap(("Bike", "Auto", "Car", "Jeep")[turn % 4]); tap("Close"); tap("Enter")
         tap("Forward", 5000); tap("Backward", 3000); tap("Exit")
-        phone()
+        phone(bar=False)
         used.append(memory()); print(f"     round {turn + 1}, {state().get('fps')} FPS, {state().get('objects')} objects, MB {used[-1]}")
         check("same run of the game", pid() == first, f"{first} became {pid()}")
         if failed:

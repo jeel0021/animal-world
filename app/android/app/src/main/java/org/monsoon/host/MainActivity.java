@@ -9,6 +9,7 @@ import android.view.Surface;
 import android.view.SurfaceView;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import androidx.core.graphics.Insets;
 import androidx.core.view.*;
 import com.facebook.react.ReactActivity;
@@ -41,6 +42,7 @@ public final class MainActivity extends ReactActivity implements GodotHost {
     private int rate = 30, pixels, drawnWide, drawnHigh;
     private boolean diagnostics;
     private boolean playing;
+    private ImageView splash;
 
     @Override protected String getMainComponentName() { return "JungleCity"; }
 
@@ -82,8 +84,16 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         FrameLayout layer = new FrameLayout(this);
         layer.setId(R.id.game_surface);
         root.addView(layer, 0, new FrameLayout.LayoutParams(-1, -1));
-        fragment = new GodotFragment();
-        getSupportFragmentManager().beginTransaction().add(layer.getId(), fragment).commitNow();
+        splash = new ImageView(this);   // under the app's title, over the game that is still loading
+        splash.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        splash.setImageResource(R.drawable.splash);
+        root.addView(splash, 1, new FrameLayout.LayoutParams(-1, -1));
+        // Starting the engine holds this thread for a second or two. Two frames later the picture is on the screen.
+        root.postOnAnimation(() -> root.postOnAnimation(() -> root.post(() -> {
+            if (isFinishing() || isDestroyed()) return;
+            fragment = new GodotFragment();
+            getSupportFragmentManager().beginTransaction().add(layer.getId(), fragment).commitNowAllowingStateLoss();
+        })));
         immersive();
         update = new AppUpdate(this);
         update.offer(() -> playing);
@@ -191,8 +201,19 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         context.emitDeviceEvent("JC_" + event, payload);
         if (!playing && "state".equals(event) && payload.contains("\"screen\":\"play\"")) {
             playing = true;
+            runOnUiThread(this::endSplash);
             if (CloseReport.takeUnexpected()) publish("notice", "{\"message\":\"The game closed last time. Phone, then Report\",\"duration\":8}");
         }
+    }
+
+    private void endSplash() {
+        if (splash == null) return;
+        ImageView picture = splash;
+        splash = null;
+        picture.animate().alpha(0).setDuration(250).withEndAction(() -> {
+            ((FrameLayout) picture.getParent()).removeView(picture);
+            picture.setImageDrawable(null);
+        });
     }
 
     void replay() {
