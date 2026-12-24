@@ -178,7 +178,7 @@ func _hang_pose(skeleton: Skeleton3D, animation: String) -> void:
 	var grip := skeleton.get_bone_global_pose(_socket) * _offset.origin
 	var basis := Basis(front, up, front.cross(up))
 	if _hang_bit:
-		basis = basis * Basis(Vector3.RIGHT, PI / 2)
+		basis = Basis(up.cross(front), front, -up)   # these meshes have their long side on y and hang along z
 	_item.transform = Transform3D(basis, grip)
 
 
