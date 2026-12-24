@@ -23,6 +23,7 @@ const Vehicles := preload("res://scripts/vehicles.gd")
 
 class Model:
 	var windows: ShaderMaterial
+	var glass: ShaderMaterial
 	var station: PackedScene
 	var door: Vector3
 	var shell: Mesh
@@ -62,6 +63,7 @@ class Car extends CharacterBody3D:
 	var wheels: MultiMesh  # Legacy fixture in check_signals.gd
 	var model: Model
 	var station: Node3D
+	var glazing: MeshInstance3D
 	var distant := true
 	var steer := 0.0
 	var body: MeshInstance3D
@@ -123,16 +125,16 @@ func register_model(key: String, scene: Node, paint: Material) -> void:
 		mesh.surface_set_material(0, paint)
 	# Keep the seat, controls and sockets for nearby moving vehicles only.
 	# The shell and wheels already belong to the traffic pool.
-	if Vehicles.VEHICLES[key].clip in ["drive_truck","drive_scooter"]:
-		model.windows = Vehicles.windows(root,paint)
-		root.get_node(label+"_Shell").free()
-		for wheel in root.find_children("Wheel_*","MeshInstance3D",false,false):
-			wheel.free()
-		for part: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
-			part.set_surface_override_material(0,paint)
-		model.station = PackedScene.new()
-		var result := model.station.pack(root)
-		assert(result == OK)
+	model.windows = Vehicles.windows(root,paint)
+	model.glass = Vehicles.glazing(root)
+	root.get_node(label+"_Shell").free()
+	for wheel in root.find_children("Wheel_*","MeshInstance3D",false,false):
+		wheel.free()
+	for part: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
+		part.set_surface_override_material(0,paint)
+	model.station = PackedScene.new()
+	var result := model.station.pack(root)
+	assert(result == OK)
 	_models[key] = model
 
 func _clear_driver(car: Car) -> void:
@@ -140,6 +142,9 @@ func _clear_driver(car: Car) -> void:
 		car.station.free()
 		car.station = null
 		car.body.material_override = null
+	if car.glazing != null:
+		car.glazing.free()
+		car.glazing = null
 
 func _seat_driver(car: Car) -> void:
 	if car.parked or car.distant or car.model.station == null:
@@ -147,6 +152,8 @@ func _seat_driver(car: Car) -> void:
 	car.station = car.model.station.instantiate()
 	car.body.add_child(car.station)
 	car.body.material_override = car.model.windows
+	if car.model.glass != null:
+		car.glazing = Vehicles.add_glazing(car.body,car.model.glass)
 	var actor := preload("res://scripts/heroes.gd").create("Macaque",true)
 	car.station.get_node("Socket_Seat_Driver").add_child(actor)
 	car.station.set_meta("vehicle_kind",car.kind)

@@ -7,6 +7,7 @@ import sys
 import subprocess
 from pathlib import Path
 from mathutils import Vector as V, Quaternion as Q
+from itertools import product
 
 root = Path.cwd()
 sys.path.insert(0,str(root/'scripts/hero'))
@@ -15,14 +16,19 @@ from specs import SIZES
 out = root/'tmp/drivers'
 out.mkdir(parents=True,exist_ok=True)
 size = Path(bpy.data.filepath).stem.split('_')[1]
-hero = SIZES[size]
+args = sys.argv[sys.argv.index('--')+1:] if '--' in sys.argv else []
+moving = 'moving' in args
+audit = 'audit' in args or moving
+hero = 'Macaque' if moving else SIZES[size]
+model_path = 'people/MacaqueStreet' if moving else f'heroes/{hero}'
+texture_path = 'people/Macaque' if moving else f'heroes/textures/{hero}'
 sc = bpy.context.scene
 rig = bpy.data.objects['HeroRig']
 rig.animation_data.action = None
 for o in sc.objects:
     o.hide_render = True
 old = set(sc.objects)
-bpy.ops.import_scene.gltf(filepath=str(root/f'assets/heroes/{hero}.glb'),disable_bone_shape=True)
+bpy.ops.import_scene.gltf(filepath=str(root/f'assets/{model_path}.glb'),disable_bone_shape=True)
 h = next(o for o in set(sc.objects)-old if o.type=='MESH' and o.find_armature())
 mw = h.matrix_world.copy()
 h.parent = rig
@@ -34,7 +40,7 @@ m = bpy.data.materials.new('Driver')
 m.use_nodes = True
 tree = m.node_tree
 im = tree.nodes.new('ShaderNodeTexImage')
-im.image = bpy.data.images.load(str(root/f'assets/heroes/textures/{hero}.webp'))
+im.image = bpy.data.images.load(str(root/f'assets/{texture_path}.webp'))
 tree.links.new(im.outputs[0],tree.nodes['Principled BSDF'].inputs['Base Color'])
 h.data.materials.clear()
 h.data.materials.append(m)
@@ -45,7 +51,7 @@ subprocess.run(['godot','--headless','--path',str(out),'--script',str(root/'scri
 tracks = {}
 for line in samples.open():
     clip,name,row = json.loads(line)
-    if not clip.startswith('cab_'):
+    if moving or not clip.startswith('cab_'):
         continue
     bone = rig.data.bones[name]
     rest = bone.parent.matrix_local.inverted()@bone.matrix_local if bone.parent else bone.matrix_local
@@ -67,7 +73,7 @@ def pose(clip,frame):
 # Measure the weighted surface, including clothing, at every saved key.
 owners = [h.vertex_groups[max(v.groups,key=lambda g:g.weight).group].name for v in h.data.vertices]
 feet = {s:[i for i,n in enumerate(owners) if n.startswith(('Foot'+s,'Toes'+s))] for s in 'LR'}
-for clip in ('cab_up','cab_down'):
+for clip in (() if moving else ('cab_up','cab_down')):
     errors = []
     count = len(tracks[clip][0][1])
     for frame in range(count):
@@ -132,6 +138,13 @@ def tail_clearance(objects):
     print('TAIL',hero,name,crossings,flush=True)
 
 
+glass = bpy.data.materials.new('Cab glass')
+glass.diffuse_color = (.31,.40,.43,.17)
+shader = glass.node_tree.nodes.get('Principled BSDF')
+shader.inputs['Base Color'].default_value = (.31,.40,.43,1)
+shader.inputs['Roughness'].default_value = .15
+shader.inputs['Alpha'].default_value = .17
+
 r = sc.render
 r.engine = 'BLENDER_EEVEE'
 sc.eevee.taa_render_samples = 5
@@ -151,20 +164,23 @@ for name,vehicle,kind,paint in vehicles:
     objects = vehicle.children_recursive
     sockets = {o.name.split('.')[0]:o for o in objects}
     seat = sockets['Socket_Seat_Driver'].matrix_world.translation.copy()
-    if '--' in sys.argv and name not in sys.argv[sys.argv.index('--')+1:]:
+    if moving and not (out/'poses'/f'Macaque_{kind}.json').exists():
+        continue
+    if args and not audit and name not in args:
         continue
     offset = solved(kind)
     vehicle.location += V((0,0,-offset))-seat
     for o in objects:
-        o.hide_render = o.name.startswith('Glass')
+        o.hide_render = False
         if o.type=='MESH':
             o.data.materials.clear()
-            o.data.materials.append(paint)
+            o.data.materials.append(glass if o.name.startswith("Glass") else paint)
     bpy.context.view_layer.update()
     if 'Window_Lower' in sockets:
         # Apply the exact same local clipping planes as driver_windows.gdshader.
         low,high = [sockets[k].location for k in ('Window_Lower','Window_Upper')]
         me = bpy.data.objects[name+'_Shell'].data
+        me.materials.append(glass)
         bm = bmesh.new()
         bm.from_mesh(me)
         for origin,axis in [(low,(0,0,1)),(high,(0,0,1)),(high,(0,1,0))]:
@@ -173,7 +189,7 @@ for name,vehicle,kind,paint in vehicles:
         for f in list(bm.faces):
             c = f.calc_center_median()
             if low.z<c.z<high.z and c.y<high.y:
-                bm.faces.remove(f)
+                f.material_index = 1
         bm.to_mesh(me)
         bm.free()
     tail_clearance(objects)
@@ -183,16 +199,30 @@ for name,vehicle,kind,paint in vehicles:
     if hero=='Tiger' and kind in ('truck','bus','tanker','tractor','scooter'):
         views.extend([('full_side',V((-1,0,0))),('full_front',V((0,-1,0))),('back',V((0,1,0))),
                       ('top',V((0,0,1))),('corner',V((-1,-1,.52)).normalized())])
+    if audit:
+        views = [(f'{front}_{side}',V((dx,dy,.52)).normalized())
+                 for (front,dy),(side,dx) in product((('front',-1),('rear',1)),(('left',-1),('right',1)))]
+        views.append(('above',V((0,0,1))))
+        points = [o.matrix_world@V(v) for o in [*objects,h] if o.type=='MESH' for v in o.bound_box]
     for tag,d in views:
-        if tag not in ('front','side'):
+        if audit:
+            q = (-d).to_track_quat('-Z','Y')
+            camera_points = [q.inverted()@p for p in points]
+            lo = V(tuple(min(p[i] for p in camera_points) for i in range(3)))
+            hi = V(tuple(max(p[i] for p in camera_points) for i in range(3)))
+            centre = q@((lo+hi)/2)
+            cam.data.ortho_scale = 1.10*max(hi.x-lo.x,(hi.y-lo.y)*r.resolution_x/r.resolution_y)
+        elif tag not in ('front','side'):
             cam.data.ortho_scale = (11.7 if kind=='bus' else 8.6) if tag not in ('full_front','back') else 4.4
             centre = vehicle.location+V((0,0,1.56))
             if kind=='scooter':
                 cam.data.ortho_scale = 2.65
                 centre = vehicle.location+V((0,0,1.08))
-        cam.location = centre+d*12
+        cam.location = centre+d*16
         cam.rotation_euler = sun.rotation_euler = (-d).to_track_quat('-Z','Y').to_euler()
-        r.filepath = str(out/f'{name}_{hero}_{tag}.png')
+        folder = out/'fleet' if audit else out
+        folder.mkdir(exist_ok=True)
+        r.filepath = str(folder/f'{name}_{hero}_{tag}.png')
         bpy.ops.render.render(write_still=True)
     print('DRIVER',name,hero,kind)
     for o in objects:

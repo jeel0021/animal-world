@@ -100,11 +100,15 @@ const CAB_TAIL := {
 
 # Preserve each bone length. In a cab the tail turns over the next seat.
 func _place_tail(skeleton: Skeleton3D) -> void:
-	if not _bones.has("Tail0") or _ride == "drive_bike":
+	if not _bones.has("Tail0"):
 		return
 	var size: String = skeleton.get_meta("body_size","Male")
+	if _ride=="drive_bike" and size in ["Male","Female"]:
+		return
 	var curve: Array = SADDLE[size] if _ride == "drive_scooter" else CAB_TAIL[size]
-	if size=="Female" and _ride=="drive_car":
+	if size=="Female" and _vehicle_kind=="hatchback":
+		curve = [Vector3(-7,-.6,-1),1,Vector3(1,.55,.38)]
+	elif size=="Female" and _ride=="drive_car":
 		curve = [Vector3(-3,0,-1),1,Vector3(1,.4,.38)]
 	elif size=="Bear" and _vehicle_kind=="tractor":
 		curve = [Vector3(-3,1,-1),1,Vector3(1,.4,.38)]
@@ -112,7 +116,9 @@ func _place_tail(skeleton: Skeleton3D) -> void:
 		var index: int = _bones["Tail"+str(i)]
 		var bone := skeleton.get_bone_global_pose(index)
 		var aim := Vector3(1,.15,-.08)
-		if _ride == "drive_scooter":
+		if _ride == "drive_bike":
+			aim = Vector3(0,-.33 if size=="Bear" else -.30,-1)
+		elif _ride == "drive_scooter":
 			aim = curve[0] if i<curve[1] else curve[2]
 			if curve[1]==1 and i>=3:
 				aim = Vector3(-.65,-1,.22) if i==3 else Vector3(-.05,-1,.08)
@@ -121,7 +127,7 @@ func _place_tail(skeleton: Skeleton3D) -> void:
 		elif i<4:
 			aim = curve[2]
 		elif i<6:
-			aim = Vector3(.20,1,.30)
+			aim = Vector3(.20,.40 if size=="Female" and _vehicle_kind=="hatchback" else 1.0,.30)
 		else:
 			aim = Vector3(-.95,.4,.18)
 		var rest := skeleton.get_bone_global_rest(index).basis.orthonormalized()

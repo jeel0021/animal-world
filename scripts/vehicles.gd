@@ -81,11 +81,31 @@ static func create(kind: String) -> Node3D:
 	if node.has_node("Window_Lower"):
 		var shell := node.get_node(VEHICLES[kind].part + "_Shell") as MeshInstance3D
 		shell.set_surface_override_material(0,windows(node,paint))
+		add_glazing(shell,glazing(node))
 	node.set_meta("vehicle_kind",kind)
 	node.set_meta("ride",VEHICLES[kind].clip)
 	node.name = "Model"
 	node.rotation.y = PI
 	return node
+
+static func add_glazing(shell: MeshInstance3D, material: ShaderMaterial) -> MeshInstance3D:
+	var pane := MeshInstance3D.new()
+	pane.mesh = shell.mesh
+	pane.material_override = material
+	pane.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	shell.add_child(pane)
+	return pane
+
+
+static func glazing(node: Node3D) -> ShaderMaterial:
+	if not node.has_node("Window_Lower"):
+		return null
+	var pane := ShaderMaterial.new()
+	pane.shader = preload("res://scripts/driver_glass.gdshader")
+	pane.set_shader_parameter("lower",node.get_node("Window_Lower").position)
+	pane.set_shader_parameter("upper",node.get_node("Window_Upper").position)
+	return pane
+
 
 static func windows(node: Node3D, paint: Material) -> ShaderMaterial:
 	if not node.has_node("Window_Lower"):
