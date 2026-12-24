@@ -1270,13 +1270,25 @@ for index,(k,x,y,z,yaw,scale) in enumerate(things):
         if v>1130 and d[j,i]>14:
             k = N['Coconut']
         elif v<260 and fort[j,i]>85 and falls[j,i]>19 and dark[j,i]>.28:
-            k = N['Pine'] if h[j,i]>58 else N['Neem']
+            pick = ((index*2654435761)&65535)/65536
+            clump = .5+.5*ripple[j,i]
+            if clump<.28 or pick>.62: continue
+            if h[j,i]>72:
+                k = N['Pine'] if pick<.52 else N['JungleTree']
+            elif h[j,i]>42:
+                k = N['Pine'] if pick<.34 else N['Neem'] if pick<.68 else N['JungleTree']
+            else:
+                k = N['Banyan'] if pick<.24 else N['Neem'] if pick<.66 else N['JungleTree']
+            fade = max(0.,min(1.,(any_road[j,i]-11)/14.))
+            scale = (.92+.68*clump+.28*pick)*(.78+.22*fade)
+            yaw = (pick*math.tau)
         elif wet[j,i] and index%3==0:
             k = N['Mangrove']
         elif to_lake[j,i]<80 and index%3==0:
             k = N['Neem']
         else: continue
-        scale = .9
+        if not (v<260 and fort[j,i]>85 and falls[j,i]>19 and dark[j,i]>.28):
+            scale = .9
     if forest[j,i]>.05:
         # Palms show above the broadleaf canopy in pockets and along
         # the winding stream. Flowering crowns are occasional accents.
@@ -1302,7 +1314,23 @@ for index,(k,x,y,z,yaw,scale) in enumerate(things):
         k = N['Coconut'] if u>790 else N['Neem']
         scale *= .89
     elif v<260:
-        scale *= .75 if fort[j,i]<92 or stony[j,i]>.32 else 1.12
+        if fort[j,i]<92 or stony[j,i]>.32:
+            scale *= .75
+        else:
+            pick = ((index*1597334677)&65535)/65536
+            clump = .5+.5*ripple[j,i]
+            fade = max(0.,min(1.,(any_road[j,i]-7)/18.))
+            if k<8:
+                if h[j,i]>72:
+                    k = N['Pine'] if pick<.55 else N['JungleTree']
+                elif h[j,i]>42:
+                    k = N['Pine'] if pick<.30 else N['Neem'] if pick<.68 else N['JungleTree']
+                else:
+                    k = N['Banyan'] if pick<.22 else N['Neem'] if pick<.65 else N['JungleTree']
+                scale *= (1.06+.48*clump+.26*pick)*(.76+.24*fade)
+                yaw = (pick*math.tau)
+            else:
+                scale *= (.90+.22*clump)*(.72+.28*fade)
     elif area['farms'][j,i] or area['industry'][j,i] or area['port'][j,i]:
         scale *= .84
     things[index]=(k,x,y,z,yaw,scale)
@@ -1310,6 +1338,11 @@ for index,(k,x,y,z,yaw,scale) in enumerate(things):
 things = [obj for i,obj in enumerate(things) if not (
     obj[0] in leaves | {N['Reed']} and abs(obj[1])>150 and
     ((i*2654435761)&65535)/65536 < .56*falloff[round((obj[3]-Z0)/STEP),round((obj[1]-X0)/STEP)])]
+things = [obj for i,obj in enumerate(things) if not (
+    obj[0] in leaves and pixels(obj[1],obj[3])[1]<260 and
+    fort[round((obj[3]-Z0)/STEP),round((obj[1]-X0)/STEP)]>88 and
+    any_road[round((obj[3]-Z0)/STEP),round((obj[1]-X0)/STEP)]<24 and
+    ((i*2246822519)&65535)/65536 < .45*max(0.,1.-(any_road[round((obj[3]-Z0)/STEP),round((obj[1]-X0)/STEP)]-7)/17.))]
 
 markets.clear(roads,things,houses,kinds)
 fittings,tolls = markets.furnish(plaza_sites,roads,houses,kinds,SIZE,things,sorts,height)
