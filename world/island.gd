@@ -41,6 +41,7 @@ const SETS := ["nature", "wild"]  ## trees far away are pictures from these
 const REACH := [45.0, 85.0, 120.0]  ## metres to which trees are real, for Low, Medium and High
 const CRANE_REACH := 500.0
 const HOUSE_REACH := 86.0  ## metres to which small buildings are full models
+const CITY_HOUSE_REACH := 64.0  ## dense courtyard facades have textured skyline copies
 const HOUSE_SHARE := [0.5, 0.8, 1.0]  ## of that distance, for Low, Medium and High
 const ROCKS := ["CliffTall", "CliffWide", "SeaRock"]  ## seen from everywhere
 ## size of the solid trunk
@@ -404,9 +405,13 @@ func _far_things() -> void:
 	plinth[Mesh.ARRAY_TEX_UV] = stone_uv
 	_far_looks["terrace_plinth"] = plinth
 	var backing := _plain_box(Vector3(1, 6.02, 1))
-	var plaster_uv: PackedVector2Array = backing[Mesh.ARRAY_TEX_UV]
-	plaster_uv.fill(Vector2(-3.0, 0))
-	backing[Mesh.ARRAY_TEX_UV] = plaster_uv
+	var backing_vertices: PackedVector3Array = backing[Mesh.ARRAY_VERTEX]
+	var backing_normals: PackedVector3Array = backing[Mesh.ARRAY_NORMAL]
+	var backing_uv: PackedVector2Array = backing[Mesh.ARRAY_TEX_UV]
+	for j in backing_vertices.size():
+		var normal := backing_normals[j]
+		backing_uv[j] = _terrace_facade(backing_vertices[j], normal, 6.02) if absf(normal.y) < .5 else Vector2(-2.0, 0)
+	backing[Mesh.ARRAY_TEX_UV] = backing_uv
 	_far_looks["terrace_backing"] = backing
 	# Fit the tiled house to a unit plot once. Shared walls meet exactly,
 	# including the outside edge of each block and its collision box.
@@ -414,12 +419,18 @@ func _far_things() -> void:
 			["terrace_right","tile_house_a",.24],["terrace_flat","shop_house",0.0]]:
 		var bay_mesh: Array = _far_looks[pair[1]].duplicate()
 		var vertices: PackedVector3Array = bay_mesh[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = bay_mesh[Mesh.ARRAY_NORMAL]
+		var atlas: PackedVector2Array = bay_mesh[Mesh.ARRAY_TEX_UV]
 		var back := 4.22 if pair[0] == "terrace_flat" else 5.52
 		for j in vertices.size():
 			var v := vertices[j]
 			var roof: float = pair[2] * signf(v.x) if v.y > 7.7 else 0.0
 			vertices[j] = Vector3(signf(v.x) * .5, v.y, clampf((v.z - .01) / back + roof, -1, 0))
+			var face := normals[j]
+			if absf(face.y) < .25 and (absf(face.x) > .7 or face.z < -.7):
+				atlas[j] = _terrace_facade(vertices[j], face, 6.02)
 		bay_mesh[Mesh.ARRAY_VERTEX] = vertices
+		bay_mesh[Mesh.ARRAY_TEX_UV] = atlas
 		_far_looks[pair[0]] = bay_mesh
 	var list := []
 	for i in int(data.houses):
@@ -486,9 +497,10 @@ func join_far(list: Array) -> void:
 		cell[0].append_array(place_ * (look[Mesh.ARRAY_VERTEX] as PackedVector3Array))
 		cell[1].append_array(Transform3D(place_.basis.inverse().transposed(), Vector3.ZERO) * (look[Mesh.ARRAY_NORMAL] as PackedVector3Array))
 		var uv: PackedVector2Array = look[Mesh.ARRAY_TEX_UV]
-		if kind.begins_with("terrace_") and kind not in ["terrace_plinth","terrace_backing"]:
+		if kind.begins_with("terrace_") and kind != "terrace_plinth":
 			for j in uv.size():
-				uv[j].y += 2.0 + float((i * 7 + i / 9) % 4) * 2.0
+				if uv[j].x >= 0.0:
+					uv[j].y += 2.0 + float((i * 7 + i / 9) % 4) * 2.0
 		cell[2].append_array(uv)
 		var middle := PackedVector2Array()
 		middle.resize(count)
@@ -497,9 +509,7 @@ func join_far(list: Array) -> void:
 		var tint := PackedColorArray()
 		tint.resize(count)
 		var shade := (Color.WHITE if look[Mesh.ARRAY_TEX_UV][0].x >= 0.0 else Color(COLORS.get(kind, "#c9a27a"))).darkened((i * 7 % 10) * 0.016)
-		if kind == "terrace_backing":
-			shade *= [Color("#e9d5ad"),Color("#b98d57"),Color("#d7a99e"),Color("#abbfbe")][(i * 7 + i / 9) % 4]
-		elif kind.begins_with("terrace_") and kind != "terrace_plinth":
+		if kind.begins_with("terrace_") and kind != "terrace_plinth":
 			shade *= [Color("#ffcaa3"), Color("#f5ac8e"), Color("#ffe0bd"), Color("#d49075")][(i * 7 + i / 9) % 4]
 		shade.a = real_reach(kind) / 1000.0 if _made(kind) else 0.0
 		tint.fill(shade)
@@ -520,6 +530,17 @@ func join_far(list: Array) -> void:
 		add_child(part)
 
 
+## Project an existing front onto the closed side or back of a terrace bay.
+func _terrace_facade(v: Vector3, n: Vector3, high: float) -> Vector2:
+	var along := v.z + 1.0 if absf(n.x) > .7 else v.x + .5
+	if n.x > .7 or n.z < -.7:
+		along = 1.0 - along
+	# The existing tiled house has two rows of openings and a central door.
+	var left := Vector2(1179, 1189) if n.x < .7 else Vector2(890, 921)
+	var right := Vector2(1296, 1313) if n.x < .7 else Vector2(1001, 1090)
+	return (left + (right - left) * Vector2(along, clampf(1.0 - v.y / high, 0, 1))) / 2048.0
+
+
 ## A box in the size of a building that has no light copy yet. UV -1 tells the shader to use the plain colour.
 func _plain_box(size: Vector3) -> Array:
 	var cube := BoxMesh.new()
@@ -536,15 +557,22 @@ func _plain_box(size: Vector3) -> Array:
 ## Every tree of the island as a picture that turns to the camera, in groups of 500 m.
 func _far_trees() -> void:
 	var square := QuadMesh.new()
+	var reserve := Vector4.ZERO
+	for place: Array in places:
+		if place[0] == "Jungle reserve":
+			reserve = Vector4(place[1], place[2] - 24.0, place[3] * 1.25, place[3] * .98)
+			break
 	for folder: String in SETS:
 		var look: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/Far.json" % folder))
 		var paint := ShaderMaterial.new()
 		paint.shader = load(PATH + "FarTree.gdshader")
 		paint.set_shader_parameter("paint", (Things.paint(folder) as StandardMaterial3D).albedo_texture)
+		paint.set_shader_parameter("reserve", reserve)
 		_reaching.append(paint)
 		var near := ShaderMaterial.new()
 		near.shader = load(PATH + "Tree.gdshader")
 		near.set_shader_parameter("paint", (Things.paint(folder) as StandardMaterial3D).albedo_texture)
+		near.set_shader_parameter("reserve", reserve)
 		_reaching.append(near)
 		_leaf[folder] = near
 		var cells := {}
@@ -1111,7 +1139,17 @@ func _city_walks() -> void:
 			lane = walks[index]
 		var run := 0.0
 		var previous := []
-		var side_widths := Marshalls.base64_to_raw(widths[index]) if index < widths.size() else PackedByteArray()
+		var side_widths := PackedByteArray()
+		if index < widths.size():
+			var packed: String = widths[index]
+			var runs := packed.begins_with("~")
+			var raw := Marshalls.base64_to_raw(packed.substr(1) if runs else packed)
+			if runs:
+				for k in range(0,raw.size(),2):
+					for repeat in raw[k+1]:
+						side_widths.append(raw[k])
+			else:
+				side_widths = raw
 		for i in range(0, lane.size(), 2):
 			var a := Vector2(lane[maxi(0, i - 2)], lane[maxi(0, i - 2) + 1])
 			var b := Vector2(lane[mini(lane.size() - 2, i + 2)], lane[mini(lane.size() - 2, i + 2) + 1])
@@ -1536,6 +1574,8 @@ func _take(path: String) -> Resource:
 func real_reach(kind: String) -> float:
 	if kind == "port_crane":
 		return CRANE_REACH
+	if kind in ["haveli", "apartment"]:
+		return CITY_HOUSE_REACH
 	return HOUSE_REACH if float(data.sizes[kind][2]) < 15.0 else 200.0
 
 

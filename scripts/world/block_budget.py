@@ -4,7 +4,7 @@ import re
 from collections import defaultdict
 import numpy as np
 
-def block(root, looks, sets, sizes, share, reach):
+def block(root, looks, sets, sizes, share, reach, city_house_reach):
     source = (root/'world/old_city.gd').read_text()
     def value(key):
         return json.loads(source.split(key+' := ')[1].splitlines()[0].split('#')[0])
@@ -25,7 +25,8 @@ def block(root, looks, sets, sizes, share, reach):
             name = model.split('/')[0]
             # Bound the offset from the front pivot to the mesh centre.
             pad = np.linalg.norm(sizes[name])/2+1+sizes[name][1]/2
-            yield name,x+dx*w/2,z+dz*w/2,reach*share+pad,looks[name][0],1,True
+            metres = city_house_reach if name in ('haveli','apartment') else reach
+            yield name,x+dx*w/2,z+dz*w/2,metres*share+pad,looks[name][0],1,True
             x,z = x+dx*(w+.12),z+dz*(w+.12)
     yield 'chai_tapri',16,-2,value('FAR')+3,looks['chai_tapri'][0],1,True
     for name,x,z in re.findall(r'\["(\w+)", ([-.\d]+), ([-.\d]+),',source.split('func _square()')[1].split('# The two 2 m')[0]):

@@ -7,30 +7,40 @@ import re
 from pathlib import Path
 
 
-# The long lanes lead from the main roads to the wall. Short branches
-# end at a landmark or tree court. Points are in street order.
+# These lanes run between different streets and gates. Outer paths
+# trace the inner wall and smaller lanes reach into each quarter.
 LANES = [
-    [(-38,-30),(-39,-48),(-58,-61),(-103,-75),(-152,-83),(-177,-73)],
-    [(62,-32),(69,-52),(82,-76),(125,-64),(169,-110),(216,-118)],
-    [(32,89),(21,89),(-14,97),(-55,83),(-112,92),(-143,81),(-151,92)],
-    [(48,68),(61,68),(77,73),(115,62),(153,80),(185,72),(232,57)],
-    [(-48,-59),(-67,-98),(-81,-133),(-101,-186)],
-    [(-102,-76),(-122,-116),(-144,-132),(-145,-154)],
-    [(81,-76),(96,-116),(86,-157),(96,-189)],
-    [(163,-105),(153,-129),(159,-166),(136,-192)],
-    [(-112,92),(-121,128),(-98,145),(-99,157)],
-    [(-15,97),(-25,129),(-9,151),(-32,166)],
-    [(116,63),(101,108),(130,136),(124,172)],
-    [(186,73),(177,108),(181,136),(161,149)],
-    [(-146,-137),(-166,-111),(-174,-84),(-180,-51)],
-    [(185,132),(209,105),(226,75),(235,49)],
+    [(-1, -26), (-31, -47), (-73, -69), (-113, -80), (-145, -66), (-171, -50), (-178, -25)],
+    [(49, -59), (75, -84), (106, -88), (139, -105), (176, -100), (207, -77), (228, -32)],
+    [(31, 43), (19, 75), (-15, 94), (-52, 103), (-93, 94), (-134, 112), (-143, 112)],
+    [(55, 37), (78, 50), (108, 73), (150, 76), (182, 94), (202, 102)],
+    [(37, -208), (-12, -183), (-63, -160), (-106, -147), (-148, -135), (-172, -92), (-171, -50)],
+    [(47, -209), (94, -182), (131, -168), (174, -153), (208, -125), (229, -81), (228, -32)],
+    [(-176, -13), (-166, 26), (-149, 65), (-143, 112), (-118, 129), (-76, 155), (-36, 168), (33, 177)],
+    [(232, -10), (221, 21), (219, 65), (202, 102), (158, 129), (131, 150), (88, 169), (48, 174)],
+    [(33, -167), (11, -127), (-26, -122), (-66, -115), (-102, -121), (-106, -147)],
+    [(49, -146), (79, -131), (104, -143), (131, -168), (141, -195)],
+    [(31, 116), (3, 133), (-27, 136), (-54, 127), (-52, 103)],
+    [(48, 94), (72, 107), (91, 121), (108, 137), (131, 150)],
+    [(-152, 50), (-115, 42), (-86, 55), (-72, 75), (-93, 94)],
+    [(216, 28), (192, 38), (174, 57), (150, 76)],
+    [(24, -226), (-18, -225), (-52, -216), (-79, -196), (-98, -168), (-106, -147)],
+    [(-26, -122), (-6, -105), (7, -82), (-9, -56), (-31, -47)],
+    [(52, -228), (88, -222), (114, -208), (137, -199), (139, -195)],
+    [(112, -50), (140, -60), (160, -57), (190, -64), (207, -77)],
+    [(-111, 60), (-90, 61), (-76, 49), (-77, 28), (-71, 7), (-61, -15)],
+    [(78, 50), (91, 27), (110, 22), (138, 9), (169, -13)],
 ]
 
-
+# Short branches end at a turning court. Other lanes tie into the network.
+COURT_ENDS = (9,)
+LANE_CLEARANCE = (1.5, .8)
+TREE_TRUNK_RADIUS = dict(Banyan=.8, Neem=.3, Palm=.25, Gulmohar=.3,
+                         JungleTree=.8, Pine=.3, Mangrove=.5, Coconut=.25)
 COURTS = [(-124,-113),(106,-112),(-115,107),(122,91),(-98,-184),(102,122),
           (77,-186),(201,-157),(-119,-56),(-143,35),(205,75),(58,163),
           (-165,-79),(-73,-128),(-53,-191),(71,-78),(160,-111),(216,-71),
-          (-69,84),(-141,126),(-36,155),(79,70),(146,81),(181,116),(145,158)]
+          (-69,84),(-141,126),(-36,155),(79,70),(146,81),(181,116),(145,158),(141,-195)]
 
 
 def lane_points(points):
@@ -41,27 +51,6 @@ def lane_points(points):
         t = np.linspace(0,1,max(4,math.ceil(math.dist(b,c)*.8)),endpoint=False)[:,None]
         spans.append(.5*((2*b)+(-a+c)*t+(2*a-5*b+4*c-d)*t*t+(-a+3*b-3*c+d)*t*t*t))
     return np.vstack([*spans,p[-1]])
-
-
-def connecting_lanes():
-    """Short branches bend back to each quarter's through lane."""
-    lanes = list(LANES)
-    parents = [-1,-1,-1,-1,0,0,1,1,2,2,3,3,0,11]
-    for index in range(4):
-        road = lane_points(LANES[index])
-        for n,fraction in enumerate(np.linspace(.13,.87,7)):
-            j = int(fraction*(len(road)-1))
-            reach = 7+n%3
-            a,b = road[j-reach],road[j+reach]
-            tangent = b-a
-            out = tangent[::-1]*[-1,1]/np.linalg.norm(tangent)
-            out *= [-1,1,1,-1,1,-1,-1,1][n]
-            mid = (a+b)/2+out*(8.5+(n*7+index*3)%5)
-            if min(abs(mid[0]-40),abs(mid[1]+20))<12 or np.hypot(*(mid-[32,-23]))>213:
-                mid = (a+b)/2-out*(8.5+(n*7+index*3)%5)
-            lanes.append([tuple(a),tuple(.72*mid+.28*a),tuple(.72*mid+.28*b),tuple(b)])
-            parents.append(index)
-    return lanes,parents
 
 
 def authored_footprints(sizes):
@@ -83,14 +72,14 @@ def authored_footprints(sizes):
     return boxes
 
 
-def blocks(origin,radius,roads,houses,kinds,sizes,front):
+def blocks(origin,radius,roads,houses,kinds,sizes,front,paths,rounds):
     # Two metre cells. Each row of plots has a 4 m walking lane and
     # through lanes carry pedestrians from one district to the next.
     z,x = np.mgrid[-250:208:2,-196:260:2]+1
     ox,oz = origin
-    free = np.hypot(x-ox,z-oz)<radius-2
+    free = np.hypot(x-ox,z-oz)<radius-1
     for a,b,c,d in [(16,24,-128,-25),(-70,25,-15,70),(-29,24,-16,36),(-7,7,-131,-25),
-                    (-156,156,-27,-13),
+
                     (28,52,-132,-102),(23,59,-37,-3),
                     (-112,-94,96,114)]:
         free &= ~((x>a)&(x<b)&(z>c)&(z<d))
@@ -104,92 +93,57 @@ def blocks(origin,radius,roads,houses,kinds,sizes,front):
             if abs(a-ox)>250 or abs(b-oz)>250: continue
             i,j = int((a+196)/2),int((b+250)/2)
             region = np.s_[max(j-9,0):j+10,max(i-9,0):i+10]
-            verge = 6.3 if max(abs(a),abs(b))>146 else 3.5
+            verge = 4.35 if max(abs(a),abs(b))>146 else 2.8
             if a>190 and abs(b+20)<32:  # rising east gate approach
                 verge = 14
             free[region] &= np.hypot(x[region]-a,z[region]-b)>road['wide']/2+verge
+    for (a,b),ring in rounds:
+        free &= np.hypot(x-a,z-b)>14
+        for a,b in ring:
+            free &= np.hypot(x-a,z-b)>2.05
     for k,a,_,b,t in houses:
         if math.hypot(a-ox,b-oz)>255: continue
         name = kinds[k]
         w,d,_ = sizes[name]
         u = (x-a)*math.cos(t)-(z-b)*math.sin(t)
         v = (x-a)*math.sin(t)+(z-b)*math.cos(t)-front.get(name,0)
-        margin = 1.65 if name.startswith("city_wall") else 2.1
+        margin = 1.8 if name.startswith("city_wall") else 1.25
         free &= ~((abs(u)<w/2+margin)&(v>-d-margin)&(v<margin))
         if name in ('round_dome','red_temple','dome_hall'):
-            free &= ~((abs(u)<7)&(v>0)&(v<80))
+            free &= ~((abs(u)<7)&(v>0)&(v<30))
     # Reserve connected lanes and four small tree courts. Inside each
     # quarter, change direction at bends instead of extending long rows.
     for index,(a,b) in enumerate(COURTS):
-        breadth = 4+index%3 if index<12 else 3.3+.4*(index%3)
+        breadth = 6.5 if index<4 else (4+index%3 if index<12 else 3.3+.4*(index%3))
         free &= np.hypot(x-a,(z-b)*.9)>=breadth
-    trails,_ = connecting_lanes()
-    for path_id,points in enumerate(trails):
-        for a,b in lane_points(points):
+    curves = [unpack_walk(path) for path in paths]
+    for path_id,curve in enumerate(curves):
+        for a,b in lane_points(curve):
             i,j = int((a+196)/2),int((b+250)/2)
             area = np.s_[max(j-3,0):j+4,max(i-3,0):i+4]
-            free[area] &= np.hypot(x[area]-a,z[area]-b)>(3.35 if path_id<4 else 2.0 if path_id<14 else 1.18)
+            distance = np.hypot(np.maximum(abs(x[area]-a)-1,0),np.maximum(abs(z[area]-b)-1,0))
+            free[area] &= distance>(1.55 if path_id<8 else .86)
     envelope = free.copy()
-    curves = [lane_points(points) for points in trails]
     tangent = np.vstack([np.gradient(path,axis=0) for path in curves])
     axes = np.vstack(curves)
     result = []
-    # Rasterise a plot including its safety margin. Test at sub-cell
-    # intervals around the corners before claiming it.
-    angle_set = np.deg2rad([-34,-23,-12,12,23,34])
-    planes = []
-    for angle in angle_set:
-        c,s = np.cos(angle),np.sin(angle)
-        u,v = np.meshgrid(np.arange(-330,331,2),np.arange(-330,331,2))
-        xx,zz = ox+u*c+v*s,oz-u*s+v*c
-        i,j = ((xx+196)/2).astype(int), ((zz+250)/2).astype(int)
-        valid = (i>=1)&(j>=1)&(i<x.shape[1]-1)&(j<x.shape[0]-1)
-        planes.append((angle,xx,zz,np.clip(i,1,x.shape[1]-2),np.clip(j,1,x.shape[0]-2),valid))
-    for w,d in [(32,24),(26,18)]:
-        candidates = []
-        for angle,xx,zz,i,j,valid in planes:
-            sample = valid & free[j,i]
-            if angle:
-                sample &= free[j+1,i] & free[j-1,i] & free[j,i+1] & free[j,i-1]
-            integral = np.pad(sample.cumsum(0).cumsum(1),((1,0),(1,0)))
-            a,b = d//2+1,w//2+1
-            total = integral[a:,b:]-integral[:-a,b:]-integral[a:,:-b]+integral[:-a,:-b]
-            v,u = np.nonzero(total==a*b)
-            px,pz = xx[v+a//2,u+b//2],zz[v+a//2,u+b//2]
-            target = np.arctan2(px-ox,pz-oz)
-            target = ((target+np.pi/4)%(np.pi/2))-np.pi/4
-            inland = np.hypot(px-ox,pz-oz)<radius-32
-            target[inland] = (.58*np.sin(px[inland]/43)+.34*np.sin(pz[inland]/33))
-            score = abs(target-angle) + .05*np.sin(px/8)*np.sin(pz/11)
-            candidates.extend(zip(score,px,pz,np.full(len(px),angle)))
-        for _,a,b,angle in sorted(candidates):
-            if len(result)>=10: break
-            if any(math.dist((a,b),(p,q))<35 for p,q,_,_,_ in result): continue
-            c,s = math.cos(angle),math.sin(angle)
-            i,j = int((a+196)/2),int((b+250)/2)
-            r = math.ceil(math.hypot(w,d)/4)+3
-            region = np.s_[max(0,j-r):j+r+1,max(0,i-r):i+r+1]
-            dx,dz = x[region]-a,z[region]-b
-            u,v = abs(dx*c-dz*s),abs(dx*s+dz*c)
-            mask = (u<w/2+.65)&(v<d/2+.65)
-            if not np.all(free[region][mask]): continue
-            free[region][(u<w/2+1.8)&(v<d/2+1.8)] = False
-            result.append((a+s*d/2,b+c*d/2,w,d,angle))
-    # Fit the smaller terraces to the clipped edges of the lane grid.
-    for j in range(len(x)):
-        while free[j].any():
-            i = free[j].argmax()
-            part = free[j:j+45,i:i+45]
-            widths = np.minimum.accumulate(np.cumprod(part,axis=1).sum(1))
-            score = widths*np.arange(1,len(widths)+1)
-            score[(widths<3)|(np.arange(len(score))<2)] = 0
-            if score.max()<8:
-                free[j,i] = False
-                continue
-            h = score.argmax()+1
-            w = widths[h-1]
-            part[:h,:w] = False
-            result.append((x[j,i]+w-1,z[j,i]+2*h-1,2*w,2*h,0))
+    # Fit the largest contiguous terraces first. Slender plots finish
+    # the curved edges without breaking a street into detached houses.
+    dimensions = sorted(((w,d) for w in range(4,81,2) for d in range(4,81,2) if w*d>=32),
+                        key=lambda p: -p[0]*p[1]*(min(p)/max(p))**.10)
+    for w,d in dimensions:
+        a,b = d//2,w//2
+        integral = np.pad(free.cumsum(0).cumsum(1),((1,0),(1,0)))
+        full = integral[a:,b:]-integral[:-a,b:]-integral[a:,:-b]+integral[:-a,:-b]
+        for j,i in np.argwhere(full==a*b):
+            patch = free[j:j+a,i:i+b]
+            if not patch.all(): continue
+            patch[:] = False
+            result.append((x[j,i]+b-1,z[j,i]+d-1,w,d,0))
+            if len(result)==334:
+                break
+        if len(result)==334:
+            break
     # Turn free-standing rows toward their actual nearest lane. Where
     # the houses share walls there is no room to rotate the whole row.
     centres = np.array([[a-d*.5*math.sin(t),b-d*.5*math.cos(t)] for a,b,_,d,t in result])
@@ -224,6 +178,21 @@ def blocks(origin,radius,roads,houses,kinds,sizes,front):
             result[index] = (centre[0]+d*t/2,centre[1]+d*c/2,w,d,angle)
             angles[index] = angle
             break
+    # A quarter turn changes which wall has the entrance while
+    # preserving the footprint and the widths of the adjoining lanes.
+    for i,(_,_,w,d,t) in enumerate(result):
+        centre = centres[i]
+        nearest = axes[np.linalg.norm(axes-centre,axis=1).argmin()]
+        dx,dz = nearest-centre
+        c,s = math.cos(t),math.sin(t)
+        u,v = dx*c-dz*s,dx*s+dz*c
+        if abs(u)-w/2>abs(v)-d/2:
+            t += math.copysign(math.pi/2,u)
+            w,d = d,w
+        elif v<0:
+            t += math.pi
+        front = centre+[math.sin(t)*d/2,math.cos(t)*d/2]
+        result[i] = (*front,w,d,t)
     print('City blocks',len(result),'area',sum(w*d for a,b,w,d,t in result))
     return result
 
@@ -232,7 +201,7 @@ def walkways(houses,kinds,sizes,front):
     """Thread each lane along its reserved strip, skirting doors and plinths."""
     from heapq import heappop, heappush
     paths = []
-    trails,parents = connecting_lanes()
+    trails = LANES
     hand = authored_footprints(sizes)
     for index,lane in enumerate(trails):
         route = lane_points(lane)
@@ -243,13 +212,14 @@ def walkways(houses,kinds,sizes,front):
         for a,b in route[::2]:
             clearance = np.minimum(clearance,np.hypot(x-a,z-b))
         free = clearance<18
-        court_gap = np.full(x.shape,np.inf) if 4<=index<14 else None
+        free &= ~((x>-71)&(x<26)&(z>-16)&(z<71))
+        court_gap = np.full(x.shape,np.inf) if index in COURT_ENDS else None
         for k,a,_,b,t in houses:
             w,d,_ = sizes[kinds[k]]
             if a<lo[0]-w-d or b<lo[1]-w-d or a>hi[0]+w+d or b>hi[1]+w+d: continue
             u = (x-a)*math.cos(t)-(z-b)*math.sin(t)
             v = (x-a)*math.sin(t)+(z-b)*math.cos(t)-front.get(kinds[k],0)
-            safe = 1.14 if index<4 else 1.18
+            safe = 1.14 if index<8 else .85
             free &= ~((abs(u)<w/2+safe)&(v<safe)&(v>-d-safe))
             if court_gap is not None:
                 court_gap = np.minimum(court_gap,np.hypot(np.maximum(abs(u)-w/2,0),
@@ -270,26 +240,6 @@ def walkways(houses,kinds,sizes,front):
             distance = np.hypot(x-route[-1,0],z-route[-1,1])
             if room.any():
                 end = np.unravel_index(np.where(room,distance,np.inf).argmin(),x.shape)
-        if index>=4:
-            # Join a branch to the actual routed path, rather than to
-            # a control point the main lane may have had to skirt.
-            parent = parents[index]
-            previous_route = np.asarray(paths[parent]).reshape(-1,2)/10
-            j0,i0 = np.rint((previous_route-lo)*2).astype(int).T[::-1]
-            inside = (j0>=0)&(i0>=0)&(j0<x.shape[0])&(i0<x.shape[1])
-            j0,i0 = j0[inside],i0[inside]
-            valid = free[j0,i0]
-            j0,i0 = j0[valid],i0[valid]
-            if len(j0):
-                d = np.hypot(x[j0,i0]-route[0,0],z[j0,i0]-route[0,1])
-                n = d.argmin()
-                if d[n]<(25 if index<14 else 16):
-                    start = (j0[n],i0[n])
-                if index>=14:
-                    d = np.hypot(x[j0,i0]-route[-1,0],z[j0,i0]-route[-1,1])
-                    n = d.argmin()
-                    if d[n]<12:
-                        end = (j0[n],i0[n])
         previous, cost = {}, {start:0.}
         waiting = [(math.dist(start,end),start)]
         while waiting:
@@ -300,7 +250,7 @@ def walkways(houses,kinds,sizes,front):
                 p,q = j+dj,i+di
                 if not (0<=p<x.shape[0] and 0<=q<x.shape[1] and free[p,q]): continue
                 if di and dj and not (free[j,q] and free[p,i]): continue
-                trial = cost[at]+math.hypot(di,dj)*(.95+(.24 if index>=14 else .05)*clearance[p,q])
+                trial = cost[at]+math.hypot(di,dj)*(.95+.12*clearance[p,q])
                 if trial>=cost.get((p,q),np.inf): continue
                 cost[p,q] = trial
                 previous[p,q] = at
@@ -315,13 +265,11 @@ def walkways(houses,kinds,sizes,front):
         chain = [end]
         while chain[-1]!=start: chain.append(previous[chain[-1]])
         chain = np.array(chain[::-1])
-        if len(chain)<9 and index>=14:
-            # A narrow join can share the adjoining yard entrance.
-            # Do not export a point or try to mesh an empty lane.
-            continue
-        # Encode changes of direction and a point every two metres.
+        if len(chain)<9:
+            raise ValueError(f'Old City lane {index} is blocked at {route[0]}')
+        # Retain each turn and a point every three metres on straight runs.
         turn = np.flatnonzero(np.any(np.diff(chain,n=2,axis=0),axis=1))+1
-        j,i = chain[np.unique(np.r_[0,len(chain)-1,turn,np.arange(0,len(chain),4)])].T
+        j,i = chain[np.unique(np.r_[0,len(chain)-1,turn,np.arange(0,len(chain),6)])].T
         points = np.column_stack((x[j,i],z[j,i]))
         bend = .6*points[1:-1]+.2*(points[:-2]+points[2:])
         cells = np.rint((bend-lo)*2).astype(int)
@@ -352,6 +300,25 @@ def unpack_walk(lane):
     return np.vstack((first,first+np.cumsum(delta,axis=0)))/10
 
 
+def pack_widths(widths):
+    pairs = bytearray()
+    for value in widths:
+        if pairs and value==pairs[-2] and pairs[-1]<255:
+            pairs[-1] += 1
+        else:
+            pairs.extend((value,1))
+    if len(pairs)<len(widths):
+        return '~'+base64.b64encode(pairs).decode()
+    return base64.b64encode(widths).decode()
+
+
+def unpack_widths(widths):
+    if not widths.startswith('~'):
+        return np.frombuffer(base64.b64decode(widths),'u1')*.02
+    runs = np.frombuffer(base64.b64decode(widths[1:]),'u1').reshape(-1,2)
+    return np.repeat(runs[:,0],runs[:,1])*.02
+
+
 def walk_widths(lanes,plots,sizes):
     """Widen the through lanes wherever the street wall gives room."""
     obstacles = np.array([*plots, *((a,b,math.cos(t),math.sin(t),w/2,d,0.)
@@ -364,7 +331,7 @@ def walk_widths(lanes,plots,sizes):
         u,v = dx*c-dz*t,dx*t+dz*c-f
         distance = np.hypot(np.maximum(0,abs(u)-w),
                             np.maximum(0,np.maximum(v,-d-v))).min(1)
-        radius = np.clip(distance-.19,.84,2.25 if index<4 else 1.12)
+        radius = np.clip(distance-.16,.60,LANE_CLEARANCE[index>=8])
         # Limit the change of width between adjacent vertices.
         for j in range(1,len(radius)):
             radius[j] = min(radius[j],radius[j-1]+.20)
@@ -374,20 +341,25 @@ def walk_widths(lanes,plots,sizes):
     return widths
 
 
+def lane_clearance(centres):
+    """Sample the whole way, including narrow gaps between route vertices."""
+    points, radii = [], []
+    for i,lane in enumerate(centres):
+        path = unpack_walk(lane)
+        samples = [np.linspace(a,b,max(2,math.ceil(math.dist(a,b)/.35)))
+                   for a,b in zip(path[:-1],path[1:])]
+        points.extend(np.vstack(samples))
+        radii.extend([LANE_CLEARANCE[i>=8]]*sum(map(len,samples)))
+    return np.asarray(points),np.asarray(radii)
+
+
 def furnish_lanes(lanes,things,sorts,plots,trees,height,origin,step,gap,old,emit,terrace_sills):
     """Dressing follows foot traffic and verge conditions across all lanes."""
     from collections import defaultdict
     before = len(things)
     rng = np.random.default_rng(197)
     walks = [np.asarray(lane).reshape(-1,2)/10 for lane in lanes]
-    centres = np.vstack(walks)
-    # The largest walking width at each junction takes priority.
-    edges = np.concatenate([np.full(len(path),2.65 if i<4 else 1.65)
-                            for i,path in enumerate(walks)])
-    for i,p in enumerate(walks):
-        midpoint = (p[1:]+p[:-1])/2
-        centres = np.vstack((centres,midpoint))
-        edges = np.r_[edges,np.full(len(midpoint),2.65 if i<4 else 1.65)]
+    centres,edges = lane_clearance(lanes)
     by_kind = defaultdict(list)
     all_objects = defaultdict(list)
     bx,bz,bc,bt,bw,bd,bf = np.array(plots).T
@@ -410,7 +382,7 @@ def furnish_lanes(lanes,things,sorts,plots,trees,height,origin,step,gap,old,emit
         if -73<x<28 and -18<z<74: return False
         col,row = np.rint((p-origin)/step).astype(int)
         if not old[row,col] or gap[row,col]<5: return False
-        if np.any(np.linalg.norm(centres-p,axis=1)<edges): return False
+        if np.any(np.linalg.norm(centres-p,axis=1)<edges+1.65): return False
         u,v = (x-bx)*bc-(z-bz)*bt,(x-bx)*bt+(z-bz)*bc-bf
         if np.any((abs(u)<bw+.8)&(v>-bd-.85)&(v<.85)): return False
         if np.any((abs(u)<1.7)&(v>=0)&(v<2.6)): return False
@@ -453,7 +425,7 @@ def furnish_lanes(lanes,things,sorts,plots,trees,height,origin,step,gap,old,emit
         at = rng.uniform(3,8)
         while at<distance[-1]-1:
             j = np.clip(distance.searchsorted(at),1,len(path)-2)
-            at += rng.uniform(8,13.7)
+            at += rng.uniform(12.5,19.5)
             if rng.random()<.045: continue
             centre = path[j]
             if any(math.dist(centre,p)<4.7 for p in groups): continue
