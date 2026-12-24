@@ -163,4 +163,4 @@ The paths join six circular road junctions through the main streets. The two cen
 
 Three winding channels drain the wetland. Six shallow ponds sit on the outside of bends. Lotus mats grow in small groups away from the deep channel and mangroves gather on the higher silt banks. The village plots allow 225 m² per dwelling including shared yards.
 
-The reserve thins at the hill saddles, along the stream and around nine clearings. Soil colour and tree size follow the same canopy density across the fringe. The lighter neem and orange gulmohar crowns break up the darker canopy.
+The reserve thins at the hill saddles and around nine clearings. Taller palms and coconuts rise through the broadleaf canopy, especially near the stream. Neem and banyan break up the darker crowns. A few gulmohars retain their orange flowers. The near tree and far billboard share a green tint that fades at the edge of the reserve.

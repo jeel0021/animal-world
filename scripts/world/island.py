@@ -1112,9 +1112,17 @@ for index,(k,x,y,z,yaw,scale) in enumerate(things):
         else: continue
         scale = .9
     if forest[j,i]>.05:
-        if reserve[j,i] and index%9==0:
-            k = N['Gulmohar'] if ripple[j,i]>.22 else N['Neem']
-        scale *= 1.24 if canopy[j,i]>.66 else .95
+        # Palms show above the broadleaf canopy in pockets and along
+        # the winding stream. Flowering crowns are occasional accents.
+        pick = ((index*2654435761)&65535)/65536
+        if k==N['Gulmohar'] and pick>.13:
+            k = N[('Neem','Banyan','JungleTree')[index%3]]
+        if k!=N['Gulmohar'] and pick<(.14+.12*(stream[j,i]<32)+.08*(ripple[j,i]>.35)):
+            k = N['Palm'] if index%4 else N['Coconut']
+        if k in (N['Palm'],N['Coconut']):
+            scale *= 1.22+.32*pick
+        else:
+            scale *= (.97+.27*pick) if canopy[j,i]>.66 else (.80+.23*pick)
     elif sandbar[j,i]:
         k = N['Coconut'] if v<690 else N['Palm']
         scale *= 1.12 if d[j,i]>24 else .85

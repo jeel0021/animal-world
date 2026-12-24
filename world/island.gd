@@ -536,15 +536,22 @@ func _plain_box(size: Vector3) -> Array:
 ## Every tree of the island as a picture that turns to the camera, in groups of 500 m.
 func _far_trees() -> void:
 	var square := QuadMesh.new()
+	var reserve := Vector4.ZERO
+	for place: Array in places:
+		if place[0] == "Jungle reserve":
+			reserve = Vector4(place[1], place[2] - 24.0, place[3] * 1.25, place[3] * .98)
+			break
 	for folder: String in SETS:
 		var look: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://assets/%s/Far.json" % folder))
 		var paint := ShaderMaterial.new()
 		paint.shader = load(PATH + "FarTree.gdshader")
 		paint.set_shader_parameter("paint", (Things.paint(folder) as StandardMaterial3D).albedo_texture)
+		paint.set_shader_parameter("reserve", reserve)
 		_reaching.append(paint)
 		var near := ShaderMaterial.new()
 		near.shader = load(PATH + "Tree.gdshader")
 		near.set_shader_parameter("paint", (Things.paint(folder) as StandardMaterial3D).albedo_texture)
+		near.set_shader_parameter("reserve", reserve)
 		_reaching.append(near)
 		_leaf[folder] = near
 		var cells := {}
