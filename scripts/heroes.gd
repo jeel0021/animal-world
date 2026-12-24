@@ -41,7 +41,7 @@ const COLOURS := {
 const LOOPS := ["idle", "walk", "run", "sprint", "drive_bike", "drive_auto", "drive_car", "sit_passenger", "talk", "block", "scared", "run_scared", "hands_up",
 	"fight_idle", "fight_forward", "fight_back", "fight_left", "fight_right", "phone", "clap", "sit_bench", "sweep", "sell",
 	"leap_air", "slide", "balance", "bike_trick_up", "bike_trick_side", "bike_cheer",
-	"carry_box", "repair", "dig", "throw_fish", "dance", "fly_flap", "fly_glide", "charge",
+	"carry_box", "repair", "dig", "throw_fish", "dance", "charge",
 	"eat", "drink_tea", "sit_salon", "repair_engine", "drive_truck", "drive_scooter"]
 ## Ground speed in m/s that each clip covers at normal playback, from scripts/hero/check_motion.py.
 const STRIDE := {
@@ -85,7 +85,18 @@ static func create(hero: String, street := false) -> Node3D:
 	player.name = "Motion"
 	node.add_child(player)
 	player.root_node = NodePath("..")
-	player.add_animation_library("", _library(size_of(hero)))
+	var library := _library(size_of(hero))
+	if model in ["Eagle", "Parrot", "Peahen", "Peacock"]:
+		# Keep the original unprefixed clip names without modifying the shared library.
+		var combined := AnimationLibrary.new()
+		var flight := load("res://assets/heroes/motion/BirdMotion_%s.res" % size_of(hero)) as AnimationLibrary
+		for source: AnimationLibrary in [library, flight]:
+			for clip in source.get_animation_list():
+				combined.add_animation(clip, source.get_animation(clip))
+		player.set_meta("flight", flight)
+		player.set_meta("common", library)
+		library = combined
+	player.add_animation_library("", library)
 	if mesh.get_blend_shape_count() > 0:
 		player.animation_started.connect(_fold_clothing.bind(mesh))
 	return node
@@ -96,6 +107,8 @@ static func _fold_clothing(clip: StringName, mesh: MeshInstance3D) -> void:
 	if clip == &"bike_cheer":
 		clip = &"drive_bike"
 	for index in mesh.get_blend_shape_count():
+		if mesh.mesh.get_blend_shape_name(index) in [&"Wings", &"Fan"]:
+			continue
 		mesh.set_blend_shape_value(index, 1.0 if mesh.mesh.get_blend_shape_name(index) == clip else 0.0)
 
 
