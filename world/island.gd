@@ -91,7 +91,7 @@ class Scenery:
 
 var _scenery := {}
 var _bodies := {}  # tile -> solid groups
-var _used := {}  # tile -> the building models it needs
+var _used := {}  # tile -> building and prop resources used by its rendering instances
 var _far_looks := {}  # kind of building -> its light copy
 var _far_paint: ShaderMaterial
 var _share: float = HOUSE_SHARE[0]
@@ -971,15 +971,16 @@ func _drop(tile: Vector2i) -> void:
 	_let_go()
 
 
-## Forgets the building models that no tile needs any more, so a long trip does not fill the memory.
+## RenderingServer instances hold RIDs, so keep the resources until the last tile releases them.
 func _let_go() -> void:
 	var needed := {}
 	for tile: Vector2i in _used:
 		needed.merge(_used[tile])
 	for what: String in _meshes.keys():
-		if what in MODELS and not needed.has(what):
+		if not needed.has(what):
 			_meshes.erase(what)
 			_solids.erase(what)
+			_windows.erase(what)
 	for what: String in _asked.keys():
 		if not needed.has(what) and _has_arrived(what):
 			for end: String in [".glb", ".tres"]:
@@ -1085,12 +1086,11 @@ func _finish(tile: Vector2i) -> void:
 func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
 	if not is_instance_valid(body) or _tiles.get(tile) != body:
 		return true
-	if what in MODELS:
-		if not _used.has(tile):
-			_used[tile] = {}
-		_used[tile][what] = true
-		if not _meshes.has(what) and _made(what) and not _read(what):
-			return false
+	if not _used.has(tile):
+		_used[tile] = {}
+	_used[tile][what] = true
+	if what in MODELS and not _meshes.has(what) and _made(what) and not _read(what):
+		return false
 	var solid := RID()
 	for spot: Transform3D in spots:
 		var size := spot.basis.x.length()

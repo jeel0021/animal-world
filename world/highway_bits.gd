@@ -210,6 +210,9 @@ func place(island: Node3D, body: StaticBody3D, tile: Vector2i) -> void:
 		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		part.visibility_range_end = 125 + island._room(part)
 		body.add_child(part)
+	# SurfaceTool copied the vertices. Avoid retaining every unique combination
+	# of destination, distance and span visited since the start of the drive.
+	_variants.clear()
 	if not lights.is_empty():
 		var mesh := board("SignalArm")
 		island._meshes["SignalArm"] = [mesh, _paint, 125.0]
