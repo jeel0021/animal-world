@@ -57,7 +57,7 @@ Run `scripts/world/island.py` with Blender's bundled Python and ffmpeg available
 
 The three binary files and `island.json` must total less than 3,000,000 bytes. The generated island allows up to 1,600 building records and 24,000 plants and rocks. A circle of radius 85 m may contain at most 900 plants and rocks.
 
-On Low, the near geometry must stay within 120,000 triangles, 160 groups and 16 visible building models. The scan reads the distances from `world/island.gd`, includes the extent of each group and adds half a grid diagonal to cover positions between samples. It reports loaded models separately. The scan includes the hand-built square, its house rows and furniture, the ramp, steps, loose props and an upper bound for random greenery. It counts the road cutouts. Actors, terrain, road meshes, shadows and distant geometry are outside this budget. A phone frame includes those costs too.
+On Low, the near geometry must stay within 120,000 triangles, 160 groups and 16 visible building models. The scan reads the distances from `world/island.gd`, includes the extent of each group and adds half a grid diagonal to cover positions between samples. It reports loaded models separately. The scan includes the hand-built square, its house rows and furniture, steps, loose props and an upper bound for random greenery. It counts the road cutouts. Actors, terrain, road meshes, shadows and distant geometry are outside this budget. A phone frame includes those costs too.
 
 At Low the near model switches to the skyline copy at 43 m for small houses, 100 m for tall ones and 250 m for cranes, before group padding and the low-memory reduction. Dense shop rows use 31.25 m groups. In Old City the fixed street furniture uses 32 m groups.
 
@@ -89,13 +89,13 @@ Skip `things × 24` bytes in `things.bin` to find the building records. Each is 
 
 `Island.footpaths_near(at, reach)` returns an array of continuous town footpaths within the requested radius, each a PackedVector3Array of world points 5–10 m apart. The data comes from `footpaths` in the island export, with a flat list of XYZ triples per line. Lines break at crossings and bridges.
 
-Keep the launch corridor clear from X 35 to 45 and Z −60 to 60. Only the flat street and the inclined ramp belong there. The road check tests this strip, crossing mouths and the grade change at both ends of every bridge.
+Keep Main road clear from X 35 to 45 and Z −60 to 60. Nothing stands on it. Ramps belong in the stunt park. The road check tests this strip, crossing mouths and the grade change at both ends of every bridge.
 
 The object table also holds wall fixtures and shoreline details. The `tilt` dictionary gives the local X and Z slopes for ground-mounted objects by record index. The generator rejects plots where the four corners do not share a plane within 3 mm. Floating leaves use the water level instead. Wall mounts use individual façade offsets in `scripts/world/details.py`.
 
 ## Traffic and shop fronts
 
-The island generator exports 120 directed left lanes between junctions. Each lane stores integer XYZ triples in decimetres, centimetres and decimetres respectively. The sample at `mouth` starts the turn through junction `end`. The final sample equals the first point on lane `next`. The launch ramp remains clear. Run `scripts/world/road_check.py` to check joins, offsets, kerb clearance and the Low traffic mesh budget.
+The island generator exports 120 directed left lanes between junctions. Each lane stores integer XYZ triples in decimetres, centimetres and decimetres respectively. The sample at `mouth` starts the turn through junction `end`. The final sample equals the first point on lane `next`. Run `scripts/world/road_check.py` to check joins, offsets, kerb clearance and the Low traffic mesh budget.
 
 `world/traffic.gd` selects vehicle kinds by district in `FLEET`. Low, Medium and High keep 4, 6 and 8 vehicles respectively. Only the nearest two use collision sweeps. Until the district vehicles arrive, each uses the simplified hatchback with one body and four instances of a 24-sided wheel. The four Low vehicles total 5,780 triangles and eight draws. Register matching body and wheel sets with the kind name and its `_Far` suffix at load. Check dimensions and braking gaps against the new vehicles before enabling them.
 

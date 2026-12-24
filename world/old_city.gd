@@ -9,7 +9,7 @@ const Shadows := preload("res://scripts/ground_shadows.gd")
 
 const SPAWN := Vector3(0.0, 0.1, 6.0)
 const PRACTICE := Vector3(-14.0, 0.1, 16.0)
-const STUNT := Vector3(40.0, 0.1, 40.0)
+const STUNT := Vector3(14.0, 0.1, 54.0)  ## first gate of the park's vehicle loop, facing west
 ## who, brave, place, yaw (0 looks north), what they do, and where they walk to and back
 const PEOPLE := [
 	["Langur", false, Vector3(16.0, 0.1, 0.8), PI, "talk"],
@@ -145,9 +145,8 @@ func _strip(tool: SurfaceTool, x0: float, x1: float, z: float, size: float) -> v
 # ---------- places
 
 func _square() -> void:
-	# Original camera wall and main-road launch.
+	# Original camera wall.
 	_block(Vector3(12.0, 1.25, -8.0), Vector3(8.0, 2.5, 0.4), "Brick")
-	_block(Vector3(40.0, 1.0, 10.0), Vector3(6.0, 0.4, 12.0), "Tin", deg_to_rad(15.0))
 	_row(Vector3(-24.0, 0.0, 28.0), Vector3.FORWARD, EAST, ["haveli/Haveli", "sweet_shop/SweetShop", "shop_house/ShopHouse", "apartment/Apartment"])
 	_row(Vector3(-20.0, 0.0, 34.0), Vector3.RIGHT, NORTH, ["shop_house/ShopHouse", "apartment/Apartment", "haveli/Haveli", "shop_house/ShopHouse", "sweet_shop/SweetShop"])
 	_row(Vector3(25.0, 0.0, 28.0), Vector3.FORWARD, WEST, ["garage/Garage", "shop_house/ShopHouse", "haveli/Haveli"])
@@ -190,7 +189,7 @@ func _main_road() -> void:
 	for i in 7:
 		_put(["StreetLamp", 33.2, 60.0 - i * 30.0, EAST])
 		_pole(Vector3(47.0, 0.0, 62.0 - i * 28.0), 0.0)
-	# Keep the launch corridor and landing clear, including loose props.
+	# Keep Main road clear, including loose props.
 	for spot in [["Barrier", 33.4, 44.0, EAST], ["Barrier", 33.4, 41.6, EAST], ["HandPump", 31.4, -28.4, 0.0], ["Bucket", 30.8, -27.8, 0.0], ["RoofTank", 28.0, -88.0, 0.0], ["BambooFrame", 31.6, -83.0, EAST]]:
 		_put(spot)
 
@@ -317,12 +316,12 @@ func _pole(at: Vector3, yaw: float) -> void:
 		_wires.append(at + Vector3(arm, 7.75, 0.0))
 
 
-func _wall(at: Vector3, size: Vector3, yaw := 0.0, pitch := 0.0) -> void:
+func _wall(at: Vector3, size: Vector3, yaw := 0.0) -> void:
 	if not _boxes.has(size):
 		var box := BoxShape3D.new()
 		box.size = size
 		_boxes[size] = box
-	_solid(_boxes[size], Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), at))
+	_solid(_boxes[size], Transform3D(Basis(Vector3.UP, yaw), at))
 
 
 func _solid(shape: Shape3D, pose: Transform3D) -> void:
@@ -331,8 +330,8 @@ func _solid(shape: Shape3D, pose: Transform3D) -> void:
 	_body.shape_owner_add_shape(owner, shape)
 
 
-func _block(at: Vector3, size: Vector3, surface: String, pitch := 0.0) -> void:
-	_wall(at, size, 0.0, pitch)
+func _block(at: Vector3, size: Vector3, surface: String) -> void:
+	_wall(at, size)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for axis in 3:
@@ -352,7 +351,6 @@ func _block(at: Vector3, size: Vector3, surface: String, pitch := 0.0) -> void:
 	part.mesh = tool.commit()
 	part.material_override = load("res://assets/surfaces/%s.tres" % surface) as Material
 	part.position = at
-	part.rotation.x = pitch
 	add_child(part)
 
 

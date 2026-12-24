@@ -180,7 +180,7 @@ def touching(name, seen):
 
 def garage():
     for name in ("Bike", "Auto", "Car", "Jeep", "Police"):   # every vehicle comes when called and drives, also on monster tyres
-        tap("Phone"); tap("Stunt road"); tap(name); tap("Close"); expect(f"{name} comes", screen="play", near=True); shot(f"park_{name}")
+        tap("Phone"); tap("Stunt park"); tap(name); tap("Close"); expect(f"{name} comes", screen="play", near=True); shot(f"park_{name}")
         tap("Enter"); expect(f"get in {name}", driving=True); shot(f"in_{name}"); touching(name, watch(lambda: None, 1.2))
         seen = during("tap", *spot("Forward"), *spot("Left"), "--hold-ms", "1500"); shot(f"turn_{name}")
         touching(name + " in a bend", seen); check(f"{name} drives", max(q["speed"] for q in seen) > 15, str(seen[-1]["speed"]))
@@ -189,8 +189,8 @@ def garage():
     tap("Phone"); tap("Start"); tap("Bike"); tap("Close")   # leave one within reach for the next part
 
 def ramp():
-    """Full speed up the launch ramp: the wheels climb it, then the bike flies off its end and lands."""
-    tap("Phone"); tap("Stunt road"); tap("Bike"); tap("Close"); time.sleep(.6); tap("Enter"); expect("on the bike", driving=True)
+    """Full speed at the first ramp of the stunt park: the wheels climb it, then the bike flies off its end and lands."""
+    tap("Phone"); tap("Stunt park"); tap("Bike"); tap("Close"); time.sleep(.6); tap("Enter"); expect("on the bike", driving=True)
     seen = during("tap", *spot("Forward"), *free, "--hold-ms", "3500"); gaps = [q["gap"] for q in seen]; high = gaps.index(max(gaps))
     check("bike flies off the ramp", max(gaps) > 100, str(gaps))
     check("wheels stay on the ramp until its end", sum(12 < g < 100 for g in gaps[:high]) <= 2, str(gaps))   # one or two readings may fall right after the end
@@ -285,7 +285,7 @@ def closing():
 
 def police():
     """The patrol drives its loop by itself. Taking the car puts the officer on the street."""
-    launch("app opens again"); tap("Phone"); tap("Sun"); tap("Stunt road"); tap("Close"); 
+    launch("app opens again"); tap("Phone"); tap("Sun"); tap("Stunt park"); tap("Close"); 
     seen = watch(lambda: None, 60); way = [q["patrol"] for q in seen if q["patrol"]]; shot("patrol")
     check("patrol drives round its loop", min(p[0] for p in way) < -50 and max(p[0] for p in way) > 30, str(way[::40]))
     tap("Phone"); tap("Police"); tap("Close"); expect("police car comes", near=True, patrol=None); shot("police")

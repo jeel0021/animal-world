@@ -59,7 +59,7 @@ def block(root, looks, sets, sizes, share, reach):
     # All random trials, even those rejected by the surface test.
     cost = 48*sum(looks[k][0] for k in ('Grass','Grass','Fern','Grass','Rocks'))
     yield 'ground cover',0,-27,small+cell/2+136,cost,32,False
-    yield 'camera wall and launch ramp',0,0,10000,24,2,False
+    yield 'camera wall',0,0,10000,12,1,False
     # Park batches include ground arrows. Charge every batch at once, irrespective of culling.
     from budget import visuals
     park = (root/'world/stunt_park.gd').read_text()
