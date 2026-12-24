@@ -164,6 +164,34 @@ def scan(data, plants, houses, looks, far):
             if name not in hand: hand[name] = np.zeros(shape,bool)
             hand[name][iz,ix] |= hit
         causes.append((iz,ix,hit,name,cost))
+    # Tufts, leaves and pebbles around feet, as in _dress_foot() and _dress_house_foot(). Every piece counts,
+    # also those the game leaves out on paving or steep ground, so this is never too low.
+    stones = {'StoneWell','StoneWall','StoneCairn','StoneLion','Milestone'}
+    scatter = defaultdict(lambda: [0, []])
+    for rows, names in ((plants, data['sorts']), (houses, data['kinds'])):
+        for i, row in enumerate(rows):
+            name, a, b = names[int(row[0])], float(row[1]), float(row[3])
+            home = rows is houses
+            if -150 <= a < 150 and -150 <= b < 150 or not (home or name in TRUNKS or name in stones or 'Bench' in name):
+                continue
+            tile = (int((a-origin[0])//TILE), int((b-origin[1])//TILE))
+            for k in range(1+i % (2 if home else 3)):
+                what = 'DryLeaves' if name in TRUNKS and k == 0 else 'PebblePatch' if name in stones and k == 0 else 'Grass'
+                cell = scatter[tile, what == 'PebblePatch', a//CELL, b//CELL]
+                cell[0] += looks[what][0]
+                cell[1].append((a, b))
+    for ((tx, tz), _, _, _), (cost, spots) in scatter.items():
+        spots = np.array(spots)
+        a, b = (spots.min(0)+spots.max(0))/2
+        reach = low('SCATTER_FAR')+GRID/np.sqrt(2)
+        ix = slice(*x.searchsorted([a-reach, a+reach]))
+        iz = slice(*z.searchsorted([b-reach, b+reach]))
+        hit = (x[ix]-a)**2+(z[iz,None]-b)**2 < reach**2
+        hit &= (abs(tiles_x[ix]-tx) <= 2) & (abs(tiles_z[iz,None]-tz) <= 2)
+        tri[iz,ix] += hit*cost
+        draws[iz,ix] += hit
+        causes.append((iz, ix, hit, 'scatter', cost))
+    print('Foot scatter', sum(c for c, _ in scatter.values()), 'triangles in', len(scatter), 'cells on the whole island')
     for name in sorted(groups):
         building = name in data['sizes'] and name != 'fort_wall'
         cost, surfaces, lo, hi = looks[name]

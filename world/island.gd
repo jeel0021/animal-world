@@ -1509,7 +1509,7 @@ func _load_scatter_sources() -> void:
 		_scatter_src[name] = [v, n, uv, idx]
 		var set_name := "field_bits" if name == "PebblePatch" else "nature"
 		if not _scatter_mats.has(set_name):
-			_scatter_mats[set_name] = m.surface_get_material(0)
+			_scatter_mats[set_name] = Things.paint(set_name)  # the model file itself holds no picture
 
 
 ## Worker-thread-safe: appends a transformed copy of a cached scatter mesh into PackedArrays.
