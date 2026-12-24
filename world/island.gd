@@ -72,6 +72,8 @@ static var side_cells := 50  ## squares along a tile
 var footpaths := PackedVector3Array()  # pairs of points on the solid bank, including junction arcs
 var data: Dictionary
 var _feet := {}  # kind of object -> Rect2 of the part on the ground
+var _scatter_src := {}  # model name -> [verts, norms, uvs, indices]
+var _scatter_mats := {}  # set name -> Material
 var reach := 1  ## tiles kept around the player in every direction
 var _things := {}  # tile -> places in the list
 var _houses := {}
@@ -172,6 +174,7 @@ func _ready() -> void:
 		if not TRUNK.has(what) and not ROCKS.has(what):
 			_prop_path[what] = Things.SETS[Things.set_of(what)] + ".tres"
 	_measure_feet()
+	_load_scatter_sources()
 	_far_ground()
 	_far_things()
 	var cover := Cover.new()
@@ -1383,8 +1386,8 @@ func _prepare(tile: Vector2i) -> void:
 			faces.append_array([a, b, c, b, d, c])
 	var groups := {}
 	var foot_entries := []
-	var scatter_nature := []
-	var scatter_field := []
+	var nat_buf := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]
+	var fld_buf := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]
 	for i: int in _things.get(tile, PackedInt32Array()):
 		var sort: String = data.sorts[int(_plants[i * 6])]
 		var at := Vector3(_plants[i * 6 + 1], _plants[i * 6 + 2], _plants[i * 6 + 3])
@@ -1395,7 +1398,7 @@ func _prepare(tile: Vector2i) -> void:
 		var patch := _foot_for_thing(sort, i, at, turn)
 		if not patch.is_empty():
 			foot_entries.append(patch)
-			_dress_foot(scatter_nature, scatter_field, sort, i, at, turn)
+			_dress_foot(nat_buf, fld_buf, sort, i, at, turn)
 	for i: int in _houses.get(tile, PackedInt32Array()):
 		var kind: String = data.kinds[int(_built[i * 5])]
 		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
@@ -1404,14 +1407,14 @@ func _prepare(tile: Vector2i) -> void:
 		var hpatch := _foot_for_house(kind, i, at, yaw)
 		if not hpatch.is_empty():
 			foot_entries.append(hpatch)
-			_dress_house_foot(scatter_nature, kind, i, at, yaw)
+			_dress_house_foot(nat_buf, kind, i, at, yaw)
 	var ground: ConcavePolygonShape3D = null
 	if not faces.is_empty():
 		ground = ConcavePolygonShape3D.new()
 		ground.backface_collision = true
 		ground.set_faces(faces)
 	_lock.lock()
-	_ready_made[tile] = [ground, groups, foot_entries, scatter_nature, scatter_field]
+	_ready_made[tile] = [ground, groups, foot_entries, nat_buf, fld_buf]
 	_lock.unlock()
 
 
@@ -1492,9 +1495,74 @@ func _is_earth_or_grass(at: Vector3) -> bool:
 	return k in [0, 3, 5, 6, 7, 13, 14, 15]
 
 
+## Reads vertex arrays and materials once on the main thread for off-thread scatter building.
+func _load_scatter_sources() -> void:
+	for name: String in ["DryLeaves", "Grass", "PebblePatch"]:
+		var m := Things.mesh(name)
+		if m == null or m.get_surface_count() == 0:
+			continue
+		var arr := m.surface_get_arrays(0)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var n: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		var uv: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		_scatter_src[name] = [v, n, uv, idx]
+		var set_name := "field_bits" if name == "PebblePatch" else "nature"
+		if not _scatter_mats.has(set_name):
+			_scatter_mats[set_name] = m.surface_get_material(0)
+
+
+## Worker-thread-safe: appends a transformed copy of a cached scatter mesh into PackedArrays.
+func _append_scatter(buf: Array, what: String, xf: Transform3D) -> void:
+	if not _scatter_src.has(what):
+		return
+	var src: Array = _scatter_src[what]
+	var sv: PackedVector3Array = src[0]
+	var sn: PackedVector3Array = src[1]
+	var suv: PackedVector2Array = src[2]
+	var si: PackedInt32Array = src[3]
+	var dv: PackedVector3Array = buf[0]
+	var dn: PackedVector3Array = buf[1]
+	var duv: PackedVector2Array = buf[2]
+	var di: PackedInt32Array = buf[3]
+	var base := dv.size()
+	var nxf := xf.basis.orthonormalized()
+	for j in sv.size():
+		dv.append(xf * sv[j])
+		dn.append(nxf * sn[j] if j < sn.size() else Vector3.UP)
+		duv.append(suv[j] if j < suv.size() else Vector2.ZERO)
+	if si.is_empty():
+		for j in sv.size():
+			di.append(base + j)
+	else:
+		for j in si.size():
+			di.append(base + si[j])
+
+
+func _commit_scatter(buf: Array, mat: Material, node_name: String) -> MeshInstance3D:
+	var dv: PackedVector3Array = buf[0]
+	if dv.is_empty():
+		return null
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = dv
+	arr[Mesh.ARRAY_NORMAL] = buf[1]
+	arr[Mesh.ARRAY_TEX_UV] = buf[2]
+	arr[Mesh.ARRAY_INDEX] = buf[3]
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var node := MeshInstance3D.new()
+	node.name = node_name
+	node.mesh = mesh
+	node.material_override = mat
+	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	node.visibility_range_end = 180.0
+	return node
+
+
 ## Adds small grass tufts, fallen leaves and pebbles around feet from existing models.
-## Batched into two per-tile lists (nature: DryLeaves+Grass, field_bits: PebblePatch) -> at most 2 draws per tile.
-func _dress_foot(scatter_nature: Array, scatter_field: Array, sort: String, idx: int, at: Vector3, turn: Basis) -> void:
+## Built off-thread into PackedArrays (nature: DryLeaves+Grass, field_bits: PebblePatch) -> at most 2 draws per tile.
+func _dress_foot(nat_buf: Array, fld_buf: Array, sort: String, idx: int, at: Vector3, turn: Basis) -> void:
 	if at.x >= -150.0 and at.x < 150.0 and at.z >= -150.0 and at.z < 150.0:
 		return  # Old City and stunt park have their own paving and running lines
 	var is_tree := TRUNK.has(sort)
@@ -1516,15 +1584,15 @@ func _dress_foot(scatter_nature: Array, scatter_field: Array, sort: String, idx:
 		var sc := 0.42 + fmod(float(idx + k * 3) * 0.17, 0.38)
 		var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc)
 		if is_tree and k == 0:
-			scatter_nature.append(["DryLeaves", Transform3D(basis, p)])
+			_append_scatter(nat_buf, "DryLeaves", Transform3D(basis, p))
 		elif is_stone and k == 0:
 			var pbasis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * (0.38 + fmod(float(idx) * 0.11, 0.24)))
-			scatter_field.append(["PebblePatch", Transform3D(pbasis, p)])
+			_append_scatter(fld_buf, "PebblePatch", Transform3D(pbasis, p))
 		elif _is_earth_or_grass(p):
-			scatter_nature.append(["Grass", Transform3D(basis, p)])
+			_append_scatter(nat_buf, "Grass", Transform3D(basis, p))
 
 
-func _dress_house_foot(scatter_nature: Array, kind: String, idx: int, at: Vector3, yaw: float) -> void:
+func _dress_house_foot(nat_buf: Array, kind: String, idx: int, at: Vector3, yaw: float) -> void:
 	if at.x >= -150.0 and at.x < 150.0 and at.z >= -150.0 and at.z < 150.0:
 		return
 	var room: Array = data.sizes[kind]
@@ -1542,7 +1610,7 @@ func _dress_house_foot(scatter_nature: Array, kind: String, idx: int, at: Vector
 			continue
 		var gyaw := fmod(float(idx * 3 + k * 9) * 1.41, TAU)
 		var sc := 0.38 + fmod(float(idx + k) * 0.19, 0.28)
-		scatter_nature.append(["Grass", Transform3D(Basis(Vector3.UP, gyaw).scaled(Vector3.ONE * sc), p)])
+		_append_scatter(nat_buf, "Grass", Transform3D(Basis(Vector3.UP, gyaw).scaled(Vector3.ONE * sc), p))
 
 
 func _add(groups: Dictionary, what: String, at: Vector3, spot: Transform3D) -> void:
@@ -1581,18 +1649,14 @@ func _finish(tile: Vector2i, background := false) -> void:
 		var foot_batch := Shadows.make_batch(made[2])
 		if foot_batch != null:
 			body.add_child(foot_batch)
-	if made.size() > 3 and not made[3].is_empty():
-		var nat := Things.merge(made[3], "nature")
-		nat.name = "FootScatterNature"
-		nat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		nat.visibility_range_end = 180.0
-		body.add_child(nat)
-	if made.size() > 4 and not made[4].is_empty():
-		var fld := Things.merge(made[4], "field_bits")
-		fld.name = "FootScatterField"
-		fld.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		fld.visibility_range_end = 180.0
-		body.add_child(fld)
+	if made.size() > 3:
+		var nat := _commit_scatter(made[3], _scatter_mats.get("nature"), "FootScatterNature")
+		if nat != null:
+			body.add_child(nat)
+	if made.size() > 4:
+		var fld := _commit_scatter(made[4], _scatter_mats.get("field_bits"), "FootScatterField")
+		if fld != null:
+			body.add_child(fld)
 	for key: Array in made[1]:
 		_steps.append(_place.bind(tile, body.get_instance_id(), key[0], made[1][key]))
 
