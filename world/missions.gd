@@ -20,6 +20,8 @@ var _hero := ""
 var _actor: CharacterBody3D
 var _ride: CharacterBody3D
 var _cargo := false
+var _ready_before := 1.0
+var _used := false
 var _blocked := ""
 var _travel := 0
 var _pins: Array[MeshInstance3D] = []
@@ -125,6 +127,8 @@ func _next() -> void:
 	remaining = step.limit
 	point = 0
 	_stood = 0
+	_used = false
+	_ready_before = game.player.special.ready()
 	_mark(step.points[0])
 
 
@@ -132,7 +136,7 @@ func _mark(at: Vector3) -> void:
 	goal = at
 	_pins[0].position = at + Vector3.UP * 2
 	_pins[0].show()
-	_parcel.visible = step.kind == "collect"
+	_parcel.visible = step.kind == "collect" or (step.kind == "gift" and step.need != "Roar")
 	_parcel.position = at
 
 
@@ -198,10 +202,13 @@ func tick(delta: float) -> void:
 			_actor = game.crowd.contact(game, goal, at, step.kind)
 			if _actor == null:
 				return
-		if step.kind != "fight" and not _actor.free_for_job():
+		if step.kind != "fight" and (_actor.mood != _actor.Mood.CALM or _actor.reactions.rank >= _actor.Reactions.Rank.HIT):
 			end("Contact lost")
 			return
 	match step.kind:
+		"gift":
+			if vehicle != null or not _gift(player, at):
+				return
 		"go":
 			if not reached:
 				return
@@ -261,6 +268,26 @@ func tick(delta: float) -> void:
 				return
 		_: return
 	_next()
+
+
+## A normal jump or just entering the column cannot clear a special challenge.
+func _gift(player: CharacterBody3D, at: Vector3) -> bool:
+	var power = player.special
+	var charge: float = power.ready()
+	var gap := Vector2(at.x - goal.x, at.z - goal.z).length()
+	if charge < _ready_before:
+		_used = gap < 8.0
+	_ready_before = charge
+	if not _used or player.gifts.move != step.need:
+		return false
+	match step.need:
+		"Roar": return gap <= player.ROAR_REACH
+		"Slam": return gap < 3 and power._blast_in < 0 and charge < 0.2
+		"Charge": return gap < 1.6 and power.charge_left > 0
+		"Pounce": return gap < 2 and not power._pounce and player.is_on_floor() and charge < 0.4
+		"Leap": return gap < 1.8 and at.y - goal.y > minf(1.5, player.gifts.jump) and charge < 0.6
+		"Fly": return gap < 2 and power.flying and at.y - goal.y > 0.35
+	return false
 
 
 func state() -> Variant:
