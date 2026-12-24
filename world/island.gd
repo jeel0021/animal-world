@@ -48,6 +48,7 @@ static var sea := -3.0
 static var lake := 14.0
 static var side_cells := 50  ## squares along a tile
 
+var footpaths := PackedVector3Array()  # pairs of points on the solid bank, including junction arcs
 var data: Dictionary
 var reach := 1  ## tiles kept around the player in every direction
 var _things := {}  # tile -> places in the list
@@ -669,6 +670,9 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 			foot.y = end[3 + side]
 			rows.append([edge, edge + out * 0.12 + Vector3.UP * top,
 					edge + out * 0.28 + Vector3.UP * top, edge + out * width + Vector3.UP * top, foot])
+		if half <= 6.0:  # leave the runway and taxiways clear
+			for row: Array in rows:
+				footpaths.append(row[2].lerp(row[3], 0.5))
 		var soil := (int(ends[0][6]) >> (6 * side)) & 15
 		var bands := [32, 32, 10, 16 + soil] if town else [6, 6, 6, 16 + soil]
 		# The east-facing openings replace the sloped bank with three steps.

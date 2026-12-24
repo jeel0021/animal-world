@@ -30,6 +30,8 @@ var _room := 100.0  ## free length found by the last wall check
 var _rest := 0.0
 var _focus := Vector3.ZERO
 var _inside := false  ## a wall pushed the camera so close that the target is hidden
+var fight := false  ## step aside and up, so the hero does not hide the opponent
+var _aside := 0.0  ## 0 to 1
 var _shake := 0.0  ## metres
 var _probe := PhysicsShapeQueryParameters3D.new()
 
@@ -138,6 +140,9 @@ func _process(delta: float) -> void:
 	yaw = lerp_angle(yaw, _yaw_goal, _ease(22.0, delta))
 	pitch = lerpf(pitch, _pitch_goal, _ease(22.0, delta))
 
+	_aside = lerpf(_aside, 1.0 if fight and not _driving else 0.0, _ease(4.0, delta))
+	if not _driving:
+		camera.v_offset = -0.45 * _aside  # the feet stay clear of the status strip
 	_zoom = lerpf(_zoom, _distance + minf(speed * 0.05, 1.2), _ease(3.0, delta))
 	camera.fov = LENS + (_zoom - _distance) * 3.0
 	# Step in quickly in front of a wall, step back out slowly.
@@ -149,6 +154,7 @@ func _process(delta: float) -> void:
 	_focus = focus
 	_shake *= exp(-14.0 * delta)
 	var time := Time.get_ticks_msec() * 0.001
+	focus += Vector3(cos(yaw) * 0.95, 0.3, -sin(yaw) * 0.95) * _aside * minf(1.0, arm / _distance)
 	global_position = focus + _back() * arm + Vector3(sin(time * 71.0), sin(time * 93.0), 0.0) * _shake
 	global_rotation = Vector3(pitch, yaw, 0.0)
 	_hide_target(arm < 0.9)
