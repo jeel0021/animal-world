@@ -41,6 +41,7 @@ var patrol: Node  ## the officer driving the police car, until somebody takes it
 
 var traffic := preload("res://world/traffic.gd").new()
 var crowd := preload("res://world/crowd.gd").new()
+var life := preload("res://world/small_life.gd").new()
 var island: Node3D
 var _dry := Ground.SPAWN  ## the last place on land
 var _dry_yaw := 0.0
@@ -86,6 +87,8 @@ func _ready() -> void:
 	island.set_quality(weather_mgr.current_quality)
 	if pacing.memory() < 2500:
 		island.keep_less()
+		life.calm()
+	add_child(life)
 	weather_mgr.quality_changed.connect(island.set_quality)
 	island.follow(Ground.SPAWN, true)
 	var ground := Ground.new()
@@ -142,10 +145,12 @@ func _warm_up(parts: Array) -> void:
 	print("JC playable")
 
 
-func _physics_process(_delta: float) -> void:
+func _physics_process(delta: float) -> void:
 	island.follow(player.global_position)
 	player.foe = _angry_near() if active_vehicle == null else null
 	cam_rig.fight = player.foe != null
+	var fight := player.global_position if player.reactions.winding_up() else Vector3.INF
+	life.follow(delta, player.global_position, vehicles, player.foe.global_position if cam_rig.fight else fight)
 	if _enter_until > 0 and player.reactions.rank <= player.Reactions.Rank.EMOTE:
 		var late := Time.get_ticks_msec() > _enter_until
 		_enter_until = 0
