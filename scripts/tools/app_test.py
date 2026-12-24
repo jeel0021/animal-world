@@ -226,7 +226,7 @@ def garage():
 def ramp():
     """Full speed at the first ramp of the stunt park: the wheels climb it, then the bike flies off its end and lands."""
     tap("Phone"); tap("Stunt park"); tap("Bike"); tap("Close"); time.sleep(.6); tap("Enter"); expect("on the bike", driving=True)
-    seen = during("tap", *spot("Forward"), *free, "--hold-ms", "3500"); gaps = [q["gap"] for q in seen]; high = gaps.index(max(gaps))
+    seen = during("tap", *spot("Forward"), *free, "--hold-ms", "3500"); gaps = [q["gap"] for q in seen]; high = next((i for i, g in enumerate(gaps) if g > 100), len(gaps))   # the first flight, a later ramp may throw it higher
     check("bike flies off the ramp", max(gaps) > 100, str(gaps))
     check("wheels stay on the ramp until its end", sum(12 < g < 100 for g in gaps[:high]) <= 2, str(gaps))   # one or two readings may fall right after the end
     after = watch(lambda: tap("Brake", 3000), 5); rest = after[-6:]   # it may cross the next ramp before it stands
