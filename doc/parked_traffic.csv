@@ -1,0 +1,9 @@
+model,far_mesh,length_m,width_including_mirrors_m,height_m,bay_length_m,bay_width_m,district,preferred_site
+CityBus,CityBus_Far,10.50,2.975,3.34,13,3.6,Suryanagar or Airport,Recessed terminal lay-by with clear entry and exit
+CargoTruck,CargoTruck_Far,7.50,2.880,3.32,10,3.6,Port Bandar or Industrial area,Loading apron outside warehouse gates
+MiniVan,MiniVan_Far,3.70,1.857,1.91,5,2.5,Between towns,Shop forecourt or village market pull-off
+TaxiCar,TaxiCar_Far,4.32,1.845,1.68,5.5,2.5,Suryanagar or Airport,Taxi rank beyond pedestrian crossing
+TempoVan,TempoVan_Far,3.32,1.785,1.79,4.5,2.4,Farmland or Wetlands,Produce stalls or village delivery bay
+WaterTanker,WaterTanker_Far,7.00,2.880,2.96,9,3.6,Industrial area or Port Bandar,Service yard beside water storage
+DeliveryScooter,DeliveryScooter_Far,1.90,0.711,1.23,2.4,1.2,All districts,Marked verge bay near shops clear of footpaths
+Tractor,Tractor_Far,6.80,1.980,2.37,9,3,Farmland or Wetlands,Level field entrance apron parallel to the road
