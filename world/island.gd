@@ -537,7 +537,13 @@ func _lay(road: Dictionary) -> void:
 	for i: float in road.bridge:
 		bridge[int(i)] = true
 	var half: float = road.wide / 2.0
-	var lift: float = 0.02 + 0.012 * (data.roads.find(road) % 8)  # crossing roads must not flicker
+	var lift := 0.02
+	var marks := {}
+	for entry: Array in road.marks:
+		marks[int(entry[0]) + mini(0, int(entry[1]))] = int(entry[1])
+	var cuts := {}
+	for index: float in road.cuts:
+		cuts[int(index)] = true
 	var closed: bool = road.name == "ring"
 	var count := line.size()
 	var piece := 90
@@ -545,8 +551,17 @@ func _lay(road: Dictionary) -> void:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var used := false
+		# Reuse the first road surface and its collision for the hand-built
+		# block. Its asphalt is 12 m wide, with a clear run to the ramp.
+		if from == 0 and road.name == "north_south":
+			_bank(tool, [[Vector3(40, 0, 30), Vector3.LEFT, 0.0, -0.1, -0.1, false, 682],
+					[Vector3(40, 0, 150), Vector3.LEFT, 120.0, -0.1, -0.1, false, 682]], 6.0)
+			used = true
+		if road.name == "fort_road" and from + piece >= count - 1:
+			_court_steps(tool)
+			used = true
 		for i in range(from, mini(from + piece, count - 1)):
-			if skip.has(i) and skip.has(i + 1):
+			if cuts.has(i) or (skip.has(i) and skip.has(i + 1)):
 				continue
 			used = true
 			var ends := []
@@ -555,13 +570,18 @@ func _lay(road: Dictionary) -> void:
 				var after := line[k + 1] if k < count - 1 else (line[1] if closed else line[k])
 				var way := after - before
 				var side := Vector3(-way.z, 0.0, way.x).normalized()
-				ends.append([line[k] + Vector3.UP * lift, side, k * float(data.gap), road.line[k * 5 + 3], road.line[k * 5 + 4], bridge.has(k)])
+				ends.append([line[k] + Vector3.UP * lift, side, k * float(data.gap), road.line[k * 5 + 3], road.line[k * 5 + 4], bridge.has(k), int(road.edges[k]) if not road.edges.is_empty() else BANK | (BANK << 6)])
 			if ends[0][5] and ends[1][5]:
 				_bridge(tool, ends, half)
 				if i % 8 == 0:
 					_pillar(tool, ends[0][0], ends[0][1], half)
 			else:
-				_strip(tool, ends, [-half, half], [0.0, 0.0], 0.0, half * 2.0)
+				var paint := 0.0
+				if marks.has(i):
+					paint = 33.0 if marks[i] == 1 else 34.0
+				elif closed and line[i].x > 600.0 and line[i].z > -215.0 and line[i].z < 265.0:
+					paint = 35.0
+				_strip(tool, ends, [-half, half], [0.0, 0.0], paint, half * 2.0)
 				_bank(tool, ends, half)
 		if used:
 			var part := _show(tool.commit(), _road)
@@ -585,19 +605,54 @@ func _strip(tool: SurfaceTool, ends: Array, across: Array, up: Array, surface: f
 		_corner(tool, p[k][0], p[k][1], Vector2(width, surface), normal)
 
 
-## The slope from the edge of a road down to the ground.
-func _bank(tool: SurfaceTool, ends: Array, half: float) -> void:
-	for side in 2:
-		var s := 1.0 if side == 0 else -1.0
-		var p := []
+## Both ends share a cross-section with the next segment. Lower the
+## kerb to road height at junctions. UV2 tags 16..31 blend to local soil.
+func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0) -> void:
+	for side in range(first, 2):
+		var sign_ := -1.0 if side == 0 else 1.0
+		var rows := []
+		var town := false
 		for end: Array in ends:
-			var foot: Vector3 = end[0] + end[1] * s * -1.0 * (half + 2.6)
+			var raised := (int(end[6]) & 32) != 0
+			town = town or raised
+			var top := 0.12 if raised else 0.0
+			var width := 2.25 if raised else 1.05
+			var out: Vector3 = end[1] * sign_
+			var edge: Vector3 = end[0] + out * half
+			var foot := edge + out * 2.6
 			foot.y = end[3 + side]
-			p.append([end[0] - end[1] * s * half, Vector2(0.0, end[2])])
-			p.append([foot, Vector2(3.0, end[2])])
-		var up: Vector3 = (Vector3.UP + ends[0][1] * s * -0.4).normalized()
-		for k: int in ([0, 1, 2, 1, 3, 2] if side == 1 else [0, 2, 1, 1, 2, 3]):
-			_corner(tool, p[k][0], p[k][1], Vector2(half * 2.0, BANK), up)
+			rows.append([edge, edge + out * 0.12 + Vector3.UP * top,
+					edge + out * 0.28 + Vector3.UP * top, edge + out * width + Vector3.UP * top, foot])
+		var soil := (int(ends[0][6]) >> (6 * side)) & 15
+		var bands := [32, 32, 10, 16 + soil] if town else [6, 6, 6, 16 + soil]
+		for band in range(0 if town else 2, 4):
+			var start := 0 if not town and band == 2 else band
+			var normal := Vector3.UP
+			if band == 0:
+				normal = (Vector3.UP - ends[0][1] * sign_).normalized()
+			for k: int in ([0, 1, 2, 1, 3, 2] if side == 1 else [0, 2, 1, 1, 2, 3]):
+				var row := k / 2
+				var point: Vector3 = rows[row][start if k % 2 == 0 else band + 1]
+				var distance: float = (point - ends[row][0]).dot(ends[row][1]) * sign_ - half
+				_corner(tool, point, Vector2(distance, ends[row][2]), Vector2(half * 2.0, bands[band]), normal)
+
+
+## Three low sandstone treads outside the north arcade.
+func _court_steps(tool: SurfaceTool) -> void:
+	for i in int(data.houses):
+		if data.kinds[int(_built[i * 5])] != "fort_ruin" or absf(_built[i * 5 + 4]) > 0.01:
+			continue
+		var base := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
+		for step_i in 3:
+			var a := base + Vector3.BACK * (step_i * 0.5)
+			var b := a + Vector3.BACK * 0.5
+			var top := 0.13 * (3 - step_i)
+			var ends := [[a, Vector3.LEFT, step_i * 0.5], [b, Vector3.LEFT, step_i * 0.5 + 0.5]]
+			_strip(tool, ends, [-2.5, 2.5], [top, top], 11.0, 5.0)
+			var front := [[b + Vector3.LEFT * 2.5, Vector3.BACK, 0.0], [b + Vector3.RIGHT * 2.5, Vector3.BACK, 5.0]]
+			_strip(tool, front, [0.0, 0.0], [top, top - 0.13], 11.0, 5.0, Vector3.BACK)
+			for side: float in [-1.0, 1.0]:
+				_strip(tool, ends, [side * 2.5, side * 2.5], [top, -0.1], 11.0, 5.0, Vector3.LEFT * side)
 
 
 func _bridge(tool: SurfaceTool, ends: Array, half: float) -> void:
@@ -634,29 +689,41 @@ func _solid(part: MeshInstance3D) -> void:
 
 
 func _roundabouts() -> void:
-	for r: Array in data.rounds:
-		var middle := Vector3(r[0], float(r[2]) + 0.14, r[1])
-		var out: float = r[3]
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var lane := out * 0.6
-		for i in 32:
-			var a := TAU * i / 32.0
-			var b := TAU * (i + 1) / 32.0
-			var p := Vector3(cos(a), 0.0, sin(a))
-			var q := Vector3(cos(b), 0.0, sin(b))
-			var turn := out * 0.7
-			var rings := [[out + 2.0, -0.6, BANK, 3.0], [out, 0.0, 0.0, lane / 2.0], [out - lane, 0.0, 0.0, -lane / 2.0], [out - lane, 0.3, STONE, 0.0], [out - lane - 0.4, 0.3, STONE, 0.4], [out - lane - 0.4, 0.25, 5.0, 0.0], [0.0, 0.55, 5.0, out - lane]]
-			for k in rings.size() - 1:
-				var o: Array = rings[k]
-				var n: Array = rings[k + 1]
-				var surface: float = maxf(o[2], n[2]) if k != 1 else 0.0
-				var pts := [[middle + p * o[0] + Vector3.UP * o[1], Vector2(o[3], a * turn)], [middle + q * o[0] + Vector3.UP * o[1], Vector2(o[3], b * turn)], [middle + p * n[0] + Vector3.UP * n[1], Vector2(n[3], a * turn)], [middle + q * n[0] + Vector3.UP * n[1], Vector2(n[3], b * turn)]]
-				for c: int in [0, 2, 1, 1, 2, 3]:
-					_corner(tool, pts[c][0], pts[c][1], Vector2(lane, surface), Vector3.UP if k != 2 else p)
-		var part := _show(tool.commit(), _road)
-		part.visibility_range_end = 1500.0
-		_solid(part)
+	# The roads stop at these mouths. Triangulate the shared asphalt once,
+	# carrying the path and collision around each corner in the same mesh.
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for junction: Dictionary in data.junctions:
+		var h := float(junction.y) + 0.02
+		var polygon := PackedVector2Array()
+		for arc: Array in junction.arcs:
+			var last := []
+			var run := 0.0
+			for i in range(0, arc.size(), 4):
+				var point := Vector3(arc[i], h, arc[i + 1])
+				var normal := Vector3(arc[i + 2], 0, arc[i + 3])
+				polygon.append(Vector2(point.x, point.z))
+				if not last.is_empty():
+					run += point.distance_to(last[0])
+				var end := [point, normal, run, h - 0.7, h - 0.7, false, 682 if junction.town else 390]
+				if not last.is_empty():
+					_bank(tool, [last, end], 0.0, 1)
+				last = end
+		var triangles := Geometry2D.triangulate_polygon(polygon)
+		for index in triangles:
+			var v := polygon[index]
+			_corner(tool, Vector3(v.x, h, v.y), v, Vector2(0, 8), Vector3.UP)
+		if junction.radius >= 12:
+			var centre := Vector3(junction.pos[0], h, junction.pos[1])
+			var r := float(junction.radius) * 0.4
+			for i in 32:
+				var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 32.0)
+				var b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / 32.0)
+				var ends := [[centre, a, i * r * TAU / 32.0], [centre, b, (i + 1) * r * TAU / 32.0]]
+				_strip(tool, ends, [r, r - 0.12], [0.0, 0.25], 32.0, 1.0)
+				_strip(tool, ends, [r - 0.12, 0.0], [0.25, 0.55], 5.0, 1.0)
+	var part := _show(tool.commit(), _road)
+	_solid(part)
 
 
 # ---------- around the player
@@ -917,7 +984,7 @@ func _look_of(what: String) -> Array:
 			_meshes[what] = []
 			if what in data.sorts and not ROCKS.has(what):
 				var kind := Things.set_of(what)
-				_meshes[what] = [Things.mesh(what), _leaf[kind] if TRUNK.has(what) else Things.paint(kind), 60.0]
+				_meshes[what] = [Things.mesh(what), _leaf[kind] if TRUNK.has(what) else Things.paint(kind), float(data.prop_ranges.get(what, 60.0))]
 	return _meshes[what]
 
 
@@ -940,6 +1007,23 @@ func _solids_of(what: String, size: float) -> Array:
 		var post := BoxShape3D.new()
 		post.size = Vector3(TRUNK[what], 5.0, TRUNK[what])
 		out.append([post, Transform3D(Basis.IDENTITY, Vector3(0.0, 2.3, 0.0))])
+	elif what in data.sorts and not ROCKS.has(what) and what != "Boulder" and Things.set_of(what) in ["road", "village", "island_wild", "props", "street_old", "street_city", "street_wild"]:
+		var bounds := Things.mesh(what).get_aabb()
+		var box := BoxShape3D.new()
+		var centre := bounds.get_center()
+		box.size = bounds.size.max(Vector3.ONE * 0.1)
+		if what == "RoadSign":
+			box.size = Vector3(0.23, 2.1, 0.23)
+			for x: float in [-1.87, 1.87]:
+				out.append([box, Transform3D(Basis.IDENTITY, Vector3(x, 1.05, 0.0))])
+			_solids[key] = out
+			return out
+		if what in ["HighwayLamp", "StreetLamp", "PowerPole", "TrafficLight", "Billboard", "StrawUmbrella"]:
+			box.size = Vector3(0.28, bounds.size.y, 0.28)
+			centre = Vector3(-1.165 if what == "HighwayLamp" else 0.0, bounds.size.y / 2.0, -0.79 if what == "StreetLamp" else 0.0)
+		if what == "Billboard":
+			box.size = Vector3(0.94, bounds.size.y, 0.55)
+		out.append([box, Transform3D(Basis.IDENTITY, centre)])
 	elif key != what:
 		var hull := ConvexPolygonShape3D.new()
 		var points := PackedVector3Array()

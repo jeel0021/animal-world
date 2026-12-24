@@ -2,7 +2,14 @@ extends RefCounted
 ## Shared sets for street props, plants, rocks and temple gardens. Each set uses one material.
 ## Use merge() for things that never move and node() for things that do.
 
-const SETS := {"props": "res://assets/props/Props", "nature": "res://assets/nature/Nature", "wild": "res://assets/wild/Wild", "temple_props": "res://assets/temple_props/TempleProps"}
+const SETS := {
+	"street_old": "res://assets/street_old/StreetOld",
+	"street_city": "res://assets/street_city/StreetCity",
+	"street_wild": "res://assets/street_wild/StreetWild",
+	"road": "res://assets/island_props/IslandRoad",
+	"village": "res://assets/island_props/IslandVillage",
+	"island_wild": "res://assets/island_props/IslandWild",
+	"props": "res://assets/props/Props", "nature": "res://assets/nature/Nature", "wild": "res://assets/wild/Wild", "temple_props": "res://assets/temple_props/TempleProps"}
 
 static var _meshes := {}
 static var _sets := {}

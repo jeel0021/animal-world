@@ -45,17 +45,17 @@ A ring highway joins every region. Two roads cross the middle. Every region has 
 
 - The terrain spans 9 × 13 tiles of 250 m, including sea. Its 451 × 651 vertices start at (−1000, −1500) m and lie 5 m apart. The game builds tiles from `assets/island/ground.bin`.
 - The hand-built square stays flat at height zero from −150 to 150 m on both axes. The main road outside it is 8 m wide. Four level approaches line up with the two streets inside.
-- Heights follow the painted relief. Sea and lake stay at −3 and 14 m. All road grades, including the fort climb, must stay at or below 12%.
-- Buildings, vehicles and trees keep their model sizes. The stadium has two banks of seven stands around an 87 m radius cricket ground. The airport has a 720 × 48 m runway and nine terminal sections.
+- Heights follow the painted relief. Sea and lake stay at −3 and 14 m. Ordinary roads stay below 10% grade and the climb to the fort stays below 12%.
+- Buildings, vehicles and trees keep their model sizes. The stadium has 31 stands and a south entrance around an 87 m radius cricket ground. The airport has a 720 × 48 m runway and nine terminal sections.
 - Only the tile you are on and its neighbours load in full. Farther land is one simple low-detail island mesh plus the landmarks.
 - Each region shares one atlas and one kit of buildings and props.
 - Roads, ground height and water edges must match on every shared tile border.
 
 ## Regenerating and checking the island
 
-Run `scripts/world/island.py` with Blender's bundled Python and ffmpeg available, then run `scripts/world/relief.py` and `scripts/world/budget.py` with the same interpreter. The generator writes the terrain, occlusion grid, objects and road data, plus the map scale and 21 arrival pins in picture pixels in `app/src/places.json`. Compare `tmp/island.png` and the district views with `concept/map/island_map.webp`. These previews omit the hand-built block.
+Run `scripts/world/island.py` with Blender's bundled Python and ffmpeg available, then run `scripts/world/road_check.py` (which also runs `relief.py`), `scripts/world/streets.py` and `scripts/world/budget.py` with the same interpreter. The generator writes the terrain, occlusion grid, objects and road data, plus the map scale and 21 arrival pins in picture pixels in `app/src/places.json`. Compare `tmp/island.png` and the district views with `concept/map/island_map.webp`. The whole plan omits the hand-built shops. The street views include the main road and fixed street furniture in that block.
 
-The three binary files and `island.json` must total less than 2,500,000 bytes. The generated island allows up to 1,600 building records and 24,000 plants and rocks. A circle of radius 85 m may contain at most 900 plants and rocks.
+The three binary files and `island.json` must total less than 3,000,000 bytes. The generated island allows up to 1,600 building records and 24,000 plants and rocks. A circle of radius 85 m may contain at most 900 plants and rocks.
 
 On Low, the generated near geometry must stay within 120,000 triangles, 160 groups and 16 visible building models. The scan reads the distances from `world/island.gd`, includes the extent of each group and adds half a grid diagonal to cover positions between samples. It reports loaded models separately. The hand-built square, actors, terrain, roads, shadows and distant geometry are outside this budget.
 
@@ -65,3 +65,20 @@ On Low, the generated near geometry must stay within 120,000 triangles, 160 grou
 2. Whole island as plain grey shapes with roads. Drive it and fix distances before any art.
 3. One finished 250 m tile in Old City. It sets the quality and the phone budget for everything else.
 4. Finish Old City, then the city, highway, beach, farmland, and the rest.
+
+
+## Road edges
+
+The road mesh carries both the pavement and collision. Town footpaths rise 12 cm and run 2.25 m wide around the kerbs. Each junction has one level deck. The approaches stop at its edge, with crossings and stop lines in towns. Outside town the gravel shoulder blends into the local bank material. In each road's edges array, bits 0–3 and 6–9 identify the two surfaces and bit 5 selects a raised kerb.
+
+The street check projects objects onto each road and checks both sides of every sliding 100 m stretch within 12 m of the asphalt edge. Bridges, runway and taxiways are excluded. The minimum is six objects per side. The close-ups in `tmp/streets.png` show Old City, city, stadium, port, industry, airport, farms, reserve, fort, beach, southern islands and hill road in reading order.
+
+The ring and main roads bend on radii of at least 40 m. Streets use 15 m, farm lanes 8 m and mountain hairpins 10 m. The fixed streets meet at (40, −20). Shops follow the street tangent, with narrower walking lanes and tree courts behind them in Old City. Quayside cranes have reserved plots.
+
+## Reading the game map
+
+Use `assets/island/island.json` for the grid origin (X, Z), step and size (width, height). Binary records are little-endian. In `ground.bin` the first width × height float32 values are terrain heights, X changing fastest. Set the hand-built square to height zero. The next width × height bytes hold a surface index in the low seven bits and select lake water with bit 7. Compare the height with `lake` or `sea`. Use `surfaces` for names and `rivers` for the watercourses.
+
+Each road stores its width in metres in `wide`. Read `line` in groups of five (X, Y, Z and two bank heights). The runway is named `runway`. Omit segments in `cuts` when drawing the junction polygons. Each junction arc is a sequence of X, Z and two outward normal components. The `skip` samples belong to the hand-built streets. Place records hold a name, centre X and Z, radius, then arrival X and Z.
+
+Skip `things × 24` bytes in `things.bin` to find the building records. Each is five float32 values (kind index, X, Y, Z, yaw in radians). Look up the name in `kinds` and width, depth and height in `sizes`. The front faces (sin yaw, cos yaw). Subtract half the depth along that direction for the centre. Add the pivot offset along the same direction for round_dome (11 m) and red_temple (12.765 m). The cricket ground uses its centre and an 87 m radius.
