@@ -184,6 +184,13 @@ func climb(clip: String, time: float) -> void:
 	_safe = time
 
 
+## A move of its own animal, see special.gd. free is the seconds until something else may follow.
+func act(clip: String, speed: float, free: float, from := 0.0) -> void:
+	stop()
+	_start(clip, Rank.ACTION, speed, 0.06, 0.0, from / FPS)
+	_open_in = free
+
+
 ## Comes down hard but keeps running.
 func roll(way: Vector3) -> void:
 	stop()

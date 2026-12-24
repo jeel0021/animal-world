@@ -3,6 +3,9 @@ extends Node3D
 ## Far away: one simple ground, plain boxes for houses and plain crowns for trees. Around the player: tiles of 250 m
 ## with real houses, trees and solid ground. Everything that takes time is prepared on another thread.
 
+const Signals := preload("res://world/signals.gd")
+var signals := Signals.new()
+var _windows := {}
 const Things := preload("res://scripts/things.gd")
 const Cover := preload("res://world/cover.gd")
 const PATH := "res://assets/island/"
@@ -104,6 +107,7 @@ func _ready() -> void:
 	name = "Island"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	data = JSON.parse_string(FileAccess.get_file_as_string(PATH + "island.json"))
+	signals.build(data)
 	origin = Vector2(data.origin[0], data.origin[1])
 	wide = int(data.size[0])
 	deep = int(data.size[1])
@@ -501,6 +505,16 @@ func set_quality(level: int) -> void:
 
 ## A real house. It is drawn a little longer than its light copy is hidden, so there is never a gap.
 func near_house(part: GeometryInstance3D, kind: String) -> void:
+	if kind in ["apartment","village_house"] and part.material_override is StandardMaterial3D:
+		if not _windows.has(kind):
+			var original := part.material_override as StandardMaterial3D
+			var paint := ShaderMaterial.new()
+			paint.shader = preload("res://world/windows.gdshader")
+			paint.set_shader_parameter("paint",original.albedo_texture)
+			paint.set_shader_parameter("rma",original.roughness_texture)
+			paint.set_shader_parameter("village",kind=="village_house")
+			_windows[kind] = paint
+		part.material_override = _windows[kind]
 	var room := _room(part)
 	part.set_meta("reach", real_reach(kind))
 	part.set_meta("room", room)
@@ -988,9 +1002,22 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
 		return true
 	var middle: Vector3 = spots[0].origin
 	var items := []
+	var signal_head := what.trim_suffix("Far") in Signals.MODELS
 	for spot: Transform3D in spots:
-		items.append([Transform3D(spot.basis, spot.origin - middle)])
-	var part := _group(look[0], look[1], items, false)
+		var local := Transform3D(spot.basis, spot.origin - middle)
+		if signal_head:
+			var arm := signals.nearest(spot.origin)
+			var state := Color(0,0,0,0)
+			if arm:
+				# Legacy roadside posts originally faced across the pavement.
+				if what.trim_suffix("Far") == "TrafficLight":
+					local.basis = Basis.looking_at(-arm.outward).scaled_local(spot.basis.get_scale())
+				state = Color(fmod(arm.offset,Signals.CYCLE) / Signals.CYCLE,1,0,0)
+			items.append([local,Color.WHITE,state])
+		else:
+			items.append([local])
+	var paint: Material = signals.faces(what,look[1]) if signal_head else look[1]
+	var part := _group(look[0], paint, items, signal_head)
 	part.position = middle
 	part.visibility_range_end = look[2]
 	if TRUNK.has(what):

@@ -1,6 +1,8 @@
 extends Node3D
 ## Wires the save, audio, weather, camera, player, vehicles and app commands together on the current ground.
 
+signal witnessed_red_light(position: Vector3)
+
 const SaveMgrScript := preload("res://scripts/save_manager.gd")
 const AudioMgrScript := preload("res://scripts/audio_manager.gd")
 const WeatherMgrScript := preload("res://scripts/weather_manager.gd")
@@ -37,8 +39,11 @@ var active_vehicle: CharacterBody3D = null
 var _enter_until := 0  ## Enter was pressed while hurt or striking: get in once free, up to this time
 var bystanders: Array[CharacterBody3D] = []  ## the two practice partners
 var people: Array[CharacterBody3D] = []  ## everyone else in the street
+var _observed_car: CharacterBody3D
+var _last_front := Vector3.ZERO
 var patrol: Node  ## the officer driving the police car, until somebody takes it
 
+var street_lights := preload("res://world/street_lights.gd").new()
 var traffic := preload("res://world/traffic.gd").new()
 var missions := preload("res://world/missions.gd").new()
 var crowd := preload("res://world/crowd.gd").new()
@@ -98,12 +103,11 @@ func _ready() -> void:
 	island.join_far(houses)
 	for house: Array in houses:
 		island.near_house(house[2], house[0])
-	weather_mgr.night_lights = ground.lamps
+	add_child(street_lights)
+	street_lights.build(island,ground.lamps)
 	weather_mgr.apply_weather(weather_mgr.current_mood)
 	var clock := Timer.new()
 	clock.timeout.connect(func() -> void:
-		ground.near_first(player.global_position)
-		weather_mgr.refresh_lights()
 		if loading == 1.0:
 			crowd.tick(self)
 		for v in vehicles:
@@ -147,9 +151,29 @@ func _warm_up(parts: Array) -> void:
 	print("JC playable")
 
 
+func _watch_driver() -> void:
+	if active_vehicle == null or patrol == null:
+		_observed_car = null
+		return
+	var front: Vector3 = active_vehicle.global_position - active_vehicle.global_basis.z * active_vehicle.half_size.z
+	var previous := _last_front
+	_last_front = front
+	if _observed_car != active_vehicle:
+		_observed_car = active_vehicle
+		return
+	var eye: Vector3 = patrol.vehicle.global_position + Vector3.UP * 1.45
+	if eye.distance_squared_to(front) > 55*55 or not island.signals.ran_red(previous,front):
+		return
+	var sight := PhysicsRayQueryParameters3D.create(eye,front+Vector3.UP,1|4,[patrol.vehicle.get_rid(),active_vehicle.get_rid()])
+	if get_world_3d().direct_space_state.intersect_ray(sight).is_empty():
+		witnessed_red_light.emit(front)
+
+
 func _physics_process(delta: float) -> void:
 	if loading == 1.0:
 		missions.update(delta)
+		_watch_driver()
+		street_lights.follow(player.global_position,weather_mgr.current_mood)
 	island.follow(player.global_position)
 	player.foe = _angry_near() if active_vehicle == null else null
 	cam_rig.fight = player.foe != null
@@ -213,6 +237,7 @@ func _build_bystanders() -> void:
 	patrol = PatrolScript.new()
 	patrol.vehicle = vehicles.back()
 	patrol.officer = _add_person("Officer", "Lion", true, Ground.PATROL[0], 0.0)
+	patrol.signals = island.signals
 	patrol.route = Ground.PATROL
 	patrol.vehicles = vehicles
 	patrol.listener = player
@@ -255,9 +280,6 @@ func _create_vehicle(kind: String, pos: Vector3, yaw: float) -> CharacterBody3D:
 	v.weather_mgr = weather_mgr
 	v.position = pos
 	v.rotation.y = yaw
-	v.stunt_landed.connect(func(air_t: float, dist: float):
-		commands.say("STUNT! %.1f m  (%.1fs air)" % [dist, air_t], 2.8)
-	)
 	add_child(v)
 	_seen_within(v, VEHICLES_SEEN)
 	vehicles.append(v)
@@ -390,6 +412,7 @@ func _on_enter_exit() -> void:
 	if active_vehicle != null:
 		var exit_pos: Vector3 = active_vehicle.global_position + active_vehicle.global_transform.basis.x * (active_vehicle.half_size.x + 0.7) + Vector3(0.0, 0.2, 0.0)
 		var yaw := active_vehicle.global_rotation.y
+		missions.air.reset(player)
 		active_vehicle.set_driver_active(false)
 		player.dismount_vehicle(self, exit_pos, yaw)
 		active_vehicle = null
@@ -479,6 +502,7 @@ func _teleport_actor(pos: Vector3, yaw: float, mission_start := false) -> void:
 	actor.global_rotation = Vector3(0.0, yaw, 0.0)
 	actor.velocity = Vector3.ZERO
 	if active_vehicle != null:
+		missions.air.reset(player)
 		active_vehicle.stand_still()
 	actor.reset_physics_interpolation()
 	cam_rig.reset_behind_target()

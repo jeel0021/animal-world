@@ -13,8 +13,8 @@ def rig(d, b):
 def same(a, b): return a.keys() == b.keys() and all(a[k][0] == b[k][0] and max(abs(x-y) for x, y in zip(a[k][2], b[k][2])) < 2e-4 for k in a)
 motion = {}
 for z in dict.fromkeys(SIZE.values()):
-    d, b = read(f'assets/heroes/motion/HeroMotion_{z}.glb'); r = motion[z] = rig(d, b); assert len(r) == 77
-    clips = {a['name']: {d['nodes'][c['target']['node']]['name'] for c in a['channels']} for a in d['animations']}; assert len(clips) == 67 and all(v <= r.keys() for v in clips.values())
+    d, b = read(f'tmp/HeroMotion_{z}.glb'); r = motion[z] = rig(d, b); assert len(r) == 77
+    clips = {a['name']: {d['nodes'][c['target']['node']]['name'] for c in a['channels']} for a in d['animations']}; assert len(clips) == 86 and all(v <= r.keys() for v in clips.values())
     print('HeroMotion', z, 'joints', len(r), 'clips', len(clips)); motion[z+'c'] = clips.keys()
 for z in dict.fromkeys(SIZE.values()): assert motion[z+'c'] == motion['Malec'] and {k: v[0] for k, v in motion[z].items()} == {k: v[0] for k, v in motion['Male'].items()}, z
 heroes = {}
@@ -29,6 +29,6 @@ for p in map(str, sorted(out.glob('*.glb'))):
         assert w_.read_bytes()[12:16] == b'VP8L'
         x, y = (sp.check_output(['ffmpeg', '-loglevel', 'error', '-i', z, '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']) for z in (f'tmp/{s}.png', str(w_)))
         assert all(x[c::3] == y[(c if s == n else (c+2) % 3)::3] for c in range(3)), t
-    heroes[n] = dict(material=n, motion=f'motion/HeroMotion_{SIZE[n]}.glb', albedo=f'textures/{n}.webp', linear_RMA=f'textures/{n}_RMA.webp', triangles=tris)
+    heroes[n] = dict(material=n, motion=f'motion/HeroMotion_{SIZE[n]}.res', albedo=f'textures/{n}.webp', linear_RMA=f'textures/{n}_RMA.webp', triangles=tris)
 (out/'materials.json').write_text(json.dumps(dict(heroes=heroes, master_layout='R roughness, G metallic, B ambient occlusion', embedded='PNG sRGB base color 1024 and PNG linear glTF ORM 512', roughness=dict(fur=.91, cloth=.86, gold=.34, claw=.55, nose=.42, eye=.10), metallic=dict(gold=.80, other=0), ambient_occlusion='constant 1.0, not baked'), indent=2)+'\n')
 print('ALL CHECKS PASSED')

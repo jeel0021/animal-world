@@ -15,7 +15,7 @@ Each hero is one surface with one material.
 
 `scripts/hero/rig.py` holds one bone layout for every hero, 77 bones: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each hero's spec.
 
-`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 67 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
+`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 86 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
 
 `fit.py` measures a new hero from its pictures, with Tiger or Tigress as the template. You give a few landmark rows and widths, as in `bear()` in `specs.py`.
 
@@ -23,6 +23,11 @@ The tail rests on the centre line. `tail_k` in the spec sets its length, so the 
 
 | Use | Clips |
 |---|---|
+| Runner | run_start (12), run_stop (14), turn_180 (12) |
+| Work | pick_up (32), put_down (32), take_photo (48), teach (60), salute (36) |
+| Work and dance loops | carry_box (48), repair (36), dig (48), throw_fish (48), dance (48) |
+| Animal moves | pounce (26), slam (34), leap_high (34) |
+| Animal loops | fly_flap (14), fly_glide (32), charge (16) |
 | Moving | idle, walk, run, sprint, jump_start, jump_air, jump_land |
 | Parkour | vault (16), climb_up (30), climb_low (18), jump_run (10), land_roll (22), land_hard (18), slide_end (10) |
 | Parkour loops | leap_air (20), slide (20), balance (32) |
@@ -52,12 +57,34 @@ Use normalized playback time. The frame numbers below start at zero. Distances a
 - **Roll** plays in place. At 1.3 speed it takes 0.705 seconds. Translation comes from gameplay. The ground fit includes coat and tail through the turn.
 - **Motorcycle** tricks use the same grip sockets as riding. The side and rear extensions free both feet. The cheer frees the left hand and keeps the feet on the pegs.
 
+## Motion storage
+
+The Blender source keeps all 24 fps poses. The build exports an intermediate GLB to `tmp/`. Headless Godot runs `scripts/hero/pack.gd` to save a compressed native AnimationLibrary per size. The game loads each library once. No proxy mesh, scene or importer is needed in the game for these resources.
+
+The packer removes scale and rest channels. A held pose different from rest needs one key, for example a closed fist. For other channels it removes intermediate keys until the remaining line segments or quaternion arcs meet the error budget. It reloads the saved resource and compares every frame and half frame. The Blender contact check reads those saved tracks back in Godot and applies them to the weighted mesh. See [measurements by clip](motion.md).
+
+## Playing the new moves
+
+- For `turn_180`, turn the character through half a circle during the clip. The skeleton only supplies the pivot and lean. The same root convention lets the controller own the start and skid distances.
+- Hold an object while walking with `upper.play(anim_player.get_animation("carry_box"), true)`. Call `upper.stop()` to release it. Use `pick_up` and `put_down` for the whole body. The original `pickup` is a separate clip.
+- To add gaze, insert the following after `skeleton.add_child(contact)` in `set_character`. Only the player runs the selection pass. It updates the nearest four visible people every 0.2 seconds. Winding up an attack or belonging to the `danger` group raises a character's priority. The layer runs during free movement and standing. It skips vehicle poses and actions. Eye rotation is only visible on models with weighted eyes.
+
+```gdscript
+var gaze := preload("res://scripts/look_at.gd").new()
+gaze.body = self
+skeleton.add_child(gaze)
+```
+
+- The flap lasts 14 frames. Switch to `fly_glide` after one beat while aloft. Preserve the special clip when ordinary movement would switch to `jump_air` or `leap_air`.
+- For `pounce`, start the spring at frame 4. Hands land on frame 16, after 0.5 seconds in flight. If physics starts immediately, seek the animation to frame 4. The ground impact of `slam` is frame 16 at normal speed or 0.444 seconds at 1.5 speed.
+- For `leap_high`, start the spring at frame 5. The remaining 29 frames take 1.208 seconds. The charge uses the measured speed in STRIDE.
+
 ## Build and check
 
 ```sh
 sh scripts/hero/build.sh tiger Male            # or: tigress Female, bear Bear, stag Stag
 sh scripts/hero/build.sh tiger Male --motion   # also rebakes that size's clips
-python3 scripts/hero/check_hero.py
+python3 scripts/hero/check_hero.py  # after all six --motion builds, before clearing tmp
 blender -b blender/heroes/HeroRig_Male.blend -P scripts/hero/preview.py -- "walk:side:0,6,12 drive_bike:back:0"
 ```
 
@@ -113,7 +140,6 @@ Falls and getting up are baked with the body resting on the ground on every fram
 
 | Clips still to bake | When |
 |---|---|
-| dance | talking and emotes |
 | bike_lean_L, bike_lean_R, bike_fall, look_back | riding |
 | swim, push | world |
 

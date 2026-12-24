@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cfhgdmn1f61oe"
-path="res://.godot/imported/HeroMotion_Male.glb-303b9cd895e9c81f3d4ddcd3f15fac30.scn"
+uid="uid://ciusq3cdyr2r3"
+path="res://.godot/imported/Traffic.glb-c247b48f67ec1c9ebb962f4f8fbac9cd.scn"
 
 [deps]
 
-source_file="res://assets/heroes/motion/HeroMotion_Male.glb"
-dest_files=["res://.godot/imported/HeroMotion_Male.glb-303b9cd895e9c81f3d4ddcd3f15fac30.scn"]
+source_file="res://assets/traffic/Traffic.glb"
+dest_files=["res://.godot/imported/Traffic.glb-c247b48f67ec1c9ebb962f4f8fbac9cd.scn"]
 
 [params]
 

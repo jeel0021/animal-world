@@ -10,8 +10,9 @@ var data: Dictionary = {
 	"monster_tyres": false,
 	"weather": "sunny",
 	"quality": 0,
-	"money": 0,
+	"points": 0,
 	"finished": [],
+	"best_times": {},
 }
 
 
