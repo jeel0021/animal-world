@@ -9,6 +9,7 @@ from mathutils import Vector as V
 sys.path.insert(0, str(Path.cwd()/'scripts/models'))
 from kit import Atlas, Mesh, material, pivot, save, start, picture
 from hull import two_views
+import containers
 
 # Old City buildings from scripts/models/houses.py: (s, front, side, cx, ground, wall, plain)
 OLD = dict(
@@ -94,6 +95,7 @@ SPECS = [
     ('plant_block',   28,   'flat',    0.90, {}),
     ('grey_hall',     10,   'gable',   0.70, dict(eave=.25)),
     ('metro_station', 12,   'open',    0.90, dict(sub='metro')),
+    ('containers',     5,   'flat',    0.45, {}),
 ]
 
 def calm_patch(rgb, mask, box, size_frac=.16):
@@ -227,6 +229,10 @@ def frustum(m, info, cx, dm, rows, segs, P, bot=True, paint=None, top=None):
     if bot: m.face(rings[0][::-1], P['plain_dot'], True)
 
 def build_one(name, H, kind, opts, info, A):
+    if name == 'containers':
+        m = Mesh(containers.project(A))
+        m.box((-3, 0, 0), (3, 5, 5))
+        return m
     P = make_painter(A, name, info); p = P['paint'](); rp = P['paint'](top=P['rdot']); m = Mesh(None); m.edge = 0
     x0, x1, d0, d1 = info['x0'], info['x1'], info['d0'], info['d1']
     y0, g, cx, dm = info['top'], info['g'], info['cx'], (d0+d1)/2
@@ -443,6 +449,9 @@ def main():
     infos = {name: measure(name, H, opts) for name, H, _, _, opts in SPECS}
     crops = {}
     for name, _, _, detail, _ in SPECS:
+        if name == 'containers':
+            crops.update(containers.views(detail))
+            continue
         inf = infos[name]; f, s_ = inf['f'], inf['s_']
         pad = 2; ih, iw = inf['mask'].shape
         crops[f'{name}_f'] = (inf['pic'], max(0, f[0]-pad), max(0, f[1]-pad), min(iw, f[2]+pad), min(ih, f[3]+pad), detail)
