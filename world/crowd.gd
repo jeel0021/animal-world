@@ -27,6 +27,8 @@ const DEFAULT := [6, 0.22, []]
 const CELL := 72.0
 
 class Walker extends "res://scripts/bystander.gd":
+	var crossings: Dictionary
+	var signals: RefCounted
 	var pace := randf_range(0.85, 1.15)
 	var partner: Walker
 	var direction := 1
@@ -116,6 +118,12 @@ class Walker extends "res://scripts/bystander.gd":
 				_rest = randf_range(1.0, 3.0)
 			_stop += direction
 			_stuck = 0.0
+		var prev := _stop - direction
+		if not assigned and prev >= 0 and prev < route.size() and crossings.has(route[_stop]):
+			var arm = crossings[route[_stop]]
+			if route[prev] in arm.ends and global_position.distance_to(route[prev]) < .35 and not signals.may_cross(arm):
+				_stuck = 0
+				return global_position
 		return route[_stop]
 
 
@@ -152,10 +160,40 @@ func build(game: Node3D) -> void:
 		if _dry(a) and _dry(b):
 			_link(a, b)
 			_link(b, a)
+	# Add only painted crossings. Keep the ends as separate route points so
+	# walkers can wait at either kerb without blocking the pavement.
+	var crossings := {}
+	for arms: Array in game.island.signals.junctions.values():
+		for arm in arms:
+			if not arm.marked:
+				continue
+			var near := PackedVector3Array()
+			for end: Vector3 in arm.ends:
+				var best := 3.0
+				var match_at := Vector3.INF
+				var low := _cell(end-Vector3.ONE*3)
+				var high := _cell(end+Vector3.ONE*3)
+				for x in range(low.x,high.x+1):
+					for z in range(low.y,high.y+1):
+						for p: Vector3 in _cells.get(Vector2i(x,z),PackedVector3Array()):
+							if p.distance_to(end)<best:
+								best=p.distance_to(end)
+								match_at=p
+				near.append(match_at)
+			if Vector3.INF in near:
+				continue
+			for i in 2:
+				var curb: Vector3 = arm.ends[i]
+				_link(near[i],curb)
+				_link(curb,near[i])
+				_link(curb,arm.ends[1-i])
+				crossings[curb]=arm
 	game.island.footpaths.clear()
 	_last = game.player.global_position
 	for i in 12 + 4 * game.weather_mgr.current_quality:
 		var body := Walker.new()
+		body.signals = game.island.signals
+		body.crossings = crossings
 		var who: String = CAST[i]
 		game._add_person("Street%d" % i, who, who in ["Lion", "Lioness", "Wolf"], Vector3.DOWN * 100, 0.0, "idle", null, body)
 		body.prepare()
@@ -308,6 +346,8 @@ func _recruit(available: Array[Walker], style: Array, triangles: int, slots: int
 	if path.size() < 2:
 		return
 	# Stand inside a segment. A downward ray can miss both triangles on a shared seam.
+	if body.crossings.has(start):
+		return
 	start = start.move_toward(path[1], 0.15)
 	if not _valid(start, at, planes) or not _clear(start):
 		return
