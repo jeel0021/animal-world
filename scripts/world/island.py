@@ -700,7 +700,7 @@ for x, y, rad, style in VILLAGES:
 # Winding walking lanes through the Suryanagar blocks, laid before the
 # buildings so nothing stands on them. Four of them meet at a round court.
 round_court = W(728, 636)
-for lane in [
+for lane in industry.LANES + [
         [(676,604),(687,622),(705,620),(717,632),(728,636)],
         [(728,636),(743,626),(757,637),(772,624),(786,628),(797,616)],
         [(728,636),(735,649),(724,660),(733,669),(730,680)],
@@ -724,10 +724,9 @@ claim(*round_court,22,22,0,False)
 village_courts.append(round_court)
 for kind, spots in dict(tower_spire=[(741, 550)], tower_slant=[(686, 575), (714, 584)], tower_fins=[(790, 558), (779, 592), (641, 610)], tower_slab=[(646, 718), (640, 574)], office_wing=[(690, 812)],
         tower_glass=[(714, 552), (804, 588)], tower_round=[(775, 640), (672, 640)], tower_flats=[(684, 712), (806, 640), (806, 716)], office_small=[(724, 655), (742, 604), (800, 622), (816, 630), (660, 770), (655, 796), (672, 545), (766, 530), (690, 640), (650, 640), (700, 612)],
-        plant_tower=[(762, 880), (806, 857), (744, 872), (790, 940)], keeper_house=[(842, 1398)], air_cargo=[(530, 903)], air_service=[(448, 908), (393, 943), (597, 942), (378, 1078), (418, 1085), (502, 856)],
+        keeper_house=[(842, 1398)], air_cargo=[(530, 903)], air_service=[(448, 908), (393, 943), (597, 942), (378, 1078), (418, 1085), (502, 856)],
         office=[(742, 588), (640, 573), (670, 545), (766, 530), (806, 612), (640, 775), (648, 812), (640, 655)],
-        mall=[(760, 652)], city_shops=[(690, 612), (712, 612), (752, 612), (770, 612), (810, 655), (650, 742), (682, 744), (690, 688), (800, 688), (650, 692), (632, 692), (725, 826), (745, 826)], factory=[(705, 885), (728, 890), (760, 888), (712, 940), (800, 890), (765, 930)], blue_shed=[(755, 958), (782, 962), (712, 980), (770, 1000), (800, 1000), (838, 890)], storage_tank=[(812, 930), (824, 930), (836, 930), (812, 945), (824, 945)],
-        control_tower=[(566, 938)], lighthouse=[(857, 1385)], hill_lodge=[(505, 292), (560, 262), (640, 240), (590, 145)], watch_hut=[(300, 330), (200, 400), (420, 400), (330, 460), (240, 300)], hideout=[(870, 1395)]).items():
+        mall=[(760, 652)], city_shops=[(690, 612), (712, 612), (752, 612), (770, 612), (810, 655), (650, 742), (682, 744), (690, 688), (800, 688), (650, 692), (632, 692), (725, 826), (745, 826)],         control_tower=[(566, 938)], lighthouse=[(857, 1385)], hill_lodge=[(505, 292), (560, 262), (640, 240), (590, 145)], watch_hut=[(300, 330), (200, 400), (420, 400), (330, 460), (240, 300)], hideout=[(870, 1395)]).items():
     for x, y in spots:
         for t in range(95):   # step aside until it fits
             a = t*2.4; q = 1.1*math.sqrt(t)*2
@@ -756,7 +755,7 @@ for _ in range(90):
             put(kind, x, z, yaw, road=9)
 fill('city', 1900, 'tower_round tower_glass tower_flats office office city_shops', 3)
 del houses[-6:]   # open plots between the towers
-industry.place(put, W, area, any_road, STEP)
+industry.place(put, claim, W, SIZE, any_road, cell)
 # Infill the spaces around tall buildings with lower offices. Keep the
 # service streets, the river margin and the stadium approaches open.
 towers = [(x,z) for k,x,_,z,_ in houses if kinds[k].startswith('tower_')]
@@ -1410,7 +1409,7 @@ markets.clear(roads,things,houses,kinds)
 # Keep rocks clear of the ring-road burger shop customer counter.
 things[:] = [obj for obj in things if not (
     sorts[obj[0]] in FOOT and any(
-        kinds[k] == 'burger_shop' and math.hypot(obj[1]-hx, obj[3]-hz) < 10+FOOT[sorts[obj[0]]]*obj[5]
+        kinds[k] in markets.SHOPS and math.hypot(obj[1]-hx, obj[3]-hz) < 10+FOOT[sorts[obj[0]]]*obj[5]
         for k, hx, _, hz, _ in houses))]
 fittings,tolls = markets.furnish(plaza_sites,roads,houses,kinds,SIZE,things,sorts,height)
 reuse.furnish(dict(kinds=kinds,sorts=sorts,sizes=SIZE,roads=roads,prop_ranges=RANGES,

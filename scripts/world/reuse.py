@@ -79,7 +79,7 @@ def furnish(data,things,ground,houses,grid,levels,water,gap):
     for target in [(-467,31),(-437,-198),(714,-737)]:
         site('ClayStove',target,.5,dry)
         site('GrainBasket',target,.55,dry)
-        site('WoodenGate',target,1.1,dry&(gap<12))
+        site('WoodenGate',target,1.1,dry&(gap<16))
     for target in [(-158,-930),(-372,-585)]:
         site('CampTent',target,1.6,dry)
         site('TeaBasket',target,.4,dry)
