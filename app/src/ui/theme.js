@@ -4,7 +4,7 @@ const h = React.createElement;
 const {Image, View, Text, Pressable, StyleSheet} = require('react-native');
 const icons = require('./icons');
 const {useTouch} = require('../touch');
-const color = {glass:'#0D1011A8', solid:'#0D1011F2', line:'#FFF3E026', cream:'#FFF3E0',
+const color = {glass:'#0D101185', solid:'#0D1011F2', line:'#FFF3E026', cream:'#FFF3E0',
   dim:'#FFF3E099', marigold:'#FFB020', press:'#FFB02040'};
 const size = {small:44, normal:58, large:80};
 const row = {flexDirection:'row', alignItems:'center', gap:8};
@@ -32,17 +32,30 @@ function round(title, glyph, onPress, big = 'normal') {
 }
 
 /** Round button for play. It acts when the finger lands and works beside other fingers.
- * onDown may return a function to run when the finger lifts. */
-function Control({title, glyph, onDown, active, big}) {
+ * onDown may return a function to run when the finger lifts.
+ * ready, 0 to 1: the button fills up from below while its move recovers. */
+function Control({title, glyph, onDown, active, big, ready}) {
   const [down, setDown] = React.useState(false);
-  const ref = useTouch(() => {
+  const ref = useTouch((touch, box) => {
     setDown(true);
     const lift = onDown();
-    return {end:() => { setDown(false); if (lift) lift(); }};
+    let pressed = true;
+    const end = () => {
+      if (!pressed) return;
+      pressed = false;
+      setDown(false);
+      if (lift) lift();
+    };
+    if (glyph !== 'jump') return {end};
+    return {end, move:({pageX, pageY}) => {
+      if (Math.hypot(pageX - box.x - box.width / 2, pageY - box.y - box.height / 2) > box.width / 2) end();
+    }};
   });
-  return h(View, {ref, ...button(title), style:{...surface(active, down), ...disc(big)}}, art(glyph, big));
+  return h(View, {ref, ...button(title), style:{...surface(active, down), ...disc(big), overflow:'hidden'}},
+    ready < 1 && h(View, {style:{position:'absolute', left:0, right:0, bottom:0, height:ready * 100 + '%', backgroundColor:color.line}}),
+    h(View, {style:{opacity:ready < 1 ? .4 : 1}}, art(glyph, big)));
 }
-const control = (title, glyph, onDown, big = 'normal', active) => h(Control, {key:title, title, glyph, onDown, big, active});
+const control = (title, glyph, onDown, big = 'normal', active, ready = 1) => h(Control, {key:title, title, glyph, onDown, big, active, ready});
 
 /** Pill for menus. */
 function pill(title, glyph, onPress, {active, wide, art, compact, accessibilityLabel = title} = {}) {

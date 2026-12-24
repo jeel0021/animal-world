@@ -16,6 +16,8 @@ module.exports = {
   charge: require('../../assets/icons/charge.xml'),
   leap: require('../../assets/icons/leap.xml'),
   fly: require('../../assets/icons/fly.xml'),
+  climb: require('../../assets/icons/climb.xml'),
+  land: require('../../assets/icons/land.xml'),
   enter: require('../../assets/icons/enter.xml'),
   exit: require('../../assets/icons/exit.xml'),
   horn: require('../../assets/icons/horn.xml'),

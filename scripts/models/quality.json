@@ -39,6 +39,16 @@
   "passed": true,
   "note": "background 0.00%, pulled 3.5%, leaning 0.0%, inwards 0.4%, open edge 0.72 m"
  },
+ "BirdMotion_Female": {
+  "mark": "30edb86f6219c862",
+  "passed": true,
+  "note": "flight contacts and joint limits"
+ },
+ "BirdMotion_Male": {
+  "mark": "654d5135539411c4",
+  "passed": true,
+  "note": "flight contacts and joint limits"
+ },
  "BlueShed": {
   "mark": "997802730a7a5b1a",
   "passed": true,
@@ -149,6 +159,16 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
+ "Eagle": {
+  "mark": "8642cdf2caf90738",
+  "passed": true,
+  "note": "background 0.08%, pulled 1.7%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+ },
+ "EagleStreet": {
+  "mark": "57436b9f442cd1ac",
+  "passed": true,
+  "note": "background 0.08%, pulled 2.4%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
  "Factory": {
   "mark": "f927a6aa4bcf5783",
   "passed": true,
@@ -250,32 +270,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.80 m, plain 0%"
  },
  "HeroMotion_Bear": {
-  "mark": "201c49d6a7938d39",
+  "mark": "67d57af709f7efe3",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Doe": {
-  "mark": "1f42faf8681361e6",
+  "mark": "d2a6510f7303bc1d",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Female": {
-  "mark": "a5172b86babc228e",
+  "mark": "831bd6f82f6ba60e",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Male": {
-  "mark": "daf5696796c91f9d",
+  "mark": "6502ce454403be73",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_SheBear": {
-  "mark": "085c962d66244114",
+  "mark": "157afed8429e77db",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Stag": {
-  "mark": "d62456887d53ee69",
+  "mark": "9d677e7e5f111706",
   "passed": true,
   "note": "touches every vehicle"
  },
@@ -469,15 +489,35 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
- "Peahen": {
-  "mark": "ebfd4fff3d87194c",
+ "Parrot": {
+  "mark": "a5edc46f6abb99dd",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+  "note": "background 0.12%, pulled 0.9%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+ },
+ "ParrotStreet": {
+  "mark": "a03ca05562e123af",
+  "passed": true,
+  "note": "background 0.11%, pulled 1.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+ },
+ "Peacock": {
+  "mark": "855e6bcdf173ac84",
+  "passed": true,
+  "note": "background 0.03%, pulled 1.4%, leaning 0.0%, inwards 0.2%, open edge 0.00 m, plain 1%"
+ },
+ "PeacockStreet": {
+  "mark": "d0f5a65081658390",
+  "passed": true,
+  "note": "background 0.04%, pulled 2.1%, leaning 0.0%, inwards 0.1%, open edge 0.16 m, plain 1%"
+ },
+ "Peahen": {
+  "mark": "ebcb6c1251f3c8d7",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "PeahenStreet": {
-  "mark": "e2d335b9bd9c4b7b",
+  "mark": "a54339fde3f15784",
   "passed": true,
-  "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+  "note": "background 0.00%, pulled 0.4%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "PetrolPump": {
   "mark": "af0f259c44fc46ea",
@@ -745,7 +785,7 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Traffic": {
-  "mark": "9e2ddb7ab198c2de",
+  "mark": "0fc07520499457df",
   "passed": true,
   "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
  },

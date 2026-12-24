@@ -29,6 +29,15 @@ def paint_profile(key,atlas,ground,profile,sole,top,grow):
     inside = mask[np.ix_(yy,xx)]
     atlas[base-77:base+1,left:left+116] = grow(patch*inside[:,:,None],inside,12)
     ground[base-77:base+1,left:left+116] = ~inside
+    runs = []
+    if key in ('eagle','parrot','peacock'):
+        # The toes fan apart. Sample the continuous scaled skin of the
+        # instep for their side walls, away from gaps between claws.
+        patch = inside[55:72]
+        for a in range(11):
+            xs = np.flatnonzero(patch[a:a+7].all(0))
+            for run in np.split(xs,np.flatnonzero(np.diff(xs)>1)+1):
+                if len(run)>4: runs.append((len(run),a,run))
     def uv(depth,z):
         row = min(74,max(4,round(z*scale)))
         if key == 'nilgai' and z>30:
@@ -40,14 +49,26 @@ def paint_profile(key,atlas,ground,profile,sole,top,grow):
                 x = min(1,max(0,(depth+23)/58))
                 col = candidates[1]+x*(candidates[-2]-candidates[1])
                 return ((left+col+.5)/1024,1-(base-row+.5)/1024)
+        if runs and z<46:
+            _,a,run = max(runs,key=lambda entry:entry[0])
+            x = min(1,max(0,(depth+82)/143))
+            return ((left+run[1]+x*(run[-2]-run[1])+.5)/1024,1-(base-77+56+a+4*z/46+.5)/1024)
         candidates = np.flatnonzero(inside[77-row])
+        if key == 'peacock' and len(candidates)<3:
+            # Keep every corner of a foot face on its own paint island.
+            # Find an adjacent painted row when the profile is too narrow.
+            for other in sorted(range(4,75),key=lambda r:abs(r-row)):
+                candidates = np.flatnonzero(inside[77-other])
+                if len(candidates)>=3:
+                    row = other
+                    break
         if not len(candidates): return None
         col = min(max((depth+116)*scale,candidates[0]+1),candidates[-1]-1)
         return ((left+col+.5)/1024,1-(base-row+.5)/1024)
     return uv
 
 
-def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profile_uv, drawing, profile):
+def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profile_uv, drawing, profile, *, peacock=False):
     """Each section gives height, inside and outside, toe and heel in the side view."""
     for suffix,sign in [('L',1),('R',-1)]:
         foot,toes = 'Foot'+suffix,'Toes'+suffix
@@ -72,10 +93,11 @@ def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profil
                 a,b,c = (verts[q[0]] for q in points[:3])
                 normal = (b-a).cross(c-a).normalized()
                 lateral = abs(normal.x)>.52 or rear or (kind=="hoof" and min(q[3] for q in points)>18)
+                use_profile = lateral or (kind=="talon" and min(p[3] for p in points)<46)
                 uv = []
                 for _,x,y,z in points:
                     px,pz = paint(x,y,z) if paint else (x,max(6,z))
-                    outside = profile_uv(y,z) if lateral else None
+                    outside = profile_uv(y,z) if (use_profile if peacock else lateral or kind=="talon" and z<46) else None
                     uv.append(outside or at('body',1,cx+sign*px,sole-pz))
                 uvs.append(uv)
             face(rings[0][::-1])
@@ -83,11 +105,11 @@ def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profil
                 for j in range(steps): face([a[j-1],a[j],b[j],b[j-1]])
             face(rings[-1])
 
-        if kind in ('cloven','paw','bare'):
+        if kind in ('cloven','paw','bare','talon'):
             # Width of the leg, ball and toe fan from the front. Instep,
             # contact patch and heel from the first profile.
             split = kind=='cloven'
-            count = 2 if split else 5 if kind=='bare' else 4
+            count = 3 if kind=='talon' else 2 if split else 5 if kind=='bare' else 4
             # Align each sole independently when the last few pixels on
             # one hoof stop a row above its partner in the drawing.
             halves = (drawing[:,:cx][:,::-1], drawing[:,cx:])
@@ -100,25 +122,51 @@ def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profil
                 low,high = profile[sole-max(h,1)]
                 return h, inside, outside, low, high
             body = []
-            for height in [0,1,2,3,4,5,11,19,27,36,42,50,58,68,81,94,111]:
+            heights = [0,1,2,3,4,5,11,19,27,36,42,50,58,68,81,94,111]
+            if kind=='talon': heights = [0,1,2,3,7,11,16,22,28,36,45,58,70,85,111]
+            if peacock: heights = list(range(14)) + [18,23,34,48,83,108]
+            for height in heights:
                 h,left,right,fore,heel = measure(height)
                 # The heel sits behind the toes, merging into the upper shaft.
                 depth = max(0,1-h/(39 if split else 30))
+                if kind=='talon':
+                    # Keep the ankle narrow above the three splayed toes.
+                    mid = (left+right)/2
+                    left,right = mid+(left-mid)*(1-.48*depth),mid+(right-mid)*(1-.48*depth)
+                if peacock:
+                    # The collar of the foot loft belongs inside the cuff.
+                    # Keep the standing contact patch and ankle profile.
+                    overlap = min(1,max(0,(h-75)/33))
+                    heel -= 29*overlap
+                    fore += 13*overlap
+                    middle = (left+right)/2
+                    left += .36*overlap*(middle-left)
+                    right -= .36*overlap*(right-middle)
                 body.append((h,left+(right-left)*.08*depth,right-3*depth,fore+(heel-fore)*.34*depth,heel))
             loft(body,10,.8)
             for j in range(count):
                 toe = []
-                for h in ([0,1,2,3,6,15,24,32,40] if split else [0,1,2,4,11,19,25]):
+                levels = [0,1,2,3,6,15,24,32,40] if split else [0,1,2,4,11,19,25]
+                if kind=='talon': levels = [0,1,2,4,7,9,10,11,13,17,21,24,27,30]
+                for h in levels:
                     _,left,right,fore,heel = measure(h)
                     step = (right-left)/count
                     centre = left+(j+.5)*step
                     half = step*(.48 if h<20 else .51)
                     outer = min(1,h/4)
                     far = fore
+                    if kind=='talon':
+                        half = min(10,step*.40)
+                        if j!=1:
+                            centre = left+half if j==0 else right-half
+                            far += (heel-fore)*.15
                     if split and h>=2:
                         far = min(fore,max(fore-17, bone(toes).y/scale+5))
+                    if peacock and h<14:
+                        centre+=4
+                        far-=6
                     toe.append((h,centre-half,centre+half,far+outer*abs(j-(count-1)/2)*2,fore+(heel-fore)*.56))
-                loft(toe,6 if not split else 8,.69)
+                loft(toe,8 if split else 6,.69)
         elif kind=='boot':
             # Rubber outsole, welt, one rounded cap, instep and laced shaft.
             loft([(0,81,140,-53,-22),(1,80,141,-56,-16),(2.25,76,145,-67,-11),

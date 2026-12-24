@@ -127,10 +127,10 @@ func emote(clip: String) -> void:
 		_start(clip, Rank.EMOTE, 1.0, 0.1)
 
 
-func attack(heavy := false) -> bool:
+func attack(heavy := false, restart_combo := false) -> bool:
 	if not (can_move() or (rank == Rank.ACTION and _open_in <= 0.0)) or not body.is_on_floor():
 		return false
-	if _combo_left <= 0.0:
+	if restart_combo or _combo_left <= 0.0:
 		_combo = 0
 	_swing(heavy)
 	return true
@@ -297,9 +297,22 @@ func _swing(heavy: bool) -> void:
 	body.sound("swing", -12.0)
 
 
+## Talons reach the head below the feet. Resolve guard, hit and feedback
+## exactly as for the kick at the end of a combo.
+func swoop() -> bool:
+	var targets := _targets(2.3, 0.0, 2.1)
+	if targets.is_empty():
+		return false
+	_strike(targets, 2.0 * strength)
+	return true
+
+
 func _land_blow() -> void:
-	var power: float = _blow.power * strength
-	for other in _targets(REACH, 0.4):
+	_strike(_targets(REACH, 0.4), _blow.power * strength)
+
+
+func _strike(targets: Array, power: float) -> void:
+	for other in targets:
 		if other.reactions.fresh_guard() and other.reactions._side(_away(other.global_position)) == "front":
 			landed_blow.emit(other.global_position)
 			body.sound("block", -2.0)
@@ -314,15 +327,25 @@ func _land_blow() -> void:
 			hold(power)
 
 
+## Check the midline between bodies against solid scenery.
+func clear_to(other: CharacterBody3D) -> bool:
+	var from := body.global_position + Vector3.UP
+	var to := other.global_position + Vector3.UP
+	var ray := PhysicsRayQueryParameters3D.create(from, to, 1)
+	ray.hit_from_inside = true
+	return body.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
 ## Bodies on foot within reach, nearest first. facing is the smallest cosine between forward and the target.
-func _targets(reach: float, facing: float) -> Array:
+func _targets(reach: float, facing: float, height := 1.0) -> Array:
 	var found := []
 	for other: CharacterBody3D in get_tree().get_nodes_in_group("characters"):
 		if other == body or other.in_vehicle != null or other.reactions.rank == Rank.DOWN:
 			continue
 		var gap := other.global_position - body.global_position
-		if gap.length() < reach and absf(gap.y) < 1.0 and (-body.global_basis.z).dot(gap.normalized()) >= facing:
-			found.append(other)
+		if gap.length() < reach and absf(gap.y) < height and (-body.global_basis.z).dot(gap.normalized()) >= facing:
+			if clear_to(other):
+				found.append(other)
 	found.sort_custom(func(a, b): return body.global_position.distance_squared_to(a.global_position) < body.global_position.distance_squared_to(b.global_position))
 	return found
 

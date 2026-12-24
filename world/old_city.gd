@@ -4,6 +4,7 @@ extends Node3D
 ## North is -Z. A house stands at the middle of its front wall and looks along its yaw (0 is south, PI / 2 is east).
 
 const Island := preload("res://world/island.gd")
+const Users := preload("res://scripts/road_users.gd")
 const Roads := preload("res://world/old_roads.gd")
 const StuntPark := preload("res://world/stunt_park.gd")
 const Things := preload("res://scripts/things.gd")
@@ -55,6 +56,7 @@ var lamps := PackedVector3Array()
 
 var _boxes := {}
 var _body := StaticBody3D.new()
+var _air := preload("res://world/overhead.gd").new()
 var _cells := {}
 var houses := []  ## kind, place and look of every building, for the skyline and for hiding what stands behind them
 var _patches := SurfaceTool.new()  # ground shadows
@@ -66,6 +68,7 @@ func _ready() -> void:
 	name = "OldCity"
 	_rnd.seed = 7
 	add_child(_body)
+	add_child(_air)
 	_patches.begin(Mesh.PRIMITIVE_TRIANGLES)
 	if not Island.old_city_terrain:
 		_ground()
@@ -318,6 +321,8 @@ func _put(spot: Array) -> void:
 	elif POLES.has(thing):
 		_wall(place * Vector3(0.0, 2.0, -0.79 if thing == "StreetLamp" else 0.0), Vector3(POLES[thing], 4.0, POLES[thing]) * size)
 	var bounds := Things.mesh(thing).get_aabb()
+	if thing in ["Neem", "Palm", "Gulmohar", "Banyan"]:
+		_air.crown(thing, bounds, place)
 	if at.y == floor_y and bounds.size.y > 0.2 and thing != "Grass":
 		var wide := Vector2(bounds.size.x, bounds.size.z) * size
 		if POLES.has(thing):
@@ -397,6 +402,8 @@ func _toss(thing: String, at: Vector3, mass: float) -> void:
 	body.add_child(shape)
 	body.position = Vector3(at.x, Roads.foot(at.x, at.z) + 0.03, at.z)
 	body.add_to_group("grounded")
+	body.tree_entered.connect(Users.renew)
+	body.tree_exited.connect(Users.renew)
 	body.set_meta("patch", Vector2(bounds.size.x, bounds.size.z) * 1.4)
 	add_child(body)
 
@@ -424,6 +431,7 @@ func _commit() -> void:
 		for step in 8:
 			for q: float in [step / 8.0, (step + 1) / 8.0]:
 				lines.append(a.lerp(b, q) + Vector3.DOWN * 0.9 * 4.0 * q * (1.0 - q))
+	_air.wires(lines)
 	var arrays := []
 	arrays.resize(Mesh.ARRAY_MAX)
 	arrays[Mesh.ARRAY_VERTEX] = lines

@@ -10,6 +10,7 @@ from mathutils import Vector
 root = Path.cwd()
 sys.path.insert(0, str(root/'scripts/hero'))
 from build_person import PEOPLE, ease
+from specs import RIDES, places
 
 
 def fit(name):
@@ -19,25 +20,47 @@ def fit(name):
     rig = body.find_armature()
     rig.data.pose_position = 'POSE'
     clips = ['drive_auto','drive_bike','drive_car']
+    if name == 'Peacock':
+        clips += ['sit_passenger','drive_truck','drive_scooter']
     with bpy.data.libraries.load(str(root/f'blender/heroes/HeroRig_{size}.blend')) as (src,dst):
         dst.actions = clips
     rig.animation_data_create()
     groups = [g.name for g in body.vertex_groups]
-    body.shape_key_clear()
-    body.shape_key_add(name='Basis')
+    if not body.data.shape_keys:
+        body.shape_key_add(name='Basis')
     for action in dst.actions:
         rig.animation_data.action = action
         rig.animation_data.action_slot = action.slots[0]
         bpy.context.scene.frame_set(1)
         transforms = [rig.pose.bones[n].matrix @ rig.data.bones[n].matrix_local.inverted() for n in groups]
         key = body.shape_key_add(name=action.name,from_mix=False)
+        key.value = 0.0
+        pegs = places(RIDES[action.name]) if name == 'Peacock' and action.name in RIDES else {}
         for vertex in body.data.vertices:
             owner = groups[max(vertex.groups,key=lambda g:g.weight).group]
-            if not owner.startswith(('Hips','UpperLeg','Coat')): continue
+            train = name == 'Peacock' and owner.startswith('Tail')
+            foot = bool(pegs) and owner.startswith(('Foot','Toes'))
+            if not (foot or train or owner.startswith(('Hips','UpperLeg','Coat'))): continue
             matrix = sum((transforms[g.group]*g.weight for g in vertex.groups), transforms[0]*0)
             p = matrix @ vertex.co
+            if foot:
+                peg = pegs['Socket_Peg_'+owner[-1]]
+                if abs(p.x-peg.x) < .048 and abs(p.y-peg.y) < .041 and vertex.co.z < .055:
+                    amount = (1-ease(.039,.048,abs(p.x-peg.x)))*(1-ease(.029,.041,abs(p.y-peg.y)))
+                    delta = Vector((0,0,amount*(peg.z+.003-p.z)))
+                    key.data[vertex.index].co += matrix.to_3x3().inverted() @ delta
+                continue
+            if train:
+                tail = rig.pose.bones['Tail0'].head
+                target = tail+(p-tail)*.15+Vector((0,-.050,.13))
+                key.data[vertex.index].co += matrix.to_3x3().inverted() @ (target-p)
+                continue
             # Keep the front and sides free where the legs hang over the edge.
             amount = (1-ease(.198,.254,abs(p.x)))*ease(-.16,-.104,p.y)*(1-ease(.12,.175,p.y))
+            if name == "Peacock" and action.name in RIDES and owner.startswith(("Hips","UpperLeg")) and p.z < .78:
+                delta = Vector((0,0,(.625-p.z)*amount))
+                key.data[vertex.index].co += matrix.to_3x3().inverted() @ delta
+                continue
             if p.z < .625 and amount:
                 delta = Vector((0,0,(.625-p.z)*amount))
                 key.data[vertex.index].co += matrix.to_3x3().inverted() @ delta

@@ -32,8 +32,7 @@ var rest_clip := "idle"  ## what the body does while it stands
 var fleeing := false
 var might := 1.0  ## share of its strength it uses
 var gifts := Abilities.COMMON  ## what this animal is good at
-var gait := ""  ## a clip for running or flying that takes the place of the common one
-var sink := INF  ## fastest fall, less than the common one with wings open
+var gait := ""  ## a clip for running that takes the place of the common one
 var agility := 1.0  ## how fast this body picks up speed, stops and turns
 var watching := Vector3.ZERO  ## flat way to face while moving another way, or zero
 
@@ -99,6 +98,7 @@ func set_character(hero: String) -> void:
 		skeleton.add_child(clearance)
 	skeleton.add_child(contact)
 	if in_vehicle != null:
+		position.y = Heroes.seat_height(current_char,in_vehicle.get_drive_anim(),in_vehicle.vehicle_kind)
 		contact.hold(in_vehicle.model, in_vehicle.turner_rest)
 	reactions.stop()
 	gifts = Abilities.of(current_char)
@@ -119,7 +119,7 @@ func mount_vehicle(veh: Node3D, seat_socket: Node3D, drive_anim: String) -> void
 	upper.stop()
 	get_parent().remove_child(self)
 	seat_socket.add_child(self)
-	position = Vector3(0.0, SEAT_Y_OFFSET, 0.0)
+	position = Vector3(0.0, Heroes.seat_height(current_char,drive_anim,veh.vehicle_kind), 0.0)
 	rotation = Vector3.ZERO
 	reset_physics_interpolation()
 	visual_root.rotation = Vector3.ZERO
@@ -180,7 +180,7 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 	velocity.x = _walk.x + push.x
 	velocity.z = _walk.z + push.z
 	if not is_on_floor():
-		velocity.y = maxf(velocity.y - GRAVITY * delta, -sink)
+		velocity.y = velocity.y - GRAVITY * delta
 	# Resting on level ground needs no new sweep until the next support
 	# check. Animation, reactions and any movement still run every tick.
 	if speed == 0.0 and velocity == Vector3.ZERO and is_on_floor() and _was_on_floor and get_platform_velocity() == Vector3.ZERO and (Engine.get_physics_frames() + get_instance_id()) % 6 != 0:

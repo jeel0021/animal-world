@@ -2,24 +2,29 @@ const React = require('react');
 const {View} = require('react-native');
 const {h, row, fill, label, control, color} = require('./theme');
 const Joystick = require('./joystick');
-const status = require('./status');
+const Status = require('./status');
 const {command, hold, guard, toggleSprint, watchSprint} = require('../bridge');
 const act = (title, action, glyph, big, value) => control(title, glyph, () => { command(action, value); }, big);
 const press = (title, glyph, key, big) => control(title, glyph, () => hold(key), big);
 const corner = {position:'absolute', bottom:0};
 const at = (right, bottom, child) => child && h(View, {key:child.key, style:{position:'absolute', right, bottom}}, child);
 
+/** The special move of this animal. It fills up until it is ready again. A bird in the air lands with it. */
+function special(s) {
+  const title = s.fly && !s.fly.folded ? 'Land' : s.power;
+  return control(title, title.toLowerCase(), () => { command('roar'); }, 'small', false, s.power === 'Fly' ? 1 : s.charge);
+}
+
 function walking(s, sprint) {
   return [
     h(View, {key:'stick', style:{...corner, left:6}}, h(Joystick)),
     at(0, 0, act('Attack', 'attack', 'attack', 'large')),
-    at(92, 0, act('Jump', 'jump', 'jump')),
+    at(92, 0, s.fly ? press('Climb', 'climb', 'jump') : control('Jump', 'jump', () => { command('jump'); return hold('jump'); })),
     at(4, 92, control('Sprint', 'sprint', toggleSprint, 'normal', sprint)),
-    // the special move of this animal, dim until it is ready again
-    at(162, 0, h(View, {key:'power', style:{opacity:s.charge < 1 && s.power !== 'Fly' ? .4 : 1}}, act(s.power, 'roar', s.power.toLowerCase(), 'small'))),
+    at(162, 0, special(s)),
     s.near && at(72, 72, act('Enter', 'enter', 'enter')),
     s.foe && at(140, 66, control('Guard', 'guard', guard)),
-    status(s, 150, 212),
+    h(Status, {key:'status', s, left:150, right:212}),
   ];
 }
 
@@ -33,7 +38,7 @@ function driving(s) {
     s.rocket && at(82, 90, press('Boost', 'boost', 'boost')),
     at(4, 92, act('Horn', 'horn', 'horn')),
     at(4, 160, act('Exit', 'enter', 'exit', 'small')),
-    status(s, 180, 270),
+    h(Status, {key:'status', s, left:180, right:270}),
   ];
 }
 
@@ -44,7 +49,7 @@ module.exports = function Hud({state:s}) {
   return h(View, {style:fill, pointerEvents:'none'},
     h(View, {style:row},
       act('Pause', 'screen', 'pause', 'small', 'pause'),
-      label(s.fps + ' FPS', {fontSize:11}),
+      label(s.fps + ' FPS', {fontSize:10, color:color.dim}),
       h(View, {style:{flex:1, alignItems:'center'}},
         s.mission && h(View, {accessible:true, accessibilityLabel:s.mission.text + ', ' + s.mission.metres + ' metres, ' + s.mission.seconds + ' seconds',
           style:{...row, maxWidth:'100%', paddingHorizontal:14, height:32, borderRadius:16, backgroundColor:color.glass}},

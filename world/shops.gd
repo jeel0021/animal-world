@@ -15,7 +15,7 @@ const DATA := {
 	"salon": ["Fox", ["talk", "sweep"], "Dress", 5, "ShoppingBag", false],
 	"kirana": ["Goat", ["sell", "talk"], "Eat", 18, "ShoppingBag", false],
 	"mart": ["Nilgai", ["sell", "phone"], "Drink", 16, "ShoppingBag", false],
-	"medical_store": ["Peahen", ["talk", "phone"], "Heal", 45, "ShoppingBag", true],
+	"medical_store": ["LangurNurse", ["talk", "phone"], "Heal", 45, "ShoppingBag", true],
 	"mobile_shop": ["Macaque", ["phone", "sell"], "Dress", 8, "ShoppingBag", false],
 	"petrol_pump": ["Rhino", ["talk", "sweep"], "Fuel", 30, "ShoppingBag", true],
 	"tyre_shop": ["Buffalo", ["repair", "phone"], "Repair", 20, "ShoppingBag", false],
@@ -162,6 +162,8 @@ func _staff(crowd: RefCounted, front: Vector3, budget: int) -> Counter:
 func _borrow(crowd: RefCounted, who: String, at: Vector3, facing: Vector3, budget: int) -> CharacterBody3D:
 	var pick: CharacterBody3D
 	for body: CharacterBody3D in crowd.pool:
+		if body.current_char == "LangurNurse" and who != body.current_char:
+			continue
 		if body.visible or body.hand == null or crowd._cost[body] > budget or body.current_char in ["Lion", "Lioness", "Wolf", "Langur"]:
 			continue
 		pick = body

@@ -31,6 +31,9 @@ const PEOPLE := {
 	"SheGoat": "Female",
 	"LangurNurse": "Female",
 	"SheWolf": "Female",
+	"Eagle": "Male",
+	"Parrot": "Female",
+	"Peacock": "Male",
 }
 const COLOURS := {
 	"Fox_1": "Fox", "Fox_2": "Fox",
@@ -41,7 +44,7 @@ const COLOURS := {
 const LOOPS := ["idle", "walk", "run", "sprint", "drive_bike", "drive_auto", "drive_car", "sit_passenger", "talk", "block", "scared", "run_scared", "hands_up",
 	"fight_idle", "fight_forward", "fight_back", "fight_left", "fight_right", "phone", "clap", "sit_bench", "sweep", "sell",
 	"leap_air", "slide", "balance", "bike_trick_up", "bike_trick_side", "bike_cheer",
-	"carry_box", "repair", "dig", "throw_fish", "dance", "fly_flap", "fly_glide", "charge",
+	"carry_box", "repair", "dig", "throw_fish", "dance", "charge",
 	"eat", "drink_tea", "sit_salon", "repair_engine", "drive_truck", "drive_scooter"]
 ## Ground speed in m/s that each clip covers at normal playback, from scripts/hero/check_motion.py.
 const STRIDE := {
@@ -54,6 +57,24 @@ const STRIDE := {
 }
 
 static var _motion: Dictionary = {}
+
+
+# Vertical fit in millimetres by saved clip and rig. The feet and hands
+# stay on their sockets via Contact after the seat adjustment.
+const FIT := {
+	"drive_bike":{"Male":43,"Female":26,"Bear":-26,"SheBear":35,"Stag":8,"Doe":10},
+	"drive_auto":{"Male":16,"Female":-6,"Bear":23,"SheBear":-8},
+	"drive_car":{"Male":9,"Female":-16,"Bear":25,"SheBear":-17,"Doe":6},
+	"drive_scooter":{"Bear":4},
+}
+
+static func seat_height(hero: String, clip: String, vehicle := "") -> float:
+	var body_size := size_of(hero)
+	var adjustment: int = FIT.get(clip,{}).get(body_size,0)
+	if vehicle=="tempo":
+		# The shorter pedal reach changes where the thighs meet this seat.
+		adjustment += int({"Female":34,"SheBear":48,"Doe":10}.get(body_size,0))
+	return -.625 + adjustment*.001
 
 
 ## Body size of a hero, an outfit or a townsperson. Empty when there is no such model.
@@ -76,6 +97,7 @@ static func create(hero: String, street := false) -> Node3D:
 	var suffix := "Street" if street and PEOPLE.has(model) and ResourceLoader.exists(path + "Street.glb") else ""
 	var node := (load(path + suffix + ".glb") as PackedScene).instantiate() as Node3D
 	var mesh := node.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	mesh.get_node(mesh.skeleton).set_meta("body_size",size_of(hero))
 	var paint := load(path + ".tres") as StandardMaterial3D
 	if COLOURS.has(hero):
 		paint = paint.duplicate() as StandardMaterial3D
@@ -85,7 +107,18 @@ static func create(hero: String, street := false) -> Node3D:
 	player.name = "Motion"
 	node.add_child(player)
 	player.root_node = NodePath("..")
-	player.add_animation_library("", _library(size_of(hero)))
+	var library := _library(size_of(hero))
+	if preload("res://scripts/abilities.gd").of(hero).move == "Fly":
+		# Keep the original unprefixed clip names without modifying the shared library.
+		var combined := AnimationLibrary.new()
+		var flight := load("res://assets/heroes/motion/BirdMotion_%s.res" % size_of(hero)) as AnimationLibrary
+		for source: AnimationLibrary in [library, flight]:
+			for clip in source.get_animation_list():
+				combined.add_animation(clip, source.get_animation(clip))
+		player.set_meta("flight", flight)
+		player.set_meta("common", library)
+		library = combined
+	player.add_animation_library("", library)
 	if mesh.get_blend_shape_count() > 0:
 		player.animation_started.connect(_fold_clothing.bind(mesh))
 	return node
@@ -96,6 +129,8 @@ static func _fold_clothing(clip: StringName, mesh: MeshInstance3D) -> void:
 	if clip == &"bike_cheer":
 		clip = &"drive_bike"
 	for index in mesh.get_blend_shape_count():
+		if mesh.mesh.get_blend_shape_name(index) in [&"Wings", &"Fan", &"TrainTuck"]:
+			continue
 		mesh.set_blend_shape_value(index, 1.0 if mesh.mesh.get_blend_shape_name(index) == clip else 0.0)
 
 

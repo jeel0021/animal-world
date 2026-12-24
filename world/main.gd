@@ -40,7 +40,7 @@ var _borrowed: CharacterBody3D
 var _enter_until := 0  ## Enter was pressed while hurt or striking: get in once free, up to this time
 var bystanders: Array[CharacterBody3D] = []  ## the two practice partners
 var people: Array[CharacterBody3D] = []  ## everyone else in the street
-var _observed_car: CharacterBody3D
+var _observed_car := 0
 var _last_front := Vector3.ZERO
 var police := preload("res://world/police.gd").new()
 var patrol: Node  ## the officer driving the police car, until somebody takes it
@@ -141,16 +141,26 @@ func _ready() -> void:
 ## Shows the world piece by piece. The phone prepares each new material the first time it is drawn, which takes
 ## time, so doing it in steps lets the app show real progress.
 func _warm_up(parts: Array) -> void:
+	var tree := get_tree()
+	var ids := PackedInt64Array()
 	for part: Node3D in parts:
 		part.visible = false
+		ids.append(part.get_instance_id())
+	parts.clear()
 	get_viewport().use_occlusion_culling = false  # every material must be drawn once, also behind a wall
-	for i in parts.size():
+	for i in ids.size():
 		for frame in 2:
-			await get_tree().process_frame
-		loading = (i + 1.0) / (parts.size() + 1.0)
-		parts[i].visible = true
+			await tree.process_frame
+			if not is_inside_tree() or is_queued_for_deletion():
+				return
+		loading = (i + 1.0) / (ids.size() + 1.0)
+		var part := instance_from_id(ids[i]) as Node3D
+		if part != null and not part.is_queued_for_deletion():
+			part.visible = true
 	for frame in 2:
-		await get_tree().process_frame
+		await tree.process_frame
+		if not is_inside_tree() or is_queued_for_deletion():
+			return
 	get_viewport().use_occlusion_culling = true  # from now on only what the camera can see, world/cover.gd
 	crowd.tick(self)
 	loading = 1.0
@@ -160,13 +170,14 @@ func _warm_up(parts: Array) -> void:
 
 func _watch_driver() -> void:
 	if active_vehicle == null:
-		_observed_car = null
+		_observed_car = 0
 		return
 	var front: Vector3 = active_vehicle.global_position - active_vehicle.global_basis.z * active_vehicle.half_size.z
 	var previous := _last_front
 	_last_front = front
-	if _observed_car != active_vehicle:
-		_observed_car = active_vehicle
+	var car_id: int = active_vehicle.get_instance_id()
+	if _observed_car != car_id:
+		_observed_car = car_id
 		return
 	if island.signals.ran_red(previous,front) and police.sees(front):
 		witnessed_red_light.emit(front)
@@ -213,6 +224,7 @@ func go(index: int) -> void:
 func _build_player_and_vehicles() -> void:
 	player = PlayerScript.new()
 	player.name = "Player"
+	player.cab_entered.connect(_drive_vehicle)
 	var saved_hero := str(save_mgr.get_value("character", "Tiger"))
 	player.current_char = saved_hero if Heroes.playable(saved_hero) else "Tiger"
 	player.audio_mgr = audio_mgr
@@ -340,6 +352,7 @@ func _connect_commands() -> void:
 	)
 	commands.character_selected.connect(func(cname: String):
 		missions.end()
+		crowd.shops.service.hero_changing(player)
 		player.set_character(cname)
 		missions.refresh()
 		save_mgr.set_value("character", cname)
@@ -348,23 +361,22 @@ func _connect_commands() -> void:
 
 
 func _on_spawn_vehicle(kind: String) -> void:
+	cancel_cab()
 	var target_veh: CharacterBody3D = null
 	for v in vehicles:
 		if v.vehicle_kind == kind:
 			target_veh = v
 			break
 	var ref_node: Node3D = active_vehicle if active_vehicle != null else player
+	var yaw := ref_node.global_rotation.y
 	var fwd := -ref_node.global_transform.basis.z
 	var box: Vector3 = Vehicles.VEHICLES[kind].box
 	var ahead: float = 2.2 + box.z / 2.0 + (ref_node.half_size.z if active_vehicle != null else 0.0)
-	var spawn_at := _free_place(ref_node.global_position + fwd * ahead, ref_node.global_rotation.y, box, target_veh)
+	var spawn_at := _free_place(ref_node.global_position + fwd * ahead, yaw, box, target_veh)
 	spawn_at.y = _ground_at(spawn_at, ref_node.global_position.y) + 0.25
 	if target_veh == null:
-		var yaw := ref_node.global_rotation.y
 		var shared: bool = Vehicles.VEHICLES[kind].has("part")
 		if shared and _borrowed != null:
-			if active_vehicle == _borrowed:
-				_on_enter_exit()
 			_return_vehicle()
 		target_veh = _create_vehicle(kind, spawn_at, yaw)
 		if shared:
@@ -374,7 +386,7 @@ func _on_spawn_vehicle(kind: String) -> void:
 			_on_enter_exit()
 		_take_from_police(target_veh)
 		target_veh.global_position = spawn_at
-		target_veh.global_rotation = Vector3(0.0, ref_node.global_rotation.y, 0.0)
+		target_veh.global_rotation = Vector3(0.0, yaw, 0.0)
 		target_veh.stand_still()
 	audio_mgr.play_sfx("wrench", -8.0)
 	save_mgr.set_value("vehicle", kind)
@@ -422,9 +434,20 @@ func _nearest_vehicle(max_dist: float) -> CharacterBody3D:
 
 
 func _return_vehicle() -> void:
-	vehicles.erase(_borrowed)
-	_borrowed.free()
+	var car := _borrowed
 	_borrowed = null
+	if active_vehicle == car:
+		_on_enter_exit()
+	_forget_vehicle(car)
+	car.queue_free()
+
+
+func _forget_vehicle(car: CharacterBody3D) -> void:
+	if player.cab_vehicle == car:
+		cancel_cab()
+	vehicles.erase(car)
+	crowd.shops.service.vehicle_leaving(car)
+	preload("res://scripts/road_users.gd").renew()
 
 
 func _nearby_ride() -> CharacterBody3D:
@@ -444,7 +467,15 @@ func _nearby_ride() -> CharacterBody3D:
 	return _borrowed
 
 
+func cancel_cab() -> void:
+	_enter_until = 0
+	player.cancel_cab()
+
+
 func _on_enter_exit() -> void:
+	if player.cab_vehicle != null:
+		cancel_cab()
+		return
 	if active_vehicle != null:
 		var exit_pos: Vector3 = active_vehicle.global_position + active_vehicle.global_transform.basis.x * (active_vehicle.half_size.x + 0.7) + Vector3(0.0, 0.2, 0.0)
 		var door := active_vehicle.model.get_node_or_null("Socket_Door") as Node3D
@@ -454,6 +485,8 @@ func _on_enter_exit() -> void:
 		missions.air.reset(player)
 		active_vehicle.set_driver_active(false)
 		player.dismount_vehicle(self, exit_pos, yaw)
+		if active_vehicle.model.has_node("Cab_Start"):
+			player.start_cab(active_vehicle,false)
 		active_vehicle = null
 		cam_rig.set_target(player, 4.8, 1.45, false)
 		return
@@ -466,7 +499,15 @@ func _on_enter_exit() -> void:
 		commands.say("No vehicle nearby")
 		return
 	_take_from_police(near)
+	if near.model.has_node("Cab_Start"):
+		player.start_cab(near,true)
+	else:
+		_drive_vehicle(near)
+
+
+func _drive_vehicle(near: CharacterBody3D) -> void:
 	active_vehicle = near
+	player.flight.stop()
 	player.mount_vehicle(near, near.seat_driver, near.get_drive_anim())
 	near.set_driver_active(true)
 	cam_rig.set_target(near, near.data.view, 1.55, true)
@@ -537,10 +578,14 @@ func _ground_at(at: Vector3, from: float) -> float:
 
 
 func _teleport_actor(pos: Vector3, yaw: float, mission_start := false) -> void:
+	cancel_cab()
 	if not mission_start:
 		missions.end()
 	island.follow(pos, true)
 	await get_tree().physics_frame  # the new ground is solid from the next step
+	if not is_inside_tree() or is_queued_for_deletion():
+		return
+	cancel_cab()  # a command can start another climb while the ground is pending
 	player.climb.cancel()
 	player.special.stop()
 	var actor := active_vehicle if active_vehicle != null else player

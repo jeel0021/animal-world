@@ -24,7 +24,7 @@ var _time := 0.0
 var _stood := 0.0
 var _hero := ""
 var _actor: CharacterBody3D
-var _ride: CharacterBody3D
+var _ride_id := 0
 var _cargo := false
 var _ready_before := 1.0
 var _used := false
@@ -108,12 +108,13 @@ func select(id: String) -> void:
 			if job.id == "stunt_loop":
 				way = Park.STUNT_LOOP[1] - job.start
 			await game._teleport_actor(job.start, atan2(-way.x, -way.z), true)
-			if ticket == _travel and _hero == game.player.current_char:
+			if is_instance_valid(game) and game.is_inside_tree() and not game.is_queued_for_deletion() and ticket == _travel and _hero == game.player.current_char:
 				begin(job)
 			return
 
 
 func begin(job: Dictionary) -> void:
+	game.player.flight.stop()
 	active = job
 	_time = 0.0
 	_ring = false
@@ -190,15 +191,18 @@ func _release() -> void:
 
 
 func end(reason := "") -> void:
+	if game != null:
+		game.cancel_cab()
 	_travel += 1
 	if active.is_empty():
 		return
+	game.player.flight.stop()
 	_blocked = active.id
 	if not reason.is_empty():
 		game.commands.say(reason)
 	_release()
 	_props.clear()
-	_ride = null
+	_ride_id = 0
 	_cargo = false
 	active = {}
 	step = {}
@@ -278,13 +282,13 @@ func tick(delta: float) -> void:
 					return
 			elif vehicle.vehicle_kind != step.need:
 				return
-			_ride = vehicle
+			_ride_id = vehicle.get_instance_id()
 		"deliver":
 			if step.need == "parcel":
 				if not _cargo:
 					end("Parcel missing")
 					return
-			elif vehicle == null or vehicle != _ride or vehicle.vehicle_kind != step.need:
+			elif vehicle == null or vehicle.get_instance_id() != _ride_id or vehicle.vehicle_kind != step.need:
 				end("Delivery vehicle left")
 				return
 			if not reached:
@@ -293,7 +297,7 @@ func tick(delta: float) -> void:
 			_cargo = false
 		"race", "collect":
 			if step.need == "stunt":
-				if vehicle != _ride:
+				if vehicle == null or vehicle.get_instance_id() != _ride_id:
 					end("Stay in the same vehicle")
 					return
 				var pos := vehicle.global_position
@@ -364,7 +368,7 @@ func _gift(player: CharacterBody3D, at: Vector3) -> bool:
 		"Charge": return gap < 1.6 and power.charge_left > 0
 		"Pounce": return gap < 2 and not power._pounce and player.is_on_floor() and charge < 0.4
 		"Leap": return gap < 1.8 and at.y - goal.y > minf(1.5, player.gifts.jump) and charge < 0.6
-		"Fly": return gap < 2 and power.flying and at.y - goal.y > 0.35
+		"Fly": return gap < 2 and player.flight.active and at.y - goal.y > 0.35
 	return false
 
 

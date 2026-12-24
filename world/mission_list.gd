@@ -3,6 +3,9 @@ extends RefCounted
 ## A step gives its kind, instruction, last sample, seconds, requirement and count.
 const Abilities := preload("res://scripts/abilities.gd")
 const ROLES := {
+	"Peacock": "Festival dancer",
+	"Parrot": "Radio reporter",
+	"Eagle": "Hill rescue scout",
 	"Tiger": "Old City fixer", "Tigress": "Courier", "Bear": "Bodyguard",
 	"SheBear": "Boxing teacher", "Stag": "Forest guard", "Doe": "News photographer",
 	"Lion": "Police officer", "Lioness": "Detective", "Wolf": "Garage racer",
@@ -124,6 +127,12 @@ const JOBS := [
 		["gift","through the field crate",33,30],["collect","Collect heirloom seeds",64,55,"",3],["deliver","Take seeds to the nursery",95,50,"parcel"]]],
 	["Nilgai","The long way home","Guide a supply jeep down from the ridge.","Pahadi Hills",1579,330,[
 		["ride","Call Jeep and enter here",1579,45,"jeep"],["race","Follow the ridge posts",1436,120,"jeep",7]]],
+	["Eagle","Signal ridge","Track down the missing radio beacons before dusk.","Hill fort",42,260,[
+		["gift","over the stone parapet",45,30],["collect","Collect the beacons",73,65,"",3],["deliver","Take them to the lookout",91,45,"parcel"]]],
+	["Parrot","Market voices","Recover the interviews scattered by a gust of wind.","Market",151,210,[
+		["gift","over the market crates",154,30],["collect","Gather the recordings",182,65,"",3],["deliver","Return to the radio van",200,45,"parcel"]]],
+	["Peacock","The opening dance","Recover the musicians’ ankle bells before the curtain rises.","Stadium",18,240,[
+		["gift","over the stage trunks",21,30],["collect","Collect the bells",49,65,"",3],["deliver","Bring them to the stage",67,45,"parcel"]]],
 	["*","Neighbourhood relay","Carry the team colours across the old neighbourhood.","Main road",241,190,[
 		["race","Run the relay on foot",183,85,"foot",5],["talk","Meet the timekeeper",172,30]]],
 	["*","Departures","Help a traveller find the right airport desk.","Airport",6,160,[

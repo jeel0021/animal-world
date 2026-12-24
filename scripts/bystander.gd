@@ -22,6 +22,7 @@ var mood := Mood.CALM
 var _mood_left := 0.0
 var _fear := Vector3.ZERO  # place to run from
 var _pause := 0.0  # seconds before the next own blow
+var _reply := false  # after a hit, wait on our feet and then step in
 var _blows := 0  # blows left in this attack
 var _heavy := false  # one slow strong blow instead of a combo
 var _circle := 1.0  # which way round the player
@@ -76,6 +77,7 @@ func _feel(new_mood: Mood, time: float) -> void:
 	watching = Vector3.ZERO
 	_guard = 0.0
 	_blows = 0
+	_reply = false
 
 
 func _on_struck(from: Vector3) -> void:
@@ -92,7 +94,8 @@ func _on_struck(from: Vector3) -> void:
 				get_tree().call_group("bystanders", "help", global_position)
 		_mood_left = 9.0
 		_blows = 0
-		_pause = randf_range(0.25, 0.7)
+		_reply = true
+		_pause = randf_range(0.05, 0.12)
 	elif reactions.grit < reactions.tough * 0.5:
 		_feel(Mood.SURRENDER, 3.0)
 		_fear = from
@@ -110,7 +113,9 @@ func help(at: Vector3) -> void:
 ## Only one person attacks at a time. The others wait around the player.
 func _my_turn() -> bool:
 	for other in get_tree().get_nodes_in_group("bystanders"):
-		if other != self and other.mood == Mood.ANGRY and other._blows > 0:
+		if other == self or other._blows <= 0 or other.mood != Mood.ANGRY:
+			continue
+		if other.visible and other.in_vehicle == null and other.can_process() and other.is_physics_processing():
 			return false
 	return true
 
@@ -124,20 +129,29 @@ func _fight(delta: float) -> Vector3:
 	var way := gap / maxf(far, 0.01)
 	watching = way if far < 4.0 else Vector3.ZERO
 	_answer(delta, far)
-	if _blows > 0 and reactions.rank == Reactions.Rank.ACTION:
-		_strike()  # the next blow of the same attack
-	if reactions.guarding or not reactions.can_move():
+	var continuing := _blows > 0 and reactions.rank == Reactions.Rank.ACTION
+	if reactions.guarding or (not continuing and not reactions.can_move()):
 		return Vector3.ZERO
+	var clear := false
+	if (_blows > 0 or _reply or _pause <= 0.0) and far <= RING + 2.0:
+		clear = absf(player.global_position.y - global_position.y) < 1.0 and reactions.clear_to(player)
+	if not clear:
+		_blows = 0  # leave the turn free while circling around a wall
+	var near := far <= 1.45
+	if continuing and clear and near:
+		_strike()
+	if not reactions.can_move():
+		return Vector3.ZERO
+	if clear and _blows == 0 and _pause <= 0.0 and far < RING + 1.0 and _my_turn():
+		_heavy = randf() < 0.25 and not _reply  # a counter opens with a quick blow
+		_blows = 1 if _heavy else randi_range(1, 4)
 	if _blows > 0:
-		if far > 1.45:
-			if far > RING + 2.0:
-				_blows = 0  # the player got away from this attack
+		if not near:
 			return way * (2.4 if far < 4.0 else RUN_SPEED)
 		_strike()
 		return Vector3.ZERO
-	if _pause <= 0.0 and far < RING + 1.0 and _my_turn():
-		_heavy = randf() < 0.25
-		_blows = 1 if _heavy else randi_range(1, 4)
+	if _reply and clear and far < RING + 1.0:
+		return Vector3.ZERO if near else way * 2.4  # close the gap left by the hit
 	if far > 4.0:
 		return way * (RUN_SPEED if far < 8.0 else 5.4)
 	var round_him := way.cross(Vector3.UP) * _circle
@@ -145,7 +159,8 @@ func _fight(delta: float) -> Vector3:
 
 
 func _strike() -> void:
-	if reactions.attack(_heavy):
+	if reactions.attack(_heavy, _reply):
+		_reply = false
 		_heavy = false
 		_blows -= 1
 		if _blows == 0:
@@ -210,7 +225,8 @@ func _physics_process(delta: float) -> void:
 	if in_vehicle != null:
 		return
 	_mood_left -= delta
-	_pause -= delta
+	if not _reply or (reactions.can_move() and is_on_floor()):
+		_pause -= delta
 	var goal := global_position
 	var speed := 0.0
 	match mood:
@@ -220,13 +236,14 @@ func _physics_process(delta: float) -> void:
 		Mood.ANGRY:
 			if global_position.distance_to(player.global_position) < 6.0:
 				_mood_left = maxf(_mood_left, 4.0)
-			var going := _fight(delta)
-			speed = going.length()
-			goal = global_position + going
 			if player.reactions.rank == Reactions.Rank.DOWN and reactions.can_move():
 				reactions.emote(["laugh", "angry"].pick_random())
 			if _mood_left <= 0.0 or global_position.distance_to(player.global_position) > LOST or player.in_vehicle != null or player.reactions.rank == Reactions.Rank.DOWN:
 				_feel(Mood.CALM, 0.0)
+			else:
+				var going := _fight(delta)
+				speed = going.length()
+				goal = global_position + going
 		Mood.FLEE:
 			goal = global_position * 2.0 - _fear
 			speed = RUN_SPEED

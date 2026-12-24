@@ -2,6 +2,8 @@ extends SkeletonModifier3D
 ## Give a sleeve room to swing. Runs before contacts and hand props, never on a ride.
 ## Degrees of abduction at the shoulder in walk, run, punch and guard respectively.
 const TURNS := {
+	"Eagle": [24, 32, 24, 0],
+	"Parrot": [24, 24, 24, 0],
 	"BuffaloCow": [16, 20, 20, 12],
 	"SheGoat": [8, 8, 8, 0],
 	"LangurNurse": [8, 4, 12, 0],
@@ -48,14 +50,15 @@ func _process_modification_with_delta(_delta: float) -> void:
 	if angle == 0.0:
 		return
 	var skeleton := get_skeleton()
+	var wide := who == "Rhino" and (slot == 1 or slot == 2)
+	var right := Vector3.RIGHT
+	if wide and slot == 2:
+		# Follow the chest as it turns into the punch.
+		right = skeleton.get_bone_global_pose(_chest).basis * skeleton.get_bone_global_rest(_chest).basis.inverse() * right
 	for pair in _arms:
 		var top := skeleton.get_bone_global_pose(pair.x)
 		var elbow := skeleton.get_bone_global_pose(pair.y)
-		var wide := who == "Rhino" and slot in [1, 2]
-		var outward := Vector3.RIGHT if pair == _arms[0] else Vector3.LEFT
-		if wide and slot == 2:
-			# Follow the chest as it turns into the punch.
-			outward = skeleton.get_bone_global_pose(_chest).basis * skeleton.get_bone_global_rest(_chest).basis.inverse() * outward
+		var outward := right if pair == _arms[0] else -right
 		var axis := (elbow.origin - top.origin).cross(outward)
 		if axis.length_squared() < 0.000001:
 			continue

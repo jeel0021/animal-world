@@ -57,6 +57,9 @@ Time is the sum of the separate step limits in seconds. Spare seconds do not car
 | Nilgai | Rain signs | follow → go → talk | Hill fort | 185 | 270 |
 | Nilgai | Old seed trail | Charge → collect → deliver | North fields | 135 | 210 |
 | Nilgai | The long way home | ride → race | Pahadi Hills | 165 | 330 |
+| Eagle | Signal ridge | Fly → collect → deliver | Hill fort | 140 | 260 |
+| Parrot | Market voices | Fly → collect → deliver | Market | 140 | 210 |
+| Peacock | The opening dance | Fly → collect → deliver | Stadium | 140 | 240 |
 | Everyone | Neighbourhood relay | race → talk | Main road | 115 | 190 |
 | Everyone | Departures | talk → collect → deliver | Airport | 85 | 160 |
 | Everyone | Lake circuit | ride → race | Lake | 140 | 310 |

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Play the real app on the emulator by touch and check the game's live state after every step.
-Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [outfits] [menus] [phone] [rate] [closing] [missions] [shops] [signals] [police] [soak]
+Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [flight] [outfits] [menus] [phone] [rate] [closing] [missions] [shops] [signals] [police] [soak]
 With no part named it runs them all except soak, the long one.
 Screenshots go to tmp/test_*.png. Look at them: this script cannot judge how things look."""
 import json, os, re, signal, subprocess, sys, time
@@ -73,10 +73,12 @@ def during(*gesture):
 
 def watch(act, rest=0):
     """Do something, wait, and return every state the game reported meanwhile."""
-    before = len(re.findall(r"JungleCity: state ", log("JungleCity")))
+    before = log("JungleCity").rstrip().rpartition("\n")[2]   # the phone drops old lines, so counting them is not safe
     act()
     time.sleep(rest)
-    return [json.loads(x) for x in re.findall(r"JungleCity: state (\{.*\})", log("JungleCity"))[before:]]
+    text = log("JungleCity")
+    seen = [json.loads(x) for x in re.findall(r"JungleCity: state (\{.*\})", text.partition(before)[2] if before and before in text else text)]
+    return seen or [state()]
 
 def clips(seen, who=None):
     return {q["clip"] if who is None else q["others"][who] for q in seen}
@@ -95,7 +97,7 @@ def launch(name, **want):
         if not run(*ADB, "shell", "pidof", "com.multicodegenius.junglecity").stdout.strip():
             break
         time.sleep(.5)
-    time.sleep(.5); run(*ADB, "logcat", "-c")   # the app is gone, so nothing old can be read as new
+    time.sleep(.5); run(*ADB, "logcat", "-G", "8M"); run(*ADB, "logcat", "-c")   # the app is gone, so nothing old can be read as new
     start = time.time()
     run(DEVICE, "open", "com.multicodegenius.junglecity", "--relaunch", "--no-snapshot",
         "--launch-args", "--ez", "--launch-args", "jc_probe", "--launch-args", "true")
@@ -104,6 +106,17 @@ def launch(name, **want):
         sys.exit("The game did not start:\n" + "\n".join(log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E").splitlines()[:12]))
     print(f"     playable after {time.time() - start:.0f} s")
 
+def machines(when):
+    """Storage and memory of the computer and of the phone, before and after every test."""
+    room = True
+    for which in ([], ["phone"]):
+        out = run("sh", os.path.join(ROOT, "scripts/tools/mac_check.sh"), *which)
+        print("    ", when, out.stdout.strip(), flush=True)
+        room = room and out.returncode == 0
+    return room
+
+if not machines("BEFORE"):
+    sys.exit("STOP: not enough room to test, see above")
 launch("app opens")
 free = [spot("Change view")[0], str(round(float(spot("Move")[1]) - box("Move")["height"]))]   # empty screen on the right
 for step in ("Phone", "Low", "Sun", "Hero", "Tiger", "Play as Tiger"):
@@ -114,6 +127,7 @@ expect("back to start", screen="play"); shot("start")
 stick = spot("Move", .4)   # two fingers from here on: one keeps running, one presses
 
 def move():
+    tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # the part before may end beside a wall
     x, y = spot("Move")
     seen = during("pan", x, y, "0", str(-round(box("Move")["height"] * .4)), "1200")
     check("joystick runs", "run" in {q["clip"] for q in seen}); let_go("joystick lets go")
@@ -150,8 +164,14 @@ def fight():
     saw("combo of three punches", clips(seen), "punch", "punch_2", "hook"); check("an animal finisher ends it", bool(clips(seen) & {"headbutt", "claw_left", "claw_right", "back_kick", "tail_sweep", "wing_slap", "spin_kick"}), str(clips(seen)))
     saw("bear is hit from the front and falls", clips(seen, 0), "hit_front", "fall_back")
     check("the bear's health is shown", any(q["rival"] and q["rival"][0] == "Bear" for q in seen), str(seen[-1]))
-    seen = watch(lambda: shot("fight"), 4); saw("bear gets up", clips(seen, 0), "get_up")
-    seen = watch(lambda: None, 7); check("bear strikes back", bool(clips(seen, 0) & {"punch", "punch_2", "hook", "claw_left", "claw_right"}), str(clips(seen, 0))); check("his blow counts", bool(clips(seen) & {"hit_front", "fall_back"}), str(clips(seen))); shot("hit_back")
+    recovery = watch(lambda: shot("fight"), 11)
+    got_up = next((i for i, q in enumerate(recovery) if q["others"][0] in {"get_up", "get_up_front"}), None)
+    check("bear gets up", got_up is not None, str(clips(recovery, 0)))
+    reply = recovery[got_up:] if got_up is not None else []
+    replies = {"punch", "punch_2", "hook", "heavy", "claw_left", "claw_right"}
+    check("bear strikes back", bool(clips(reply, 0) & replies), str(clips(reply, 0)))
+    check("his blow counts", bool(clips(reply) & {"hit_front", "hit_heavy", "hit_left", "hit_right", "hit_back", "fall_front", "fall_back"}), str(clips(reply)))
+    shot("hit_back")
     practice(); guard = spot("Guard")
     seen = during("tap", *guard, *free, "--hold-ms", "1200"); saw("guard while held", clips(seen), "block"); expect("guard ends", clip="idle")
     seen = watch(lambda: tap("Guard"), .3); saw("tap on guard dodges", clips(seen), "dodge")
@@ -220,6 +240,73 @@ def powers():
         check(f"{title} needs a rest", min(q["charge"] for q in seen) < .7, str(seen[-1]["charge"]))
     tap("Phone"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
 
+def flight():
+    """All inputs come from the HUD. The first three fingers hold stick, climb and free look."""
+    on_foot()
+    tap("Phone"); tap("Hero"); tap("Women"); tap("Peahen"); tap("Play as Peahen")
+    expect("bird selected", hero="Peahen", power="Fly", screen="play")
+    if state()["first"]:
+        tap("Change view")
+    tap("Phone"); tap("Start"); tap("Close"); time.sleep(.6)
+    start = state()["at"]
+    tap("Fly")
+    wait_for("airborne", lambda q: q["at"][1] > start[1] + 1 and q["clip"].startswith("fly_"))
+    during("tap", *stick, *spot("Climb"), *free, "--hold-ms", "8500")
+    air = state()["fly"]; check("height, speed and wing strength shown", air["height"] > 30 and air["speed"] > 20 and air["strength"] < 1, str(air))
+    check("held jump climbs", state()["at"][1] > start[1] + 38, str(state()["at"]))
+    let_go("climb releases"); shot("flight_climb")
+    yaw = state()["yaw"]
+    pad = box("Move")
+    right = [str(round(pad["x"] + pad["width"] * .9)), str(round(pad["y"] + pad["height"] / 2))]
+    during("tap", *right, *free, "--hold-ms", "1250")
+    check("banked turn", abs((state()["yaw"] - yaw + 180) % 360 - 180) > 25, str(state()["yaw"]))
+    a = state()["at"]
+    seen = during("tap", *stick, *free, "--hold-ms", "10000") + during("tap", *stick, *free, "--hold-ms", "10000")
+    b = state()["at"]
+    check("level glide for 20 s", "fly_glide" in clips(seen) and abs(a[1] - b[1]) <= 4 and
+          (b[0]-a[0])**2 + (b[2]-a[2])**2 > 200**2, str((a, b, clips(seen))))
+    shot("flight_glide")
+    during("pan", *free, "0", "320", "400")
+    seen = during("tap", *stick, *free, "--hold-ms", "1800")
+    check("dive", state()["at"][1] < b[1] - 10, str(state()["at"]))
+    wait_for("soft landing", lambda q: q["clip"] == "idle", 14)
+    shot("flight_landing"); let_go("flight controls released")
+    tap("Phone"); tap("Start"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
+    expect("back on foot", hero="Tiger", screen="play")
+
+def climb():
+    """Run the first line of the parkour course: over the box, over the wall, on to the beam. Sprinting climbs without a button."""
+    on_foot()
+    if visit("climb"):
+        before = state()["at"]
+        seen = during("tap", *stick, *spot("Sprint"), "--hold-ms", "6000")
+        check("climbs over the box", max(q["at"][1] for q in seen) > before[1] + .7, str([q["at"] for q in seen]))
+        check("climbing clip", bool(clips(seen) & {"vault", "climb_low", "climb_up"}), str(clips(seen)))
+        check("gets past the wall", min(q["at"][2] for q in seen) < 3.5, str(seen[-1]["at"]))
+        shot("climb"); let_go("climb controls released")
+
+def loads():
+    """Finish and cancel jobs with something in the hand, again and again. This once closed the game."""
+    on_foot()
+    tap("Phone"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
+    first = pid()
+    if not visit("jobs"):
+        return
+    try:
+        for turn in range(8):
+            visit("start_neighbourhood_relay")
+            if not mission_step("race", "Run the relay on foot"):
+                break
+            if turn % 2:
+                visit("goal")
+            tap("Phone"); tap("Missions"); tap("End mission"); tap("Close")
+            expect("flag is gone", screen="play", held=False, mission=None)
+            tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # a job starts again only after walking away
+        time.sleep(2)
+    finally:
+        visit("restore")
+    check("same process after every job", first and pid() == first, f"{first} {pid()}")
+
 def outfits():
     for name, cloth, look in (("Tiger", "Kurta", "TigerKurta"), ("Tigress", "Zip jacket", "TigressJacket")):   # new clothes load, walk, ride and stay
         tap("Phone"); tap("Hero"); tap(name); tap(cloth); time.sleep(.6); shot(f"pick_{look}"); tap(f"Play as {name}")
@@ -234,7 +321,7 @@ def menus():
     drawn = re.search(r"Output Layer \S+\(com.multicodegenius.junglecity\S*MainActivity#\d+\).*?visibleNonTransparentRegion[^\n]*\n\s*\[\s*(-?\d+),\s*(-?\d+),\s*(\d+),\s*(\d+)", layers, re.S)
     size = sorted(map(int, re.search(r"(\d+)x(\d+)", run(*ADB, "shell", "wm", "size").stdout).groups()))
     check("no button is cut off after a quality change", drawn and sorted(map(int, drawn.groups()[2:])) == size and drawn[1] == drawn[2] == "0", drawn and str(drawn.groups()) or "not found")
-    tap("Phone")
+    tap("Phone"); expect("phone opens on High", screen="phone")
     tap("Night"); expect("night", weather="night")
     tap("Hero"); expect("hero picker", screen="creator"); tap("Tigress"); time.sleep(.6); shot("picker")
     tap("Play as Tigress"); expect("hero Tigress", hero="Tigress", screen="play"); shot("night")
@@ -473,7 +560,7 @@ def soak():
             return
     check("memory stays level", used[-1]["TOTAL PSS"] < used[4]["TOTAL PSS"] * 1.1, str(used))
 
-parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
+parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, flight=flight, climb=climb, loads=loads, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
 for _ in range(60):   # right after a start the device tool may still see an old screen
     if '"Change view"' in run(DEVICE, "snapshot").stdout:
         break
@@ -482,8 +569,11 @@ else:
     sys.exit("STOP: the play buttons never showed, nothing was tested")
 for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
     print("--", part)
-    if part not in ("missions", "shops", "signals"):
-        parts[part]()
+    if part not in ("missions", "shops", "signals", "climb", "loads"):
+        try:
+            parts[part]()
+        except Exception as error:   # one broken part must not hide the parts after it
+            check(part + " runs to its end", False, repr(error)[:200])
         continue
     def expired(*_):
         raise TimeoutError(part)
@@ -499,5 +589,6 @@ for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
 bad = [l for l in log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E", "libc:F").splitlines()
        if re.search(r"ERROR|FATAL|Exception|Fatal signal", l) and "shell-induced" not in l]
 check("no errors in log", not bad, "\n".join(bad[:5]))
+check("room left after the test", machines("AFTER"))
 print("ALL PASS" if not failed else f"{len(failed)} FAILED: {failed}")
 sys.exit(bool(failed))

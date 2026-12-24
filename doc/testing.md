@@ -5,13 +5,15 @@ We test the real app on the Android emulator, by touch. Do not open Godot or run
 ## Every change
 
 1. Close the emulator. Building beside it fills the Mac's memory, and that eats disk space.
-2. `python3 scripts/tools/build_app.py`. It takes about a minute, and stops itself below 15 GB free. Look in `tmp/build.log` for script errors.
+2. `python3 scripts/tools/build_app.py`. It takes about a minute, checks storage and memory of the Mac before and after, and stops itself below 15 GB free. Look in `tmp/build.log` for script errors.
 3. `rm -rf build/hybrid`, then `sh scripts/tools/emulator.sh`. This starts Budget_Phone (Android 11, 720 x 1600, 60 Hz, 2 GB) with the Mac graphics chip and installs the app. `RAM=1536` in front gives it less memory. `BIG=1` starts Pixel_8_Pro (Android 17, 120 Hz, 4 GB), then test with `HZ=120`. Started any other way, it may draw on the CPU and take minutes to load.
 4. Open the device in T3 Code with `device_open`, so the author can watch.
-5. `python3 scripts/tools/app_test.py <agent-device path>`. It taps through the whole app, checks the game's live state after each step, and must end in ALL PASS.
+5. `python3 scripts/tools/app_test.py <agent-device path>`. It taps through the whole app, checks the game's live state after each step, and must end in ALL PASS. It checks storage and memory of the Mac and of the phone before and after.
 6. Look at `tmp/test_*.png`. The script cannot see a broken pose or an ugly screen.
 7. Before giving out an APK, run the `soak` part too. It plays everything over and over in one run of the game and stops at the first restart.
 8. Try the new thing yourself by touch, and add a step for it to `app_test.py`.
+
+After changing anything that is removed during play (jobs, cars, people, map tiles, held things), run `sh scripts/world/check_lifetimes.sh`. A phone build closes when a removed thing is still used.
 
 For heroes and clips, also run the Blender checks in [hero](hero.md).
 

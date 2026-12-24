@@ -6,11 +6,16 @@ from mathutils import Vector as V, Quaternion as Q
 from mathutils.bvhtree import BVHTree as T
 root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero')); from specs import TRICKS, RIDES, SAME, BAR, SIZES, places, DRIVER, driver_targets
 size = Path(bpy.data.filepath).stem.split('_')[1]; hero = SIZES[size]; sc = bpy.context.scene; rig = bpy.data.objects['HeroRig']; bad = []
-old = set(sc.objects); bpy.ops.import_scene.gltf(filepath=str(root/f'assets/heroes/{hero}.glb'), disable_bone_shape=True); new = set(sc.objects)-old
+borrowed = '--' in sys.argv and sys.argv[-1].endswith('.glb')
+model = Path(sys.argv[-1]) if borrowed else root/f'assets/heroes/{hero}.glb'
+old = set(sc.objects); bpy.ops.import_scene.gltf(filepath=str(model), disable_bone_shape=True); new = set(sc.objects)-old
 h = next(o for o in new if o.type == 'MESH' and o.find_armature()); src = h.find_armature()
 for b in rig.data.bones:
-    o = src.data.bones[b.name]; assert (o.parent.name if o.parent else None) == (b.parent.name if b.parent else None) and (o.head_local-b.head_local).length < 1e-4, b.name
-assert len(src.data.bones) == len(rig.data.bones) == 77; mw = h.matrix_world.copy(); h.parent = rig; h.matrix_world = mw
+    o = src.data.bones[b.name]; assert (o.parent.name if o.parent else None) == (b.parent.name if b.parent else None) and (borrowed or (o.head_local-b.head_local).length < 1e-4), b.name
+assert len(src.data.bones) == len(rig.data.bones) == 77
+if borrowed:
+    rig = src; rig.animation_data_create()
+mw = h.matrix_world.copy(); h.parent = rig; h.matrix_world = mw
 for m in h.modifiers:
     if m.type == 'ARMATURE': m.object = rig
 gn = {g.index: g.name for g in h.vertex_groups}; own = [gn[max(v.groups, key=lambda g: g.weight).group] for v in h.data.vertices]; idx = lambda *k: [i for i, n in enumerate(own) if n.startswith(k)]
@@ -18,8 +23,13 @@ tail = [p.vertices[:] for p in h.data.polygons if all(own[v].startswith('Tail') 
 part = {n+s: idx(n+s, n+'2'+s, n+'3'+s) for n in ('Index', 'Middle', 'Ring', 'Pinky') for s in 'LR'}
 def pts():
     e = h.evaluated_get(bpy.context.evaluated_depsgraph_get()); return [e.matrix_world @ v.co for v in e.data.vertices]
+def feather_ease(x):
+    t = max(0,min(1,x))
+    return t*t*(3-2*t)
 travel = dict(fight_forward=(0, 1), fight_back=(0, -1), fight_left=(-1, 0), fight_right=(1, 0))
-assert len(bpy.data.actions) == 105
+bird = Path(bpy.data.filepath).stem.startswith('BirdRig_')
+assert len(bpy.data.actions) == (10 if bird else 103)
+prefix = 'Bird' if bird else 'Hero'
 feet = set(sole['L']+sole['R'])
 hands = {s: [i for i, n in enumerate(own) if n.endswith(s) and n.startswith(('Hand', 'Index', 'Middle', 'Ring', 'Pinky'))] for s in 'LR'}
 seat = idx('Hips', 'UpperLeg')
@@ -31,9 +41,9 @@ for side in 'LR':
 faces = {k:[q.vertices[:] for q in h.data.polygons if all(own[i].startswith(names) for i in q.vertices)] for k,names in groups.items()}
 # Replay the serialized library on the real weighted mesh. GLTF joint keys
 # are local transforms, Blender pose channels are relative to the bind pose.
-samples = root/f'tmp/{size}.samples'
+samples = root/f'tmp/{prefix}_{size}.samples'
 pack = root/'scripts/hero/pack.gd'
-lib = root/f'assets/heroes/motion/HeroMotion_{size}.res'
+lib = root/f'assets/heroes/motion/{prefix}Motion_{size}.res'
 project = root/'tmp/pack'
 project.mkdir(exist_ok=True); (project/'project.godot').write_text('config_version=5\n')
 subprocess.run(['godot','--headless','--path',str(project),'--script',str(pack),'--',str(lib),str(samples)], check=True, timeout=90)
@@ -60,6 +70,7 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
             if not o.parent: o.location += off
         bpy.context.view_layer.update(); solid = [o for o in obs if o.type == 'MESH' and o.name != 'Glass']
         trees = [(o.name, T.FromPolygons([o.matrix_world @ q.co for q in o.data.vertices], [q.vertices[:] for q in o.data.polygons])) for o in solid]
+    mirror_error = 0.0
     low = (9, 0); hit = {}; vel = []; prev = None; first = None; step = 0; touch = {}; spot = {}
     if clip in DRIVER:
         spot = driver_targets(clip)
@@ -70,8 +81,40 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
             if far > .002: bad.append((clip, other, 'is touched elsewhere', round(far, 3)))
     for f in range(1, N+1):
         for bone, channel, keys in tracks[clip]: setattr(bone, channel, keys[f-1])
+        if bird and h.data.shape_keys:
+            # Match the wing and fan timing in flight.gd.
+            if clip=='fly_takeoff': amount = feather_ease((f-2)/3)
+            elif clip=='fly_land': amount = feather_ease((22-f)/5)
+            elif clip=='fan_show': amount = feather_ease((f-1)/18)*(1-feather_ease((f-54)/19))
+            else: amount = 1
+            for key in h.data.shape_keys.key_blocks[1:]:
+                key.value = amount if key.name == ('Fan' if clip=='fan_show' else 'Wings') else 0
         bpy.context.view_layer.update()
         before = low; p = pts(); z = min((q.z, own[i]) for i, q in enumerate(p) if not (lying and own[i].startswith(('Coat', 'Tail0', 'Tail1', 'Tail2', 'Tail3')))); low = min(low, z)
+        if bird:
+            grounded = (clip=='fly_takeoff' and f<=7) or (clip=='fly_land' and f>=12) or clip=='fan_show'
+            if not grounded and clip in ('fly_takeoff','fly_land'): low = before
+            bones = rig.pose.bones
+            if clip.startswith('fly_') and clip not in ('fly_bank_l', 'fly_bank_r'):
+                left, right = (bones['Hand'+side].head for side in 'LR')
+                error = (V((-left.x,left.y,left.z))-right).length
+                mirror_error = max(mirror_error, error)
+                if error > .01: bad.append((clip,f-1,'wing positions differ',round(error*1000,1)))
+            core = T.FromPolygons(p,faces['body'])
+            for s in 'LR':
+                u,l,w = [bones[k+s] for k in ('UpperArm','LowerArm','Hand')]
+                # Feather roots and sleeves overlap the shirt. Check the arm
+                # itself from just outside the shoulder socket to the palm.
+                for start,end in ((u.head.lerp(l.head,.4),l.head),(l.head,w.head),(w.head,w.tail)):
+                    if core.ray_cast(start,end-start,(end-start).length)[0] is not None:
+                        bad.append((clip,f-1,s,'arm crosses torso'))
+                elbow = math.degrees(u.vector.angle(l.vector))
+                wrist = math.degrees(l.vector.angle(w.vector))
+                if elbow > 87 or wrist > 75: bad.append((clip,f,s,elbow,wrist))
+            if grounded:
+                touch.setdefault('ground',[]).append(1000*min(p[i].z for i in feet))
+            if f == 1: heights = []
+            heights.append(bones['Chest'].head.z)
         if clip in finishers:
             toe = rig.pose.bones['ToesL'].head.xy
             if f == 1: pivot = toe.copy()
@@ -132,15 +175,19 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
     loop = max((a-b).length for a, b in zip(first, prev)); msg = f'{clip:14} frames {N:3} lowest {low[0]*1000:6.1f} mm {low[1]:7} max step {step:.3f} end gap {loop:.4f}'
     if clip in travel or clip in ('charge', 'balance', 'walk', 'run', 'sprint', 'run_scared'):
         vel.sort(); m = vel[len(vel)//2]; msg += f' ground speed {m:.2f} m/s, slide p10-p90 {vel[len(vel)//10]:.2f}..{vel[len(vel)*9//10]:.2f}'
+    if bird and clip.startswith('fly_') and clip not in ('fly_bank_l', 'fly_bank_r'):
+        msg += f' hand mirror error {mirror_error*1000:.2f} mm'
     if touch: msg += ' '+' '.join(f'{k} gap {min(v):.0f}..{max(v):.0f} mm' for k, v in touch.items())+f' tail hits {hit}'
+    if clip in ('fly_flap','fly_climb','fly_hover') and max(heights[3:6]) < heights[0]+.015: bad.append((clip,'heave'))
     if act.use_cyclic and loop > .002: bad.append((clip, 'loop'))
-    if low[0] < -.021 and not veh: bad.append((clip, 'ground', low))
+    if low[0] < -.021 and not veh and (not bird or clip in ('fly_takeoff','fly_land','fan_show')): bad.append((clip, 'ground', low))
     for k, v in touch.items():
         if min(v) < -11 or max(v) > 6: bad.append((clip, k+' does not touch', round(min(v)), round(max(v))))
     if hit: bad.append((clip, 'tail', hit))
     print('MOTION', size, msg)
     for o in obs: bpy.data.objects.remove(o, do_unlink=True)
 print('MOTION', size, 'ISSUES' if bad else 'PASSED', bad)
-sys.path.insert(0, str(root/'scripts/models')); import quality; quality.stamp(f'HeroMotion_{size}', not bad, str(bad)[:200] if bad else 'touches every vehicle')
+if not borrowed:
+    sys.path.insert(0, str(root/'scripts/models')); import quality; quality.stamp(f'{prefix}Motion_{size}', not bad, str(bad)[:200] if bad else 'flight contacts and joint limits' if bird else 'touches every vehicle')
 
 if bad: raise RuntimeError(bad)

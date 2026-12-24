@@ -2,45 +2,37 @@ extends RefCounted
 ## The special move of the player's animal. Which animal has which move stands in scripts/abilities.gd.
 
 const REST := {"Roar": 3.0, "Pounce": 4.0, "Slam": 6.0, "Charge": 6.0, "Leap": 2.5, "Fly": 0.0}
-const WINGS := 6.0  ## seconds of flying before a rest on the ground
 const WISH := 0.4
-const FLAP := 5.5
-const SINK := 1.8  ## m/s downwards while gliding
-const GLIDE := 9.0
 const CHARGE := 10.0
 
 var body: CharacterBody3D
-var wings := WINGS
-var flying := false
 var charge_left := 0.0
 var _rest := 0.0
 var _wish := 0.0  # seconds a press stays wanted, like a blow in reactions.gd
 var _blast_in := -1.0  # until the blow of a slam
 var _pounce := false  # the blow comes with the landing
-var _beat := 0.0  # seconds left of a wing beat
 var _air := 0.0
-var _hit := []
+var _hit: Array[int] = []
 
 
 ## 1 when the move can be used, less while it comes back. For a flier the strength left in the wings.
 func ready() -> float:
-	return wings / WINGS if body.gifts.move == "Fly" else 1.0 - clampf(_rest / REST[body.gifts.move], 0.0, 1.0)
+	return body.flight.strength if body.gifts.move == "Fly" else 1.0 - clampf(_rest / REST[body.gifts.move], 0.0, 1.0)
 
 
 func stop() -> void:
-	flying = false
+	body.flight.stop()
 	charge_left = 0.0
 	_blast_in = -1.0
 	_wish = 0.0
 	_pounce = false
-	body.sink = INF
 	body.gait = ""
 
 
 ## A new animal starts fresh.
 func rested() -> void:
 	_rest = 0.0
-	wings = WINGS
+	body.flight.strength = 1.0
 
 
 func use() -> void:
@@ -48,7 +40,7 @@ func use() -> void:
 	if body.climb.active() or _rest > 0.0:
 		return
 	if move == "Fly":
-		flap()
+		body.flight.toggle()
 		return
 	if not body.reactions.can_move() or not body.is_on_floor():
 		if _wish <= 0.0:
@@ -86,19 +78,6 @@ func use() -> void:
 			body.sound("jump", -4.0)
 
 
-## One beat of the wings, from the ground or in the air.
-func flap() -> void:
-	if wings < 0.5 or not body.reactions.can_move():
-		return
-	flying = true
-	wings -= 0.35
-	body.sink = SINK
-	body.gait = "fly_flap"
-	_beat = 14.0 / 24.0
-	body.spring(FLAP, "fly_flap")
-	body.sound("swing", -10.0)
-
-
 ## Runs before the body moves. Returns the way to run while a charge lasts, else zero.
 func step(delta: float) -> Vector3:
 	_rest -= delta
@@ -107,20 +86,10 @@ func step(delta: float) -> Vector3:
 		if _wish > 0.0:
 			use()
 	if body.is_on_floor() and body.velocity.y <= 0.0:
-		if flying:
-			stop()
-		wings = minf(WINGS, wings + delta * 2.0)
 		_air += delta
 		if _pounce and _air > 0.1:
 			_pounce = false
 			_blast(1.9, 2.0)
-	elif flying:
-		_beat -= delta
-		if _beat < 0.0:
-			body.gait = "fly_glide"
-		wings -= delta
-		if wings <= 0.0:
-			body.sink = 5.0  # tired wings still break the fall
 	if _blast_in >= 0.0:
 		_blast_in -= delta
 		if _blast_in < 0.0:
@@ -133,8 +102,9 @@ func step(delta: float) -> Vector3:
 	if not body.reactions.can_move() or (body.is_on_wall() and charge_left < 0.7):
 		charge_left = 0.0
 	for other: CharacterBody3D in body.reactions._targets(1.5, 0.2):
-		if other not in _hit:
-			_hit.append(other)
+		var id := other.get_instance_id()
+		if id not in _hit:
+			_hit.append(id)
 			other.reactions.knock_down(-body.global_basis.z, 3.0 * body.gifts.power)
 			other.reactions.struck.emit(body.global_position)
 			body.reactions.jolt.emit(2.5)

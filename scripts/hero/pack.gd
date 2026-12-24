@@ -1,6 +1,10 @@
 extends SceneTree
 ## Headless resource conversion only. Keep every extremum that exceeds the error budget.
 const FPS := 24.0
+const FLIGHT_CHAIN := [
+	"Hips", "Spine", "Chest", "ShoulderL", "ShoulderR", "UpperArmL", "UpperArmR",
+	"LowerArmL", "LowerArmR", "HandL", "HandR",
+]
 
 func distance(a, b) -> float:
 	if a is Vector3:
@@ -55,6 +59,8 @@ func _initialize() -> void:
 		var a := src.get_animation(clip)
 		var out := Animation.new()
 		out.length = a.length
+		if clip in ["fly_flap", "fly_glide", "fly_climb", "fly_dive", "fly_hover", "fly_bank_l", "fly_bank_r"]:
+			out.loop_mode = Animation.LOOP_LINEAR
 		out.step = 1.0/FPS
 		var n := roundi(a.length*FPS)
 		refs[clip] = []
@@ -68,6 +74,12 @@ func _initialize() -> void:
 					assert(a.track_get_key_value(i,j).distance_to(Vector3.ONE) < 0.0001)
 				continue
 			var pos := kind == Animation.TYPE_POSITION_3D
+			var curved := clip.begins_with("fly_") and not pos and bone in FLIGHT_CHAIN
+			if curved:
+				# Keep the joint velocity continuous between the authored flight samples.
+				a.loop_mode = out.loop_mode
+				a.track_set_interpolation_type(i, Animation.INTERPOLATION_CUBIC)
+				a.track_set_interpolation_loop_wrap(i, out.loop_mode != Animation.LOOP_NONE)
 			var base = rest.origin if pos else rest.basis.get_rotation_quaternion()
 			var fine := bone.begins_with("Tail") or bone.left(3) in ["Thu","Ind","Mid","Rin","Pin"]
 			var limit := 0.38 if pos else (0.24 if fine else 0.075)
@@ -83,13 +95,31 @@ func _initialize() -> void:
 				k = out.add_track(kind)
 				out.track_set_path(k,path)
 				out.track_set_interpolation_loop_wrap(k,false)
-				var keep := [0]
-				if variation > 0.0005:
-					reduce(v,0,n,limit,keep)
-					keep.append(n)
-				for j in keep:
-					out.track_insert_key(k,j/FPS,v[j])
+				if curved:
+					out.track_set_interpolation_type(k, Animation.INTERPOLATION_CUBIC)
+					out.track_set_interpolation_loop_wrap(k, out.loop_mode != Animation.LOOP_NONE)
+					for j in a.track_get_key_count(i):
+						out.track_insert_key(k,a.track_get_key_time(i,j),a.track_get_key_value(i,j))
+				else:
+					var keep := [0]
+					if variation > 0.0005:
+						reduce(v,0,n,limit,keep)
+						keep.append(n)
+					for j in keep:
+						out.track_insert_key(k,j/FPS,v[j])
 			refs[clip].append([i,k,base,fine])
+		if clip.begins_with("fly_") or clip == "fan_show":
+			# A reused AnimationPlayer retains unkeyed bones from its previous clip.
+			# Write rest rotations for the flight chain so a bank or gesture cannot bias the wings.
+			var skeleton_path := a.track_get_path(0).get_concatenated_names()
+			for bone: String in FLIGHT_CHAIN:
+				var path := NodePath("%s:%s" % [skeleton_path,bone])
+				if out.find_track(path,Animation.TYPE_ROTATION_3D) >= 0:
+					continue
+				var id := out.add_track(Animation.TYPE_ROTATION_3D)
+				out.track_set_path(id,path)
+				var rest := rig.get_bone_rest(rig.find_bone(bone))
+				out.track_insert_key(id,0.0,rest.basis.get_rotation_quaternion())
 		lib.add_animation(clip,out)
 	err = ResourceSaver.save(lib,args[1],ResourceSaver.FLAG_COMPRESS)
 	assert(err == OK)

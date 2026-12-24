@@ -12,7 +12,6 @@ var _left := 0.0
 var _player := false
 var _word := ""
 var _tool: Material
-var holder: CharacterBody3D
 var _car: CharacterBody3D
 
 
@@ -74,6 +73,16 @@ func _play(clip: String) -> void:
 	hide()
 
 
+func vehicle_leaving(car: CharacterBody3D) -> void:
+	if _car == car:
+		finish()
+
+
+func hero_changing(player: CharacterBody3D) -> void:
+	if guest == player:
+		finish()
+
+
 func finish() -> void:
 	if not shop:
 		return
@@ -88,7 +97,6 @@ func finish() -> void:
 	shop.change = 0
 	shop = null
 	guest = null
-	holder = null
 	stage = ""
 	hide()
 	set_process(false)
@@ -152,26 +160,23 @@ func _process(delta: float) -> void:
 
 
 func _hold(body: CharacterBody3D, item: String) -> void:
-	holder = body
-	var rig: Skeleton3D = holder.contact.get_skeleton()
-	var grip: Vector3 = rig.global_transform * holder.contact._fist("R")
-	var axis := Vector3.UP
-	if stage == "drink_tea":
-		var index := rig.get_bone_global_pose(rig.find_bone("IndexR")).origin
-		var pinky := rig.get_bone_global_pose(rig.find_bone("PinkyR")).origin
-		axis = (rig.global_basis * (index - pinky)).normalized()
-		grip += axis * 0.006
+	var rig: Skeleton3D = body.contact.get_skeleton()
 	if not visible:
 		var tool := item == "Wrench"
 		mesh = Things.mesh(item) if tool else Held._meshes[item]
 		material_override = _tool if tool else PAINT
+	if stage == "drink_tea":
+		global_transform = rig.global_transform * Held.tea_pose(body.contact)
+		show()
+		return
+	var grip: Vector3 = rig.global_transform * body.contact._fist("R")
 	if stage == "take_item":
 		# Opposite ends of the same handle are 24 cm apart.
 		grip -= body.global_basis.x * 0.12
 		var middle: Vector3 = (guest.global_position + shop.keeper.global_position) * 0.5 + Vector3.UP * 1.12
 		var frame: float = guest.anim_player.current_animation_position * 24.0
 		grip = grip.lerp(middle, 1.0 - smoothstep(0.5, 4.0, absf(frame - 16.0)))
-	var turn := Basis(Quaternion(Vector3.UP, axis)) * (guest.global_basis if stage == "take_item" else body.global_basis)
+	var turn := guest.global_basis if stage == "take_item" else body.global_basis
 	var centre := mesh.get_aabb().get_center()
 	if item == "TiffinBox":
 		centre.y = mesh.get_aabb().end.y - 0.015
