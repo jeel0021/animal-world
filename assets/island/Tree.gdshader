@@ -24,3 +24,7 @@ void fragment() {
 	if (c.a < 0.45) discard;
 	ALBEDO = shade_crown(c.rgb, canopy);
 }
+
+void light() {
+	DIFFUSE_LIGHT += crown_light(NORMAL, LIGHT, VIEW, LIGHT_COLOR, ATTENUATION);
+}

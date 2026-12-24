@@ -12,3 +12,11 @@ vec3 shade_crown(vec3 leaf, vec2 style) {
 	vec3 cool = vec3(.40, 1.21, .43) * sun * style.y;
 	return mix(leaf, cool, style.x * green_leaf);
 }
+
+vec3 crown_light(vec3 normal, vec3 light_dir, vec3 view_dir, vec3 light_color, float atten) {
+	float ndl = max(dot(normal, light_dir), 0.0);
+	float back = pow(max(dot(-light_dir, view_dir), 0.0), 3.0);
+	vec3 wrap = vec3(0.08, 0.12, 0.18) * (1.0 - ndl);
+	vec3 trans = vec3(1.05, 1.15, 0.65) * back * 0.42;
+	return (ndl * light_color + wrap * light_color + trans * light_color) * atten;
+}
