@@ -109,6 +109,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.2%, inwards 0.0%, open edge 7.69 m"
  },
+ "Dhaba": {
+  "mark": "e95700002cb28009",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "Doe": {
   "mark": "afdc8f6c87e65d90",
   "passed": true,
@@ -125,9 +130,9 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 7.19 m"
  },
  "FarHouses": {
-  "mark": "e68ed944cb513e98",
+  "mark": "cedca59ef4ac3e8b",
   "passed": true,
-  "note": "background 0.15%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 3.09 m, plain 100%"
+  "note": "background 0.12%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 3.09 m, plain 100%"
  },
  "FarmBarn": {
   "mark": "46f42ca15d36f8ba",
@@ -285,7 +290,7 @@
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Kirana": {
-  "mark": "f19e5eb74f7a1e09",
+  "mark": "6cb8a664a2b96067",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
@@ -330,12 +335,17 @@
   "note": "background 0.00%, pulled 0.3%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
  },
  "Mall": {
-  "mark": "4804be8d4ec54f01",
+  "mark": "7a49db8499868cdb",
   "passed": true,
   "note": "background 0.00%, pulled 0.3%, leaning 0.5%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "Mart": {
   "mark": "2209d600fafaf0e1",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "MedicalStore": {
+  "mark": "e23aae7318f7cf53",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
@@ -348,6 +358,11 @@
   "mark": "b6efb0098140bad4",
   "passed": true,
   "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 10%"
+ },
+ "MobileShop": {
+  "mark": "6611cca8cbe84cde",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Motorcycle": {
   "mark": "18d949fff445c9a4",
@@ -384,6 +399,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "PanShop": {
+  "mark": "ab0a430d8cacf5a8",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.8%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "Peahen": {
   "mark": "ebfd4fff3d87194c",
   "passed": true,
@@ -395,7 +415,7 @@
   "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "PetrolPump": {
-  "mark": "97626d70bca6d0b4",
+  "mark": "af0f259c44fc46ea",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
@@ -455,7 +475,7 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Salon": {
-  "mark": "f0cfb930551b7682",
+  "mark": "6487318dfb89975e",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
@@ -635,7 +655,7 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Traffic": {
-  "mark": "fd40f242cf4efc1f",
+  "mark": "9e2ddb7ab198c2de",
   "passed": true,
   "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
  },
@@ -650,7 +670,7 @@
   "note": "background 0.00%, pulled 0.2%, leaning 0.9%, inwards 0.0%, open edge 0.00 m"
  },
  "TyreShop": {
-  "mark": "e6d454d6458d5fc6",
+  "mark": "b9fce0aede369e74",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
