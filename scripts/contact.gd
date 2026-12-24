@@ -5,6 +5,8 @@ extends SkeletonModifier3D
 
 const FINGERS := ["Index", "Middle", "Ring", "Pinky"]
 
+var rail: Node3D
+var rail_frame := 0.0
 var _grips := {}  # side -> Node3D
 var _pegs := {}
 var _turner: Node3D  # the bar or wheel that carries both grips
@@ -34,12 +36,25 @@ func hold(model: Node3D, turner_rest: Basis) -> void:
 
 
 func let_go() -> void:
+	rail = null
+	rail_frame = 0
 	active = false
 
 
 func _process_modification_with_delta(_delta: float) -> void:
 	var skeleton := get_skeleton()
 	var here := skeleton.global_transform.affine_inverse()
+	if rail != null:
+		# The hand slides vertically while the feet take the two steps.
+		miss = 0.0
+		var weight := smoothstep(3,8,rail_frame)*smoothstep(29,23,rail_frame)
+		if weight > 0:
+			var fist := _fist("L")
+			var hand := skeleton.get_bone_global_pose(_bones.HandL)
+			var target := here * rail.global_position
+			target.y = clampf(fist.y,target.y+.72,target.y+1.99)
+			_reach("UpperArmL","LowerArmL","HandL",hand.origin+(target-fist)*weight,hand.basis)
+		return
 	var column := (here * (_turner.get_parent() as Node3D).global_transform).basis.orthonormalized()
 	var turn := column * _turner.basis * _turner_rest.inverse() * column.inverse()
 	miss = 0.0

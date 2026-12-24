@@ -22,6 +22,8 @@ const FLEET := {
 const Vehicles := preload("res://scripts/vehicles.gd")
 
 class Model:
+	var windows: ShaderMaterial
+	var station: PackedScene
 	var door: Vector3
 	var shell: Mesh
 	var distant: Mesh
@@ -59,6 +61,7 @@ class Car extends CharacterBody3D:
 	var tyres: Array[MeshInstance3D] = []
 	var wheels: MultiMesh  # Legacy fixture in check_signals.gd
 	var model: Model
+	var station: Node3D
 	var distant := true
 	var steer := 0.0
 	var body: MeshInstance3D
@@ -118,15 +121,52 @@ func register_model(key: String, scene: Node, paint: Material) -> void:
 	assert(model.hubs.size() >= 2 and model.hubs.size() <= 6)
 	for mesh: Mesh in model.tyres + [model.shell, model.distant]:
 		mesh.surface_set_material(0, paint)
+	# Keep the seat, controls and sockets for nearby moving vehicles only.
+	# The shell and wheels already belong to the traffic pool.
+	if Vehicles.VEHICLES[key].clip in ["drive_truck","drive_scooter"]:
+		model.windows = Vehicles.windows(root,paint)
+		root.get_node(label+"_Shell").free()
+		for wheel in root.find_children("Wheel_*","MeshInstance3D",false,false):
+			wheel.free()
+		for part: MeshInstance3D in root.find_children("*","MeshInstance3D",true,false):
+			part.set_surface_override_material(0,paint)
+		model.station = PackedScene.new()
+		var result := model.station.pack(root)
+		assert(result == OK)
 	_models[key] = model
+
+func _clear_driver(car: Car) -> void:
+	if car.station != null:
+		car.station.free()
+		car.station = null
+		car.body.material_override = null
+
+func _seat_driver(car: Car) -> void:
+	if car.parked or car.distant or car.model.station == null:
+		return
+	car.station = car.model.station.instantiate()
+	car.body.add_child(car.station)
+	car.body.material_override = car.model.windows
+	var actor := preload("res://scripts/heroes.gd").create("Macaque",true)
+	car.station.get_node("Socket_Seat_Driver").add_child(actor)
+	actor.position.y = -.625
+	var contact := preload("res://scripts/contact.gd").new()
+	actor.find_children("*","Skeleton3D",true,false)[0].add_child(contact)
+	var turner := car.station.find_child("Socket_Grip_L").get_parent() as Node3D
+	contact.hold(car.station,turner.basis)
+	var motion := actor.get_node("Motion") as AnimationPlayer
+	motion.play(Vehicles.VEHICLES[car.kind].clip)
+	motion.advance(0)
 
 func _select_model(car: Car, far: bool) -> void:
 	var model: Model = _models[car.kind]
 	if car.model == model and car.distant == far:
 		return
+	_clear_driver(car)
 	car.model = model
 	car.distant = far
 	car.body.mesh = model.distant if far else model.shell
+	_seat_driver(car)
 	for i in car.tyres.size():
 		var wheel := car.tyres[i]
 		wheel.visible = not far and i < model.hubs.size()
@@ -267,6 +307,8 @@ func _hidden(p: Vector3, planes: Array[Plane]) -> bool:
 	return false
 
 func _hide(car: Car) -> void:
+	_clear_driver(car)
+	car.model = null
 	_owners.erase(car.owner_id)
 	car.owner_id = -1
 	car.visible = false
@@ -562,7 +604,7 @@ func tick(dt: float, at: Vector3, planes: Array[Plane], obstacles: Array) -> voi
 	_near.clear()
 	for car in pool:
 		var enabled := car==first or car==second
-		# At most two detailed vehicles. Even eight visible cost at most 5,120 triangles.
+		# At most two detailed vehicles. Drivers use the street mesh at this distance only.
 		if car.visible:
 			_select_model(car, pool.size()==4 or not enabled or car.position.distance_squared_to(at)>45*45)
 			_roll(car)

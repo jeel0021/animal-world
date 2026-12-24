@@ -190,6 +190,8 @@ func _release() -> void:
 
 
 func end(reason := "") -> void:
+	if game != null:
+		game.cancel_cab()
 	_travel += 1
 	if active.is_empty():
 		return

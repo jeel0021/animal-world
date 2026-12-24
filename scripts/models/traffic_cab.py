@@ -1,8 +1,12 @@
 """Driver stations. Coordinates are in Blender metres, front at negative Y."""
 from kit import Mesh, V, pivot, ROOT
+import runpy
 import json
 import math
 import struct
+
+
+targets = runpy.run_path(str(ROOT/'scripts/hero/specs.py'))['driver_targets']
 
 
 def reference(asset):
@@ -25,12 +29,28 @@ def reference(asset):
 def cab(d,root,mat,seat,window=None,reference_model='jeep/Jeep',lift=0):
     seat = V(seat)
     offsets = reference(reference_model)
+    high_cab = d.kind in ('bus','truck','tanker','tractor')
+    if high_cab or d.kind == 'scooter':
+        for key,p in targets('drive_truck' if high_cab else 'drive_scooter').items():
+            offsets[key] = p-V((0,0,.625))
     def point(name,at,parent=root):
         return pivot(d.name+'__'+name,at,parent)
     point('Socket_Seat_Driver',seat)
     point('Socket_Door',V((-d.width/2,seat.y,0)))
     point('Socket_Rear',V((0,d.length/2,.4)))
     chair = Mesh(d.rubber)
+    if high_cab:
+        # The character faces into the cab. Its left hand follows the upright.
+        start = V((-d.width/2-.83,seat.y,0))
+        point('Cab_Start',start)
+        for x,end,z in ((.29,.61,.30),(.61,.93,.60)):
+            chair.box(start+V((x,-.29,z-.05)),start+V((end,.29,z)))
+        for y in (-.25,.25):
+            chair.box(start+V((.54,y-.02,.26)),start+V((.84,y+.02,.56)))
+        rail = start+V((.50,.32,0))
+        point('Cab_Rail',rail)
+        chair.tube([rail+V((.36,0,.72)),rail+V((0,0,.72)),
+                    rail+V((0,0,1.99)),rail+V((.36,0,1.99))],.017,8)
     if window:
         low,high,end = window
         point('Window_Lower',V((0,-d.length/2,low)))
@@ -51,7 +71,10 @@ def cab(d,root,mat,seat,window=None,reference_model='jeep/Jeep',lift=0):
     for side in 'LR':
         peg = seat+offsets['Socket_Peg_'+side]
         point('Socket_Peg_'+side,peg)
-        chair.box(peg-V((.055,.09,.035)),peg+V((.055,.09,0)))
+        if d.kind!='scooter':
+            chair.box(peg-V((.055,.09,.035)),peg+V((.055,.09,0)))
+    if d.kind=='scooter':
+        chair.box(seat+V((-.18,-.50,-.525)),seat+V((.18,-.20,-.455)))
     if d.kind not in ('tractor','scooter'):
         chair.box(seat-V((.24,.27,.105)),seat+V((.24,.18,0)),bevel=.04)
         chair.box(seat+V((-.24,.18,-.03)),seat+V((.24,.25,.48)),bevel=.025)
@@ -63,14 +86,15 @@ def cab(d,root,mat,seat,window=None,reference_model='jeep/Jeep',lift=0):
         normal = V((0,.8,.6))
         across = V((1,0,0))
         up = normal.cross(across)
+        radius = .225 if high_cab else .185
         rings = []
         for i in range(16):
             a = math.pi*i/8
             radial = math.cos(a)*across+math.sin(a)*up
-            rings.append([centre+radial*.185+.014*v for v in (radial,-normal,-radial,normal)])
+            rings.append([centre+radial*radius+(.016 if high_cab else .014)*v for v in (radial,-normal,-radial,normal)])
         controls.loft(rings+[rings[0]],caps=False)
         controls.tube([left,right],.014,5)
-        controls.tube([centre,centre-up*.185],.014,5)
+        controls.tube([centre,centre-up*radius],.014,5)
         chair.tube([centre-normal*.28,centre],.032,6)
     else:
         at = seat+offsets.get('Handlebar',offsets.get('Steering'))

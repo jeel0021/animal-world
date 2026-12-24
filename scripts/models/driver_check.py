@@ -9,7 +9,7 @@ from mathutils import Vector as V, Quaternion as Q
 
 root = Path.cwd()
 sys.path.insert(0,str(root/'scripts/hero'))
-from specs import SIZES, RIDES, places
+from specs import SIZES, RIDES, places, driver_targets, DRIVER
 
 out = root/'tmp/drivers'
 out.mkdir(parents=True,exist_ok=True)
@@ -44,15 +44,49 @@ subprocess.run(['godot','--headless','--path',str(out),'--script',str(root/'scri
 tracks = {}
 for line in samples.open():
     clip,name,row = json.loads(line)
-    if not clip.startswith('drive_'):
+    if not clip.startswith(('drive_','cab_')):
         continue
     bone = rig.data.bones[name]
     rest = bone.parent.matrix_local.inverted()@bone.matrix_local if bone.parent else bone.matrix_local
     inv = rest.to_quaternion().inverted() if bone.parent else Q()
-    q = row[0]
-    value = inv@(V(q)-rest.translation) if len(q)==3 else inv@Q((q[3],*q[:3]))
+    value = [inv@(V(q)-rest.translation) if len(q)==3 else inv@Q((q[3],*q[:3])) for q in row]
     tracks.setdefault(clip,[]).append((name,value))
 samples.unlink()
+def pose(clip,frame):
+    for key,values in tracks[clip]:
+        bone = rig.pose.bones[key]
+        value = values[frame]
+        if len(value)==3:
+            bone.location = value
+        else:
+            bone.rotation_quaternion = value
+    bpy.context.view_layer.update()
+
+
+# Measure the weighted surface, including clothing, at every saved key.
+owners = [h.vertex_groups[max(v.groups,key=lambda g:g.weight).group].name for v in h.data.vertices]
+hips = [i for i,n in enumerate(owners) if n.startswith(('Hips','UpperLeg'))]
+feet = {s:[i for i,n in enumerate(owners) if n.startswith(('Foot'+s,'Toes'+s))] for s in 'LR'}
+for clip in ('drive_scooter','drive_truck','cab_up','cab_down'):
+    errors = []
+    count = len(tracks[clip][0][1])
+    for frame in range(count):
+        pose(clip,frame)
+        obj = h.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        def point(i):
+            return obj.matrix_world @ obj.data.vertices[i].co
+        if clip in DRIVER:
+            z = min(p.z for p in map(point,hips) if abs(p.x)<.15 and -.065<p.y<.11)
+            errors.append(abs(z-.625))
+        else:
+            t = frame if clip=='cab_up' else count-1-frame
+            for side,level in [('L',0 if t<=2 else .3 if 11<=t<=22 else .6 if t>=31 else None),
+                               ('R',0 if t<=12 else .6 if t>=23 else None)]:
+                if level is not None:
+                    errors.append(abs(min(point(i).z for i in feet[side])-level))
+    assert max(errors)<.01,(hero,clip,max(errors))
+    print('FIT',hero,clip,round(1000*max(errors),3),'mm',flush=True)
+
 with bpy.data.libraries.load(str(root/'blender/traffic/Traffic.blend')) as (src,dst):
     dst.objects = src.objects
 for o in dst.objects:
@@ -77,16 +111,11 @@ for vehicle in bpy.data.objects['Traffic'].children:
     if vehicle.name.endswith('_Far'):
         continue
     name = vehicle.name
-    clip = {'TempoVan':'drive_auto','DeliveryScooter':'drive_bike'}.get(name,'drive_car')
-    for bone in rig.pose.bones:
-        bone.rotation_quaternion = Q()
-        bone.location = V()
-    for key,value in tracks[clip]:
-        bone = rig.pose.bones[key]
-        if len(value)==3:
-            bone.location = value
-        else:
-            bone.rotation_quaternion = value
+    if '--' in sys.argv and name not in sys.argv[sys.argv.index('--')+1:]:
+        continue
+    clip = {'TempoVan':'drive_auto','DeliveryScooter':'drive_scooter',
+            'MiniVan':'drive_car','TaxiCar':'drive_car'}.get(name,'drive_truck')
+    pose(clip,0)
     objects = vehicle.children_recursive
     sockets = {o.name.split('__')[-1]:o for o in objects}
     seat = sockets['Socket_Seat_Driver'].location
@@ -94,7 +123,7 @@ for vehicle in bpy.data.objects['Traffic'].children:
     for o in objects:
         o.hide_render = False
     bpy.context.view_layer.update()
-    ref = places(RIDES[clip])
+    ref = driver_targets(clip) if clip in DRIVER else places(RIDES[clip])
     for k in ('Socket_Grip_L','Socket_Grip_R','Socket_Peg_L','Socket_Peg_R'):
         assert (ref[k]-sockets[k].matrix_world.translation).length < .0001,(name,k)
     if 'Window_Lower' in sockets:
