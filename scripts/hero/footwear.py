@@ -88,11 +88,14 @@ def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profil
             # contact patch and heel from the first profile.
             split = kind=='cloven'
             count = 2 if split else 5 if kind=='bare' else 4
+            # Align each sole independently when the last few pixels on
+            # one hoof stop a row above its partner in the drawing.
+            halves = (drawing[:,:cx][:,::-1], drawing[:,cx:])
+            ends = [np.flatnonzero(half.sum(1)>2)[-1]+1 for half in halves]
             def measure(h):
-                xs = np.flatnonzero(drawing[sole-max(h,1),cx:])
-                other = np.flatnonzero(drawing[sole-max(h,1),:cx])
-                if not len(xs): xs = cx-1-np.flatnonzero(drawing[sole-max(h,1),:cx])[::-1]
-                outside = (xs[-1]+(cx-other[0] if len(other) else xs[-1]))/2
+                bands = [np.flatnonzero(half[end-max(h,1)]) for half,end in zip(halves,ends)]
+                xs = bands[1]
+                outside = (xs[-1]+1+bands[0][-1])/2
                 inside = min(outside-18,xs[0])
                 low,high = profile[sole-max(h,1)]
                 return h, inside, outside, low, high

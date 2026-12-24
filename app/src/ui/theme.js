@@ -49,6 +49,7 @@ function pill(title, glyph, onPress, {active, wide, art, compact, accessibilityL
   return h(Pressable, {key:title, accessible:true, accessibilityRole:'button', accessibilityLabel, accessibilityState:{selected:!!active}, onPress,
     style:({pressed}) => ({...surface(active, pressed), minHeight:compact ? 42 : 48, borderRadius:24, paddingHorizontal:compact ? 6 : 16,
       flex:wide ? 1 : undefined, flexDirection:'row', gap:8})},
-    art || (glyph && icon(glyph, 20)), label(title));
+    art || (glyph && icon(glyph, 20)), art ? h(Text,{numberOfLines:1,adjustsFontSizeToFit:true,minimumFontScale:.75,
+      style:{fontWeight:'600',fontSize:14,color:color.cream,flexShrink:1}},title) : label(title));
 }
 module.exports = {h, icon, color, size, row, fill, label, round, control, pill};

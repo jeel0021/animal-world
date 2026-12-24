@@ -14,8 +14,12 @@ const portraits = {
   Peahen:require('../../assets/Peahen.webp'),
   Macaque:require('../../assets/Macaque.webp'),
   Nilgai:require('../../assets/Nilgai.webp'),
+  BuffaloCow:require('../../assets/BuffaloCow.webp'),
+  SheGoat:require('../../assets/SheGoat.webp'),
+  LangurNurse:require('../../assets/LangurNurse.webp'),
+  SheWolf:require('../../assets/SheWolf.webp'),
 };
-const women = ['Tigress','SheBear','Doe','Lioness','Peahen','Fox'];
+const women = ['Tigress','SheBear','Doe','Lioness','Peahen','Fox','BuffaloCow','SheGoat','LangurNurse','SheWolf'];
 const clothes = {Tiger:[['Jacket','Tiger'],['Kurta','TigerKurta']], Tigress:[['Coat','Tigress'],['Zip jacket','TigressJacket']]};
 for (const name of ['Fox','Goat','Langur','Buffalo']) {
   clothes[name] = [['Original',name],['Look 2',name+'_1'],['Look 3',name+'_2']];

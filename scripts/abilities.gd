@@ -22,6 +22,10 @@ const ANIMALS := {
 	"Peahen": {"jump": 1.1, "power": 0.85, "grit": 4.5, "move": "Fly", "finisher": "wing_slap"},
 	"Macaque": {"run": 1.08, "jump": 1.3, "power": 0.85, "grit": 4.5, "climb": 2.9, "move": "Leap", "finisher": "tail_sweep", "alternate": "spin_kick"},
 	"Nilgai": {"run": 1.15, "jump": 1.2, "move": "Charge", "finisher": "headbutt", "alternate": "back_kick"},
+	"BuffaloCow": {"run": 0.95, "jump": 0.9, "power": 1.3, "grit": 6.5, "move": "Charge", "finisher": "headbutt"},
+	"SheGoat": {"run": 1.05, "jump": 1.35, "climb": 2.9, "move": "Charge", "finisher": "headbutt"},
+	"LangurNurse": {"run": 1.08, "jump": 1.4, "power": 0.85, "grit": 4.5, "climb": 2.9, "move": "Leap", "finisher": "tail_sweep", "alternate": "spin_kick"},
+	"SheWolf": {"run": 1.15, "jump": 1.1, "power": 1.0, "move": "Pounce", "finisher": "claw_left", "alternate": "claw_right"},
 }
 
 

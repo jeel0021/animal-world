@@ -45,9 +45,19 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Buffalo": {
-  "mark": "278b37f3d1c74c4e",
+  "mark": "b72ce9b342357d29",
   "passed": true,
   "note": "background 0.13%, pulled 0.8%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "BuffaloCow": {
+  "mark": "fba1e7c2274dbc9f",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "BuffaloCowStreet": {
+  "mark": "c394669881e3eec5",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.9%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "BuffaloStreet": {
   "mark": "5deed74fc3aa541a",
@@ -330,9 +340,19 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 7.43 m"
  },
  "Langur": {
-  "mark": "0a5b9bcbdfc0a1fc",
+  "mark": "35d4ec03efdfff29",
   "passed": true,
   "note": "background 0.02%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "LangurNurse": {
+  "mark": "3c55140bed2b1a2d",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "LangurNurseStreet": {
+  "mark": "e86302fa313779a5",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "LangurStreet": {
   "mark": "40baea620da91398",
@@ -543,6 +563,26 @@
   "mark": "0da08955ee28f56f",
   "passed": true,
   "note": "background 0.00%, pulled 1.6%, leaning 0.0%, inwards 0.1%, open edge 0.00 m"
+ },
+ "SheGoat": {
+  "mark": "199938f6436356e7",
+  "passed": true,
+  "note": "background 0.06%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "SheGoatStreet": {
+  "mark": "825e910dba16ea70",
+  "passed": true,
+  "note": "background 0.06%, pulled 0.4%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "SheWolf": {
+  "mark": "4400490cc6d6fe45",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "SheWolfStreet": {
+  "mark": "555e61e30c215cea",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "ShopHouse": {
   "mark": "c505ce6c2a11f43a",

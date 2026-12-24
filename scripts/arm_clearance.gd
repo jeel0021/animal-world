@@ -2,6 +2,10 @@ extends SkeletonModifier3D
 ## Give a sleeve room to swing. Runs before contacts and hand props, never on a ride.
 ## Degrees of abduction at the shoulder in walk, run, punch and guard respectively.
 const TURNS := {
+	"BuffaloCow": [16, 20, 20, 12],
+	"SheGoat": [8, 8, 8, 0],
+	"LangurNurse": [8, 4, 12, 0],
+	"SheWolf": [8, 0, 16, 0],
 	"Fox": [8, 4, 8, 0],
 	"Goat": [8, 8, 8, 0],
 	"Buffalo": [20, 20, 31, 8],
