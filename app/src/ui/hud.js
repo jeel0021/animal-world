@@ -51,6 +51,7 @@ module.exports = function Hud({state:s}) {
           label(s.mission.text, {fontSize:12, flexShrink:1}),
           label(s.mission.metres + ' m', {fontSize:12}),
           label(s.mission.seconds + ' s', {fontSize:12, color:s.mission.seconds <= 15 ? color.marigold : color.cream}))),
+      s.shop ? act(s.shop, 'shop', null, 'normal', s.shop) : null,
       act('Change view', 'view', 'camera', 'small'),
       act('Phone', 'screen', 'phone', 'small', 'phone')),
     ...(s.driving ? driving(s) : walking(s, sprint)));

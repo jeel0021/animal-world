@@ -26,8 +26,44 @@ func _initialize() -> void:
 	_check_lamps(data)
 	var traffic := Traffic.new()
 	var signals := traffic.signals
-	signals.build(data)
+	var plants := FileAccess.get_file_as_bytes("res://assets/island/things.bin").to_float32_array()
+	signals.build(data,plants)
+	assert(not signals.junctions.is_empty())
+	var lit := {}
+	for i in int(data.things):
+		var k := i*6
+		if data.sorts[int(plants[k])].trim_suffix("Far") in Signals.MODELS:
+			var arm := signals.nearest(Vector3(plants[k+1],plants[k+2],plants[k+3]))
+			assert(arm and arm.control=="Light" and signals.junctions.has(arm.junction))
+			assert(arm.outward.dot(Vector3(sin(plants[k+4]),0,cos(plants[k+4])))>.95)
+			lit[arm] = true
+	var signs := {"StopSign":0,"GiveWay":0}
+	for board: Array in data.boards:
+		if signs.has(board[0]):
+			var arm := signals.nearest(Vector3(board[1],board[2],board[3]),16)
+			assert(arm and arm.control==board[0])
+			signs[board[0]] += 1
+	assert(signs.StopSign==4 and signs.GiveWay==31)
+	print("Approach signs ",signs)
+	assert(lit.size()==82)
+	print("Distinct live signal approaches ",lit.size())
+	var rural := signals.junctions.keys()
+	var sample: Dictionary = data.junctions[rural[0]].duplicate(true)
+	sample.town = false
+	var test := {"junctions":[sample],"sorts":["TrafficLightFar"],"things":1,"roads":data.roads,"gap":data.gap}
+	var probe := Signals.new()
+	var post: Vector3 = signals.junctions[rural[0]][0].line
+	probe.build(test,PackedFloat32Array([0,post.x,post.y,post.z,0,1]))
+	assert(probe.junctions.has(0))
+	test.things = 0
+	var empty := Signals.new()
+	empty.build(test,PackedFloat32Array())
+	assert(empty.junctions.is_empty())
 	traffic.read_lanes(data.lanes)
+	var controls := {}
+	for lane in traffic.lanes:
+		controls[lane.control] = controls.get(lane.control,0)+1
+	print("Baked traffic lanes ",controls)
 	var checks := 0
 	var longest := 0.0
 	var crossed := 0
@@ -42,6 +78,7 @@ func _initialize() -> void:
 				stripes += 1
 				assert(arm.ends.size()==2)
 				assert(absf((arm.line-arm.ends[0]).dot(arm.outward)-2.06)<.35)
+			if arm.control!="Light": continue
 			var outside: Vector3 = arm.line + arm.outward
 			var inside: Vector3 = arm.line - arm.outward
 			signals.clock = fposmod(Signals.RED + .5 - arm.offset,Signals.CYCLE)
@@ -91,6 +128,7 @@ func _initialize() -> void:
 				var line := lane.line-car.half_size.z
 				if before<=line and car.distance>line:
 					assert(signals.phase(lane.offset)<Signals.GREEN)
+					assert(lane.control!="StopSign" or car.stopped>=1.0)
 					crossed+=1
 				checks+=1
 			elapsed += Time.get_ticks_usec()-start

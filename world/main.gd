@@ -171,6 +171,7 @@ func _watch_driver() -> void:
 
 func _physics_process(delta: float) -> void:
 	if loading == 1.0:
+		crowd.shops.clock += delta
 		missions.update(delta)
 		_watch_driver()
 		street_lights.follow(player.global_position,weather_mgr.current_mood)
