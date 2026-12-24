@@ -24,16 +24,20 @@ const STREETS := [
 ]
 
 var stops := {}
+var districts := preload("res://world/district_life.gd").new()
 
 
 func build(island: Node3D, ground: Node3D, shops: RefCounted) -> void:
+	districts.build(island.data.roads)
 	var plants: PackedFloat32Array = island._plants
 	for i in int(island.data.things):
 		var kind: String = island.data.sorts[int(plants[i * 6])]
-		if HABITS.has(kind) or shops.DATA.has(kind):
+		if HABITS.has(kind) or shops.DATA.has(kind) or districts.kinds.has(kind):
 			var at := Vector3(plants[i * 6 + 1], plants[i * 6 + 2], plants[i * 6 + 3])
 			var spot := Transform3D(island._plant_basis(i, kind, at), at)
-			if shops.DATA.has(kind):
+			if districts.kinds.has(kind):
+				districts.add(kind, spot)
+			elif shops.DATA.has(kind):
 				shops.add(kind, spot)
 			else:
 				_stop(kind, spot)
@@ -52,9 +56,11 @@ func build(island: Node3D, ground: Node3D, shops: RefCounted) -> void:
 		var k := i * 5
 		var built: PackedFloat32Array = island._built
 		var kind: String = island.data.kinds[int(built[k])]
-		if kind == "shop_house" or shops.DATA.has(kind):
+		if kind == "shop_house" or shops.DATA.has(kind) or districts.kinds.has(kind):
 			var spot := Transform3D(Basis(Vector3.UP, built[k + 4]), Vector3(built[k + 1], built[k + 2], built[k + 3]))
-			if kind == "shop_house":
+			if districts.kinds.has(kind):
+				districts.add(kind, spot)
+			elif kind == "shop_house":
 				_stop("Shop", spot)
 			else:
 				shops.add(kind, spot)
