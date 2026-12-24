@@ -31,7 +31,7 @@ A script that will be used again goes in `scripts/`. Everything else goes in `tm
 
 **Interface.** Every button, menu, HUD, label, icon and splash is made in the app, in `app/src/ui/`, with its art in `app/assets/`. Never build interface in Godot. Godot draws only the 3D world and the 3D hero turntable. This is the author's final decision. The look is our own minimal style: smoked-glass circles and pills, thin cream line icons, one marigold accent. Follow [interface](doc/interface.md), and never copy another game or kit.
 
-**Reuse.** By the author's order, use what the game already has before making anything. Every object is in [things](doc/things.md): place it, turn it, recolour it, combine it. Shops, streets, missions and vehicles share the same objects, and nothing is modelled twice. A new object needs a yes from the lead agent. After adding one, run `python3 scripts/models/catalogue.py`.
+**Reuse.** By the author's order, use what the game already has before making anything. Every object is in [things](doc/things.md): place it, turn it, recolour it, combine it. Shops, streets, missions and vehicles share the same objects, and nothing is modelled twice. Only when something is truly missing, and nothing we own can stand in for it, may a new one be made, after a yes from the lead agent, and then so that it can be reused everywhere. After adding one, run `python3 scripts/models/catalogue.py`.
 
 **Images.** Pictures come first, for everything: concept, then model, then its place in the game. A picture is made from a prompt that the author passes on or the lead agent sends. Mesh, UV, rig, materials, animation and code are built in this project. Prompts wait in [prompts](concept/prompts.md).
 
