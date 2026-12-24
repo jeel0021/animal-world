@@ -310,9 +310,14 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Macaque": {
-  "mark": "c3c6c2ba3512bdea",
+  "mark": "79cdfb7a2576f4ca",
   "passed": true,
-  "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "MacaqueStreet": {
+  "mark": "3c0a4ebee8fee5ed",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "Mahal": {
   "mark": "4131e00084f07335",
@@ -350,9 +355,14 @@
   "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 138.59 m, plain 6%"
  },
  "Nilgai": {
-  "mark": "93757cbff973bd1b",
+  "mark": "21343591d812988e",
   "passed": true,
-  "note": "background 0.00%, pulled 0.5%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+  "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+ },
+ "NilgaiStreet": {
+  "mark": "74d42456170ff237",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "Office": {
   "mark": "ebfe62807ec05241",
@@ -370,9 +380,14 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Peahen": {
-  "mark": "986248163371e60d",
+  "mark": "ebfd4fff3d87194c",
   "passed": true,
-  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "PeahenStreet": {
+  "mark": "e2d335b9bd9c4b7b",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "PetrolPump": {
   "mark": "97626d70bca6d0b4",
@@ -405,7 +420,7 @@
   "note": "background 0.00%, pulled 0.2%, leaning 0.5%, inwards 0.0%, open edge 0.00 m"
  },
  "Props": {
-  "mark": "b2bacd5cc4abcfce",
+  "mark": "1865e53d80a3bc2f",
   "passed": true,
   "note": "background 0.11%, pulled 0.5%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 9%"
  },
@@ -415,9 +430,14 @@
   "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Rhino": {
-  "mark": "b5c78bbfecaa634e",
+  "mark": "2fc66921d3a7f44e",
   "passed": true,
-  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+  "note": "background 0.06%, pulled 1.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "RhinoStreet": {
+  "mark": "a8f331e470da17c8",
+  "passed": true,
+  "note": "background 0.07%, pulled 1.6%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "RoadMarks": {
   "mark": "7d884c2b8682eb92",
