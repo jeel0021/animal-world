@@ -383,11 +383,19 @@ func _far_things() -> void:
 		_far_looks[str(part.name)] = part.mesh.surface_get_arrays(0)
 	scene.free()
 	_far_looks["stadium"] = _stand()
+	_far_looks["terrace_bay"] = _far_looks["tile_house_a"]
 	var list := []
 	for i in int(data.houses):
 		var kind: String = data.kinds[int(_built[i * 5])]
 		if not kind in ["fort_wall", "fort_wall_broken", "jet_bridge", "cricket_ground", "sea_wall", "fish_pier", "tug_boat"]:
-			list.append([kind, Transform3D(Basis(Vector3.UP, _built[i * 5 + 4]), Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3]))])
+			var site := Transform3D(Basis(Vector3.UP, _built[i * 5 + 4]), Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3]))
+			if kind.begins_with("terrace_"):
+				# Retain the shared atlas at street level as well.
+				var bays := int(kind.trim_prefix("terrace_"))
+				for bay in bays:
+					list.append(["terrace_bay", site.translated_local(Vector3.RIGHT * (bay * 6 + 3 - bays * 3))])
+			else:
+				list.append([kind, site])
 	join_far(list)
 	_far_trees()
 	_far_rocks()

@@ -154,3 +154,5 @@ The ring widens on both sides of the southern toll plaza. The two traffic lanes 
 The outer lip of each ring-road parking apron follows the shop pad. Its crown stands 11.5 cm above the terrain. The counter check samples the ground at the customer marker and around a 39 cm radius, allows one 15 cm step and includes the kerb, stairs, neighbouring plots, fittings, props and tree trunks.
 
 The fishing village, beach and reservoir each have a boat, a canoe, a buoy and a jetty aligned to the shoreline. The larger eastern roundabout has a fountain. The farm roads carry village lamps and the runway lights stand outside the aircraft lanes.
+
+The outer Old City lanes have 41 terraced rows. Each shares one foundation and one solid across two to seven six-metre bays. The tiled façades stay in the skyline mesh even at walking distance. The circular wall follows the street to the four gates, leaving the temple forecourt open.
