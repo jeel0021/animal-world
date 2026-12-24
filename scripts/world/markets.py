@@ -217,7 +217,9 @@ def clear(roads,things,houses,kinds):
     # Remove verge furniture from the two driveway transitions and forecourt.
     ring = next(r for r in roads if r['name']=='ring')
     p = ring['p']
-    xy = np.array(things)[:,[1,3]]
+    records = np.array(things)
+    xy = records[:,[1,3]]
+    clearance = .39 + records[:,5]*1.2
     keep = np.ones(len(xy),bool)
     for i,side,_ in ring['markets']:
         t = p[i+1]-p[i-1]
@@ -233,6 +235,9 @@ def clear(roads,things,houses,kinds):
         c,t = math.cos(yaw),math.sin(yaw)
         u,v = abs(delta@[c,-t]),delta@[t,c]
         keep &= ~((u<w/2+.5)&(v>-d-.5)&(v<2.8))
+        for a,_,b in SOCKETS.get(name,{}).values():
+            point = [x+c*a+t*b,z-t*a+c*b]
+            keep &= np.linalg.norm(xy-point,axis=1)>=clearance
     things[:] = [q for ok,q in zip(keep,things) if ok]
 
 

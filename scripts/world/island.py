@@ -254,9 +254,11 @@ def outflow(z):
 # winding channel, not a straight groove, determines the valley floor.
 valley = step(94+12*np.clip(rough, -2, 2), 12, below_dam)*step(-5, 12, dam_axis)
 h += valley*(outflow(PZ)+.11*below_dam-h)
+pool_weight = np.zeros_like(h)
 for x, y, a, c in LILIES:
-    pond = np.hypot((PX-x)/a, (PZ-y)/c)+.24*ripple
-    h += step(1.22, .48, pond)*(np.minimum(h, SEA-.38+.32*ripple)-h)
+    hollow = np.hypot((PX-x)/a, (PZ-y)/c)+.24*ripple
+    h += step(1.22, .48, hollow)*(np.minimum(h, SEA-.38+.32*ripple)-h)
+    pool_weight = np.maximum(pool_weight,step(1.05,.49,hollow))
 # Keep the north approach gentle enough for a level shop floor across
 # the full street frontage. Fade back into the hill outside the rows.
 north_rows = step(-100, -150, gz)*step(-510, -380, gz)*step(270, 105, abs(gx-28))
@@ -442,7 +444,7 @@ apron = inside([(343,952),(395,952),(412,959),(558,959),(580,940),(633,940),
 forecourt = inside([(397,936),(465,936),(485,943),(572,932),(579,955),(550,965),(414,963)])
 s[apron | forecourt | inside([(504,890),(558,890),(558,912),(504,912)])] = S['concrete']
 s[area['airport'] & (abs(PZ-1039)<10) & (PX>305) & (PX<671)] = S['asphalt']
-for x, y, a, c in LILIES: s[(((PX-x)/a)**2+((PZ-y)/c)**2 < 1.1) & (h < -2.5)] = S['lily']
+s[area['wetland'] & (pool_weight>.42) & (h<SEA-.16)] = S['lily']
 # The long beach has a narrow wooded spine between two strips of sand.
 s[sandbar & (d > 17)] = S['grass']
 s[sandbar & (d <= 17)] = S['sand']
@@ -777,12 +779,12 @@ FRONT.update(markets.FRONTS)
 markets.place(roads,junctions,houses,kinds,SIZE,(gx,gz),h,np.where(lake,LAKE,SEA),PLACES)
 from quarters import (blocks, walkways, walk_widths, pack_walk, pack_widths, COURTS, COURT_ENDS,
                       lane_clearance, TREE_TRUNK_RADIUS)
-city_walks = walkways(houses,kinds,SIZE,FRONT)
+city_walks, plot_paths = walkways(houses,kinds,SIZE,FRONT)
 street_by_name = {road['name']:road for road in roads}
 city_rounds = [(node['pos'],np.vstack([np.asarray(row).reshape(-1,4)[:,:2]
                                       for row in outline(node,street_by_name)]))
                for node in junctions if math.dist(node['pos'],(ox,oz))<WALL_RADIUS]
-for x,z,w,depth,yaw in blocks((ox,oz),WALL_RADIUS,roads,houses,kinds,SIZE,FRONT,city_walks,city_rounds):
+for x,z,w,depth,yaw in blocks((ox,oz),WALL_RADIUS,roads,houses,kinds,SIZE,FRONT,plot_paths,city_rounds):
     name = f'terrace_{w}_{depth}'
     SIZE[name] = (int(w),int(depth),5.0)
     put(name,x,z,yaw,force=True)
@@ -794,6 +796,8 @@ protected = ((abs(gx-40)<23)|(abs(gz+20)<10)|
              ((gx>-23)&(gx<35)&(gz>-132)&(gz<40)))
 inner = (3.9*hill(431,624,31,33,.47)+4.8*hill(538,626,27,35,-.22)
          +3.7*hill(427,726,36,25,-.38)+4.4*hill(536,732,26,32,.64))
+inner += (1.4*hill(450,658,19,17,.3)+1.6*hill(521,658,19,19,-.3)
+          +1.3*hill(420,704,22,23,-.2)+1.6*hill(517,709,22,18,.4))
 relief = inner*step(2,23,far_from(protected))*step(5,22,near)*step(151,130,np.maximum(abs(gx),abs(gz)))
 for k,x,_,z,yaw in houses:
     name = kinds[k]
@@ -908,11 +912,33 @@ for court_id,(a,b) in enumerate(COURTS):
         u,v = xoff*bc-zoff*bt,xoff*bt+zoff*bc-bf
         if np.any((abs(u)<bw+1.65)&(v>-bd-1.65)&(v<1.65)): continue
         if any(math.hypot(x-u,z-v)<4.75 for u,v in trees): continue
-        name = ('Neem','Banyan','Palm','Gulmohar')[len(trees)%4]
-        things.append((N[name],x,float(height(x,z))-.05,z,0,1.12 if court_id<4 else .99))
+        name = ('Neem','Banyan','Palm','Banyan')[len(trees)%4] if court_id<4 else ('Neem','Banyan','Palm','Gulmohar')[len(trees)%4]
+        things.append((N[name],x,float(height(x,z))-.05,z,0,1.24 if court_id<4 else 1.04))
         trees.append((x,z))
         done_ += 1
         if done_==(3 if court_id<12 else 2): break
+for number,lane in enumerate(city_walks):
+    path = np.asarray(lane).reshape(-1,2)/10
+    distance = np.r_[0,np.linalg.norm(np.diff(path,axis=0),axis=1).cumsum()]
+    for at in np.arange(24+number%7,distance[-1]-10,54):
+        j = int(np.clip(distance.searchsorted(at),1,len(path)-2))
+        forward = path[j+1]-path[j-1]
+        normal = forward[::-1]*[-1,1]/np.linalg.norm(forward)
+        for reach in (4.5,-4.5,7,-7):
+            x,z = path[j]+normal*reach
+            row,col = round((z-Z0)/STEP),round((x-X0)/STEP)
+            if not old[row,col] or any_road[row,col]<8 or math.hypot(x-ox,z-oz)>WALL_RADIUS-7: continue
+            if -73<x<28 and -18<z<74: continue
+            if any(math.hypot(x-a,z-b)<12 for a,b in trees): continue
+            if np.any(np.linalg.norm(walk-[x,z],axis=1)<walk_radii+1.3): continue
+            u,v = (x-bx)*bc-(z-bz)*bt,(x-bx)*bt+(z-bz)*bc-bf
+            if np.any((abs(u)<bw+1.65)&(v>-bd-1.65)&(v<1.65)): continue
+            name = ('Banyan','Neem','Palm')[number%3]
+            things.append((N[name],x,float(height(x,z))-.05,z,.4*number,1.04))
+            trees.append((x,z))
+            pocket = (np.hypot(gx-x,gz-z)<3.4)&(any_road>6)&~taken[:NZ,:NX]
+            s[pocket] = S['moss']
+            break
 def court_prop(name,x,z,yaw=0,scale=1,at_y=None):
     if name not in sorts: sorts.append(name)
     RANGES.setdefault(name,26)
@@ -1030,7 +1056,7 @@ things = [item for i,item in enumerate(things) if not (i%5==0 and item[0]<8 and
           reserve[round((item[3]-Z0)/STEP),round((item[1]-X0)/STEP)])]
 dress(roads, [(*node['pos'],max(node['radius'],8)) for node in junctions], [p[-2:] for p in PLACES],
       houses,kinds,SIZE,FRONT,things,sorts,height,gx,gz,s,np.where(lake,LAKE,SEA),(fx,fz))
-slopes = decorate(roads,things,sorts,houses,kinds,SIZE,height,(gx,gz),field,area['wetland'],pond>.30,
+slopes = decorate(roads,things,sorts,houses,kinds,SIZE,height,(gx,gz),field,area['wetland'],pool_weight>.42,
                   np.where(to_lake<20,LAKE,SEA),any_road,RANGES)
 # Save space first on undergrowth away from streets. Keep all the
 # crowns in the reserve, coastal rock silhouettes and garden plantings.
@@ -1103,6 +1129,11 @@ s[area['airport'] & (PZ>1053) & (any_road>3)] = S['grass']
 
 bank_wet = blur((wet & (h<SEA+.18)).astype(float),18)
 marsh_verge = wet & (any_road>8)&~taken[:NZ,:NX]&(h>SEA+.12)&(bank_wet>.05)
+fringe_marsh = blur(wet.astype(float),42)+.17*ripple
+open_marsh = (fringe_marsh>.36)&(any_road>8)&~taken[:NZ,:NX]&(h>SEA+.12)&(h<SEA+5.3)
+s[open_marsh & (tufts>.56)] = S['moss']
+s[open_marsh & (tufts<.31) & (bank_wet<.2)] = S['grass']
+s[open_marsh & (tufts>.31) & (tufts<.44) & (bank_wet>.09)] = S['mud']
 s[marsh_verge & (tufts>.52)] = S['moss']
 s[marsh_verge & (bank_wet>.28)&(tufts<.28)] = S['mud']
 
@@ -1152,7 +1183,7 @@ for index,(k,x,y,z,yaw,scale) in enumerate(things):
         if k!=N['Gulmohar'] and pick<(.14+.12*(stream[j,i]<32)+.08*(ripple[j,i]>.35)):
             k = N['Palm'] if index%4 else N['Coconut']
         if k in (N['Palm'],N['Coconut']):
-            scale *= 1.22+.32*pick
+            scale *= (1.44+.55*pick) if ripple[j,i]>.42 and index%5<2 else (1.19+.30*pick)
         else:
             scale *= (.97+.27*pick) if canopy[j,i]>.66 else (.80+.23*pick)
     elif sandbar[j,i]:

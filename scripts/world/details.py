@@ -145,14 +145,14 @@ def decorate(roads,things,sorts,houses,kinds,sizes,height,grid,field,marsh,pools
         if counts['FishTrap']>=35: break
     # Small mats gather where the channels open into quiet pools.
     # Leave deep runs and the mouths of the side channels open.
-    for cells,limit in ((banks[pools[tuple(banks.T)]],200),(banks,264)):
-        for j,i in cells:
-            if counts['LotusPads']>=limit: break
-            x,z = gx[j,i],gz[j,i]
-            if not water[j,i]-1.15<height(x,z)<water[j,i]-.08: continue
-            if not place('LotusPads',x,z): continue
-            for a,b in ((1.6,.2),(-.6,1.6),(1.2,1.9),(-1.7,-.3),(-2.7,1.0),(.7,3.4)):
-                if counts['LotusPads']<limit: place('LotusPads',x+a,z+b,a)
+    for j,i in banks[pools[tuple(banks.T)]]:
+        if counts['LotusPads']>=264: break
+        x,z = gx[j,i],gz[j,i]
+        if not water[j,i]-1.35<height(x,z)<water[j,i]-.08: continue
+        if not place('LotusPads',x,z): continue
+        for a,b in ((1.6,.2),(-.6,1.6),(1.2,1.9),(-1.7,-.3),(-2.7,1.0),(.7,3.4)):
+            if counts['LotusPads']<264 and pools[cell(x+a,z+b)]:
+                place('LotusPads',x+a,z+b,a)
     kits = {'Beach':'BeachShower Driftwood ShellCart LifeRing','Port':'AnchorOld RopeCoil NetFloats IceBox',
             'Airport':'BaggageCone','Hills':'PathStones PebblePatch','Jungle':'RootTangle LantanaBush PathStones','Farms':'PebblePatch PathStones'}
     for road in roads:
