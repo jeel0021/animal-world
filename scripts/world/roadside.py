@@ -16,10 +16,22 @@ STALLS = {
     'Hills': 'StoneWall Milestone ViewBench RuinedPillar',
     'Coast': 'RoadSign Milestone CrashBarrier CoconutStall',
 }
+DETAIL = {
+    'Old City': 'PostBox PaanStall VegMat Bicycle CycleRickshaw Scooter BarberCorner ShoeRepair NoticeWall BrickPile',
+    'City': 'FootRail Bollard TreeGuard TwinBins CashBooth CableBox Hydrant',
+    'Industry': 'SandHeap PipeStack CementMixer CableBox Hydrant',
+    'Port': 'PipeStack Bicycle BrickPile SandHeap',
+    'Farms': 'BambooStack FirewoodPile Scarecrow CattleTrough DungCakes MudWall',
+    'Jungle': 'TermiteMound ForestSign StoneCairn TreeStump',
+    'Hills': 'StoneCairn MudWall TreeStump ForestSign',
+    'Beach': 'Bicycle FirewoodPile Scooter',
+    'Airport': 'TwinBins Bollard FootRail',
+}
 TOWNS = ('City','Old City','Port','Industry','Airport')
 RANGES = dict(HighwayLamp=90,StreetLamp=90,PowerPole=90,TrafficLight=90,Billboard=150,
               Grass=35,Fern=35,Bracken=40,DryLeaves=30,WaterPot=40,WoodCrate=45)
-RADII = dict(Billboard=3.6,BusStop=2.25,Container=3.4,FoodTruck=3,Forklift=1.9,
+RADII = dict(CashBooth=1.6,CycleRickshaw=1.5,VegMat=1.5,PaanStall=1.3,CementMixer=1.4,
+             Hydrant=.4,Bollard=.24,PostBox=.45,TreeStump=.55,StoneCairn=.5,Billboard=3.6,BusStop=2.25,Container=3.4,FoodTruck=3,Forklift=1.9,
              RoadSign=2.5,MeshFence=1.6,CrashBarrier=1.6,MossyLog=1.6,BullockCart=1.9,
              HighwayLamp=.35,StreetLamp=.4,Grass=.32,Fern=.42,Milestone=.35,
              Bracken=.5,Hibiscus=.7,TrafficLight=.5,WaterPot=.4,Bin=.4)
@@ -118,6 +130,10 @@ def dress(roads, rounds, arrivals, houses, kinds, sizes, front, things, sorts,
                     if junction and town: put('TrafficLight',4)
                     elif town or name=='ring': put('StreetLamp' if region=='Old City' else 'HighwayLamp',4.1)
                     elif region=='Hills': put('Milestone',3.8)
+                if phase in (1,9) and region in DETAIL and not junction:
+                    choices = DETAIL[region].split()
+                    item = choices[(i//8 + side + len(name))%len(choices)]
+                    if not put(item,4.9): put(item,8.6,1.5)
                 if phase==4:
                     choices = STALLS[region].split()
                     item = choices[(i//16+side)%len(choices)]

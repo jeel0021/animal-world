@@ -84,7 +84,7 @@ def inspect():
                 overlaps.append((int(i),int(j)))
     print('Crossing buildings', len(overlaps), [(i,str(kind[i]),j,str(kind[j])) for i,j in overlaps[:16]])
     assert not overlaps
-    print('Buildings', len(houses), 'plants and rocks', data['things'], 'peak', round(float(a.max()),1))
+    print('Buildings', len(houses), 'objects', data['things'], 'peak', round(float(a.max()),1))
     for name, px, pz, radius, tx, tz in data['places']:
         region = (gx-px)**2+(gz-pz)**2 < radius**2
         q = a[region & (a > water)]
@@ -166,8 +166,8 @@ def check_export():
             counts[part] += (gx[part]-px)**2+(gz[part]-pz)**2 <= radius**2
         return counts.max()
     buildings, plants = bound(houses,150), bound(props,85)
-    print(f'{total} bytes, circle upper bounds {buildings} buildings and {plants} plants/rocks')
-    assert plants<=900
+    print(f'{total} bytes, circle upper bounds {buildings} buildings and {plants} objects')
+    assert plants<=900 and (props[:,0]<data['sorts'].index('StoneLion')).sum()<=24000
     assert len(data['places'])==21
     pins = [[name,*map(round,pixels(tx,tz))] for name,_,_,_,tx,tz in data['places']]
     assert dict(metresPerPixel=METRES_PER_PIXEL,places=pins)==json.loads(Path('app/src/places.json').read_text())
@@ -186,6 +186,12 @@ def check_export():
         return np.where(kind=='cricket_ground',np.hypot(dx,dz)-87,gap)
     for name,_,_,_,px,pz in data['places']:
         assert clearance(px,pz).min()>4 and np.hypot(props[:,1]-px,props[:,3]-pz).min()>4,name
+    for node in data['junctions']:
+        outline = np.vstack([np.array(arc).reshape(-1,4)[:,:2] for arc in node['arcs']])
+        # Sample each corner and its approach to the shared centre.
+        samples = np.linspace(node['pos'],outline,25).reshape(-1,2)
+        assert (ground(*samples.T)-node['y']).max()<=.01,node['pos']
+        assert clearance(*outline.T[:,:,None]).min()>.25,node['pos']
     for px,pz,_,r in data['rounds']:
         assert clearance(px,pz).min()>r,(px,pz)
     for road in data['roads']:

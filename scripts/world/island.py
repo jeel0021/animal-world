@@ -552,6 +552,11 @@ for road in roads:
             if not claim(mx,mz,w,dep,angle): continue
             put(name,x,z,angle,force=True)
             last = pos+w/2
+# Leave the original practice area and the approach to the ramp clear.
+# The stalls and trees on the southern extension sit 9 to 11 m off axis.
+for side in (-1,1):
+    for z in range(82,148,9):
+        put('shop_house',40+13*side,z,-side*math.pi/2,force=True)
 print('Frontage houses', len(houses)-city_start)
 reservations = taken.copy()
 # Repeat compact blocks with a narrow passage between their gables.
@@ -561,24 +566,65 @@ for row, z in enumerate(range(-224, 195, 30)):
     for col, left in enumerate(range(-191+row%2*21, 245, 50)):
         # Paired terraces share a six-metre pedestrian lane. Keep the
         # square, bazaar, patrol loop and hand-built shops reserved.
-        for yaw, front in ((0, z-3), (math.pi, z+3)):
+        # Each pedestrian lane bends around a court, independent of the next row.
+        bend = 3.4*math.sin(left/47+row*.7)
+        slope_angle = -math.atan(.072*math.cos(left/47+row*.7))
+        for yaw, front in ((slope_angle, z+bend-3.5), (math.pi+slope_angle, z+bend+3.5)):
             x = left
             # Shorter east-side rows open a forecourt around the mahal.
             count = 3 if left>62 else 4
             for slot in range(count):
                 kind = 'shop_house' if left>62 and abs(z)<85 else MIX[(row+col+slot)%len(MIX)]
                 w,dep,_ = SIZE[kind]
-                mx,mz = x+w/2, front-math.cos(yaw)*dep/2
+                door_z = front-(x+w/2-left)*math.tan(slope_angle)
+                mx,mz = x+w/2-math.sin(yaw)*dep/2, door_z-math.cos(yaw)*dep/2
                 if (math.hypot(mx-ox,mz-oz)<WALL_RADIUS-17 and
                     not (-78<mx<80 and -133<mz<76) and
                     abs(mx-40)>19 and abs(mz+20)>16 and
                     claim(mx,mz,w,dep,yaw)):
-                    put(kind,mx,front,yaw,force=True)
+                    put(kind,x+w/2,door_z,yaw,force=True)
                 x += w+.6
         if math.hypot(left+37-ox,z-oz)<WALL_RADIUS-15:
             courts.append((left+37,z))
 print('Old City houses', len(houses)-city_start)
 reservations = taken
+def terraces():
+    # Reserve the actual street line before infill consumes corner sites.
+    # Keep full depth behind each shop and the same door setback on bends.
+    placed = 0
+    for q in roads:
+        line = q['p']
+        if not q['name'].startswith(('city_', 'west_east', 'industry_', 'ring','farm_','port_')): continue
+        for side in (-1,1):
+            for i in range(4,len(line)-4,3):
+                if q['bridge'][i] or q['block'][i] or i in q['cuts']: continue
+                px,pz = line[i]
+                j,k = round((pz-Z0)/STEP), round((px-X0)/STEP)
+                zone = district(q['name'],PX[j,k],PZ[j,k])
+                if zone=='City': name = ('office','city_shops','tower_round','city_shops')[i%4]
+                elif zone=='Industry': name = ('warehouse','blue_shed','factory')[i//3%3]
+                elif zone=='Farms' and hamlet[j,k]>.34: name='village_house'
+                elif zone=='Port': name='warehouse'
+                else: continue
+                tx,tz = line[i+1]-line[i-1]
+                yaw = math.atan2(-tz*side,tx*side)
+                face = np.array([math.sin(yaw),math.cos(yaw)])
+                w,d_,_ = SIZE[name]
+                door = line[i]-face*(q['wide']/2+6.6)
+                mx,mz = door-face*d_/2
+                row,col = round((mz-Z0)/STEP),round((mx-X0)/STEP)
+                if not area[zone.lower()][row,col] or d[row,col]<14 or h[row,col]<SEA+1: continue
+                if not claim(mx,mz,w+2,d_+1,yaw): continue
+                if any(np.linalg.norm(door-node['pos'])<w/2+19 for node in junctions): continue
+                a,b = gx[row-8:row+9,col-8:col+9]-mx,gz[row-8:row+9,col-8:col+9]-mz
+                pad = (abs(a*face[1]-b*face[0])<w/2+3)&(abs(a*face[0]+b*face[1])<d_/2+3)
+                if any_road[row-8:row+9,col-8:col+9][pad].min()<2: continue
+                put(name,*door,yaw,force=True)
+                placed+=1
+    print('Street-facing plots',placed)
+# Quayside crane bases take priority over warehouses.
+for z in (505,560,612): claim(*W(107.5,z),16,15,-math.pi/2,False)
+terraces()
 for x, y, rad, style in VILLAGES:
     want = int((rad*METRES_PER_PIXEL)**2*math.pi/210)
     names = {'village': ['village_house','village_house','village_hut','farm_barn'],
@@ -596,9 +642,9 @@ for x, y, rad, style in VILLAGES:
                 done += put('beach_cafe' if style=='beach' and not done else str(rnd.choice(names)), vx+c*u-t*side*4, vz-t*u-c*side*4, turn+(0 if side==1 else math.pi))
         if done >= want: break
 for kind, spots in dict(plant_block=[(712, 876), (738, 878)], grey_hall=[(700, 962), (752, 1030), (795, 1022)], pipe_yard=[(775, 945), (756, 905), (800, 968)], tower_spire=[(741, 550)], tower_slant=[(686, 575), (714, 584)], tower_fins=[(790, 558), (779, 592), (641, 610)], tower_slab=[(646, 718), (640, 574)], office_wing=[(742, 604), (690, 812)], civic_hall=[(724, 655)],
-        tower_glass=[(714, 552), (804, 588)], tower_round=[(775, 640), (672, 640)], tower_flats=[(684, 712), (806, 640), (684, 772), (806, 716)], office_small=[(800, 622), (816, 630), (660, 770), (655, 796), (672, 545), (766, 530), (690, 640), (650, 640), (700, 612)],
+        tower_glass=[(714, 552), (804, 588)], tower_round=[(775, 640), (672, 640)], tower_flats=[(684, 712), (806, 640), (806, 716)], office_small=[(800, 622), (816, 630), (660, 770), (655, 796), (672, 545), (766, 530), (690, 640), (650, 640), (700, 612)],
         plant_tower=[(762, 880), (806, 857), (744, 872), (790, 940)], keeper_house=[(842, 1398)], air_cargo=[(530, 903)], air_service=[(448, 908), (393, 943), (597, 942), (378, 1078), (418, 1085), (502, 856)],
-        office=[(742, 588), (640, 573), (670, 545), (766, 530), (806, 612), (640, 775), (648, 812), (686, 822), (640, 655)],
+        office=[(742, 588), (640, 573), (670, 545), (766, 530), (806, 612), (640, 775), (648, 812), (640, 655)],
         mall=[(760, 652)], city_shops=[(690, 612), (712, 612), (752, 612), (770, 612), (810, 655), (650, 742), (682, 744), (690, 688), (800, 688), (650, 692), (632, 692), (725, 826), (745, 826)], factory=[(705, 885), (728, 890), (760, 888), (712, 940), (800, 890), (765, 930)], blue_shed=[(755, 958), (782, 962), (712, 980), (770, 1000), (800, 1000), (838, 890)], storage_tank=[(812, 930), (824, 930), (836, 930), (812, 945), (824, 945)],
         chimney=[(782, 915), (795, 960)], control_tower=[(566, 938)], lighthouse=[(857, 1385)], hill_lodge=[(505, 292), (560, 262), (640, 240), (590, 145)], watch_hut=[(300, 330), (200, 400), (420, 400), (330, 460), (240, 300)], hideout=[(870, 1395)]).items():
     for x, y in spots:
@@ -611,7 +657,7 @@ claim(cx, cz, 215, 215, 0, False)   # the stadium keeps its place
 def fill(name, tries, names, road, turn=True):
     """More buildings between the roads of a region, facing the nearest road."""
     where = np.argwhere(area[name] & (any_road > road) & (any_road < 90)); gz_r, gx_r = np.gradient(any_road, STEP); names = names.split()
-    for _ in range(tries): j, i = where[rnd.integers(len(where))]; put(names[rnd.integers(len(names))], gx[j, i], gz[j, i], round(math.atan2(-gx_r[j, i], -gz_r[j, i])/(math.pi/2))*math.pi/2, road=road)
+    for _ in range(tries): j, i = where[rnd.integers(len(where))]; put(names[rnd.integers(len(names))], gx[j, i], gz[j, i], math.atan2(-gx_r[j,i],-gz_r[j,i]), road=road)
 # Real tower blocks occupy the broad plots north of the cross street.
 for px in range(638,821,21):
     for pz in range(538,667,17):
@@ -633,7 +679,7 @@ city = area['city'] & ~old
 pitch = np.hypot(PX-748,PZ-742)*METRES_PER_PIXEL
 s[city] = S['concrete']
 s[city & (any_road<16)] = S['paving']
-s[city & (((any_road>4)&(any_road<11)) | (pitch<100) |
+s[city & (((any_road>7)&(any_road<11)&(ripple>.12)) | (pitch<100) |
           ((any_road>64)&(g>r+16)&(ripple>.1)))] = S['grass']
 # Keep the two original foundation strips, including the entrance apron.
 # The rest of the ring sits on the already level cricket platform.
@@ -892,6 +938,20 @@ things = [item for i,item in enumerate(things) if not (i%5==0 and item[0]<8 and
           reserve[round((item[3]-Z0)/STEP),round((item[1]-X0)/STEP)])]
 dress(roads, [(*node['pos'],max(node['radius'],8)) for node in junctions], [p[-2:] for p in PLACES],
       houses,kinds,SIZE,FRONT,things,sorts,height,gx,gz,s,np.where(lake,LAKE,SEA),(fx,fz))
+# Save space first on undergrowth away from streets. Keep all the
+# crowns in the reserve, coastal rock silhouettes and garden plantings.
+leaves = {N[k] for k in ('Banana','Bracken','Fern','Hibiscus','Grass')}
+candidates = []
+for index,(k,x,_,z,*_) in enumerate(things):
+    j,i = round((z-Z0)/STEP),round((x-X0)/STEP)
+    if any_road[j,i]<16 or gardens[j,i] or fort[j,i]<120: continue
+    if k in leaves or (k<8 and not J[j,i] and not reserve[j,i] and green[j,i]):
+        candidates.append((index,1 if k in leaves else .24))
+plants = sum(t[0]<N['StoneLion'] for t in things)
+if plants>24000:
+    ids,weights = np.array(candidates).T
+    drop = set(rnd.choice(ids,plants-24000,replace=False,p=weights/weights.sum()))
+    things = [item for i,item in enumerate(things) if i not in drop]
 by_name = {q['name']: q for q in roads}
 for node in junctions:
     node['arcs'] = outline(node,by_name)
@@ -958,4 +1018,4 @@ for k,x,y,z,yaw in houses:
 raw = b''.join(b'\0'+row.tobytes() for row in big); chunk = lambda n, c: len(c).to_bytes(4, 'big')+n+c+zlib.crc32(n+c).to_bytes(4, 'big')
 (ROOT/'tmp/island.png').write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR', big.shape[1].to_bytes(4, 'big')+big.shape[0].to_bytes(4, 'big')+b'\x08\x02\0\0\0')+chunk(b'IDAT', zlib.compress(raw, 6))+chunk(b'IEND', b''))
 from collections import Counter
-print('ISLAND', f'{land.sum()*STEP*STEP*1e-6:.2f} km2 land, height {h.min():.0f} to {h.max():.0f} m,', len(T), 'plants and rocks,', len(H), 'buildings,', f"{sum(len(q['p']) for q in roads)*GAP/1000:.1f} km road"); print(Counter(sorts[int(t[0])] for t in things)); print(Counter(kinds[int(k)] for k in H[:, 0])); print({q['name']: (round(float(q['y'].min())), round(float(q['y'].max())), round(float(np.abs(np.diff(q['y'])).max()/GAP), 2), int(q['bridge'].sum())) for q in roads})
+print('ISLAND', f'{land.sum()*STEP*STEP*1e-6:.2f} km2 land, height {h.min():.0f} to {h.max():.0f} m,', len(T), 'objects including', sum(t[0]<N['StoneLion'] for t in things), 'plants and rocks,', len(H), 'buildings,', f"{sum(len(q['p']) for q in roads)*GAP/1000:.1f} km road"); print(Counter(sorts[int(t[0])] for t in things)); print(Counter(kinds[int(k)] for k in H[:, 0])); print({q['name']: (round(float(q['y'].min())), round(float(q['y'].max())), round(float(np.abs(np.diff(q['y'])).max()/GAP), 2), int(q['bridge'].sum())) for q in roads})

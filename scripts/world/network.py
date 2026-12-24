@@ -118,7 +118,8 @@ def tie(roads,rounds):
     for pos,links in nodes:
         radius=next((r for p,r in rounds if np.linalg.norm(world(p)-pos)<23),0)
         if len(links)==1: radius=9
-        extent=max(radius+4,14)
+        # A wide ring road needs one more chord for the 6 m fillet.
+        extent=max(radius+4,18 if "ring" in links and not radius else 14)
         endpoints=[]
         group=[]
         for n in sorted(links):
@@ -177,10 +178,8 @@ def outline(node,roads):
             # Centre lies on both offset lines. Tangency leaves each
             # road edge exactly parallel to its approach at the seam.
             r=4 if min(w,v)<=3 else 6
-            while r>=2:
-                l,h=np.linalg.solve(np.array([t,u]).T,a+n*r-b+m*r)
-                if min(l,-h)>=0: break
-                r-=.25
+            l,h=np.linalg.solve(np.array([t,u]).T,a+n*r-b+m*r)
+            assert min(l,-h)>=0, ('short approach',pos,r)
             centre=a+n*r-l*t
             theta=np.arctan2(-n[1],-n[0])
             angles=np.linspace(theta,theta-np.arccos(np.clip(-t@u,-1,1)),10)
@@ -192,6 +191,28 @@ def outline(node,roads):
             points.extend((1-f)**3*a+3*(1-f)**2*f*(a-k*t)+3*(1-f)*f**2*(b-k*u)+f**3*b)
         points.append(b)
         points=np.array(points)
+        if node['radius']>=12:
+            # Flare the inside of each slip around the raised island.
+            # Subdivide long tangents so their chords clear the island too.
+            start,end=[np.arctan2(z,x) for x,z in (a-pos,b-pos)]
+            sweep=(end-start)%(2*np.pi)
+            if sweep>np.pi*.66:
+                # The back of a three-way roundabout or a two-arm elbow
+                # must follow the long sector instead of cutting across it.
+                theta=np.linspace(start+.18,end if end>start else end+2*np.pi,40,endpoint=False)
+                theta=theta[theta<start+sweep-.18]
+                rim=pos+(node['radius']*.4+6)*np.stack((np.cos(theta),np.sin(theta)),1)
+                points=np.vstack((a,a-3*t,rim,b-3*u,b))
+                for _ in range(5):
+                    points[1:-1]=.25*(points[:-2]+2*points[1:-1]+points[2:])
+            run=length(points)
+            samples=np.linspace(0,run[-1],max(16,int(run[-1]/1.25)))
+            delta=np.stack([np.interp(samples,run,col) for col in points.T],1)-pos
+            dist=np.linalg.norm(delta,axis=1)
+            clearance=node['radius']*.4+5.6
+            lift=np.maximum(0,clearance-dist)
+            blend=np.maximum(0,3-abs(dist-clearance))**2/12
+            points=pos+delta*(1+(lift+blend)/dist)[:,None]
         normal=np.gradient(points,axis=0)
         normal=np.stack((normal[:,1],-normal[:,0]),1)
         normal[0],normal[-1]=n,-m

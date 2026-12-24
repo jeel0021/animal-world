@@ -1007,7 +1007,7 @@ func _solids_of(what: String, size: float) -> Array:
 		var post := BoxShape3D.new()
 		post.size = Vector3(TRUNK[what], 5.0, TRUNK[what])
 		out.append([post, Transform3D(Basis.IDENTITY, Vector3(0.0, 2.3, 0.0))])
-	elif what in data.sorts and not ROCKS.has(what) and what != "Boulder" and Things.set_of(what) in ["road", "village", "island_wild", "props"]:
+	elif what in data.sorts and not ROCKS.has(what) and what != "Boulder" and Things.set_of(what) in ["road", "village", "island_wild", "props", "street_old", "street_city", "street_wild"]:
 		var bounds := Things.mesh(what).get_aabb()
 		var box := BoxShape3D.new()
 		var centre := bounds.get_center()

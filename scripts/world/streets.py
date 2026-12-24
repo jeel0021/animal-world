@@ -76,23 +76,62 @@ def views():
         x,z = world((px,pz))
         n = 336
         v,u = np.mgrid[:n,:n]/3-56
-        img = np.full((n,n,3),[144,155,105],dtype='u1')
+        # Use the exported land cover beneath buildings and street furniture.
+        w,h = data['size']
+        ground = np.memmap(root/'ground.bin','u1','r',offset=4*w*h,shape=(h,w))
+        i,j = [np.rint((a-o)/data['step']).astype(int) for a,o in zip((x+u,z+v),data['origin'])]
+        palette = np.array([[144,155,105],[224,201,140],[69,121,69],[133,105,77],
+                            [122,118,108],[106,133,82],[161,145,129],[155,100,73],
+                            [65,66,71],[168,162,153],[184,134,107],[157,146,132],
+                            [182,152,76],[127,151,88],[126,155,88],[82,123,91]],dtype='u1')
+        img = palette[ground[j,i]&127]
+        img[(abs(x+u)<=150)&(abs(z+v)<=150)] = palette[10]
         def box(a,b,angle,w,d,color):
             dx,dz = u-(a-x),v-(b-z)
             c,t = np.cos(angle),np.sin(angle)
             img[(abs(dx*c-dz*t)<=w/2)&(abs(dx*t+dz*c)<=d/2)] = color
-        for road,line in roads:
-            half = road['wide']/2
-            for i in np.flatnonzero(np.linalg.norm(line[:-1]-[x,z],axis=1)<93):
-                a,b = (line[i]+line[i+1])/2
-                dx,dz = line[i+1]-line[i]
-                angle = np.arctan2(dx,dz)
-                town = road['edges'][i]&32
-                if i in road['skip']:
-                    if road['name']=='north_south' and b>=30: half=6
-                    else: town=False
-                box(a,b,angle,2*half+(4.5 if town else 2.1),4.4,[211,193,156])
-                box(a,b,angle,half*2,4.35,[65,66,71])
+        def polygon(points,color):
+            lo,hi = (points-[x,z]+56)*3, n
+            i,j = np.clip(np.floor(lo.min(0)).astype(int),0,hi)
+            k,l = np.clip(np.ceil(lo.max(0)).astype(int)+1,0,hi)
+            if i>=k or j>=l: return
+            a,b = u[j:l,i:k]+x,v[j:l,i:k]+z
+            inside = np.zeros(a.shape,bool)
+            for (x1,z1),(x2,z2) in zip(points,np.roll(points,1,axis=0)):
+                if z1!=z2:
+                    inside ^= ((z1>b)!=(z2>b))&(a<x1+(b-z1)*(x2-x1)/(z2-z1))
+            img[j:l,i:k][inside] = color
+        for shoulder,color in [(True,[211,193,156]),(False,[65,66,71])]:
+            for road,line in roads:
+                tangent = np.gradient(line,axis=0)
+                normal = tangent[:,::-1]*[-1,1]/np.linalg.norm(tangent,axis=1)[:,None]
+                width = np.full(len(line),road['wide']/2)
+                town = np.array(road['edges'])&32
+                if road['name']=='north_south':
+                    width[road['skip']] = 6
+                    town[road['skip']] = line[road['skip'],1]>=30
+                if shoulder:
+                    width += np.where(town,2.25,1.05)
+                left,right = line+width[:,None]*normal,line-width[:,None]*normal
+                for i in np.flatnonzero(np.linalg.norm(line[:-1]-[x,z],axis=1)<93):
+                    if i not in road['cuts']:
+                        polygon(np.array([left[i],left[i+1],right[i+1],right[i]]),color)
+                if shoulder: continue
+                for i,sign in road['marks']:
+                    if np.linalg.norm(line[i]-[x,z])>84: continue
+                    t = tangent[i]/np.linalg.norm(tangent[i])*sign
+                    angle = np.arctan2(*t)
+                    for shift in np.arange(-width[i]+.6,width[i],.85):
+                        box(*(line[i]+t*1.45+normal[i]*shift),angle,.42,2,[243,237,210])
+                    box(*(line[i]+t*3),angle,width[i]*2,.3,[243,237,210])
+            for node in data['junctions']:
+                a,b = node['pos']
+                if np.hypot(a-x,b-z)>110: continue
+                arc = np.vstack([np.array(row).reshape(-1,4) for row in node['arcs']])
+                offset = (2.25 if node['town'] else 1.05) if shoulder else 0
+                polygon(arc[:,:2]+arc[:,2:]*offset,color)
+                if not shoulder and node['radius']>=12:
+                    img[(u+x-a)**2+(v+z-b)**2<(.4*node['radius'])**2] = [72,122,47]
         for k,a,_,b,angle in houses:
             name = data['kinds'][int(k)]
             if np.hypot(a-x,b-z)>100 or name=='cricket_ground': continue

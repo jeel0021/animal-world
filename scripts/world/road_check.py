@@ -1,14 +1,15 @@
-"""Audit exported road geometry. Run relief.py for terrain and building pads too."""
+"""Audit exported road geometry. Also runs the terrain and building checks in relief.py."""
 from itertools import combinations
 import numpy as np
-from network import LINKS, length, radii, radius
-from streets import data,roads,houses
+from network import length, radii, radius
+from streets import data,roads
 
 def check():
     issues=[]
     def require(ok,*error):
         if not ok: issues.append(error)
     paths={r['name']:np.array(r['line']).reshape(-1,5)[:,:3] for r,_ in roads}
+    widths={r['name']:r['wide'] for r,_ in roads}
     links=set()
     angles=[]
     grades=[]
@@ -21,12 +22,23 @@ def check():
         a=polygon
         b=np.roll(a,1,axis=0)
         def cross(x,y): return x[...,0]*y[...,1]-x[...,1]*y[...,0]
+        if node['radius']>=12:
+            edge=b-a
+            t=np.clip(((centre-a)*edge).sum(1)/(edge*edge).sum(1),0,1)
+            gap=min(np.linalg.norm(a+t[:,None]*edge-centre,axis=1))-node['radius']*.4
+            require(gap>=5,'narrow roundabout',centre,gap)
         side=cross(b-a,a[:,None]-a)
         hit=side*np.roll(side,1,axis=0)<-1e-7
         require(not (hit&hit.T).any(),'crossed corner',centre)
         for name,i,sign in node['arms']:
             p=paths[name]
             require(abs(p[i,1]-node['y'])<.001,'step',name,i)
+            # Each trimmed ribbon must meet both ends of its kerb opening.
+            t=(p[i+1]-p[i-1])[[0,2]]
+            offset=np.array([-t[1],t[0]])*widths[name]/(2*np.linalg.norm(t))
+            for edge in (-offset,offset):
+                miss=np.linalg.norm(polygon-p[i,[0,2]]-edge,axis=1).min()
+                require(miss<.005,'gap at mouth',name,i,miss)
             j=np.linalg.norm(p[:,[0,2]]-centre,axis=1).argmin()
             if name=='ring' and j in (0,len(p)-1):
                 direct=p[1]-p[-2]
