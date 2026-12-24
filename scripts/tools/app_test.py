@@ -73,10 +73,12 @@ def during(*gesture):
 
 def watch(act, rest=0):
     """Do something, wait, and return every state the game reported meanwhile."""
-    before = len(re.findall(r"JungleCity: state ", log("JungleCity")))
+    before = log("JungleCity").rstrip().rpartition("\n")[2]   # the phone drops old lines, so counting them is not safe
     act()
     time.sleep(rest)
-    return [json.loads(x) for x in re.findall(r"JungleCity: state (\{.*\})", log("JungleCity"))[before:]]
+    text = log("JungleCity")
+    seen = [json.loads(x) for x in re.findall(r"JungleCity: state (\{.*\})", text.partition(before)[2] if before and before in text else text)]
+    return seen or [state()]
 
 def clips(seen, who=None):
     return {q["clip"] if who is None else q["others"][who] for q in seen}
@@ -95,7 +97,7 @@ def launch(name, **want):
         if not run(*ADB, "shell", "pidof", "com.multicodegenius.junglecity").stdout.strip():
             break
         time.sleep(.5)
-    time.sleep(.5); run(*ADB, "logcat", "-c")   # the app is gone, so nothing old can be read as new
+    time.sleep(.5); run(*ADB, "logcat", "-G", "8M"); run(*ADB, "logcat", "-c")   # the app is gone, so nothing old can be read as new
     start = time.time()
     run(DEVICE, "open", "com.multicodegenius.junglecity", "--relaunch", "--no-snapshot",
         "--launch-args", "--ez", "--launch-args", "jc_probe", "--launch-args", "true")
@@ -562,7 +564,10 @@ else:
 for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
     print("--", part)
     if part not in ("missions", "shops", "signals", "climb", "loads"):
-        parts[part]()
+        try:
+            parts[part]()
+        except Exception as error:   # one broken part must not hide the parts after it
+            check(part + " runs to its end", False, repr(error)[:200])
         continue
     def expired(*_):
         raise TimeoutError(part)
