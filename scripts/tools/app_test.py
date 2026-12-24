@@ -121,6 +121,7 @@ def move():
     check("run and sprint together", "sprint" in {q["clip"] for q in seen}, str({q["clip"] for q in seen})); let_go("both fingers let go")
     seen = during("tap", *stick, *spot("Jump"), "--hold-ms", "1200")
     check("run and jump together", {"run", "jump_start"} <= {q["clip"] for q in seen}, str({q["clip"] for q in seen})); let_go("nothing sticks after jump")
+    tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # out in the open: a policeman in reach would hit back
     seen = during("tap", *spot("Attack"), *free, "--hold-ms", "300")
     check("attack", "punch" in {q["clip"] for q in seen}); expect("attack ends", clip="idle")
     tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)
@@ -208,7 +209,10 @@ def heroes():
 def powers():
     for name, title, *clip in (("Bear", "Slam", "slam"), ("Tigress", "Pounce", "pounce"), ("Doe", "Leap", "leap_high"), ("Stag", "Charge", "charge")):   # every animal has its own special move
         tap("Phone"); tap("Hero"); tap(name); tap(f"Play as {name}"); tap("Phone"); tap("Practice"); tap("Close"); expect("practice", screen="play", foe=True)
-        before = state()["at"]; seen = watch(lambda: tap(title), 2.5); check(f"{name} can {title}", clip[0] in clips(seen), str(sorted(clips(seen)))); shot(title)
+        before = state()["at"]; seen = watch(lambda: tap(title), 2.5)
+        if clip[0] not in clips(seen) and clips(seen) & {"fall_back", "fall_front", "get_up", "hit_heavy"}:   # the practice bear was faster, once more
+            tap("Phone"); tap("Practice"); tap("Close"); before = state()["at"]; seen = watch(lambda: tap(title), 2.5)
+        check(f"{name} can {title}", clip[0] in clips(seen), str(sorted(clips(seen)))); shot(title)
         if title in ("Slam", "Pounce", "Charge"):
             check(f"{title} hits somebody", bool((clips(seen, 0) | clips(seen, 1)) & {"hit_front", "hit_back", "hit_heavy", "fall_back", "fall_front"}), str(clips(seen, 0) | clips(seen, 1)))
         if title == "Leap":
