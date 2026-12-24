@@ -207,4 +207,4 @@ def save(name, folder):
         i = out/f'{t}.webp.import'
         if not i.exists(): i.write_text(IMPORT)
     (out/f'{name}.tres').write_text(TRES.format(folder, name)+('transparency = 2\nalpha_scissor_threshold = 0.45\ncull_mode = 2\n' if ATLAS.alpha else ''))   # the same settings as a hero, so the phone prepares no new shader
-    bpy.ops.export_scene.gltf(filepath=str(out/f'{name}.glb'), export_format='GLB', export_yup=True, export_image_format='NONE', export_animations=False); print('BUILT', name, 'triangles', tris)
+    bpy.ops.export_scene.gltf(filepath=str(out/f'{name}.glb'), export_format='GLB', export_yup=True, export_image_format='NONE', export_animations=False, export_vertex_color='ACTIVE' if folder in ('nature', 'wild') else 'MATERIAL'); print('BUILT', name, 'triangles', tris)

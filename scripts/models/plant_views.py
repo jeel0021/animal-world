@@ -12,8 +12,10 @@ s = bpy.context.scene; s.render.engine = 'BLENDER_EEVEE'; s.render.resolution_x 
 w = bpy.data.worlds.new('sky'); s.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (.45, .62, .80, 1); w.node_tree.nodes['Background'].inputs[1].default_value = .75
 sun = bpy.data.objects.new('sun', bpy.data.lights.new('sun', 'SUN')); sun.data.energy = 3.2; sun.rotation_euler = (.75, .2, .6); s.collection.objects.link(sun)
 cam = bpy.data.objects.new('cam', bpy.data.cameras.new('cam')); s.collection.objects.link(cam); s.camera = cam
+paint = bpy.data.materials.new('paint'); paint.use_nodes = True; t = paint.node_tree; b = t.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .95; i = t.nodes.new('ShaderNodeTexImage'); i.image = bpy.data.images.load(str(Path(glb).resolve().with_suffix('.webp'))); t.links.new(i.outputs[0], b.inputs['Base Color'])
+cut = t.nodes.new('ShaderNodeMath'); cut.operation = 'GREATER_THAN'; cut.inputs[1].default_value = .45; t.links.new(i.outputs[1], cut.inputs[0]); t.links.new(cut.outputs[0], b.inputs['Alpha'])
 things = [o for o in s.objects if o.type == 'MESH' and '-col' not in o.name]
-for o in things: o.hide_render = True
+for o in things: o.hide_render = True; o.data.materials.clear(); o.data.materials.append(paint)
 for o in things:
     if only and o.name not in only: continue
     o.hide_render = False; o.location = (0, 0, 0); box = [V(c) for c in o.bound_box]; bpy.context.view_layer.update(); box = [o.matrix_world @ c for c in box]
