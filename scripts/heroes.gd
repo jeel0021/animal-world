@@ -14,7 +14,7 @@ const OUTFITS := {
 	"TigerKurta": "Male",
 	"TigressJacket": "Female",
 }
-## Townspeople. They have their own joints and borrow the clips of the body size whose hips stand as high.
+## Townspeople. Each uses the joints and clips of its listed size.
 const PEOPLE := {
 	"Rhino": "Bear",
 	"Peahen": "Female",
@@ -27,6 +27,12 @@ const PEOPLE := {
 	"Lion": "Male",
 	"Lioness": "Female",
 	"Wolf": "Male",
+}
+const COLOURS := {
+	"Fox_1": "Fox", "Fox_2": "Fox",
+	"Goat_1": "Goat", "Goat_2": "Goat",
+	"Langur_1": "Langur", "Langur_2": "Langur",
+	"Buffalo_1": "Buffalo", "Buffalo_2": "Buffalo",
 }
 const LOOPS := ["idle", "walk", "run", "sprint", "drive_bike", "drive_auto", "drive_car", "sit_passenger", "talk", "block", "scared", "run_scared", "hands_up",
 	"fight_idle", "fight_forward", "fight_back", "fight_left", "fight_right", "phone", "clap", "sit_bench", "sweep", "sell",
@@ -47,11 +53,11 @@ static var _motion: Dictionary = {}
 
 ## Body size of a hero, an outfit or a townsperson. Empty when there is no such model.
 static func size_of(who: String) -> String:
-	return HEROES.get(who, OUTFITS.get(who, PEOPLE.get(who, "")))
+	return HEROES.get(who, OUTFITS.get(who, PEOPLE.get(COLOURS.get(who, who), "")))
 
 
 static func playable(who: String) -> bool:
-	return HEROES.has(who) or OUTFITS.has(who)
+	return size_of(who) != ""
 
 
 static func stride(hero: String, clip: String) -> float:
@@ -59,24 +65,42 @@ static func stride(hero: String, clip: String) -> float:
 
 
 ## Returns the hero scene with its material and an AnimationPlayer child named "Motion".
-static func create(hero: String) -> Node3D:
-	var path := "res://assets/%s/%s" % ["heroes" if HEROES.has(hero) else "outfits" if OUTFITS.has(hero) else "people", hero]
-	var node := (load(path + ".glb") as PackedScene).instantiate() as Node3D
+static func create(hero: String, street := false) -> Node3D:
+	var model: String = COLOURS.get(hero, hero)
+	var path := "res://assets/%s/%s" % ["heroes" if HEROES.has(hero) else "outfits" if OUTFITS.has(hero) else "people", model]
+	var suffix := "Street" if street and PEOPLE.has(model) and ResourceLoader.exists(path + "Street.glb") else ""
+	var node := (load(path + suffix + ".glb") as PackedScene).instantiate() as Node3D
 	var mesh := node.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	mesh.set_surface_override_material(0, load(path + ".tres") as Material)
+	var paint := load(path + ".tres") as StandardMaterial3D
+	if COLOURS.has(hero):
+		paint = paint.duplicate() as StandardMaterial3D
+		paint.albedo_texture = load("res://assets/people/colours/%s.webp" % hero)
+	mesh.set_surface_override_material(0, paint)
 	var player := AnimationPlayer.new()
 	player.name = "Motion"
 	node.add_child(player)
 	player.root_node = NodePath("..")
 	player.add_animation_library("", _library(size_of(hero)))
+	if mesh.get_blend_shape_count() > 0:
+		player.animation_started.connect(_fold_clothing.bind(mesh))
 	return node
+
+
+## Each seated fold is a correction to the clothing only. Shared clips keep driving the joints.
+static func _fold_clothing(clip: StringName, mesh: MeshInstance3D) -> void:
+	if clip == &"bike_cheer":
+		clip = &"drive_bike"
+	for index in mesh.get_blend_shape_count():
+		mesh.set_blend_shape_value(index, 1.0 if mesh.mesh.get_blend_shape_name(index) == clip else 0.0)
 
 
 ## One shared clip library per body size.
 static func _library(size: String) -> AnimationLibrary:
-	if not _motion.has(size):
-		var library := load("res://assets/heroes/motion/HeroMotion_%s.res" % size) as AnimationLibrary
-		for clip in LOOPS:
-			library.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-		_motion[size] = library
-	return _motion[size]
+	var cached := _motion.get(size) as WeakRef
+	if cached != null and cached.get_ref() != null:
+		return cached.get_ref()
+	var library := load("res://assets/heroes/motion/HeroMotion_%s.res" % size) as AnimationLibrary
+	for clip in LOOPS:
+		library.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_motion[size] = weakref(library)
+	return library

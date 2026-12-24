@@ -1,6 +1,6 @@
 # Things we already have
 
-553 objects. Look here first: reuse, turn, recolour or combine these before asking for anything new.
+551 objects. Look here first: reuse, turn, recolour or combine these before asking for anything new.
 Take one in the game with `scripts/things.gd`, `node()` for things that move and `merge()` for things that do not. Place it on the island through the data in `scripts/world/`.
 Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
@@ -668,12 +668,10 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | BiscuitJar | 0.20, 0.36, 0.20 | 260 |
 | Boxes | 0.71, 0.85, 0.50 | 220 |
 | Bucket | 0.33, 0.50, 0.30 | 244 |
-| Cash | 0.41, 0.24, 0.08 | 172 |
 | ChaiGlass | 0.22, 0.30, 0.22 | 140 |
 | Charpoy | 1.42, 0.55, 0.77 | 1212 |
 | ClayPots | 0.90, 0.80, 0.58 | 688 |
 | ClothesLine | 1.33, 0.85, 0.09 | 332 |
-| Coins | 0.21, 0.30, 0.21 | 140 |
 | Cone | 0.43, 0.80, 0.42 | 128 |
 | CricketBat | 0.17, 0.95, 0.11 | 120 |
 | Dish | 0.74, 0.95, 0.50 | 204 |
@@ -866,9 +864,9 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | GapBridge | 7.00, 2.20, 2.00 | 100 |
 | HighWall | 3.00, 2.20, 0.50 | 50 |
 | HoopFire | 5.00, 5.70, 0.80 | 312 |
-| KickRamp | 3.00, 1.20, 5.00 | 132 |
-| LandingRamp | 4.00, 2.50, 12.00 | 132 |
-| LongRamp | 4.00, 2.50, 12.00 | 132 |
+| KickRamp | 3.00, 1.20, 5.00 | 136 |
+| LandingRamp | 4.00, 2.50, 12.00 | 144 |
+| LongRamp | 4.00, 2.50, 12.00 | 144 |
 | LowWall | 3.00, 1.00, 0.35 | 50 |
 | QuarterPipe | 6.00, 3.00, 3.00 | 132 |
 | RailBar | 2.50, 1.00, 0.30 | 140 |

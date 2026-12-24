@@ -26,11 +26,11 @@ SHEETS = {
  'props_tools': [('Wrench', .36, [cut()]), ('CricketBat', .95, [cut(0, 1, .28, 1, .1, .9), turn(.2, .8, 0, .32, .5, 8)]), ('JerryCan', .52, [cut()]), ('OldPhone', .19, [loft()])],
  'props_carry': [('HandCart', .95, hand_cart), ('VegCrate', .62, [loft(0, 1, .35, 1), loft(.02, .98, 0, .37)]), ('Sacks', .8, [loft()]), ('GasCylinder', .9, [turn(0, 1, .2, 1), turn(.08, .92, 0, .05), box(.12, .24, .03, .24, .4, .6), box(.76, .88, .03, .24, .4, .6), turn(.36, .64, .07, .24, .5, 6)])],
  'props_breakable': [('ClayPots', .8, [turn(0, .555, 0, 1, .4), turn(.53, 1, .455, 1, .55)]), ('Boxes', .85, [loft()]), ('WoodCrate', .8, [box(.02, .98, .03, .98, .02, .98)]+[box(a, a+.17, 0, 1, z, z+.2) for a in (0, .83) for z in (0, .8)]), ('BambooFrame', 2.4, [turn(0, .13, 0, 1, .5, 6), turn(.87, 1, 0, 1, .5, 6), tube(.04, (.5, .115), (.05, .115, .5), (.95, .115, .5)), tube(.04, (.5, .565), (.05, .565, .5), (.95, .565, .5))])],
- 'props_pickups': [('Coins', .3, [turn()]), ('Cash', .24, [loft()]), ('ChaiGlass', .3, [turn()]), ('MedicBox', .42, [loft(0, 1, .25, 1, .08, 1), tube(.022, (.5, .03), (.3, .26, .55), (.3, .06, .55), (.36, .03, .55), (.64, .03, .55), (.7, .06, .55), (.7, .26, .55))])]}
+ 'props_pickups': [('ChaiGlass', .3, [turn()]), ('MedicBox', .42, [loft(0, 1, .25, 1, .08, 1), tube(.022, (.5, .03), (.3, .26, .55), (.3, .06, .55), (.36, .03, .55), (.64, .03, .55), (.7, .06, .55), (.7, .26, .55))])]}
 OPEN = {'Barricade', 'FoldingTable', 'BambooFrame', 'Jack', 'Bench', 'Stool', 'HandCart', 'WaterPot', 'ClothesLine', 'PlasticChair', 'Garlands', 'Kettle', 'WoodCrate', 'GasCylinder', 'Charpoy', 'Bucket', 'HandPump', 'PowerPole'}   # the background shows through these
 DEEP = {'WoodCrate', 'HandCart', 'PlasticChair', 'FruitStand', 'Jack', 'Transformer'}   # gaps in these are dark inside
 # the clean patch of the front view that a flat top wears: left, right, top, bottom
-TOPS = dict(ClayPots=(.12, .42, .3, .6), WaterPot=(.2, .8, .2, .45), Bench=(.05, .95, .02, .14), Boxes=(.08, .45, .55, .95), OilDrum=(.12, .5, .3, .5), Coins=(.1, .9, .01, .06), FoldingTable=(.05, .95, .005, .055), PlasticChair=(.15, .85, .56, .62), Charpoy=(.1, .9, .16, .32), HandCart=(.1, .9, .01, .12), WoodCrate=(.12, .88, .02, .15), Sacks=(.12, .42, .06, .24),
+TOPS = dict(ClayPots=(.12, .42, .3, .6), WaterPot=(.2, .8, .2, .45), Bench=(.05, .95, .02, .14), Boxes=(.08, .45, .55, .95), OilDrum=(.12, .5, .3, .5), FoldingTable=(.05, .95, .005, .055), PlasticChair=(.15, .85, .56, .62), Charpoy=(.1, .9, .16, .32), HandCart=(.1, .9, .01, .12), WoodCrate=(.12, .88, .02, .15), Sacks=(.12, .42, .06, .24),
             Scales=(.2, .8, .06, .18), MedicBox=(.1, .9, .62, .92), ToolBox=(.1, .4, .72, .92), VegCrate=(.1, .9, .05, .33), RoofTank=(.15, .85, .42, .56), SignBoard=(.1, .9, .3, .5), GlassTray=(.1, .9, .8, .95), ChaiGlass=(.2, .8, .3, .5), Bin=(.15, .85, .12, .2), Barrier=(.05, .95, .1, .5), AirCooler=(.1, .9, .02, .08), Stool=(.1, .9, .02, .12))
 
 # Supplement the original two-view sheets without changing their silhouettes.
@@ -101,5 +101,5 @@ def street_paint(d,shape,pts,q):
 build_set('Props', 'props', SHEETS, OPEN, DEEP, TOPS,
           repaint=dict.fromkeys(('FoldingTable','BambooFrame','Barricade','MeterBox'),street_paint), supplements=supplements,
           fix_box=lambda n, f, d: ((f[0], f[1]+134, f[2], f[3]), d) if n == 'HandCart' else (f, d),   # the handles stand up in the front view
-          crop_detail=lambda n, k: .5 if n in ('Wrench', 'OldPhone', 'Jack', 'Coins', 'Cash') else .75 if k == 'S' else 1,
+          crop_detail=lambda n, k: .5 if n in ('Wrench', 'OldPhone', 'Jack') else .75 if k == 'S' else 1,
           show='show' in sys.argv)

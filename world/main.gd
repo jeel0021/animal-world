@@ -337,7 +337,7 @@ func _connect_commands() -> void:
 		player.set_character(cname)
 		missions.refresh()
 		save_mgr.set_value("character", cname)
-		commands.say("New clothes" if Heroes.OUTFITS.has(cname) else "Hero: %s" % cname)
+		commands.say("New clothes" if Heroes.OUTFITS.has(cname) or Heroes.COLOURS.has(cname) else "Hero: %s" % cname)
 	)
 
 
@@ -534,5 +534,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif k == KEY_T:
 			_on_toggle_monster()
 		elif k == KEY_C:
-			var heroes: Array = Heroes.HEROES.keys()
-			commands.character_selected.emit(heroes[(heroes.find(player.current_char) + 1) % heroes.size()])
+			var heroes: Array = Heroes.HEROES.keys() + Heroes.PEOPLE.keys()
+			commands.character_selected.emit(heroes[(heroes.find(Heroes.COLOURS.get(player.current_char, player.current_char)) + 1) % heroes.size()])
