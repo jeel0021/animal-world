@@ -31,7 +31,8 @@ const PEOPLE := {
 const LOOPS := ["idle", "walk", "run", "sprint", "drive_bike", "drive_auto", "drive_car", "sit_passenger", "talk", "block", "scared", "run_scared", "hands_up",
 	"fight_idle", "fight_forward", "fight_back", "fight_left", "fight_right", "phone", "clap", "sit_bench", "sweep", "sell",
 	"leap_air", "slide", "balance", "bike_trick_up", "bike_trick_side", "bike_cheer",
-	"carry_box", "repair", "dig", "throw_fish", "dance", "fly_flap", "fly_glide", "charge"]
+	"carry_box", "repair", "dig", "throw_fish", "dance", "fly_flap", "fly_glide", "charge",
+	"eat", "drink_tea", "sit_salon", "repair_engine", "drive_truck", "drive_scooter"]
 ## Ground speed in m/s that each clip covers at normal playback, from scripts/hero/check_motion.py.
 const STRIDE := {
 	"Male": {"walk": 1.53, "run": 3.80, "sprint": 5.27, "run_scared": 4.61, "fight_forward": 1.62, "fight_back": 1.62, "fight_left": 1.62, "fight_right": 1.62, "balance": 0.79, "charge": 3.55},

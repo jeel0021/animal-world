@@ -15,7 +15,7 @@ Each hero is one surface with one material.
 
 `scripts/hero/rig.py` holds one bone layout for every hero, 77 bones: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each hero's spec.
 
-`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 93 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
+`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 105 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
 
 `fit.py` measures a new hero from its pictures, with Tiger or Tigress as the template. You give a few landmark rows and widths, as in `bear()` in `specs.py`.
 
@@ -23,6 +23,10 @@ The tail rests on the centre line. `tail_k` in the spec sets its length, so the 
 
 | Use | Clips |
 |---|---|
+| Shop loops | eat (48), drink_tea (48), sit_salon (48), repair_engine (36) |
+| Shop actions | sit_down and stand_up (24 each), hand_over and take_item (32 each) |
+| Cab steps | cab_up and cab_down (34 each) |
+| Driving loops | drive_truck and drive_scooter (48 each) |
 | Runner | run_start (12), run_stop (14), turn_180 (12) |
 | Work | pick_up (32), put_down (32), take_photo (48), teach (60), salute (36) |
 | Work and dance loops | carry_box (48), repair (36), dig (48), throw_fish (48), dance (48) |
@@ -79,6 +83,8 @@ The Blender source keeps all 24 fps poses. The build exports an intermediate GLB
 The packer removes scale and rest channels. A held pose different from rest needs one key, for example a closed fist. For other channels it removes intermediate keys until the remaining line segments or quaternion arcs meet the error budget. It reloads the saved resource and compares every frame and half frame. The Blender contact check reads those saved tracks back in Godot and applies them to the weighted mesh. See [measurements by clip](motion.md).
 
 ## Playing the new moves
+
+See [shop actions and driver sockets](motion.md#shops-and-larger-vehicles) for prop positions, handoff timing and entry transitions.
 
 - The controller selects `run_start` and `turn_180` after moving the body. The clips supply the pivot and lean. Releasing the stick, walking or starting an action can interrupt either clip immediately.
 - Hold an object while walking with `upper.play(anim_player.get_animation("carry_box"), true)`. Call `upper.stop()` to release it. Use `pick_up` and `put_down` for the whole body. The original `pickup` is a separate clip.
