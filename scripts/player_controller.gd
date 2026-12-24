@@ -44,7 +44,7 @@ func _jump() -> bool:
 	reactions.stop()
 	_air = 1.0
 	velocity.y = JUMP_VEL
-	_play_anim("jump_start", 0.05)
+	_play_anim("jump_run" if _walk.length() > 3.0 else "jump_start", 0.05)
 	sound("jump", -8.0)
 	return true
 

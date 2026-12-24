@@ -161,7 +161,7 @@ func _land(falling: float, speed: float) -> void:
 	elif falling > HARD_LANDING:
 		reactions.crash(-global_basis.z, falling - HARD_LANDING)
 	elif speed == 0.0:
-		reactions.emote("jump_land")
+		reactions.emote("land_hard" if falling > ROLL else "jump_land")
 
 
 func landed_from_climb(speed: Vector3) -> void:
@@ -175,7 +175,7 @@ func _play_movement() -> void:
 	var speed := _walk.length()
 	if not is_on_floor():
 		if velocity.y < -0.5:
-			_play_anim("jump_air")
+			_play_anim("leap_air" if _walk.length() > 3.0 else "jump_air")
 	elif watching != Vector3.ZERO and speed > 0.3 and speed < 2.6:
 		_play_anim(_guarded_step())
 	elif speed > 5.6:

@@ -178,9 +178,7 @@ func hit(from: Vector3, power: float) -> bool:
 func climb(clip: String, time: float) -> void:
 	stop()
 	push = Vector3.ZERO
-	if not body.anim_player.has_animation(clip):  # TEMPORARY until the parkour clips are baked
-		clip = "jump_air"
-	_start(clip, Rank.ACTION, body.anim_player.get_animation(clip).length / time)
+	_start(clip, Rank.ACTION, body.anim_player.get_animation(clip).length / time, 0.06 if clip == "vault" else 0.0)
 	_open_in = time
 	_safe = time
 
@@ -188,7 +186,7 @@ func climb(clip: String, time: float) -> void:
 ## Comes down hard but keeps running.
 func roll(way: Vector3) -> void:
 	stop()
-	_start("land_roll" if body.anim_player.has_animation("land_roll") else "dodge", Rank.ACTION, 1.3)
+	_start("land_roll", Rank.ACTION, 1.3)
 	_open_in = 0.45
 	_safe = 0.45
 	push = way * 7.0

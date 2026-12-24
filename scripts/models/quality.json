@@ -429,6 +429,11 @@
   "passed": true,
   "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
+ "SmallLife": {
+  "mark": "faf4752b5117fd9b",
+  "passed": true,
+  "note": "background 0.00%, pulled 1.8%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 7%"
+ },
  "SmallPlane": {
   "mark": "ee8bff230b91c659",
   "passed": true,
