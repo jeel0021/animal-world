@@ -1,6 +1,6 @@
 # Things we already have
 
-551 objects. Look here first: reuse, turn, recolour or combine these before asking for anything new.
+553 objects. Look here first: reuse, turn, recolour or combine these before asking for anything new.
 Take one in the game with `scripts/things.gd`, `node()` for things that move and `merge()` for things that do not. Place it on the island through the data in `scripts/world/`.
 Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
@@ -493,6 +493,12 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 |---|---|---:|
 | Body | 9.01, 5.00, 5.14 | 1382 |
 
+## assets/kirana/Kirana.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 6.00, 3.21, 5.05 | 826 |
+
 ## assets/lake_house/LakeHouse.glb
 
 | Object | Width, height, depth (m) | Triangles |
@@ -739,7 +745,7 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
-| Body | 6.18, 3.30, 4.37 | 870 |
+| Body | 6.18, 3.17, 4.37 | 810 |
 
 ## assets/sea_wall/SeaWall.glb
 
@@ -1023,6 +1029,12 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
 | Body | 4.82, 10.03, 14.00 | 2460 |
+
+## assets/tyre_shop/TyreShop.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 5.00, 3.19, 4.36 | 850 |
 
 ## assets/village_house/VillageHouse.glb
 
