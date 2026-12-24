@@ -24,7 +24,22 @@ void fragment() {
 	if (!FRONT_FACING) NORMAL = -NORMAL;  // both sides of a piece carry the same light
 	vec2 dx = dFdx(UV), dy = dFdy(UV);
 	float wear = 0.08 * sin(UV.y * 5.1) + 0.055 * sin(UV.y * 13.7 + UV.x);
-	if (UV2.y > 31.5) {
+	if (UV2.y > 32.5) {
+		vec3 road = coat(8, UV / 5.0, dx / 5.0, dy / 5.0) * 1.25;
+		if (UV2.y > 34.5) {
+			float median = abs(UV.x);
+			vec3 grass = coat(0, UV / 3.0, dx / 3.0, dy / 3.0);
+			road = mix(road, vec3(0.82,0.74,0.52), line(median, 0.83, 0.09));
+			ALBEDO = mix(road, grass, 1.0 - smoothstep(0.69, 0.76, median));
+		} else {
+			float s = mod(UV.y, 4.0);
+			if (UV2.y > 33.5) s = 4.0 - s;
+			float bars = step(0.35,s)*step(s,2.65)*step(fract(UV.x/0.94),0.54);
+			float stop = line(s,3.43,0.14)*step(0.0,UV.x*(UV2.y>33.5 ? -1.0 : 1.0));
+			ALBEDO = mix(road, vec3(0.84,0.82,0.74), max(bars,stop)*0.87);
+		}
+		ROUGHNESS = 0.86;
+	} else if (UV2.y > 31.5) {
 		float stone = mod(floor(UV.y / 0.85), 2.0);
 		vec3 paint_col = mix(vec3(0.028), vec3(0.95, 0.63, 0.05), stone);
 		ALBEDO = paint_col * (0.58 + coat(10, UV / 2.0, dx / 2.0, dy / 2.0));

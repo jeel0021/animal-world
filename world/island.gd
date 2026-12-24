@@ -537,7 +537,13 @@ func _lay(road: Dictionary) -> void:
 	for i: float in road.bridge:
 		bridge[int(i)] = true
 	var half: float = road.wide / 2.0
-	var lift: float = 0.02 + 0.012 * (data.roads.find(road) % 8)  # crossing roads must not flicker
+	var lift := 0.02
+	var marks := {}
+	for entry: Array in road.marks:
+		marks[int(entry[0]) + mini(0, int(entry[1]))] = int(entry[1])
+	var cuts := {}
+	for index: float in road.cuts:
+		cuts[int(index)] = true
 	var closed: bool = road.name == "ring"
 	var count := line.size()
 	var piece := 90
@@ -555,7 +561,7 @@ func _lay(road: Dictionary) -> void:
 			_court_steps(tool)
 			used = true
 		for i in range(from, mini(from + piece, count - 1)):
-			if skip.has(i) and skip.has(i + 1):
+			if cuts.has(i) or (skip.has(i) and skip.has(i + 1)):
 				continue
 			used = true
 			var ends := []
@@ -570,7 +576,12 @@ func _lay(road: Dictionary) -> void:
 				if i % 8 == 0:
 					_pillar(tool, ends[0][0], ends[0][1], half)
 			else:
-				_strip(tool, ends, [-half, half], [0.0, 0.0], 0.0, half * 2.0)
+				var paint := 0.0
+				if marks.has(i):
+					paint = 33.0 if marks[i] == 1 else 34.0
+				elif closed and line[i].x > 600.0 and line[i].z > -215.0 and line[i].z < 265.0:
+					paint = 35.0
+				_strip(tool, ends, [-half, half], [0.0, 0.0], paint, half * 2.0)
 				_bank(tool, ends, half)
 		if used:
 			var part := _show(tool.commit(), _road)
@@ -596,8 +607,8 @@ func _strip(tool: SurfaceTool, ends: Array, across: Array, up: Array, surface: f
 
 ## Both ends share a cross-section with the next segment. Lower the
 ## kerb to road height at junctions. UV2 tags 16..31 blend to local soil.
-func _bank(tool: SurfaceTool, ends: Array, half: float) -> void:
-	for side in 2:
+func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0) -> void:
+	for side in range(first, 2):
 		var sign_ := -1.0 if side == 0 else 1.0
 		var rows := []
 		var town := false
@@ -678,29 +689,41 @@ func _solid(part: MeshInstance3D) -> void:
 
 
 func _roundabouts() -> void:
-	for r: Array in data.rounds:
-		var middle := Vector3(r[0], float(r[2]) + 0.14, r[1])
-		var out: float = r[3]
-		var tool := SurfaceTool.new()
-		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var lane := out * 0.6
-		for i in 32:
-			var a := TAU * i / 32.0
-			var b := TAU * (i + 1) / 32.0
-			var p := Vector3(cos(a), 0.0, sin(a))
-			var q := Vector3(cos(b), 0.0, sin(b))
-			var turn := out * 0.7
-			var rings := [[out + 2.0, -0.6, BANK, 3.0], [out, 0.0, 0.0, lane / 2.0], [out - lane, 0.0, 0.0, -lane / 2.0], [out - lane, 0.3, STONE, 0.0], [out - lane - 0.4, 0.3, STONE, 0.4], [out - lane - 0.4, 0.25, 5.0, 0.0], [0.0, 0.55, 5.0, out - lane]]
-			for k in rings.size() - 1:
-				var o: Array = rings[k]
-				var n: Array = rings[k + 1]
-				var surface: float = maxf(o[2], n[2]) if k != 1 else 0.0
-				var pts := [[middle + p * o[0] + Vector3.UP * o[1], Vector2(o[3], a * turn)], [middle + q * o[0] + Vector3.UP * o[1], Vector2(o[3], b * turn)], [middle + p * n[0] + Vector3.UP * n[1], Vector2(n[3], a * turn)], [middle + q * n[0] + Vector3.UP * n[1], Vector2(n[3], b * turn)]]
-				for c: int in [0, 2, 1, 1, 2, 3]:
-					_corner(tool, pts[c][0], pts[c][1], Vector2(lane, surface), Vector3.UP if k != 2 else p)
-		var part := _show(tool.commit(), _road)
-		part.visibility_range_end = 1500.0
-		_solid(part)
+	# The roads stop at these mouths. Triangulate the shared asphalt once,
+	# carrying the path and collision around each corner in the same mesh.
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for junction: Dictionary in data.junctions:
+		var h := float(junction.y) + 0.02
+		var polygon := PackedVector2Array()
+		for arc: Array in junction.arcs:
+			var last := []
+			var run := 0.0
+			for i in range(0, arc.size(), 4):
+				var point := Vector3(arc[i], h, arc[i + 1])
+				var normal := Vector3(arc[i + 2], 0, arc[i + 3])
+				polygon.append(Vector2(point.x, point.z))
+				if not last.is_empty():
+					run += point.distance_to(last[0])
+				var end := [point, normal, run, h - 0.7, h - 0.7, false, 682 if junction.town else 390]
+				if not last.is_empty():
+					_bank(tool, [last, end], 0.0, 1)
+				last = end
+		var triangles := Geometry2D.triangulate_polygon(polygon)
+		for index in triangles:
+			var v := polygon[index]
+			_corner(tool, Vector3(v.x, h, v.y), v, Vector2(0, 8), Vector3.UP)
+		if junction.radius >= 12:
+			var centre := Vector3(junction.pos[0], h, junction.pos[1])
+			var r := float(junction.radius) * 0.4
+			for i in 32:
+				var a := Vector3.RIGHT.rotated(Vector3.UP, TAU * i / 32.0)
+				var b := Vector3.RIGHT.rotated(Vector3.UP, TAU * (i + 1) / 32.0)
+				var ends := [[centre, a, i * r * TAU / 32.0], [centre, b, (i + 1) * r * TAU / 32.0]]
+				_strip(tool, ends, [r, r - 0.12], [0.0, 0.25], 32.0, 1.0)
+				_strip(tool, ends, [r - 0.12, 0.0], [0.25, 0.55], 5.0, 1.0)
+	var part := _show(tool.commit(), _road)
+	_solid(part)
 
 
 # ---------- around the player
