@@ -498,9 +498,10 @@ def main():
         crops[f'{name}_f'] = (inf['pic'], max(0, f[0]-pad), max(0, f[1]-pad), min(iw, f[2]+pad), min(ih, f[3]+pad), detail)
         crops[f'{name}_s'] = (inf['pic'], max(0, s_[0]-pad), max(0, s_[1]-pad), min(iw, s_[2]+pad), min(ih, s_[3]+pad), detail)
     A = Atlas(crops, size=2048)
-    import food
+    import food, road_far
     stops = list(food.spec)
-    add_cells(A,[food.crops([name]) for name in stops])
+    roadside = list(road_far.VIEWS)
+    add_cells(A, [food.crops([name]) for name in stops] + [road_far.views(name) for name in roadside])
     M = material('FarHouses', A, metal=.25)
     root = pivot('FarHouses', (0, 0, 0))
     total = 0
@@ -516,7 +517,12 @@ def main():
         print('FOOD',name,shop.m.tris)
         assert shop.m.tris <= 120
         total += shop.m.tris
-    print(f'FAR TOTAL {len(SPECS)+len(stops)} buildings, {total} triangles')
+    for name in roadside:
+        m = road_far.build(name, A)
+        m.build(name, M, root)
+        print('ROADSIDE', name, m.tris)
+        total += m.tris
+    print(f'FAR TOTAL {len(SPECS)+len(stops)+len(roadside)} buildings, {total} triangles')
     save('FarHouses', 'far_houses')
 
 main()

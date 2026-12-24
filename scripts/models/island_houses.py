@@ -2998,11 +2998,6 @@ def mall():
     slab(h, 852, 944, 614, 642, -34, -28, clay, wear(h, 1, 1, 376, 109, 'parking'))
     for x in (412, 550, 688):
         slab(h, x-3, x+3, 661, h.g, -20, -8, band)
-    for a, b in ((165, 269), (829, 933)):
-        slab(h, a, b, 786, 790, -72, -49, clay)
-        for x in (a+5, b-12):
-            slab(h, x, x+7, 789, h.g, -69, -52, plaster)
-        h.solid(a, b, 786, -72, -49)
     # Wings: glass lies back, corner piers, rings and planter bands stand before it.
     for a, b in ((97, 334), (766, 1000)): slab(h, a, b, 322, h.g, 7, 9, plaster, h.front, skip='lrbtu')
     for x, q in ((53, 'r'), (1042, 'l')): slab(h, x, x+1, 322, h.g, 0, 309, plaster, None, h.side, skip='ftub'+q)
