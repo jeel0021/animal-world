@@ -327,6 +327,15 @@ func _strike(targets: Array, power: float) -> void:
 			hold(power)
 
 
+## Check the midline between bodies against solid scenery.
+func clear_to(other: CharacterBody3D) -> bool:
+	var from := body.global_position + Vector3.UP
+	var to := other.global_position + Vector3.UP
+	var ray := PhysicsRayQueryParameters3D.create(from, to, 1)
+	ray.hit_from_inside = true
+	return body.get_world_3d().direct_space_state.intersect_ray(ray).is_empty()
+
+
 ## Bodies on foot within reach, nearest first. facing is the smallest cosine between forward and the target.
 func _targets(reach: float, facing: float, height := 1.0) -> Array:
 	var found := []
@@ -335,7 +344,8 @@ func _targets(reach: float, facing: float, height := 1.0) -> Array:
 			continue
 		var gap := other.global_position - body.global_position
 		if gap.length() < reach and absf(gap.y) < height and (-body.global_basis.z).dot(gap.normalized()) >= facing:
-			found.append(other)
+			if clear_to(other):
+				found.append(other)
 	found.sort_custom(func(a, b): return body.global_position.distance_squared_to(a.global_position) < body.global_position.distance_squared_to(b.global_position))
 	return found
 
