@@ -16,7 +16,7 @@ const BANK := 6
 ## kind of building: model, when it is made. The others stand as plain boxes until then.
 const MODELS := [
 	"shop_house", "haveli", "apartment", "sweet_shop", "garage", "tower_glass", "tower_round",
-	"tower_flats", "office", "mall", "city_shops", "warehouse", "village_house", "village_hut",
+	"tower_flats", "office", "mall", "city_shops", "warehouse", "containers", "village_house", "village_hut",
 	"farm_barn", "lake_house", "beach_house", "beach_cafe", "hill_lodge", "watch_hut", "hideout",
 	"step_tower", "mahal", "dome_hall", "red_temple", "round_dome", "fort_tower", "fort_gate", "city_gate", "dam", "stadium",
 	"factory", "blue_shed", "storage_tank", "chimney", "terminal", "hangar", "control_tower",
