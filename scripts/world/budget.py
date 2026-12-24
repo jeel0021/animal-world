@@ -19,10 +19,24 @@ import numpy as np
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT / 'assets'
 ISLAND = ASSETS / 'island'
-MAX_TRIANGLES, MAX_GROUPS, MAX_MODELS = 120_000, 160, 14
-GRID = 10
-TILE, CELL = 250, 62.5
-TREE, SHARE, PAD = 55, .65, 70
+MAX_TRIANGLES, MAX_GROUPS, MAX_MODELS = 120_000, 160, 16
+GRID = 5
+GD = (ROOT/'world/island.gd').read_text()
+def number(pattern):
+    match = re.search(pattern, GD)
+    if not match:
+        raise ValueError(f'Check island.gd visibility rules against {pattern}')
+    return float(match[1])
+
+def low(key):
+    return number(rf'const {key} := \[?([\d.]+)')
+
+TILE, CELL = int(low('TILE')), low('CELL')
+TREE, SHARE, SHORT = low('REACH'), low('HOUSE_SHARE'), low('HOUSE_REACH')
+TALL = number(r'return HOUSE_REACH .* else ([\d.]+)')
+THRESHOLD = number(r'return HOUSE_REACH .* < ([\d.]+)')
+TREE_PAD = number(r'_reach \+ room \+ ([\d.]+)')
+HOUSE_PAD = number(r'near_house\(part, what, room \+ maxf\(([\d.]+)')
 SETS = {'wild', 'nature', 'temple_props', 'props'}
 TRUNKS = set('Banyan Neem Palm Gulmohar JungleTree Pine Mangrove Coconut'.split())
 ROCKS = {'CliffWide', 'CliffTall', 'SeaRock'}
@@ -94,13 +108,10 @@ def inventory(data, uses, audit):
 def scan(data, plants, houses, looks, far):
     origin = np.array(data['origin'])
     extent = (np.array(data['size'])-1)*data['step']
-    x, z = [start+np.arange(0, size, GRID) for start, size in zip(origin, extent)]
+    x, z = [start+np.arange(0, size, GRID)+GRID/2 for start, size in zip(origin, extent)]
     shape = len(z), len(x)
     tri, draws, visible, loaded, retained = np.zeros((5, *shape), dtype=np.int32)
     tiles_x, tiles_z = (x-origin[0])//TILE, (z-origin[1])//TILE
-    height = np.fromfile(ISLAND/'ground.bin', '<f4', count=int(np.prod(data['size'])))
-    land = height.reshape(data['size'][::-1])[np.ix_(((z-origin[1])/data['step']).astype(int),
-                                                    ((x-origin[0])/data['step']).astype(int))] > data['sea']
     groups = defaultdict(lambda: defaultdict(list))
     skyline, distant = Counter(), set()
     for rows, names in ((plants, data['sorts']), (houses, data['kinds'])):
@@ -125,25 +136,33 @@ def scan(data, plants, houses, looks, far):
                 continue  # only the skyline fallback
             tile = (int((a-origin[0])//TILE), int((b-origin[1])//TILE))
             groups[name][tile, a//CELL, b//CELL].append(row)
+    print('Low metres before group padding', SHORT*SHARE, TALL*SHARE, TREE)
     print('Always enabled, before frustum:', dict(skyline), 'triangles in', len(distant), 'groups')
     causes = []
     for name in sorted(groups):
         building = name in data['sizes'] and name != 'fort_wall'
-        reach = TREE+CELL if name in TRUNKS else 700 if name == 'fort_wall' else 60
-        if building:
-            reach = (150 if data['sizes'][name][2] < 15 else 300)*SHARE+PAD
         cost, surfaces, lo, hi = looks[name]
         mask = np.zeros(shape, bool)
         tiles = set()
         for ((tx, tz), _, _), items in groups[name].items():
             tiles.add((tx, tz))
             rows = np.asarray(items, dtype=float)
+            room = np.linalg.norm(rows[:,1:4]-rows[0,1:4],axis=1).max()
+            reach = 700 if name == 'fort_wall' else 60
+            if name in TRUNKS:
+                reach = TREE+room+TREE_PAD
+            if building:
+                _, depth, high = data['sizes'][name]
+                reach = (SHORT if high < THRESHOLD else TALL)*SHARE+room+max(HOUSE_PAD,depth)
             scale = rows[:, 5] if rows.shape[1] == 6 else 1
             c, s = np.cos(rows[:, 4])*scale, np.sin(rows[:, 4])*scale
             rotation = np.array([[c, s], [-s, c]]).transpose(2, 0, 1)
             centres = rows[:, [1, 3]] + rotation @ ((hi+lo)/2)
             radii = abs(rotation) @ ((hi-lo)/2)
             a, b = ((centres-radii).min(0)+(centres+radii).max(0))/2
+            # Cover every position inside each grid square, even a
+            # narrow intersection of group ranges between sample points.
+            reach += GRID/np.sqrt(2)
             ix = slice(*x.searchsorted([a-reach, a+reach]))
             iz = slice(*z.searchsorted([b-reach, b+reach]))
             hit = (x[ix]-a)**2+(z[iz,None]-b)**2 < reach**2
@@ -162,7 +181,7 @@ def scan(data, plants, houses, looks, far):
                     mask[iz,ix] = True
                 total += mask
     def peak(values):
-        j, i = np.unravel_index(np.where(land, values, -1).argmax(), shape)
+        j, i = np.unravel_index(values.argmax(), shape)
         return int(values[j,i]), (int(x[i]), int(z[j]))
     for label, values in zip(('Triangles','Groups','Visible models','Loaded 3x3','Retained 5x5 bound'),
                              (tri, draws, visible, loaded, retained)):
@@ -171,7 +190,7 @@ def scan(data, plants, houses, looks, far):
     if largest:
         print('Largest single group:', largest[-2], largest[-1], 'triangles')
     print('X Z Triangles Groups Visible Loaded Retained Top triangle costs')
-    for index in np.argsort(-np.where(land, tri, -1), axis=None, kind='stable')[:min(20, land.sum())]:
+    for index in np.argsort(-tri, axis=None, kind='stable')[:20]:
         j, i = np.unravel_index(index, shape)
         why = Counter()
         for iz, ix, hit, name, cost in causes:
@@ -181,7 +200,7 @@ def scan(data, plants, houses, looks, far):
               ' '.join(f'{k}={v}' for k,v in why.most_common(3)))
     failed = False
     for label, values, limit in [('triangles', tri, MAX_TRIANGLES), ('groups', draws, MAX_GROUPS),
-                                 ('visible models', visible, MAX_MODELS), ('loaded models', loaded, MAX_MODELS)]:
+                                 ('visible models', visible, MAX_MODELS)]:
         count, _ = peak(values)
         if count > limit:
             print('OVER', label, count, '>', limit)

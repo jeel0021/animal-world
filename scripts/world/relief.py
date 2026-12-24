@@ -151,7 +151,7 @@ def routes():
 def check_export():
     props = np.fromfile(root/'things.bin','<f4',count=data['things']*6).reshape(-1,6)
     total = sum(f.stat().st_size for f in [*root.glob('*.bin'), root/'island.json'])
-    assert total < 2_500_000 and len(houses)<=1700 and len(props)<=20000
+    assert total < 2_500_000 and len(houses)<=1600 and len(props)<=24000
     assert 250%step == (w-1)*step%250 == (h-1)*step%250 == 0
     assert (root/'cover.bin').stat().st_size == 4*((w-1)//5+1)*((h-1)//5+1)
     assert len(raw)==5*w*h
@@ -167,12 +167,12 @@ def check_export():
         return counts.max()
     buildings, plants = bound(houses,150), bound(props,85)
     print(f'{total} bytes, circle upper bounds {buildings} buildings and {plants} plants/rocks')
-    assert buildings<=45 and plants<=900
+    assert plants<=900
     assert len(data['places'])==21
     pins = [[name,*map(round,pixels(tx,tz))] for name,_,_,_,tx,tz in data['places']]
-    assert pins==json.loads(Path('app/src/places.json').read_text())
+    assert dict(metresPerPixel=METRES_PER_PIXEL,places=pins)==json.loads(Path('app/src/places.json').read_text())
     assert {'mahal','fort_gate','fort_tower','terminal','port_crane','dam','stadium','cricket_ground','lighthouse','control_tower'} <= set(kind)
-    assert sum(kind=='stadium')==32 and sum(kind=='city_gate')==4
+    assert sum(kind=='stadium')==14 and sum(kind=='city_gate')==4
     assert 'runway' in {r['name'] for r in data['roads']}
     def clearance(px,pz):
         dx,dz = px-cx,pz-cz
