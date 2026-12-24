@@ -88,7 +88,12 @@ def shot(name):
 
 def launch(name, **want):
     run(DEVICE, "close", "com.multicodegenius.junglecity")
-    run(*ADB, "logcat", "-c")   # the app is closed, so nothing old can be read as new
+    run(*ADB, "shell", "am", "force-stop", "com.multicodegenius.junglecity")   # close alone may leave it talking
+    for _ in range(20):
+        if not run(*ADB, "shell", "pidof", "com.multicodegenius.junglecity").stdout.strip():
+            break
+        time.sleep(.5)
+    time.sleep(.5); run(*ADB, "logcat", "-c")   # the app is gone, so nothing old can be read as new
     start = time.time()
     run(DEVICE, "open", "com.multicodegenius.junglecity", "--relaunch", "--no-snapshot",
         "--launch-args", "--ez", "--launch-args", "jc_probe", "--launch-args", "true")
@@ -273,7 +278,7 @@ def rate():
 def closing():
     """After a crash the next start says so, and Report opens the share sheet with the reason."""
     run(*ADB, "shell", "am", "crash", "com.multicodegenius.junglecity"); time.sleep(1)
-    launch("opens after a crash"); check("says that it closed", "closed last time" in log("JungleCity")); shot("closed")
+    launch("opens after a crash"); time.sleep(1); check("says that it closed", "closed last time" in log("JungleCity")); shot("closed")
     note = run(*ADB, "shell", "dumpsys", "activity", "exit-info", "com.multicodegenius.junglecity").stdout
     check("notes what the game was doing", "state=empty" not in note.split("ApplicationExitInfo #1")[0], note[:600])
     tap("Phone"); tap("Report"); time.sleep(1.5); shot("report"); run(DEVICE, "back"); time.sleep(.5); expect("back from the share sheet", screen="phone"); tap("Close")
@@ -316,7 +321,7 @@ for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
     print("--", part)
     parts[part]()
 bad = [l for l in log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E", "libc:F").splitlines()
-       if re.search(r"ERROR|FATAL|Exception|Fatal signal", l)]
+       if re.search(r"ERROR|FATAL|Exception|Fatal signal", l) and "shell-induced" not in l]
 check("no errors in log", not bad, "\n".join(bad[:5]))
 print("ALL PASS" if not failed else f"{len(failed)} FAILED: {failed}")
 sys.exit(bool(failed))
