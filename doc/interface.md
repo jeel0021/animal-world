@@ -19,6 +19,7 @@ Colours and sizes live in `theme.js`. Use `round`, `control`, `pill` and `label`
 - Sprint is a tap. It stays on, shown in marigold, until the stick is let go.
 - Guard appears only near other people. Hold it to block, tap it quickly to jump out of the way.
 - Dragging on empty screen in the right 60% turns the camera.
+- The eye button at the top switches between third person and first person. Coming back to third person puts the camera behind the hero. The choice is remembered.
 - Right thumb acts: the main action is the large circle in the corner, the others sit around it.
 - In a vehicle there are three equal pedals side by side: brake, backward, forward. Brake only stops. Backward stops the vehicle first, then drives it backward. No gear lever.
 - The status strip sits at the bottom between the thumbs: one slim glass pill with the hero's face, health as ten slanted stripes and a number, and the name of the place. Stripes turn marigold at 30% or less. Speed stands inside it in a vehicle. Rocket heat and the health of a hurt rival stand above it. The camera keeps the vehicle clear of the strip. Show only real values, never a made-up number. It lives in `status.js`.

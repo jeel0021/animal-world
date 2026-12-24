@@ -50,7 +50,7 @@ Also checked by hand: a 640 × 360 dp screen, and leaving the app while running 
 
 ## Not tested
 
-The current version on a real phone, including whether the crash the author saw is gone, and Realme C21Y.
+Version 0.8 on a real phone. Two crashes were reported for 0.7: a Realme RMX3263 ran out of memory because of an engine leak, which 0.8 avoids, and a Samsung SM-S948B stopped with an engine fault whose cause is not known, because the report was cut off.
 
 ## Removed
 

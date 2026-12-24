@@ -6,7 +6,7 @@ We test the real app on the Android emulator, by touch. Do not open Godot or run
 
 1. Close the emulator. Building beside it fills the Mac's memory, and that eats disk space.
 2. `python3 scripts/tools/build_app.py`. It takes about a minute, and stops itself below 15 GB free. Look in `tmp/build.log` for script errors.
-3. `rm -rf build/hybrid`, then `sh scripts/tools/emulator.sh`. This starts Pixel_8_Pro with the Mac graphics chip and installs the app. Started any other way, it may draw on the CPU and take minutes to load.
+3. `rm -rf build/hybrid`, then `sh scripts/tools/emulator.sh`. This starts Budget_Phone (Android 11, 720 x 1600, 60 Hz, 2 GB) with the Mac graphics chip and installs the app. `RAM=1536` in front gives it less memory. `BIG=1` starts Pixel_8_Pro (Android 17, 120 Hz, 4 GB), then test with `HZ=120`. Started any other way, it may draw on the CPU and take minutes to load.
 4. Open the device in T3 Code with `device_open`, so the author can watch.
 5. `python3 scripts/tools/app_test.py <agent-device path>`. It taps through the whole app, checks the game's live state after each step, and must end in ALL PASS.
 6. Look at `tmp/test_*.png`. The script cannot see a broken pose or an ugly screen.

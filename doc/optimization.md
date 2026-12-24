@@ -16,3 +16,14 @@ Measure first. Compare the same device, resolution, quality, weather and view. R
 - Cull back faces on closed meshes.
 - Low quality has no sun shadow, three night lights and short grass range. Keep those limits.
 - `host/frame_pacing.gd` lowers 3D resolution when FPS drops. Fix the scene before lowering its limits.
+
+## Rules for every phone
+
+These hold for all changes. The game must run on phones with little memory, not only on new ones.
+
+- **Never set `scaling_3d_scale`, and no glow or Environment adjustments together with 3D MSAA.** With MSAA they leak a picture buffer in every frame on Android (Godot 4.7, issue 126228). It used 3.4 GB in two minutes on a Realme C21Y and closed the game. `MainActivity.renderPixels` makes the picture smaller instead, and the screen hardware stretches it for free.
+- Low has no MSAA. Medium and High use MSAA at full scale only.
+- Pictures are limited when they are imported (`process/size_limit`): colour 1024, `_RMA` 512, for bodies 256. The source files stay large. A new model gets the same limits.
+- `scripts/world/budget.py` must pass after every change to the island.
+- Below 2.5 GB of memory, or when Android says memory is short, the island keeps fewer real things (`island.keep_less`).
+- A crash report names the thread that crashed (`CrashNote.java`). Ask for the report from the phone first, then look for a cause.

@@ -239,11 +239,12 @@ def phone():
     expect("still playing", screen="play")
 
 def rate():
-    """Low runs at the full rate of the screen, the emulator has 120 Hz. In the menu it rests."""
+    """Low runs at the full rate of the screen: 60, or HZ=120 in front for the big phone. In the menu it rests."""
+    full = int(os.environ.get("HZ", 60))
     tap("Phone"); tap("Low"); tap("Sun"); tap("Start"); time.sleep(1.5); check("menu rests", state()["fps"] <= 31, str(state()["fps"])); tap("Close"); time.sleep(3)
     for name, act in (("standing", lambda: None), ("running", lambda: during("tap", *stick, *free, "--hold-ms", "5000"))):
         seen = [q["fps"] for q in watch(act, 3 if name == "standing" else 0)][-20:]
-        check(f"120 FPS on Low, {name}", sorted(seen)[len(seen) // 2] >= 114, str(seen)); print("     FPS", min(seen), "to", max(seen))
+        check(f"{full} FPS on Low, {name}", sorted(seen)[len(seen) // 2] >= full * .95, str(seen)); print("     FPS", min(seen), "to", max(seen))
 
 def closing():
     """After a crash the next start says so, and Report opens the share sheet with the reason."""
