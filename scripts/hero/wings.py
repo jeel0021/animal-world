@@ -86,6 +86,8 @@ def build(name, street=False):
     for f in bm.faces:
         for l in f.loops: l[uv].uv.y = 1-(1-l[uv].uv.y)*BODY/1024
     targets = {}
+    display_targets = {}
+
     def vertex(p,q,weights):
         v = bm.verts.new(p)
         for bone,value in weights.items():
@@ -100,7 +102,15 @@ def build(name, street=False):
             row=[]
             for d,z in [(0,0),(.42,1),(1,0),(.42,-1)]:
                 p,q,weights=section(i/count,d,z,i)
-                row.append((vertex(p,q,weights),i/count,d))
+                vert = vertex(p,q,weights)
+                if tail and name == 'Peahen':
+                    spread = 2*i/count - 1
+                    display_targets[vert] = base + V((
+                        spread*(.039+.54*d),
+                        -.01+.33*d+z*.018,
+                        (.78-.28*spread**2)*d,
+                    ))
+                row.append((vert,i/count,d))
             rows.append(row)
         def face(points,under):
             if sign<0: points=points[::-1]
@@ -154,9 +164,10 @@ def build(name, street=False):
         p=base+V((x*(.038+.032*d),-.01+.11*d+z*.011,-.24*d*reach))
         q=base+V((x*(.053+.43*d),-.018+.82*d*reach+z*.018,-.72*d*reach+z*.019))
         return p,q,mix('Tail0','Tail1',d*.64)
-    surface(6 if street else 22,fan,1,True)
+    surface((4 if name == 'Peahen' else 6) if street else 22,fan,1,True)
     bm.verts.index_update()
     opened = {v.index:q for v,q in targets.items()}
+    displayed = {v.index:q for v,q in display_targets.items()}
     bm.to_mesh(me)
     bm.free()
     me.validate()
@@ -183,6 +194,11 @@ def build(name, street=False):
         delta.y*=1-.26*factor
         delta.z+=.043*factor*toe*toe
         key.data[v.index].co=ankle+Matrix.Rotation(math.radians(13*factor+19*toe),3,'X')@delta
+    if displayed:
+        fan_key = body.shape_key_add(name='Fan',from_mix=False)
+        fan_key.value = 0.0
+        for index, point in displayed.items():
+            fan_key.data[index].co = point
     me.calc_loop_triangles()
     print('WINGS',label,len(me.loop_triangles),round(height,3),flush=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)
