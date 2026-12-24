@@ -154,7 +154,7 @@ def fixtures(data,things,ground,houses):
                 break
             else: return False
         else:
-            radius = {'PlaceBoard':1.55,'DistanceBoard':2.15,'SignalArm':.5}.get(kind,.42)
+            radius = {'PlaceBoard':1.55,'SpeedBoard':1.55,'DistanceBoard':2.15,'SignalArm':.5}.get(kind,.42)
             options = [(.2,0)] if i in r.bridge else [(d,u) for u in (0,.75,1.6,2.5,-.8) for d in (3.15,3.85,4.8,6.2)]
             for d,u in options:
                 p,y = base(r,i,side,d,side*u)
@@ -194,7 +194,7 @@ def fixtures(data,things,ground,houses):
                 p,_ = base(ring,j,side,5.95)
                 if np.min(np.linalg.norm(doors-p,axis=1))<2: continue
                 edge,_ = base(ring,j,side,5.8)
-                y = max(ground(*edge)+.035,ring.y[j]-.43)+.10
+                y = ground(*edge)+.035+.08
                 emit('Bollard',p,y,math.atan2(*(side*ring.t[j])))
                 reserve(p,.25)
                 break
@@ -257,6 +257,28 @@ def fixtures(data,things,ground,houses):
             sign('Roundabout' if node['radius']>=12 else 'Crossroads',r,i+side*12,side)
             if r.zone[i] in TOWNS and node['radius']<12:
                 sign('ZebraCrossing',r,i+side*6,side)
+    # Advance warnings on each side of the village crossing, a speed
+    # reminder leaving town and a clear fire lane at the airport.
+    for road,kind in [('farm_south','SchoolZone'),('terminal_access','NoParking'),
+                      ('city_5','NoParking'),('ring','SpeedBoard')]:
+        r = roads[road]
+        for side in (-1,1):
+            centre = len(r.p)//2 if road!='ring' else (500 if side==1 else 1150)
+            for offset in sorted(range(-15,16),key=abs):
+                if sign(kind,r,centre+offset,side): break
+    for name in ('farm_south','farm_north'):
+        r = roads[name]
+        for i in range(8,len(r.p)-5,15):
+            if i in r.excluded or i in r.bridge: continue
+            for side in (1,-1):
+                p,y = base(r,i,side,3.3)
+                if not free(p,.42): continue
+                if any(sorts[int(k)] in LAMPS and math.dist((x,z),p)<12
+                       for k,x,_,z,*_ in things): continue
+                boards.append(['VillageLamp',round(float(p[0]),2),round(float(y),3),
+                               round(float(p[1]),2),round(math.atan2(*(r.t[i]*side)),4),[]])
+                reserve(p,.42)
+                break
     for r in roads.values():
         for i,left in r.bends:
             for side in (-1,1): sign('BendLeft' if left==(side<0) else 'BendRight',r,i+side*9,side)

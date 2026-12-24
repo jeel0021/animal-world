@@ -269,12 +269,44 @@ def check_details():
     print('Checked arrival headings, prop spacing and road marks',pieces)
 
 
+def walking_space():
+    # Conservative envelope around island.gd's banks, including both tapers
+    # of a pull-in, truck bays and the three east-facing road steps.
+    spans = []
+    for road,line in roads:
+        extra = np.full(len(line)-1,2.6)
+        extra[road['steps']] = 2.25+3*.38
+        y = np.array(road['line']).reshape(-1,5)[:,1]
+        # The ordinary pavement can stand 12 cm above the road. At the
+        # back of the bay the crown follows the ground, 11.5 cm above it.
+        top = np.maximum(y[:-1],y[1:])+.14
+        if road['name']=='ring':
+            from wayfinding import Road
+            r = Road(road)
+            from relief import ground
+            for i,sign,*_ in road['markets']:
+                extra[i-5:i+5] = 5.8+.52+.18
+                j = np.arange(i-5,i+6)
+                edge = line[j]+sign*r.n[j]*(r.half+5.8)
+                high = ground(*edge.T)+.115
+                top[i-5:i+5] = np.maximum(high[:-1],high[1:])
+        spans.append(np.column_stack((line[:-1],np.diff(line,axis=0),road['wide']/2+extra,top)))
+    return np.concatenate(spans).T
+
+
 def check_counters():
     import json,re,math
     from budget import GD
     trunks = json.loads(re.search(r'const TRUNK := (.*)',GD)[1])
     from markets import FRONTS,SOCKETS,SOLIDS,SHOPS
-    from streets import houses,props
+    from streets import houses,raw
+    from relief import ground
+    props = raw[:6*data['things']].reshape(-1,6)
+    rx,rz,vx,vz,bank,top = walking_space()
+    fittings = {data['sorts'][int(props[int(j),0])] for j in data['fittings']}
+    angle = np.arange(16)*np.pi/8
+    feet = np.vstack(([0,0],.39*np.column_stack((np.cos(angle),np.sin(angle)))))
+    step = 0
     from budget import ASSETS,SETS,visuals
     looks = {name:look for path in ASSETS.glob('*/*.glb') if path.parent.name in SETS
              for name,look in visuals(path)}
@@ -296,14 +328,28 @@ def check_counters():
                 minimum = min(minimum,clearance)
                 assert clearance>=.39-1e-6,(name,role,lo,hi,clearance)
             point = houses[i,[1,3]]+np.array([c[i]*p[0]+s[i]*p[2],c[i]*p[2]-s[i]*p[0]])
+            if role=='customer':
+                rise = np.max(abs(ground(*(point+feet).T)-houses[i,2]))
+                step = max(step,rise)
+                assert rise<=.15,(name,point,'step',rise)
+                u,v = point[0]-rx,point[1]-rz
+                f = np.clip((u*vx+v*vz)/np.maximum(vx*vx+vz*vz,1e-9),0,1)
+                margin = np.hypot(u-f*vx,v-f*vz)-bank
+                rise = np.max(top[margin<.39]-houses[i,2],initial=0)
+                step = max(step,rise)
+                assert rise<=.15,(name,point,'kerb or steps',rise)
             dx,dz = (point-houses[:,[1,3]]).T
             front = np.array([{'cricket_ground':87,'round_dome':11,'red_temple':12.765}.get(k,FRONTS.get(k,0)) for k in names])
             blocked = (abs(dx*c-dz*s)<whd[:,0]/2+.39)&(abs(dx*s+dz*c-front+whd[:,1]/2)<whd[:,1]/2+.39)
+            # The fort court stairs extend 1.5 m beyond its front.
+            blocked |= (names=='fort_ruin')&(abs(houses[:,4])<.01)&(abs(dx)<2.89)&(dz>0)&(dz<1.89)
             blocked[i] = False
             assert not blocked.any(),(name,role,names[blocked])
             for k,x,y,z,yaw,size in props[np.linalg.norm(point-props[:,[1,3]],axis=1)<15]:
                 prop = data['sorts'][int(k)]
-                if prop not in looks: continue
+                if prop not in looks:
+                    assert prop not in trunks and prop not in fittings,prop
+                    continue
                 _,_,lo,hi = looks[prop]
                 if prop in trunks:
                     hi = np.full(2,trunks[prop]/2)
@@ -321,7 +367,7 @@ def check_counters():
                     assert math.dist(pole,point)>.95,(name,role,kind)
             checked += 1
     assert checked==2*np.isin(names,list(SHOPS)).sum()
-    print('Clear shop sockets',checked,'minimum model clearance',round(float(minimum),3))
+    print('Clear shop sockets',checked,'minimum model clearance',round(float(minimum),3),'maximum ground step',round(float(step),3))
 
 
 def check_fittings():
@@ -485,4 +531,3 @@ if __name__=='__main__':
     check_shore_and_airport()
     check_walks()
     check_details()
-    import relief
