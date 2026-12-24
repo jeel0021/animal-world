@@ -29,6 +29,7 @@ var audio_mgr: Node
 var in_vehicle: Node3D = null
 var rest_clip := "idle"  ## what the body does while it stands
 var fleeing := false
+var might := 1.0  ## share of its strength it uses
 var gifts := Abilities.COMMON  ## what this animal is good at
 var sink := INF  ## fastest fall, less than the common one with wings open
 var agility := 1.0  ## how fast this body picks up speed, stops and turns
@@ -78,7 +79,7 @@ func set_character(hero: String) -> void:
 		contact.hold(in_vehicle.model, in_vehicle.turner_rest)
 	reactions.stop()
 	gifts = Abilities.of(current_char)
-	reactions.strength = gifts.power
+	reactions.strength = gifts.power * might
 	reactions.grit = reactions.grit / reactions.tough * gifts.grit
 	reactions.tough = gifts.grit
 	_current_anim = ""

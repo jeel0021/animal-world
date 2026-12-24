@@ -33,6 +33,7 @@ var alone := false  ## a practice partner: nobody comes to help
 
 
 func _ready() -> void:
+	might = 0.6  # a fight with one of them should last
 	super()
 	add_to_group("bystanders")
 	home = position

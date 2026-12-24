@@ -98,6 +98,8 @@ An outfit is a whole second model of the hero, and the player swaps complete out
 
 Down beats hit, hit beats action, action beats emote. A body has `grit`. At zero it falls, away from the blow, and gets up again.
 
+Powers: every animal is good at what its real model is good at. The table in `scripts/abilities.gd` gives each one its running, jumping, strength, toughness, climbing reach and special move. Clothes change nothing. The special moves are in `scripts/special.gd`: Roar, Pounce, Slam, Charge, Leap and Fly. A new animal gets its row there before it is playable, and its icon in `app/assets/icons` when the move is new.
+
 How a fight works:
 
 - A press never gets lost. `ask()` keeps it for 0.25 s when the body is still busy. A dodge ends an own blow, and the stick works again as soon as the blow has landed.
