@@ -150,7 +150,24 @@ def routes():
 
     assert not stops
 
+def check_cascade():
+    chain = []
+    widths = []
+    for strip in data['rivers']:
+        points = np.array(strip['line']).reshape(-1,3)
+        if chain and not np.array_equal(chain[-1][-1],points[0]): break
+        chain.append(points if not chain else points[1:])
+        widths.append(strip['wide'])
+    x,y,z = np.concatenate(chain).T
+    assert np.all(ground(x,z)<y) and np.all(np.diff(y)<=0)
+    steep = -np.diff(y)>.5*np.hypot(np.diff(x),np.diff(z))
+    assert np.sum(np.diff(steep.astype(int))==1)==3
+    assert np.sum(np.diff((np.array(widths)>24).astype(int))==1)==3
+    print('Three drops and three pools, centre line above the bed')
+
+
 def check_export():
+    check_cascade()
     props = np.fromfile(root/'things.bin','<f4',count=data['things']*6).reshape(-1,6)
     total = sum(f.stat().st_size for f in [*root.glob('*.bin'), root/'island.json'])
     assert total < 3_000_000 and len(houses)<=1600

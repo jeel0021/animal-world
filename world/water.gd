@@ -105,8 +105,14 @@ func build(grid: PackedFloat32Array, types: PackedByteArray, data: Dictionary) -
 			var drop := smoothstep(.12,.54,-way.y)
 			froth = maxf(froth,drop)
 			var k := points.size()
+			# Adjacent pool strips share both bank vertices at the join.
+			var width := float(river.wide)
+			if i == 0 and not begins:
+				width = (width + float(data.rivers[river_index - 1].wide)) * .5
+			elif i == line.size() - 1 and not ends:
+				width = (width + float(data.rivers[river_index + 1].wide)) * .5
 			for q: float in [-.5,.5]:
-				var across := q*float(river.wide)
+				var across := q*width
 				if begins and not river.get("spill",false):
 					across *= lerpf(.12,1.0,smoothstep(0,3,i))
 				if ends and line[-1].y<lake:
