@@ -25,7 +25,6 @@ PARTS = {
     'PoliceBarrier': (180,45,88,None),
     'Megaphone': (24,28,30,(12,17,6)),
     'TrophyCup': (25,15,28,(12.5,7.5,11)),
-    'CashBundle': (16,4,8,(8,2,4)),
     'FlagPole': (148,52,180,None),
     'StartGate': (600,108,396,None),
     'CheckPost': (32,32,72,None),
@@ -41,13 +40,16 @@ PARTS = {
 def atlas():
     crops, masks = {}, {}
     for i,(name,(w,d,h,_)) in enumerate(PARTS.items()):
-        if i%5==0:
+        # The fourth sheet contains four rows, the others contain five.
+        if i>=15:
+            i += 1
+        if i%5==0 or i==16:
             sheet = Sheet(f'props/mission_{i//5+1}.webp',rows=5,limit=.035)
         k = min(240/max(w,d),190/max(d,h))
         for j,key in enumerate('FRBLTU'):
             a,b = (w,d) if j>=4 else (d if j%2 else w,h)
             a,b = round(a*k),round(b*k)
-            x,y = j*256+128-a//2,round((i%5+.5)*1024/5)-b//2
+            x,y = j*256+128-a//2,round((i%5+.5)*1024/5)-b//2-(204 if i//5==3 else 0)
             rgb,mask = sheet.cut((x,y,x+a,y+b),True)
             masks[name+key] = mask
             crops[name+key] = (rgb,0,0,a,b,.65 if key=='U' else 1)
@@ -114,14 +116,15 @@ def bag(d):
 
 def milk(d):
     def churn(pts,q):
-        if abs(q.x)>.65:
-            # Use the side's steel either side of the bail, keeping the rolled rims.
-            if min(p.z for p in pts)>.26 and max(p.z for p in pts)<.41:
-                return [d.uv('F',.5+p.y*1.8,1-p.z/.46) for p in pts]
-            key = 'R' if q.x>0 else 'L'
-            return [d.uv(key,.5+(1 if q.x>0 else -1)*p.y*2.3,1-p.z/.46)
-                    for p in pts]
-        return d.paint(pts,q)
+        if abs(q.z)>.85:
+            return d.paint(pts,q)
+        # Keep the rims continuous without duplicating the wire loops.
+        # Wrap the steel band twice, reversing at the front and back.
+        def steel_uv(p):
+            angle = math.atan2(p.x,-p.y)
+            u = .5 + .145 * (abs(angle)-math.pi/2)
+            return d.uv('F',u,1-p.z/.46)
+        return [steel_uv(p) for p in pts]
     d.turn([(0,13),(28,12.7),(35,8.5),
             (40.4,9.4),(42,9.4),(43,7.8)],14,churn)
     steel = d.strip('F',.24,.49,.75,.87)
@@ -206,13 +209,13 @@ def stall(d):
 
 def camera(d):
     alloy = d.strip('F',.465,.53,.53,.86)
-    for x,y in ((3,67),(69,67),(36,3)):
+    for x,y in ((4,66),(68,66),(36,4)):
         # Horizontal end rings ensure a flat foot on all three slopes.
         d.m.loft([[d.p(u+r*math.cos(i*math.pi/3),v+r*math.sin(i*math.pi/3),z)
                    for i in range(6)] for u,v,r,z in
-                  ((x,y,3,0),(x,y,3,5),(36+(x-36)*.11,35+(y-35)*.11,3,76))],alloy)
+                  ((x,y,4,0),(x,y,4,6),(36+(x-36)*.14,35+(y-35)*.14,4,76))],alloy)
     black = d.strip('B',.22,.13,.78,.24)
-    d.turn([(72,7),(80,7),(81,4),(95,4)],10,black)
+    d.turn([(71,9),(82,9),(84,5),(95,5)],10,black)
     def housing(pts,q):
         if abs(q.y)>.9:
             return d.paint(pts,q)
@@ -230,9 +233,9 @@ def barrier(d):
         shoe = d.strip('T',.009,.08,.043,.88)
         u = 6 if x<90 else 174
         d.box(u-6,u+6,0,45,0,5,shoe)
-        d.box(x-16,x+16,18,26,.3,5.5,shoe)
-        d.box(x-4,x+4,19,27,4,88,steel)
-    d.box(8,172,15,22,58,88)
+        d.box(x-17,x+17,18,26,.3,5.5,shoe)
+        d.box(x-5,x+5,19,28,4,88,steel)
+    d.box(8,172,14,22,57,88)
 
 
 def megaphone(d):
@@ -260,11 +263,6 @@ def trophy(d):
     for s in (-1,1):
         d.tube([(12.5+s*x,7.5,z) for x,z in
                 ((5,16),(10,20),(12,24),(11,27),(8,27),(7,24))],.5,3,gold)
-
-
-def cash(d):
-    d.box(0,16,.1,3.9,.1,7.9,bevel=.25)
-    d.box(6.8,9.2,0,4,0,8,bevel=.15)
 
 
 def flag(d):
@@ -356,10 +354,10 @@ def barrow(d):
     d.bar((16,18,18),(46,18,18),2.4,steel)
     for s in (-1,1):
         x = 31+s*12
-        d.tube([(x,18,18),(x,39,34),(x,72,34),(x+s*12,101,68),
-                (x+s*10,124,71)],2,5,steel)
+        d.tube([(x,18,18),(x,39,34),(x,72,34),(x+s*12,99,68),
+                (x+s*12,123,70.5)],2.55,5,steel)
         first = len(d.m.v)
-        d.tube([(x,53,34),(x+s*7,72,2),(x+s*7,77,2),(x,74,35)],2,4,steel)
+        d.tube([(x,53,34),(x+s*7,72,2),(x+s*7,77,2),(x,74,35)],2.6,4,steel)
         base = min(v.z for v in d.m.v[first:])
         for v in d.m.v[first:]:
             if v.z < .1:
@@ -386,7 +384,7 @@ def lamp(d):
 BUILDERS = [crate,fish_crate,parcels,bag,milk,
             sack,case,spare,fuel,board,
             stall,camera,barrier,megaphone,trophy,
-            cash,flag,gate,post,cricket,
+            flag,gate,post,cricket,
             boxing,case,barrow,speaker,lamp]
 
 
