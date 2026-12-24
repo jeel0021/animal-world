@@ -2,7 +2,7 @@ extends SkeletonModifier3D
 ## Apply after UpperBody. A walk keeps its stride, chest sway and free arm.
 ## attach(body.char_instance, body.current_char, "Briefcase") or "" to clear.
 
-const HOLDS := preload("res://scripts/held_poses.gd").HOLDS
+const Grips := preload("res://scripts/held_poses.gd")
 const PATH := "res://assets/hand_bits/HandBits"
 static var _meshes: Dictionary = {}
 
@@ -19,7 +19,7 @@ static func attach(model: Node3D, who: String, item: String) -> void:
 	if old:
 		skeleton.remove_child(old)
 		old.queue_free()
-	if not HOLDS.has(who) or not HOLDS[who].items.has(item):
+	if not Grips.HOLDS.has(who) or not Grips.HOLDS[who].has(item):
 		return
 	if _meshes.is_empty():
 		var source := (load(PATH + ".glb") as PackedScene).instantiate()
@@ -36,12 +36,14 @@ static func attach(model: Node3D, who: String, item: String) -> void:
 
 func _setup(skeleton: Skeleton3D, motion: AnimationPlayer, who: String, item: String) -> void:
 	_motion = motion
-	var row: Array = HOLDS[who].items[item]
-	var pose: Dictionary = HOLDS[who].poses[row[0]]
-	for bone: String in pose:
-		var q: Array = pose[bone]
-		_turns[skeleton.find_bone(bone)] = Quaternion(q[1], q[2], q[3], q[0]).normalized()
-	_socket = skeleton.find_bone("Socket_Head" if row[0] == "head" else "Socket_HandR")
+	var row: Array = Grips.HOLDS[who][item]
+	var groups: Array = row[0]
+	for key: String in groups:
+		var turns: Dictionary = Grips.TURNS[key]
+		for bone: String in turns:
+			var q: Array = turns[bone]
+			_turns[skeleton.find_bone(bone)] = Quaternion(q[1], q[2], q[3], q[0]).normalized()
+	_socket = skeleton.find_bone("Socket_Head" if groups.is_empty() else "Socket_HandR")
 	var p: Array = row[1]
 	var a: Array = row[2]
 	# glTF converts the mesh to Y up. The socket's own axes stay bone-local.
