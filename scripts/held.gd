@@ -5,6 +5,9 @@ extends SkeletonModifier3D
 const Grips := preload("res://scripts/held_poses.gd")
 const Things := preload("res://scripts/things.gd")
 const PATH := "res://assets/hand_bits/HandBits"
+## Things with a handle on top. They hang straight down from the fist, long side
+## along the way the body faces, however the arm moves.
+const HANGING := ["MailBag", "ToolBox", "FirstAidBox", "FuelCan"]
 static var _meshes: Dictionary = {}
 
 var contact: SkeletonModifier3D
@@ -19,6 +22,9 @@ var _normal := ""
 var _clip := ""
 var _mission := false
 var _palms: Array[int] = []
+var _hangs := false
+var _arm: Dictionary = {}  # bone -> its turn while standing
+var _upper := -1
 
 
 static func attach(model: Node3D, who: String, item: String) -> void:
@@ -117,12 +123,48 @@ static func mission(model: Node3D, who: String, item: String, mesh: Mesh, paint:
 	var fallback: String = {"Female":"Fox", "Bear":"Buffalo", "SheBear":"Buffalo", "Doe":"Fox"}.get(size, "Goat")
 	var poses: Dictionary = Grips.HOLDS.get(who, {})
 	holder._pose(poses.get(grip, Grips.HOLDS[fallback][grip]))
+	if item in HANGING:
+		holder._hang(skeleton)
 	if item == "FlagPole":
 		# The pole is left of centre and the standing base is below the grip.
 		holder._offset = holder._offset.translated_local(Vector3(0.48, -0.72, 0))
 	elif item == "CheckPost":
 		holder._offset = holder._offset.translated_local(Vector3(0, -0.37, 0))
 	return holder
+
+
+## Only the fingers keep the grip. The arm hangs as in the idle clip with a little of the stride.
+func _hang(skeleton: Skeleton3D) -> void:
+	_hangs = true
+	_upper = skeleton.find_bone("UpperArmR")
+	var clip := _motion.get_animation("idle")
+	for bone_name: String in ["UpperArmR", "LowerArmR", "HandR", "LowerArmTwistR"]:
+		var bone := skeleton.find_bone(bone_name)
+		_turns.erase(bone)
+		for track in clip.get_track_count():
+			if clip.track_get_type(track) == Animation.TYPE_ROTATION_3D \
+					and clip.track_get_path(track).get_concatenated_subnames() == bone_name:
+				_arm[bone] = clip.rotation_track_interpolate(track, 0.0)
+
+
+func _hang_pose(skeleton: Skeleton3D, animation: String) -> void:
+	if animation in ["idle", "walk", "run", "sprint"]:
+		for bone: int in _arm:
+			skeleton.set_bone_pose_rotation(bone, skeleton.get_bone_pose_rotation(bone).slerp(_arm[bone], 0.7))
+	# A little away from the hip, so the bag passes the leg.
+	var up := (skeleton.global_basis.inverse() * Vector3.UP).normalized()
+	var shoulder := skeleton.get_bone_global_pose(_upper)
+	var hand := skeleton.get_bone_global_pose(_socket).origin
+	var out := shoulder.origin - skeleton.get_bone_global_pose(skeleton.find_bone("UpperArmL")).origin
+	out = (out - up * out.dot(up)).normalized()
+	var front := up.cross(out)
+	var arm := hand - shoulder.origin
+	var axis := arm.cross(out)
+	if axis.length() > 0.01:
+		shoulder.basis = Basis(axis.normalized(), 0.2) * shoulder.basis
+		skeleton.set_bone_global_pose(_upper, shoulder)
+	var grip := skeleton.get_bone_global_pose(_socket) * _offset.origin
+	_item.transform = Transform3D(Basis(front, up, front.cross(up)), grip)
 
 
 ## Keep the stride and chest motion, taking only the arms from this body's carry clip.
@@ -156,7 +198,9 @@ func _process_modification_with_delta(_delta: float) -> void:
 		return
 	for index: int in _turns:
 		skeleton.set_bone_pose_rotation(index, _turns[index])
-	if _palms.is_empty():
+	if _hangs:
+		_hang_pose(skeleton, animation)
+	elif _palms.is_empty():
 		_item.transform = skeleton.get_bone_global_pose(_socket) * _offset
 	else:
 		var left := skeleton.get_bone_global_pose(_palms[0]).origin
