@@ -444,6 +444,47 @@ def build_one(name, H, kind, opts, info, A):
 
     return m
 
+def add_cells(atlas, groups):
+    """Pack small crops in unused shelf ends, keeping all existing UVs.
+    Append groups after the food stops. Each entry is a crops dict for one
+    building, packed independently in at most 96 x 96 pixels including bleed.
+    Assign each crop a unique key. A group may use fewer than six views.
+    """
+    import kit
+    from kit import PAD
+    space = []
+    rows = {}
+    for x,y,sx,sy,l,t,r,b in atlas.at.values():
+        edge,high = rows.get(y-PAD,(0,0))
+        rows[y-PAD] = max(edge,x+round((r-l)*sx)+PAD),max(high,round((b-t)*sy)+2*PAD)
+    for y,(x,h) in rows.items():
+        space.append((x,y,atlas.size-x,h))
+    bottom = max(y+h for y,(_,h) in rows.items())
+    space.append((0,bottom,atlas.size,atlas.size-bottom))
+    def place(w,h):
+        choices = [(min(W-w,H-h),W*H,i) for i,(_,_,W,H) in enumerate(space) if W>=w and H>=h]
+        _,_,i = min(choices)
+        x,y,W,H = space.pop(i)
+        if W-w>H-h:
+            space.extend([(x+w,y,W-w,H),(x,y+h,w,H-h)])
+        else:
+            space.extend([(x+w,y,W-w,h),(x,y+h,W,H-h)])
+        return x,y
+    for crops_ in groups:
+        patch = Atlas(crops_,size=96)
+        for key,(a,b,sx,sy,l,t,r,d) in patch.at.items():
+            assert key not in atlas.at
+            w,h = round((r-l)*sx)+2*PAD,round((d-t)*sy)+2*PAD
+            x,y = place(w,h)
+            for dst,src in ((atlas.rgb,patch.rgb),(atlas.ground,patch.ground)):
+                dst[y:y+h,x:x+w] = src[b-PAD:b-PAD+h,a-PAD:a-PAD+w]
+            atlas.at[key] = (x+PAD,y+PAD,sx,sy,l,t,r,d)
+            atlas.solid[key] = patch.solid[key]
+    kit.ATLAS = atlas
+    print('FREE AREA',sum(w*h for _,_,w,h in space))
+    return place
+
+
 def main():
     start()
     infos = {name: measure(name, H, opts) for name, H, _, _, opts in SPECS}
@@ -457,6 +498,10 @@ def main():
         crops[f'{name}_f'] = (inf['pic'], max(0, f[0]-pad), max(0, f[1]-pad), min(iw, f[2]+pad), min(ih, f[3]+pad), detail)
         crops[f'{name}_s'] = (inf['pic'], max(0, s_[0]-pad), max(0, s_[1]-pad), min(iw, s_[2]+pad), min(ih, s_[3]+pad), detail)
     A = Atlas(crops, size=2048)
+    import food, road_far
+    stops = list(food.spec)
+    roadside = list(road_far.VIEWS)
+    add_cells(A, [food.crops([name]) for name in stops] + [road_far.views(name) for name in roadside])
     M = material('FarHouses', A, metal=.25)
     root = pivot('FarHouses', (0, 0, 0))
     total = 0
@@ -465,7 +510,19 @@ def main():
         ob = m.build(name, M, root)
         total += m.tris
         print(f'FAR {name:15s} {kind:7s} {m.tris:3d} tris  {tuple(round(v, 1) for v in ob.dimensions)}')
-    print(f'FAR TOTAL {len(SPECS)} buildings, {total} triangles')
+    for name in stops:
+        shop = food.Shop(name,A)
+        getattr(shop,name)()
+        ob = shop.m.build(name,M,root)
+        print('FOOD',name,shop.m.tris)
+        assert shop.m.tris <= 120
+        total += shop.m.tris
+    for name in roadside:
+        m = road_far.build(name, A)
+        m.build(name, M, root)
+        print('ROADSIDE', name, m.tris)
+        total += m.tris
+    print(f'FAR TOTAL {len(SPECS)+len(stops)+len(roadside)} buildings, {total} triangles')
     save('FarHouses', 'far_houses')
 
 main()

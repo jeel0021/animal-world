@@ -103,6 +103,34 @@ def atlas(group):
             data['office'+str(i)]=(f,l+round((x-a)*(r-l)/(u-a)),t+round((y-c)*(b-t)/(v-c)),l+round((X-a)*(r-l)/(u-a)),t+round((Y-c)*(b-t)/(v-c)),1.5)
     return Atlas(data,masks=masks)
 
+# The English board and Hindi lettering can be replaced without changing any
+# vertices or moving atlas cells. Bounds are in the same units as the views.
+BOARDS = {
+    'salon': (104,20,207,34), 'kirana': (98,12,208,30),
+    'mart': (74,27,254,41), 'medical_store': (116,28,191,37),
+    'mobile_shop': (163,11,240,35), 'petrol_pump': (94,47,191,60),
+    'tyre_shop': (99,20,210,34),
+}
+
+def repaint_sign(A,key,english=None,hindi=None):
+    """Replace only the printed rectangles, with RGB art including its ground.
+    Accept a concept path or an H x W x 3 array in 0..1. The default uses the
+    original paint. Call before material creation for a separate colourway.
+    """
+    for replacement,layer in [(english,key+'0'),(hindi,'letter'+str(list(VIEWS).index(key)))]:
+        if replacement is None: continue
+        src=picture(replacement) if isinstance(replacement,str) else np.asarray(replacement)
+        x,y,sx,sy,l,t,r,b=A.at[layer]
+        width,height=round((r-l)*sx),round((b-t)*sy)
+        if layer==key+'0':
+            a,c,u,v=VIEWS[key][1][0]
+            L,T,R,B=BOARDS[key]
+            x+=round(width*(L-a)/(u-a))
+            y+=round(height*(T-c)/(v-c))
+            width,height=round(width*(R-L)/(u-a)),round(height*(B-T)/(v-c))
+        A.rgb[y:y+height,x:x+width]=src[np.arange(height)[:,None]*len(src)//height,
+                                         np.arange(width)*src.shape[1]//width]
+
 class Shop:
     def __init__(self,key):
         start()
@@ -165,7 +193,7 @@ class Shop:
 
     def places(self,keeper,customer):
         for n,p in [('Keeper',keeper),('Customer',customer)]:
-            pivot(n,(*p,0),self.root)
+            pivot(n,(*p,.065 if self.key not in ('mart','petrol_pump') and p[1]>0 else 0),self.root)
 
     def save(self):
         self.m.build('Body',self.M,self.root)
@@ -266,13 +294,6 @@ def petrol_pump(s):
         for y in (2.42,6.58):
             b(x,y,.18,.42,.42,4.85,(74,79,77,108))
             b(x,y,.19,.51,.51,1.32,(72,108,78,148))
-        u=x-sign*.48
-        b(u,4.5,.2,.98,.74,2.19,steel,(91,111,109,148),back=(91,111,109,148),right=(392,112,405,148,1),left=(445,272,457,310,3))
-        b(u,4.5,2.33,1.12,.84,.12,steel)
-        for k in (-1,1):
-            e=u+k*.49
-            s.tube([(e,4.5,2.02),(e+k*.13,4.5,1.85),(e+k*.24,4.5,.7),(e+k*.18,4.5,.46),(e,4.5,.53),(e,4.5,1.52)],.035,black)
-            b(e,4.47,1.44,.11,.16,.31,black)
     # The canopy origin is on its front edge. The office and mast are outboard.
     b(-9.04,.68,0,1.84,.98,.28,wall,solid=True)
     b(-9.04,.68,.26,1.48,.55,7.29,(11,24,16,146),(10,22,29,148),True,back=(283,184,297,309,2))
@@ -388,7 +409,7 @@ def mart(s):
     b(9.04,8.11,0,.34,2.66,.1,metal)
     for x,y,w in [(-7.51,8.02,1.47),(7.66,7.55,.78)]:
         b(x,y,4.6,w,1,.46,metal,top=(22,246,44,261,4) if x<0 else (237,252,248,263,4))
-    # Tightly nested carts. One frame and a pair of rollers per basket.
+    # Tightly nested carts. One frame and two pairs of rollers per basket.
     for i in range(4):
         x=-7.53+i*.84
         b(x,-.71,.43,.85,.61,.48,metal,(27,90,43,98))
@@ -407,7 +428,6 @@ def tyre_shop(s):
     metal=(94,145,197,219,2)
     rust=(65,5,235,15)
     yellow=(209,89,232,97)
-    rubber=(66,72,79,87)
     floor=(54,110,239,112)
     b(0,2.03,0,4.66,4.08,.06,floor,top=(81,185,151,215,2))
     b(0,3.98,0,4.64,.12,2.51,metal,(52,150,245,223,2),True,back=(52,150,245,223,2))

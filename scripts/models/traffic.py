@@ -11,6 +11,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path.cwd()/'scripts/models'))
+from traffic_cab import cab
 from prop_kit import Atlas, Drawing, Mesh, ROOT, V, bpy, material, np, picture, pivot, save, start
 
 # Name, sheet, length, body width, height, budget. The axle table gives
@@ -399,7 +400,6 @@ def scooter(d):
     d.box(385,522,284,313,.593,paint=cargo,bevel=.018)
     d.box(376,491,183,203,.5,paint=d.rubber)
     d.shell([(229,115,170,.43,11),(251,113,186,.46,16),(276,138,165,.23,8)])
-    d.rod((-.94,155,255),(.94,155,255),.018)
     d.fender(63,62,.164)
     d.fender(402,62,.203)
     d.rod((-.36,314,36),(.36,314,36),.011)
@@ -408,7 +408,6 @@ def scooter(d):
     d.box(310,432,40,85,.118,-.298,paint=d.strip('R',.622,.767,.802,.87),bevel=.034)
     for s in (-1,1):
         d.rod((s*.28,253,65),(s*.34,314,36),.011)
-        d.rod((s*.69,155,255),(s*.98,155,255),.022,d.rubber)
         d.rod((s*.55,154,254),(s*.78,134,244),.008,n=3)
         d.rod((s*.20,63,62),(s*.24,118,165),.017)
         d.rod((s*.20,402,62),(s*.24,281,80),.03)
@@ -428,17 +427,6 @@ def tractor(d):
     seat = d.strip('T',.306,.43,.367,.57)
     d.box(209,270,148,163,.31,paint=seat,bevel=.056)
     d.profile([(253,158),(261,194),(271,194),(265,157)],.31,paint=seat)
-    d.rod((0,131,112),(0,176,169),.025)
-    center = d.pt(0,176,169)
-    tangent = V((0,.78,-.626)).normalized()
-    rim = [center+.193*(V((1,0,0))*math.cos(i*math.pi/7)+tangent*math.sin(i*math.pi/7))
-           for i in range(14)]
-    normal = V((1,0,0)).cross(tangent)
-    rings = [[p+.015*v for v in ((p-center).normalized(),normal,(center-p).normalized(),-normal)]
-             for p in rim]
-    d.m.loft(rings+[rings[0]],d.rubber,caps=False)
-    d.rod((-.193,176,169),(.193,176,169),.018)
-    d.m.tube([center,rim[4]],.013,4,d.dark)
     d.box(1,7,76,125,.283,bevel=.019)
     d.rod((-.28,92,144),(-.28,92,205),.072,n=8)
     d.rod((-.28,92,239),(-.28,84,238),.039,n=6)
@@ -565,7 +553,9 @@ def wheel_names():
     doc = json.loads(data[20:20+size])
     for node in doc['nodes']:
         name = node.get('name','')
-        if '_Wheel_' in name:
+        if '__' in name:
+            node['name'] = name.split('__',1)[1]
+        elif '_Wheel_' in name:
             node['name'] = 'Wheel_'+name.split('_Wheel_')[1]
     chunk = json.dumps(doc,separators=(',',':')).encode()
     chunk += b' '*(-len(chunk)%4)
@@ -585,9 +575,37 @@ def build():
         ob = d.m.build(d.name+'_Shell',mat,parent)
         d.unfold_edges(ob)
         total = d.m.tris+d.wheels(parent,mat)
+        seat = {
+            'bus': ((-.58,-4.16,1.55),(1.62,2.79,-3.75)),
+            'truck': ((-.49,-2.50,1.55),(1.78,2.83,-2.04)),
+            'tanker': ((-.48,-2.29,1.39),(1.65,2.60,-1.82)),
+            'van': ((-.32,-.65,.79),(1.04,1.74,-.23)),
+            'taxi': ((-.32,-.15,.715),(1.07,1.55,.23)),
+            'tempo': ((0,-.60,.775),(1.05,1.63,-.30),'auto_rickshaw/AutoRickshaw'),
+            'tractor': ((0,-1.07,163*d.kz),),
+            'scooter': ((0,.136,218*d.kz),None,'motorcycle/Motorcycle'),
+        }
+        # Allow for antlers above a seated driver. Both distances use the
+        # same roofline and retain the drawing UVs at each panel corner.
+        lift = {'van':.28,'taxi':.46,'tempo':.43,'tanker':.13,'truck':.085}.get(d.kind,0)
+        def headroom(mesh):
+            if not lift:
+                return
+            low,high,_ = seat[d.kind][1]
+            for v in mesh.vertices:
+                k = min(1,max(0,(v.co.z-low)/(high-low)))
+                if d.kind in ('truck','tanker') and v.co.y > -1.65:
+                    continue
+                v.co.z += lift*k
+                if d.kind=='tempo' and v.co.y<-.76:
+                    v.co.y -= .19*k
+            mesh.update()
+        headroom(ob.data)
+        cab(d,parent,mat,*seat[d.kind],lift=lift)
         far(d)
         ob = d.m.build(d.name+'_Far',mat,root)
         d.unfold_edges(ob)
+        headroom(ob.data)
         print('TOTAL',d.name,total,d.m.tris)
         assert total<=d.limit and d.m.tris<=220
     bpy.data.images['Traffic_RMA'].scale(512,512)
