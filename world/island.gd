@@ -18,7 +18,8 @@ const SOLID_REACH := 60.0  ## metres of solid ground at once after a start or a 
 const CHUNK := 500.0  ## far ground pieces
 const CELL := 62.5  ## near things are grouped per cell, so the ones behind the camera cost nothing
 const MEAN := ["#60841b", "#edc77f", "#305a21", "#525024", "#756e66", "#55753c", "#745e48", "#634326", "#45413e", "#9fa09d", "#9f694d", "#7e6c55", "#a99017", "#578438", "#566f14", "#3d6230"]
-const SIZE := [4.0, 5.0, 4.0, 5.0, 9.0, 8.0, 4.0, 5.0, 5.0, 6.0, 3.5, 5.0, 4.0, 6.0, 9.0, 9.0]
+## Metres one picture covers. Real sizes: concrete slab 1.5 m, paving brick 0.3 by 0.15 m, stone sett 0.5 by 0.4 m.
+const SIZE := [4.0, 5.0, 4.0, 5.0, 9.0, 8.0, 4.0, 5.0, 5.0, 3.0, 0.9, 1.3, 4.0, 6.0, 9.0, 9.0]
 const STONE := 9  ## concrete, for bridges
 const BANK := 6
 ## kind of building: model, when it is made. The others stand as plain boxes until then.
@@ -259,6 +260,7 @@ func _paint(raw: PackedByteArray) -> void:
 	_road = ShaderMaterial.new()
 	_road.shader = load(PATH + "Road.gdshader")
 	_road.set_shader_parameter("paint", load(PATH + "Ground.jpg"))
+	_road.set_shader_parameter("mean", PackedColorArray(mean))
 
 
 ## A flat grid. The shader lifts it. Its rim hangs down a little, so no gap shows beside a coarser piece.

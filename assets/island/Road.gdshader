@@ -4,6 +4,7 @@ render_mode diffuse_lambert, cull_disabled;
 
 global uniform float monsoon_wetness;
 uniform sampler2D paint : source_color, repeat_disable, filter_linear_mipmap;
+uniform vec3 mean[16] : source_color;  // average colour of each surface, for far away
 varying vec3 world_pos;
 
 void vertex() {
@@ -22,7 +23,10 @@ vec3 coat(int kind, vec2 uv, vec2 dx, vec2 dy) {
 	dy *= scale;
 	float fast = max(length(dx), length(dy)) * 2048.0;  // stop at the third mip, the rim is not wider
 	float hold = min(1.0, 8.0 / max(fast, 0.001));
-	return textureGrad(paint, (vec2(ivec2(kind % 4, kind / 4)) * 512.0 + 16.0) / 2048.0 + fract(uv) * scale, dx * hold, dy * hold).rgb;
+	// Fine stones are thinner than a pixel far away. Go over to their average colour, or they flicker.
+	float seen = kind > 8 && kind < 12 ? 1.0 - smoothstep(12.0, 44.0, fast) : 1.0;
+	vec3 close = textureGrad(paint, (vec2(ivec2(kind % 4, kind / 4)) * 512.0 + 16.0) / 2048.0 + fract(uv) * scale, dx * hold, dy * hold).rgb;
+	return mix(mean[kind], close, seen);
 }
 
 // Seven painted bars in the runway plane. Bits run from the top clockwise,
@@ -78,7 +82,7 @@ void fragment() {
 	shared_tarmac *= mix(1.0, 0.90, stain * 0.35);
 	float tarmac_rough = mix(0.92, 0.35, monsoon_wetness);
 	if (UV2.y > 40.5) {
-		vec3 stone = coat(9,wp/4.0,wdx/4.0,wdy/4.0) * vec3(1.28,1.21,1.06);
+		vec3 stone = UV2.y > 43.5 ? coat(11, UV / 1.3, dx / 1.3, dy / 1.3) * 1.5 : coat(9,wp/3.0,wdx/3.0,wdy/3.0) * vec3(1.28,1.21,1.06);
 		float stripes = step(0.46,fract((UV.x+.25)/.7))*step(abs(UV.x),UV2.x*.5-.24);
 		float crossing = stripes * step(.55,UV.y) * step(UV.y,3.0);
 		float edge = line(length(UV),UV2.x+.42,.09);
@@ -87,8 +91,8 @@ void fragment() {
 		if (UV2.y > 44.5) {
 			float outer = abs(UV.x - 1.0);
 			float edge_drain = smoothstep(.78, .91, outer);
-			vec2 slab_uv = wp / vec2(2.8, 3.2);
-			stone = coat(11, slab_uv, wdx / 2.8, wdy / 3.2) * vec3(1.80, 1.60, 1.31);
+			// Setts of 0.5 m, laid along the lane so the rows follow its curves.
+			stone = coat(11, UV / 1.3, dx / 1.3, dy / 1.3) * vec3(1.80, 1.60, 1.31);
 			// Slow colour change and stains. The joints are in the picture.
 			stone *= mix(vec3(0.95, 0.93, 0.88), vec3(1.05, 1.02, 0.97), slow_var);
 			stone *= mix(1.0, 0.86, stain * 0.65);
@@ -142,7 +146,7 @@ void fragment() {
 	} else if (UV2.y > 31.5) {
 		float stone = mod(floor(UV.y / 0.85), 2.0);
 		vec3 paint_col = mix(vec3(0.028), vec3(0.95, 0.63, 0.05), stone);
-		vec3 block = paint_col * (0.58 + coat(10, wp / 2.0, wdx / 2.0, wdy / 2.0));
+		vec3 block = paint_col * (0.58 + coat(9, UV / 3.0, dx / 3.0, dy / 3.0));
 		// Worn paint chips and dust collected along the foot of the kerb.
 		float chip = smoothstep(0.62, 0.90, 0.5 + 0.3 * sin(wp.x * 7.1 + wp.y * 5.3) + 0.2 * cos(wp.y * 13.7 - wp.x * 9.1));
 		block = mix(block, vec3(0.38, 0.34, 0.28), chip * 0.32);
@@ -162,7 +166,7 @@ void fragment() {
 		ROUGHNESS = 0.95;
 	} else if (UV2.y > 9.5 && UV2.y < 10.5) {
 		// Footpath paving: dust, soil and grass creep over the outer 0.4-0.7 m with a broken edge.
-		vec3 pave = coat(10, wp / 4.0, wdx / 4.0, wdy / 4.0);
+		vec3 pave = coat(10, UV.yx / 0.9, dx.yx / 0.9, dy.yx / 0.9);  // long side along the path
 		pave *= mix(vec3(0.94, 0.91, 0.86), vec3(1.05, 1.02, 0.96), slow_var);
 		pave *= mix(1.0, 0.84, stain * 0.55);
 		float creep = smoothstep(1.50, 2.25, UV.x + edge_noise * 0.85);
@@ -172,7 +176,13 @@ void fragment() {
 		ALBEDO = pave;
 		ROUGHNESS = mix(0.93, 0.52, monsoon_wetness);
 	} else if (UV2.y > 0.5) {
-		vec3 wall = coat(int(UV2.y + 0.5), wp / 4.0, wdx / 4.0, wdy / 4.0);
+		// Flat ground is sampled in the world. Upright faces keep their own UV, or they stretch.
+		bool tarmac = UV2.y > 7.5 && UV2.y < 8.5;
+		bool verge = UV2.y > 5.5 && UV2.y < 6.5;
+		float pic = UV2.y > 10.5 ? 1.3 : 4.0;
+		vec3 wall = tarmac ? shared_tarmac : verge
+				? coat(6, wp / 3.0, wdx / 3.0, wdy / 3.0)
+				: coat(int(UV2.y + 0.5), UV / pic, dx / pic, dy / pic);
 		wall *= mix(vec3(0.94, 0.92, 0.88), vec3(1.05, 1.03, 0.98), slow_var);
 		ALBEDO = wall;
 		ROUGHNESS = 0.95;
