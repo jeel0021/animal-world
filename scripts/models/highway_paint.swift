@@ -140,4 +140,9 @@ for j in 0...1 {
     line([391+k,581+k,418,581+k,428,575+k,438,581+k,465-k,581+k,465-k,667-k,454-k,681-k,428,693-k,402+k,681-k,391+k,667-k],j==0 ? black:amber)
 }
 label("AW",401,596,54,26,black);label("27",401,630,54,37,black)
+// Toll plaza uses the same centre plate in place of a direction legend.
+rect(0,768,160,56,white)
+rect(4,771,152,50,green,5)
+label("टोल",13,780,59,28,white,true)
+label("Toll",84,784,62,24)
 try bitmap.representation(using:.png,properties:[:])!.write(to:URL(fileURLWithPath:"tmp/hwy/lettering.png"))
