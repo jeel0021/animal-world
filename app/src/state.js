@@ -11,7 +11,7 @@ function clear() {
 function useGame() {
   const [state, setState] = React.useState({screen:'splash'});
   const [insets, setInsets] = React.useState([0,0,0,0]);
-  const [jobs, setJobs] = React.useState({money:0, list:[]});
+  const [jobs, setJobs] = React.useState({points:0, list:[]});
   const [notice, setNotice] = React.useState('');
   React.useEffect(() => {
     let timer;

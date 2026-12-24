@@ -4,7 +4,7 @@ Updated 2026-12-23. Progress on the 47 pictures is in the [asset checklist](asse
 
 ## Working now
 
-- [Missions](missions.md) has the list of 51 role jobs and four island jobs. Each role uses its animal move. Start at a marigold column or from Phone → Missions. The wallet and completed jobs are saved.
+- [Missions](missions.md) has the list of 51 role jobs and four island jobs. Each role uses its animal move. Start at a marigold column or from Phone → Missions. The points total and completed jobs are saved.
 
 - Tiger and Tigress on HeroRig, one mesh and one material each, 77 bones, 32 shared clips. See [hero](hero.md).
 - Bear, SheBear, Stag and Doe are built, animated and added to the hero picker. All six heroes can be picked, stand at the start point and ride the rickshaw in the app.

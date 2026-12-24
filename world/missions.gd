@@ -68,7 +68,7 @@ func refresh() -> void:
 	_hero = game.player.current_char
 	var who: String = OUTFITS.get(_hero, _hero)
 	var save: Dictionary = game.save_mgr.data
-	menu = {"money": save.money, "role": "", "list": [], "retry": _blocked}
+	menu = {"points": save.points, "role": "", "list": [], "retry": _blocked}
 	_starts.clear()
 	for job: Dictionary in jobs:
 		if job.hero != who and job.hero != "*":
@@ -77,7 +77,7 @@ func refresh() -> void:
 			menu.role = job.role
 		var done: bool = job.id in save.finished
 		menu.list.append({"id": job.id, "title": job.title, "story": job.story, "place": job.place,
-			"done": done, "pay": job.pay, "x": job.start.x, "z": job.start.z})
+			"done": done, "points": job.points, "x": job.start.x, "z": job.start.z})
 		if not done:
 			_starts.append(job)
 	for i in _pins.size():
@@ -117,9 +117,9 @@ func _next() -> void:
 		var save: Dictionary = game.save_mgr.data
 		if not save.finished.has(active.id):
 			save.finished.append(active.id)
-			save.money += active.pay
+			save.points += active.points
 			game.save_mgr.save_now()
-		game.commands.say("%s  +₹%d" % [active.title, active.pay])
+		game.commands.say("%s  +%d points" % [active.title, active.points])
 		end()
 		return
 	step = active.steps[index]

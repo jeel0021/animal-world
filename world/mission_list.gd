@@ -79,8 +79,8 @@ const JOBS := [
 		["ride","Call Jeep and enter here",12,45,"jeep"],["race","Take the hairpins",216,150,"jeep",12]]],
 	["Fox","Fair weights","Return borrowed scales to the market.","Market",123,190,[
 		["gift","over the scale box",127,30],["collect","Pick up the weights",157,60,"",3],["deliver","Return the scale set",188,50,"parcel"]]],
-	["Fox","Price check","Walk the row with the produce buyer.","South gate",157,220,[
-		["talk","Ask for today's prices",149,25],["follow","Follow the buyer",123,100],["talk","Agree on a fair price",101,40]]],
+	["Fox","Best crates","Walk the row with the produce buyer.","South gate",157,220,[
+		["talk","Ask what came in today",149,25],["follow","Follow the buyer",123,100],["talk","Choose the best crates",101,40]]],
 	["Fox","Fresh arrivals","Bring fresh produce in before the crowd.","North fields",8,240,[
 		["ride","Call Auto and enter here",8,45,"auto_rickshaw"],["deliver","Drive to the east stalls",98,75,"auto_rickshaw"]]],
 	["Goat","Return address","Match the lost letters with their street.","Old City",97,180,[
@@ -145,7 +145,7 @@ static func build(data: Dictionary) -> Array:
 		var road: Dictionary = roads.get(ROADS[row[3]], {})
 		var start: int = row[4]
 		var job := {"hero": row[0], "role": ROLES[row[0]], "title": row[1], "story": row[2],
-			"place": row[3], "id": row[1].to_snake_case(), "pay": row[5], "steps": [],
+			"place": row[3], "id": row[1].to_snake_case(), "points": row[5], "steps": [],
 			"start": _at(road, start)}
 		for action: Array in row[6]:
 			var kind: String = action[0]

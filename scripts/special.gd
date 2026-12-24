@@ -7,7 +7,7 @@ const WISH := 0.4
 const FLAP := 5.5
 const SINK := 1.8  ## m/s downwards while gliding
 const GLIDE := 9.0
-const CHARGE := 11.5
+const CHARGE := 10.0
 
 var body: CharacterBody3D
 var wings := WINGS
@@ -17,6 +17,7 @@ var _rest := 0.0
 var _wish := 0.0  # seconds a press stays wanted, like a blow in reactions.gd
 var _blast_in := -1.0  # until the blow of a slam
 var _pounce := false  # the blow comes with the landing
+var _beat := 0.0  # seconds left of a wing beat
 var _air := 0.0
 var _hit := []
 
@@ -33,6 +34,7 @@ func stop() -> void:
 	_wish = 0.0
 	_pounce = false
 	body.sink = INF
+	body.gait = ""
 
 
 func use() -> void:
@@ -52,7 +54,8 @@ func use() -> void:
 		"Roar":
 			body.roar()
 		"Leap":
-			body.spring(11.0, "jump_run")
+			body.spring(11.0, "leap_high")
+			body.reactions.act("leap_high", 1.0, 0.0, 5.0)
 		"Pounce":
 			var way: Vector3 = _way()
 			var far := 4.5
@@ -62,17 +65,17 @@ func use() -> void:
 				far = clampf(way.length() - 0.8, 1.0, 6.2)
 				way = way.normalized()
 			body.rotation.y = atan2(-way.x, -way.z)
-			body.spring(4.6, "leap_air")
+			body.spring(4.6, "pounce")
+			body.reactions.act("pounce", 1.0, 0.7, 4.0)
 			body.reactions.push = way * (far / 0.51 + body.reactions.BRAKE * 0.25)
 			_pounce = true
 			_air = 0.0
 		"Slam":
-			body.reactions.stop()
-			body.reactions._start("heavy", body.Reactions.Rank.ACTION, 1.5)
-			body.reactions._open_in = 0.7
+			body.reactions.act("slam", 1.5, 0.75)
 			_blast_in = 16.0 / 24.0 / 1.5
 		"Charge":
 			charge_left = 0.9
+			body.gait = "charge"
 			_hit.clear()
 			body.sound("jump", -4.0)
 
@@ -84,7 +87,9 @@ func flap() -> void:
 	flying = true
 	wings -= 0.35
 	body.sink = SINK
-	body.spring(FLAP, "leap_air")
+	body.gait = "fly_flap"
+	_beat = 14.0 / 24.0
+	body.spring(FLAP, "fly_flap")
 	body.sound("swing", -10.0)
 
 
@@ -104,6 +109,9 @@ func step(delta: float) -> Vector3:
 			_pounce = false
 			_blast(1.9, 2.0)
 	elif flying:
+		_beat -= delta
+		if _beat < 0.0:
+			body.gait = "fly_glide"
 		wings -= delta
 		if wings <= 0.0:
 			body.sink = 5.0  # tired wings still break the fall
@@ -112,6 +120,8 @@ func step(delta: float) -> Vector3:
 		if _blast_in < 0.0:
 			_blast(3.5, 2.5)
 	if charge_left <= 0.0:
+		if body.gait == "charge":
+			body.gait = ""
 		return Vector3.ZERO
 	charge_left -= delta
 	if not body.reactions.can_move() or (body.is_on_wall() and charge_left < 0.7):
