@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Play the real app on the emulator by touch and check the game's live state after every step.
-Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [outfits] [menus] [phone] [rate] [closing] [police] [soak]
+Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [outfits] [menus] [phone] [rate] [closing] [missions] [shops] [signals] [police] [soak]
 With no part named it runs them all except soak, the long one.
 Screenshots go to tmp/test_*.png. Look at them: this script cannot judge how things look."""
-import json, os, re, subprocess, sys, time
+import json, os, re, signal, subprocess, sys, time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 DEVICE = sys.argv[1]
 ADB = [os.path.join(os.environ.get("ANDROID_HOME", os.path.expanduser("~/Library/Android/sdk")), "platform-tools/adb"), "-s", "emulator-5554"]
@@ -26,7 +26,9 @@ def tap(name, hold=0):
         if out.returncode == 0 or "did not match" not in out.stdout + out.stderr:
             break
         time.sleep(.5)
-    if out.returncode:
+    if "wrong protocol" in out.stdout + out.stderr:   # the press was sent, only the reply was lost. The next check shows whether it worked
+        print("NOTE reply lost for button", name)
+    elif out.returncode:
         check(f"button {name}", False, (out.stdout + out.stderr).strip()[:160])
 
 def check(name, ok, detail=""):
@@ -283,6 +285,161 @@ def closing():
     check("notes what the game was doing", "state=empty" not in note.split("ApplicationExitInfo #1")[0], note[:600])
     tap("Phone"); tap("Report"); time.sleep(1.5); shot("report"); run(DEVICE, "back"); time.sleep(.5); expect("back from the share sheet", screen="phone"); tap("Close")
 
+def wait_for(name, matches, seconds=5):
+    end = time.monotonic() + seconds
+    while True:
+        now = state()
+        if matches(now):
+            check(name, True)
+            return now
+        if time.monotonic() >= end:
+            check(name, False, str(now))
+            return {}
+        time.sleep(.2)
+
+def visit(stop):
+    """A new intent to the running singleTask activity. Never restart during a job."""
+    ticket = f"test:{time.monotonic_ns()}:{stop}"
+    args = ("--ez", "jc_probe", "true", "--es", "jc_view", ticket)
+    out = run(DEVICE, "open", "com.multicodegenius.junglecity", "--no-snapshot",
+              *(word for arg in args for word in ("--launch-args", arg)))
+    if out.returncode:
+        check("travel to " + stop, False, (out.stdout + out.stderr)[:180])
+        return {}
+    return wait_for("arrive " + stop, lambda q: q.get("stop") == ticket, 8)
+
+def on_foot():
+    if state().get("driving"):
+        tap("Exit"); expect("on foot", driving=False)
+    tap("Phone"); tap("Sun"); tap("Start"); tap("Close")
+    expect("ready on foot", screen="play", driving=False, weather="sunny")
+
+def mission_step(kind, words):
+    now = wait_for(kind, lambda q: q.get("kind") == kind and (q.get("mission") or {}).get("text", "").startswith(words))
+    if not now:
+        return False
+    job = now["mission"]
+    # The accessibility label changes every second. Match the live instruction and both units.
+    view = run(DEVICE, "snapshot").stdout
+    pattern = re.escape(job["text"]) + r", (\d+) metres, (\d+) seconds"
+    shown = re.search(pattern, view)
+    check(kind + " instruction, distance and time", shown and job["metres"] >= 0 and job["seconds"] > 0
+          and abs(int(shown[1]) - job["metres"]) <= 3 and abs(int(shown[2]) - job["seconds"]) <= 3, str(job))
+    return True
+
+def missions():
+    """Real walk-in starts, objectives, pickup and award. Use a disposable progress record."""
+    on_foot()
+    tap("Phone"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
+    expect("Tiger jobs", hero="Tiger", screen="play")
+    if not visit("jobs"):
+        return
+    try:
+        before = state()["points"]
+        if not visit("start_departures") or not mission_step("talk", "Meet the traveller"):
+            return
+        visit("goal")
+        if not mission_step("collect", "Find the luggage tags"):
+            return
+        visit("goal")
+        wait_for("first pickup in hand", lambda q: q.get("held") and q.get("held_name") == "MailBag" and q.get("point") == 1)
+        visit("goal")
+        if not mission_step("deliver", "Reach the desk"):
+            return
+        expect("still carrying at delivery", held=True, held_name="MailBag")
+        shot("mission_carry")
+        if not visit("approach"):
+            return
+        time.sleep(.6)  # camera settles behind the runner
+        during("tap", *stick, *free, "--hold-ms", "1150")
+        done = wait_for("delivery awards 160 points and frees load", lambda q:
+                        q.get("points") == before + 160 and q.get("mission") is None and q.get("held") is False)
+        if not done:
+            return
+        view = run(DEVICE, "snapshot").stdout
+        health = [line for line in view.splitlines() if re.search(r"Health \d+\b", line)]
+        check("health pill without points", health and not re.search(r"\bpoints?\b", health[0], re.I), str(health))
+        shot("mission_award")
+        visit("start_neighbourhood_relay")
+        mission_step("race", "Run the relay on foot")
+        visit("goal"); expect("race advances", kind="race", point=1)
+        tap("Phone"); tap("Missions"); tap("End mission"); tap("Close")
+        expect("cancelling releases the flag", screen="play", held=False, mission=None)
+        visit("start_last_auto")
+        mission_step("ride", "Call Auto")
+        tap("Phone"); tap("Auto"); tap("Close"); tap("Enter")
+        expect("correct ride advances to driving", driving=True, kind="deliver")
+        tap("Exit"); expect("leave delivery", driving=False, mission=None)
+        tap("Phone"); tap("Missions"); tap("Start One more round")
+        expect("street ring", screen="play", kind="go")
+        visit("goal")
+        mission_step("fight", "Win the friendly bouts")
+        visit("goal"); expect("opponent spawned", contact=True)
+        tap("Attack"); shot("mission_fight")
+        tap("Phone"); tap("Hero"); tap("Doe"); tap("Play as Doe")
+        expect("change hero ends bout", screen="play", hero="Doe", mission=None)
+        visit("start_crane_skyline")
+        mission_step("follow", "Follow the dock guide")
+        wait_for("guide starts walking", lambda q: q.get("contact") and q.get("point") == 1)
+    finally:
+        visit("restore")
+        tap("Phone"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
+
+def shops():
+    """Garage repair and petrol are separate services. Check both with a stationary bike."""
+    on_foot()
+    for kind, word, effect, rest in (("chai_tapri", "Drink", "grit_raw", 15),
+                                     ("sweet_shop", "Eat", "grit_raw", 20),
+                                     ("medical_store", "Heal", "grit_raw", 45),
+                                     ("garage", "Repair", "service", 25),
+                                     ("petrol_pump", "Fuel", "fuel", 30)):
+        if not visit("shop_" + kind):
+            return
+        if effect != "grit_raw":
+            tap("Phone"); tap("Bike"); tap("Close")
+        prior = wait_for(kind + " offers " + word, lambda q: q.get("shop") == word and q.get("counter") == kind, 7)
+        if not prior:
+            continue
+        tap(word)
+        after = wait_for(kind + " changes " + effect, lambda q: q.get(effect, 0) > prior[effect] and
+                         rest - 4 <= q.get("rest", 0) <= rest and q.get("shop") != word)
+        if after:
+            wait_for(kind + " counts down", lambda q: 0 < q.get("rest", 0) < after["rest"] - .4 and q.get("shop") != word)
+            if word == "Heal":
+                check("medical store restores full health", after["grit"] == 1)
+            shot("shop_" + kind)
+
+def signals():
+    """Cross a live red stop line, then leave the patrol's sight and wait for natural decay."""
+    if not state().get("patrol") or state().get("police"):
+        launch("fresh patrol")
+    on_foot()
+    tap("Phone"); tap("Bike"); tap("Close"); tap("Enter")
+    expect("ready to drive", driving=True)
+    try:
+        if not visit("light"):
+            return
+        start = wait_for("red light with patrol nearby", lambda q: q.get("red") and q.get("police") == 0
+                         and (q.get("patrol_gap") or 100) < 30 and 0 < (q.get("stop_gap") or 0) < 10 and q.get("driving"))
+        if not start:
+            return
+        tap("Forward", 2100)
+        caught = wait_for("witnessed red light raises level", lambda q:
+                          q.get("crossed", 0) > start["crossed"] and (q.get("stop_gap") or 0) < 0 and q.get("police", 0) > start["police"])
+        if not caught:
+            return
+        shot("signal_report")
+        tap("Phone"); tap("Start"); tap("Close")
+        hidden = wait_for("out of sight with level still active", lambda q:
+                          q.get("police", 0) > 0 and q.get("lost", 0) >= 1 and (q.get("patrol_gap") or 0) > 65)
+        if hidden:
+            wait_for("police level fades while hidden", lambda q:
+                     q.get("driving") and q.get("police", 3) < hidden["police"], 22)
+            shot("signal_hidden")
+    finally:
+        if state().get("driving"):
+            tap("Exit")
+
 def police():
     """The patrol drives its loop by itself. Taking the car puts the officer on the street."""
     launch("app opens again"); tap("Phone"); tap("Sun"); tap("Stunt park"); tap("Close"); 
@@ -310,7 +467,7 @@ def soak():
             return
     check("memory stays level", used[-1]["TOTAL PSS"] < used[4]["TOTAL PSS"] * 1.1, str(used))
 
-parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, police=police, soak=soak)
+parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
 for _ in range(60):   # right after a start the device tool may still see an old screen
     if '"Change view"' in run(DEVICE, "snapshot").stdout:
         break
@@ -319,7 +476,20 @@ else:
     sys.exit("STOP: the play buttons never showed, nothing was tested")
 for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
     print("--", part)
-    parts[part]()
+    if part not in ("missions", "shops", "signals"):
+        parts[part]()
+        continue
+    def expired(*_):
+        raise TimeoutError(part)
+    previous = signal.signal(signal.SIGALRM, expired)
+    signal.alarm(110)
+    try:
+        parts[part]()
+    except (TimeoutError, subprocess.TimeoutExpired):
+        check(part + " within two minutes", False)
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
 bad = [l for l in log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E", "libc:F").splitlines()
        if re.search(r"ERROR|FATAL|Exception|Fatal signal", l) and "shell-induced" not in l]
 check("no errors in log", not bad, "\n".join(bad[:5]))

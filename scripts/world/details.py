@@ -180,8 +180,9 @@ def walks(roads,things,sorts,slopes,ranges):
             points = p+normal*side*(road['wide']/2+1.2)
             walk = usable.copy()
             if road['name']=='ring':
-                for i,bank,_ in road['markets']:
+                for i,bank,*_ in road['markets']+road['trucks']:
                     if bank==side: walk[i-5:i+6]=False
+                walk[road['toll']-8:road['toll']+9]=False
             for run in np.split(np.arange(len(p)),np.flatnonzero(np.diff(walk))+1):
                 if not walk[run[0]] or len(run)<3: continue
                 ids=run[::2]

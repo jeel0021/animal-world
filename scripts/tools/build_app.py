@@ -4,7 +4,11 @@ Usage: python3 scripts/tools/build_app.py [--phone]
 Default is a small build for the emulator. --phone also covers 32-bit phones, for the author's device.
 Close the emulator first: both together use too much memory, and the Mac puts that on disk."""
 import glob, os, re, shutil, signal, subprocess, sys, time
+from pathlib import Path
+from texture_pack.check import check_apk, check_project
+
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
+check_project(Path(ROOT))
 MIN = 15 * 1024**3
 free = lambda: shutil.disk_usage(ROOT).free
 missing = sorted({f"{path} (used by {f})" for d in ("scripts", "world", "host", "assets") for f in glob.glob(f"{ROOT}/{d}/**/*", recursive=True)
@@ -32,5 +36,7 @@ with open(log, "w") as out:
             os.killpg(job.pid, signal.SIGTERM)
             sys.exit(f"DISK STOP: {low / 1024**3:.1f} GB free. Build stopped. Run sh scripts/tools/clean.sh --builds, then ask the author.")
         time.sleep(1)
+if job.returncode == 0:
+    check_apk(Path(ROOT) / "build/JungleCity.apk")
 print(f"{'BUILD OK' if job.returncode == 0 else 'BUILD FAILED'} in {time.time() - start:.0f} s, lowest free {low / 1024**3:.1f} GB, log tmp/build.log")
 sys.exit(job.returncode)

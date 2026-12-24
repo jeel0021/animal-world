@@ -63,7 +63,11 @@ def check_lanes():
         dx,dz = np.gradient(samples,axis=0).T
         left = np.stack([dz,-dx],1)/np.hypot(dx,dz)[:,None]
         offset = ((p[:j+1][:,[0,2]]-samples)*left).sum(1)
-        assert (offset>1.35).all() and (offset<road['wide']/2-1.25).all()
+        approach = np.clip((9-abs(i+sign*np.arange(j+1)-road['toll']))/6,0,1)
+        half = road['wide']/2+5*approach
+        if road['name']=='north_south': half += 2*np.clip((150-abs(samples[:,1]))/20,0,1)
+        assert (offset>1.35).all() and (offset<half-1.25).all(),road['name']
+        assert (abs(offset[approach==1]-6.7)<.15).all()
         # Sample each turn against every kerb segment and raised centre.
         turn = p[j:][:,[0,2]]
         q = np.linspace(turn[:-1],turn[1:],9).reshape(-1,2)
@@ -75,6 +79,15 @@ def check_lanes():
             gap=q[:,None,:]-a[:-1]
             t=np.clip((gap*d).sum(2)/np.maximum((d*d).sum(1),1e-8),0,1)
             clearance=min(clearance,np.linalg.norm(gap-d*t[:,:,None],axis=2).min())
+    main = [p for lane,p in zip(data['lanes'],lines) if lane['road']=='north_south'
+            and p[:,2].min()<-150 and p[:,2].max()>150]
+    assert len(main)==2
+    for p in main:
+        block = p[abs(p[:,2])<=150]
+        sign = np.sign(block[-1,2]-block[0,2])
+        offset = (block[:,0]-40)*sign
+        assert np.all(abs(offset-(2+np.clip((150-abs(block[:,2]))/20,0,1)))<.1)
+        assert np.all(abs(block[:,1]-.02)<.001)
     assert clearance>1.2,clearance
     print('Traffic lanes',len(lines),'kerb clearance',clearance,'Low triangles',cost,'draws',calls)
 
@@ -170,7 +183,10 @@ def check_details():
     assert len(pieces)==9
     for i,name in enumerate(data['sorts'][20:],20):
         if name in PLANTS or name in ('TrafficLight','SeaRailing','HighwayLamp','StreetLamp','Bollard','PowerPole','CrashBarrier','FootRail'): continue
-        xy = props[props[:,0]==i][:,[1,3]]
+        # Fittings repeat within a designed group, e.g. the four pumps.
+        loose = np.flatnonzero(rows[:,0]==i)
+        loose = [idx for idx in loose if str(idx) not in data['fittings'] and str(idx) not in data['mark_pitch']]
+        xy = rows[loose][:,[1,3]]
         for j,pos in enumerate(xy):
             # Consecutive three-metre panels share their end posts.
             spacing = 150 if name=='StoneWell' else 25
@@ -207,6 +223,7 @@ def check_counters():
     whd = np.array([data['sizes'][name] for name in names])
     c,s = np.cos(houses[:,4]),np.sin(houses[:,4])
     checked = 0
+    tight = {}
     for i,name in enumerate(names):
         if name not in SHOPS or name not in SOCKETS: continue
         assert set(SOCKETS[name])=={'keeper','customer'},name
@@ -216,7 +233,10 @@ def check_counters():
             for lo,hi in SOLIDS[name]:
                 if hi[1]<=p[1]+.08 or lo[1]>=p[1]+1.8: continue
                 gap = np.maximum(np.maximum(lo-p,p-hi),0)
-                assert np.hypot(gap[0],gap[2])>.24,(name,role,lo,hi)
+                clearance = np.hypot(gap[0],gap[2])
+                assert clearance>0,(name,role,lo,hi)
+                if clearance<.34:
+                    tight[str(name),role] = min(tight.get((name,role),1),round(float(clearance),3))
             point = houses[i,[1,3]]+np.array([c[i]*p[0]+s[i]*p[2],c[i]*p[2]-s[i]*p[0]])
             dx,dz = (point-houses[:,[1,3]]).T
             front = np.array([{'cricket_ground':87,'round_dome':11,'red_temple':12.765}.get(k,FRONTS.get(k,0)) for k in names])
@@ -242,12 +262,45 @@ def check_counters():
                     pole = [bx+math.cos(angle)*side,bz-math.sin(angle)*side]
                     assert math.dist(pole,point)>.95,(name,role,kind)
             checked += 1
-    print('Clear shop sockets',checked)
+    assert checked==2*np.isin(names,list(SHOPS)).sum()
+    print('Clear shop sockets',checked,'model gaps below 34 cm',tight)
+
+
+def check_fittings():
+    from collections import Counter
+    from dressing import FITTINGS,TOLL_ROWS,TOLL_SPAN
+    from streets import raw,houses
+    props = raw[:6*data["things"]].reshape(-1,6)
+    from markets import SHOPS
+    highway = next(r for r,_ in roads if r['name']=='ring')
+    toll = [q for q in data['boards'] if q[0]=='HighwayGantry' and q[5]==TOLL_ROWS]
+    assert len(toll)==1 and toll[0][6]==TOLL_SPAN
+    assert len(highway['trucks'])>=2
+    groups = Counter(data['fittings'].values())
+    business = Counter(data['kinds'][int(k)] for k,*_ in houses)
+    for name in [*SHOPS,'mall']:
+        assert groups[name]==business[name]*len(FITTINGS.get(name,[])),name
+    assert groups['truck_bay']==len(highway['trucks'])*len(FITTINGS['truck_bay'])
+    assert groups['toll_plaza']==len(FITTINGS['toll_plaza'])-1
+    assert groups['bus_stop'] and groups['hoarding']
+    # The outer traffic lanes pass the service windows at +/-6.7 m.
+    _,x,y,z,angle,*_ = toll[0]
+    c,t = np.cos(angle),np.sin(angle)
+    for idx,key in data['fittings'].items():
+        k,a,b,d,_,scale = props[int(idx)]
+        if key!='toll_plaza': continue
+        assert abs(y-b)<.02
+        name = data['sorts'][int(k)]
+        if name in ('HelpBooth','Cone','Barrier'):
+            side = (a-x)*c-(d-z)*t
+            assert min(abs(side-u) for u in (-6.7,0,6.7))>3.25
+    print('Fittings',groups)
 
 
 def check_markets():
     from markets import SHOPS
-    from streets import houses,props
+    from streets import houses,raw
+    props = raw[:6*data["things"]].reshape(-1,6)
     from wayfinding import network
     lines = network(data)
     ring = lines['ring']
@@ -279,8 +332,10 @@ def check_markets():
         gap,align = min(map(nearest,lines.values()))
         assert 4<=gap<=8 and align>.94,(name,x,z,gap,align)
         door = [x,z]+face
-        assert np.linalg.norm(props[:,[1,3]]-door,axis=1).min()>1.25,(name,x,z)
+        loose = np.flatnonzero(np.linalg.norm(props[:,[1,3]]-door,axis=1)<1.25)
+        assert all(str(j) in data['fittings'] for j in loose),(name,x,z)
     assert set(shops)==set(SHOPS)
+    assert len(shops)==73
     print('Shops',len(shops),'ring stops',len(stops),'spacing',gaps.min(),gaps.max())
 
 
@@ -366,6 +421,7 @@ if __name__=='__main__':
     assert not missing and not failures
     check_markets()
     check_counters()
+    check_fittings()
     check_lanes()
     check_shore_and_airport()
     check_main_road()

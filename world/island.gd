@@ -701,7 +701,10 @@ func _lay(road: Dictionary) -> void:
 	if closed:
 		for stop: Array in road.markets:
 			for j in range(-5, 5):
-				bays[int(stop[0]) + j] = [int(stop[1]), j]
+				bays[int(stop[0]) + j] = [int(stop[1]), j, false]
+		for truck: Array in road.trucks:
+			for j in range(-5, 5):
+				bays[int(truck[0]) + j][2] = true
 	var count := line.size()
 	var piece := 90
 	for from in range(0, count - 1, piece):
@@ -728,6 +731,9 @@ func _lay(road: Dictionary) -> void:
 				var way := after - before
 				var side := Vector3(-way.z, 0.0, way.x).normalized()
 				ends.append([line[k] + Vector3.UP * lift, side, k * float(data.gap), road.line[k * 5 + 3], road.line[k * 5 + 4], bridge.has(k), int(road.edges[k]) if not road.edges.is_empty() else BANK | (BANK << 6), 0.0 if slopes.has(k) else 1.0])
+				# The toll pad widens over six samples on either approach.
+				var extra := 5.0 * clampf((9 - absi(k - int(road.toll))) / 6.0, 0.0, 1.0)
+				ends[-1].append(extra)
 			if ends[0][5] and ends[1][5]:
 				_bridge(tool, ends, half)
 				if not bridge.has(i - 1):
@@ -750,7 +756,13 @@ func _lay(road: Dictionary) -> void:
 					paint = 8.0  # bare asphalt between the last dash and the stop line
 				elif closed and line[i].x > 600.0 and line[i].z > -215.0 and line[i].z < 265.0:
 					paint = 35.0
-				_strip(tool, ends, [-half, half], [0.0, 0.0], paint, half * 2.0)
+				if ends[0][8] > 0.0 or ends[1][8] > 0.0:
+					for v: int in [0, 1, 2, 1, 3, 2]:
+						var e: Array = ends[v / 2]
+						var lateral: float = (half + e[8]) * (1 if v % 2 else -1)
+						_corner(tool, e[0] + e[1] * lateral, Vector2(lateral, e[2]), Vector2(0, 8), Vector3.UP)
+				else:
+					_strip(tool, ends, [-half, half], [0.0, 0.0], paint, half * 2.0)
 				_bank(tool, ends, half, 0, steps.has(float(i)), bays.get(i, []))
 		if used:
 			var part := _show(tool.commit(), _road)
@@ -780,7 +792,8 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 	for side in range(first, 2):
 		var sign_ := -1.0 if side == 0 else 1.0
 		var rows := []
-		var pull_in: bool = not bay.is_empty() and bay[0] == sign_
+		var truck: bool = not bay.is_empty() and bay[0] != sign_ and bay[2]
+		var pull_in: bool = not bay.is_empty() and (bay[0] == sign_ or truck)
 		var town := false
 		for end: Array in ends:
 			var raised := (int(end[6]) & 32) != 0
@@ -790,9 +803,10 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 				top *= float(end[7])
 			var width := 2.25 if raised else 1.05
 			var out: Vector3 = end[1] * sign_
-			var edge: Vector3 = end[0] + out * half
+			var extra := float(end[8]) if end.size() > 8 else 0.0
+			var edge: Vector3 = end[0] + out * (half + extra)
 			var foot := edge + out * 2.6
-			foot.y = end[3 + side]
+			foot.y = height(foot.x, foot.z) - .25 if extra > 0.0 else end[3 + side]
 			var kerb := edge
 			if pull_in:
 				# Two eight-metre tapers open the bank onto a 24 m parking apron.
@@ -805,6 +819,12 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 					kerb.y = maxf(height(kerb.x, kerb.z) + .035, edge.y - .45 * ramp)
 					foot = kerb + out * (width + .35)
 					foot.y = height(foot.x, foot.z) - .12
+					if truck:
+						top = 0.0
+						kerb.y = height(kerb.x, kerb.z) + .018
+						width = .45
+						foot = kerb + out * .6
+						foot.y = height(foot.x, foot.z) - .015
 			rows.append([kerb, kerb + out * 0.12 + Vector3.UP * top,
 					kerb + out * 0.28 + Vector3.UP * top, kerb + out * width + Vector3.UP * top, foot])
 		if pull_in:
@@ -813,12 +833,14 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 				var seam: Vector3 = ends[j][0] + ends[j][1] * half * sign_
 				var point: Vector3 = seam if k % 2 == 0 else rows[j][0]
 				var uv := Vector2(seam.distance_to(point), (bay[1] + j) * 4.0)
-				_corner(tool, point, uv, Vector2(5.8, 38.0), Vector3.UP)
-		if half <= 6.0:  # leave the runway and taxiways clear
+				_corner(tool, point, uv, Vector2(5.8, 8.0 if truck else 38.0), Vector3.UP)
+		if half <= 6.0 and not truck:  # leave the runway and taxiways clear
 			for row: Array in rows:
 				footpaths.append(row[2].lerp(row[3], 0.5))
 		var soil := (int(ends[0][6]) >> (6 * side)) & 15
 		var bands := [32, 32, 10, 16 + soil] if town else [6, 6, 6, 16 + soil]
+		if truck:
+			bands = [8, 8, 8, 8]
 		# The east-facing openings replace the sloped bank with three steps.
 		var opening: bool = stairs and side == 0
 		if opening:
