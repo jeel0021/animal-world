@@ -2,6 +2,7 @@
 import bpy
 import bmesh
 import json
+import re
 import sys
 import subprocess
 from pathlib import Path
@@ -9,7 +10,7 @@ from mathutils import Vector as V, Quaternion as Q
 
 root = Path.cwd()
 sys.path.insert(0,str(root/'scripts/hero'))
-from specs import SIZES, RIDES, places
+from specs import SIZES
 
 out = root/'tmp/drivers'
 out.mkdir(parents=True,exist_ok=True)
@@ -44,20 +45,93 @@ subprocess.run(['godot','--headless','--path',str(out),'--script',str(root/'scri
 tracks = {}
 for line in samples.open():
     clip,name,row = json.loads(line)
-    if not clip.startswith('drive_'):
+    if not clip.startswith('cab_'):
         continue
     bone = rig.data.bones[name]
     rest = bone.parent.matrix_local.inverted()@bone.matrix_local if bone.parent else bone.matrix_local
     inv = rest.to_quaternion().inverted() if bone.parent else Q()
-    q = row[0]
-    value = inv@(V(q)-rest.translation) if len(q)==3 else inv@Q((q[3],*q[:3]))
+    value = [inv@(V(q)-rest.translation) if len(q)==3 else inv@Q((q[3],*q[:3])) for q in row]
     tracks.setdefault(clip,[]).append((name,value))
 samples.unlink()
-with bpy.data.libraries.load(str(root/'blender/traffic/Traffic.blend')) as (src,dst):
-    dst.objects = src.objects
-for o in dst.objects:
-    sc.collection.objects.link(o)
-    o.hide_render = True
+def pose(clip,frame):
+    for key,values in tracks[clip]:
+        bone = rig.pose.bones[key]
+        value = values[frame]
+        if len(value)==3:
+            bone.location = value
+        else:
+            bone.rotation_quaternion = value
+    bpy.context.view_layer.update()
+
+
+# Measure the weighted surface, including clothing, at every saved key.
+owners = [h.vertex_groups[max(v.groups,key=lambda g:g.weight).group].name for v in h.data.vertices]
+feet = {s:[i for i,n in enumerate(owners) if n.startswith(('Foot'+s,'Toes'+s))] for s in 'LR'}
+for clip in ('cab_up','cab_down'):
+    errors = []
+    count = len(tracks[clip][0][1])
+    for frame in range(count):
+        pose(clip,frame)
+        obj = h.evaluated_get(bpy.context.evaluated_depsgraph_get())
+        def point(i):
+            return obj.matrix_world @ obj.data.vertices[i].co
+        t = frame if clip=='cab_up' else count-1-frame
+        for side,level in [('L',0 if t<=2 else .3 if 11<=t<=22 else .6 if t>=31 else None),
+                               ('R',0 if t<=12 else .6 if t>=23 else None)]:
+            if level is not None:
+                errors.append(abs(min(point(i).z for i in feet[side])-level))
+    assert max(errors)<.01,(hero,clip,max(errors))
+    print('FIT',hero,clip,round(1000*max(errors),3),'mm',flush=True)
+
+vehicles = []
+fleets = {}
+for kind,model,part,clip in re.findall(r'"(\w+)": \{"model": "([^"]+)", (?:"part": "([^"]+)", )?"clip": "([^"]+)"',(root/'scripts/vehicles.gd').read_text()):
+    name = part or model.split('/')[-1]
+    if model not in fleets:
+        old = set(sc.objects)
+        bpy.ops.import_scene.gltf(filepath=str(root/f'assets/{model}.glb'))
+        fleets[model] = set(sc.objects)-old
+        for o in fleets[model]:
+            o.hide_render = True
+    vehicle = next(o for o in fleets[model] if o.name==name)
+    paint = m.copy()
+    next(n for n in paint.node_tree.nodes if n.type=='TEX_IMAGE').image = bpy.data.images.load(str(root/f'assets/{model}.webp'),check_existing=True)
+    vehicles.append((name,vehicle,kind,paint))
+
+
+# Read the neutral frame after Godot solves the joints and the seat fit.
+def solved(kind):
+    offset,bones = json.loads((out/'poses'/f'{hero}_{kind}.json').read_text())
+    for bone in rig.pose.bones:
+        q = bones[bone.name]
+        rest = bone.parent.bone.matrix_local.inverted()@bone.bone.matrix_local if bone.parent else bone.bone.matrix_local
+        inv = rest.to_quaternion().inverted() if bone.parent else Q()
+        bone.rotation_quaternion = inv@Q((q[3],*q[:3]))
+        if bone.name=='Hips':
+            bone.location = inv@(V(q[4:])-rest.translation)
+    return offset
+
+
+def tail_clearance(objects):
+    from mathutils.bvhtree import BVHTree
+    obj = h.evaluated_get(bpy.context.evaluated_depsgraph_get())
+    coords = [obj.matrix_world @ v.co for v in obj.data.vertices]
+    tail = [p.vertices[:] for p in obj.data.polygons if all(owners[i].startswith('Tail') for i in p.vertices)]
+    coat = [p.vertices[:] for p in obj.data.polygons if all(owners[i].startswith('Coat') for i in p.vertices)]
+    tree = BVHTree.FromPolygons(coords,tail)
+    crossings = {}
+    if coat:
+        crossings['coat'] = len(tree.overlap(BVHTree.FromPolygons(coords,coat)))
+    for o in objects:
+        if o.type=='MESH':
+            vehicle_tree = BVHTree.FromPolygons([o.matrix_world @ v.co for v in o.data.vertices],
+                                                 [p.vertices[:] for p in o.data.polygons])
+            hits = tree.overlap(vehicle_tree)
+            if hits:
+                crossings[o.name] = len(hits)
+    print('TAIL',hero,name,crossings,flush=True)
+
+
 r = sc.render
 r.engine = 'BLENDER_EEVEE'
 sc.eevee.taa_render_samples = 5
@@ -73,30 +147,20 @@ sc.collection.objects.link(sun)
 cam = sc.camera = bpy.data.objects.new('Cam',bpy.data.cameras.new('Cam'))
 sc.collection.objects.link(cam)
 cam.data.type = 'ORTHO'
-for vehicle in bpy.data.objects['Traffic'].children:
-    if vehicle.name.endswith('_Far'):
-        continue
-    name = vehicle.name
-    clip = {'TempoVan':'drive_auto','DeliveryScooter':'drive_bike'}.get(name,'drive_car')
-    for bone in rig.pose.bones:
-        bone.rotation_quaternion = Q()
-        bone.location = V()
-    for key,value in tracks[clip]:
-        bone = rig.pose.bones[key]
-        if len(value)==3:
-            bone.location = value
-        else:
-            bone.rotation_quaternion = value
+for name,vehicle,kind,paint in vehicles:
     objects = vehicle.children_recursive
-    sockets = {o.name.split('__')[-1]:o for o in objects}
-    seat = sockets['Socket_Seat_Driver'].location
-    vehicle.location = V((0,0,.625))-seat
+    sockets = {o.name.split('.')[0]:o for o in objects}
+    seat = sockets['Socket_Seat_Driver'].matrix_world.translation.copy()
+    if '--' in sys.argv and name not in sys.argv[sys.argv.index('--')+1:]:
+        continue
+    offset = solved(kind)
+    vehicle.location += V((0,0,-offset))-seat
     for o in objects:
-        o.hide_render = False
+        o.hide_render = o.name.startswith('Glass')
+        if o.type=='MESH':
+            o.data.materials.clear()
+            o.data.materials.append(paint)
     bpy.context.view_layer.update()
-    ref = places(RIDES[clip])
-    for k in ('Socket_Grip_L','Socket_Grip_R','Socket_Peg_L','Socket_Peg_R'):
-        assert (ref[k]-sockets[k].matrix_world.translation).length < .0001,(name,k)
     if 'Window_Lower' in sockets:
         # Apply the exact same local clipping planes as driver_windows.gdshader.
         low,high = [sockets[k].location for k in ('Window_Lower','Window_Upper')]
@@ -112,13 +176,24 @@ for vehicle in bpy.data.objects['Traffic'].children:
                 bm.faces.remove(f)
         bm.to_mesh(me)
         bm.free()
+    tail_clearance(objects)
     cam.data.ortho_scale = 2.55
     centre = V((0,-.16,.83))
-    for tag,d in [('side',V((-1,0,0))),('front',V((0,-1,0)))]:
+    views = [('side',V((-1,0,0))),('front',V((0,-1,0)))]
+    if hero=='Tiger' and kind in ('truck','bus','tanker','tractor','scooter'):
+        views.extend([('full_side',V((-1,0,0))),('full_front',V((0,-1,0))),('back',V((0,1,0))),
+                      ('top',V((0,0,1))),('corner',V((-1,-1,.52)).normalized())])
+    for tag,d in views:
+        if tag not in ('front','side'):
+            cam.data.ortho_scale = (11.7 if kind=='bus' else 8.6) if tag not in ('full_front','back') else 4.4
+            centre = vehicle.location+V((0,0,1.56))
+            if kind=='scooter':
+                cam.data.ortho_scale = 2.65
+                centre = vehicle.location+V((0,0,1.08))
         cam.location = centre+d*12
         cam.rotation_euler = sun.rotation_euler = (-d).to_track_quat('-Z','Y').to_euler()
         r.filepath = str(out/f'{name}_{hero}_{tag}.png')
         bpy.ops.render.render(write_still=True)
-    print('DRIVER',name,hero,clip)
+    print('DRIVER',name,hero,kind)
     for o in objects:
         o.hide_render = True

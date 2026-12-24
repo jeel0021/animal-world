@@ -213,6 +213,7 @@ func go(index: int) -> void:
 func _build_player_and_vehicles() -> void:
 	player = PlayerScript.new()
 	player.name = "Player"
+	player.cab_entered.connect(_drive_vehicle)
 	var saved_hero := str(save_mgr.get_value("character", "Tiger"))
 	player.current_char = saved_hero if Heroes.playable(saved_hero) else "Tiger"
 	player.audio_mgr = audio_mgr
@@ -348,6 +349,7 @@ func _connect_commands() -> void:
 
 
 func _on_spawn_vehicle(kind: String) -> void:
+	cancel_cab()
 	var target_veh: CharacterBody3D = null
 	for v in vehicles:
 		if v.vehicle_kind == kind:
@@ -444,7 +446,15 @@ func _nearby_ride() -> CharacterBody3D:
 	return _borrowed
 
 
+func cancel_cab() -> void:
+	_enter_until = 0
+	player.cancel_cab()
+
+
 func _on_enter_exit() -> void:
+	if player.cab_vehicle != null:
+		cancel_cab()
+		return
 	if active_vehicle != null:
 		var exit_pos: Vector3 = active_vehicle.global_position + active_vehicle.global_transform.basis.x * (active_vehicle.half_size.x + 0.7) + Vector3(0.0, 0.2, 0.0)
 		var door := active_vehicle.model.get_node_or_null("Socket_Door") as Node3D
@@ -454,6 +464,8 @@ func _on_enter_exit() -> void:
 		missions.air.reset(player)
 		active_vehicle.set_driver_active(false)
 		player.dismount_vehicle(self, exit_pos, yaw)
+		if active_vehicle.model.has_node("Cab_Start"):
+			player.start_cab(active_vehicle,false)
 		active_vehicle = null
 		cam_rig.set_target(player, 4.8, 1.45, false)
 		return
@@ -466,6 +478,13 @@ func _on_enter_exit() -> void:
 		commands.say("No vehicle nearby")
 		return
 	_take_from_police(near)
+	if near.model.has_node("Cab_Start"):
+		player.start_cab(near,true)
+	else:
+		_drive_vehicle(near)
+
+
+func _drive_vehicle(near: CharacterBody3D) -> void:
 	active_vehicle = near
 	player.flight.stop()
 	player.mount_vehicle(near, near.seat_driver, near.get_drive_anim())
@@ -538,6 +557,7 @@ func _ground_at(at: Vector3, from: float) -> float:
 
 
 func _teleport_actor(pos: Vector3, yaw: float, mission_start := false) -> void:
+	cancel_cab()
 	if not mission_start:
 		missions.end()
 	island.follow(pos, true)

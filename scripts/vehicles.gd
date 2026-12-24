@@ -13,14 +13,14 @@ const VEHICLES := {
 		"wheel": 0.365, "top": 28.0, "accel": 15.0, "turn": 1.55, "steer": 0.45, "lean": 0.0, "view": 6.4, "engine": "auto_engine", "horn": "bike_horn", "pitch": 0.5},
 	"police_car": {"model": "police_car/PoliceCar", "clip": "drive_car", "say": "Police car", "box": Vector3(1.75, 1.85, 3.9),
 		"wheel": 0.353, "top": 34.0, "accel": 16.0, "turn": 1.6, "steer": 0.45, "lean": 0.0, "view": 6.8, "engine": "auto_engine", "horn": "auto_horn", "pitch": 0.55},
-	"bus": {"model": "traffic/Traffic", "part": "CityBus", "clip": "drive_car", "say": "City Bus", "box": Vector3(2.50,3.34,10.50), "wheel": 0.54184, "top": 19, "accel": 5, "turn": 0.69, "steer": 0.38, "lean": 0, "view": 12, "brake": 12, "engine": "auto_engine", "horn": "auto_horn", "pitch": 0.43, "cruise": 8, "gap": 4},
-	"truck": {"model": "traffic/Traffic", "part": "CargoTruck", "clip": "drive_car", "say": "Cargo Truck", "box": Vector3(2.44,3.32,7.50), "wheel": 0.56934, "top": 21, "accel": 5.8, "turn": 0.76, "steer": 0.4, "lean": 0, "view": 10, "brake": 13, "engine": "auto_engine", "horn": "auto_horn", "pitch": 0.46, "cruise": 8.5, "gap": 4},
+	"bus": {"model": "traffic/Traffic", "part": "CityBus", "clip": "drive_truck", "say": "City Bus", "box": Vector3(2.50,3.34,10.50), "wheel": 0.54184, "top": 19, "accel": 5, "turn": 0.69, "steer": 0.38, "lean": 0, "view": 12, "brake": 12, "engine": "auto_engine", "horn": "auto_horn", "pitch": 0.43, "cruise": 8, "gap": 4},
+	"truck": {"model": "traffic/Traffic", "part": "CargoTruck", "clip": "drive_truck", "say": "Cargo Truck", "box": Vector3(2.44,3.32,7.50), "wheel": 0.56934, "top": 21, "accel": 5.8, "turn": 0.76, "steer": 0.4, "lean": 0, "view": 10, "brake": 13, "engine": "auto_engine", "horn": "auto_horn", "pitch": 0.46, "cruise": 8.5, "gap": 4},
 	"van": {"model": "traffic/Traffic", "part": "MiniVan", "clip": "drive_car", "say": "Mini Van", "box": Vector3(1.56,2.19,3.70), "wheel": 0.322, "top": 26, "accel": 12, "turn": 1.4, "steer": 0.43, "lean": 0, "view": 6.6, "brake": 24, "engine": "auto_engine", "horn": "auto_horn", "pitch": 0.74, "cruise": 10, "gap": 3},
 	"taxi": {"model": "traffic/Traffic", "part": "TaxiCar", "clip": "drive_car", "say": "Taxi Car", "box": Vector3(1.70,2.14,4.32), "wheel": 0.35948, "top": 30, "accel": 13, "turn": 1.48, "steer": 0.44, "lean": 0, "view": 7, "brake": 25, "engine": "auto_engine", "horn": "auto_horn", "pitch": 0.61, "cruise": 11, "gap": 3},
 	"tempo": {"model": "traffic/Traffic", "part": "TempoVan", "clip": "drive_auto", "say": "Tempo Van", "box": Vector3(1.54,2.22,3.32), "wheel": 0.28966, "top": 19, "accel": 9, "turn": 1.53, "steer": 0.4, "lean": 0, "view": 6, "brake": 22, "engine": "auto_engine", "horn": "auto_horn", "pitch": 0.91, "cruise": 7, "gap": 2.5},
-	"tanker": {"model": "traffic/Traffic", "part": "WaterTanker", "clip": "drive_car", "say": "Water Tanker", "box": Vector3(2.42,2.96,7.00), "wheel": 0.54155, "top": 18, "accel": 4.8, "turn": 0.71, "steer": 0.36, "lean": 0, "view": 9.8, "brake": 11, "engine": "auto_engine", "horn": "auto_horn", "pitch": 0.4, "cruise": 7.5, "gap": 4.5},
-	"scooter": {"model": "traffic/Traffic", "part": "DeliveryScooter", "clip": "drive_bike", "say": "Delivery Scooter", "box": Vector3(.71,1.23,1.90), "wheel": 0.22481, "top": 23, "accel": 13, "turn": 2, "steer": 0.22, "lean": 0.4, "view": 4.6, "brake": 24, "engine": "bike_engine", "horn": "bike_horn", "pitch": 1.14, "cruise": 9, "gap": 1.6},
-	"tractor": {"model": "traffic/Traffic", "part": "Tractor", "clip": "drive_car", "say": "Tractor", "box": Vector3(1.98,2.37,6.80), "wheel": 0.675, "top": 12, "accel": 4.2, "turn": 0.73, "steer": 0.35, "lean": 0, "view": 9, "brake": 11, "engine": "auto_engine", "horn": "auto_horn", "pitch": 0.36, "cruise": 5, "gap": 3.5},
+	"tanker": {"model": "traffic/Traffic", "part": "WaterTanker", "clip": "drive_truck", "say": "Water Tanker", "box": Vector3(2.42,2.96,7.00), "wheel": 0.54155, "top": 18, "accel": 4.8, "turn": 0.71, "steer": 0.36, "lean": 0, "view": 9.8, "brake": 11, "engine": "auto_engine", "horn": "auto_horn", "pitch": 0.4, "cruise": 7.5, "gap": 4.5},
+	"scooter": {"model": "traffic/Traffic", "part": "DeliveryScooter", "clip": "drive_scooter", "say": "Delivery Scooter", "box": Vector3(.71,1.23,1.90), "wheel": 0.22481, "top": 23, "accel": 13, "turn": 2, "steer": 0.22, "lean": 0.4, "view": 4.6, "brake": 24, "engine": "bike_engine", "horn": "bike_horn", "pitch": 1.14, "cruise": 9, "gap": 1.6},
+	"tractor": {"model": "traffic/Traffic", "part": "Tractor", "clip": "drive_truck", "say": "Tractor", "box": Vector3(1.98,2.37,6.80), "wheel": 0.675, "top": 12, "accel": 4.2, "turn": 0.73, "steer": 0.35, "lean": 0, "view": 9, "brake": 11, "engine": "auto_engine", "horn": "auto_horn", "pitch": 0.36, "cruise": 5, "gap": 3.5},
 }
 
 
@@ -79,15 +79,22 @@ static func create(kind: String) -> Node3D:
 		if mesh.name == "Glass":
 			mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	if node.has_node("Window_Lower"):
-		var panel := ShaderMaterial.new()
-		panel.shader = preload("res://scripts/driver_windows.gdshader")
-		var finish := paint as StandardMaterial3D
-		panel.set_shader_parameter("paint",finish.albedo_texture)
-		panel.set_shader_parameter("rma",finish.roughness_texture)
-		panel.set_shader_parameter("lower",node.get_node("Window_Lower").position)
-		panel.set_shader_parameter("upper",node.get_node("Window_Upper").position)
 		var shell := node.get_node(VEHICLES[kind].part + "_Shell") as MeshInstance3D
-		shell.set_surface_override_material(0,panel)
+		shell.set_surface_override_material(0,windows(node,paint))
+	node.set_meta("vehicle_kind",kind)
+	node.set_meta("ride",VEHICLES[kind].clip)
 	node.name = "Model"
 	node.rotation.y = PI
 	return node
+
+static func windows(node: Node3D, paint: Material) -> ShaderMaterial:
+	if not node.has_node("Window_Lower"):
+		return null
+	var panel := ShaderMaterial.new()
+	panel.shader = preload("res://scripts/driver_windows.gdshader")
+	var finish := paint as StandardMaterial3D
+	panel.set_shader_parameter("paint",finish.albedo_texture)
+	panel.set_shader_parameter("rma",finish.roughness_texture)
+	panel.set_shader_parameter("lower",node.get_node("Window_Lower").position)
+	panel.set_shader_parameter("upper",node.get_node("Window_Upper").position)
+	return panel

@@ -20,8 +20,88 @@ var _step_timer := 0.0
 var _air := 0.0
 
 
+## Stay on foot beside the cab until the landing is reached. The driving
+## parent and collision state change only when the climb succeeds.
+signal cab_entered(vehicle: CharacterBody3D)
+var cab_vehicle: CharacterBody3D
+var _going_up := false
+var _seat_blend := 0.0
+const SEAT_TIME := .25
+
+func start_cab(vehicle: CharacterBody3D, up: bool) -> void:
+	climb.cancel()
+	special.stop()
+	reactions.stop()
+	upper.stop()
+	velocity = Vector3.ZERO
+	_walk = Vector3.ZERO
+	cab_vehicle = vehicle
+	_going_up = up
+	_seat_blend = 0.0 if up else SEAT_TIME
+	vehicle.stand_still()
+	global_transform = vehicle.model.get_node("Cab_Start").global_transform.rotated_local(Vector3.UP,-PI/2)
+	reset_physics_interpolation()
+	anim_player.speed_scale = 1
+	if not up:
+		_play_anim(vehicle.get_drive_anim(),0)
+		anim_player.advance(0)
+		_seat_pose(1)
+	_play_anim("cab_up" if up else "cab_down",0 if up else SEAT_TIME)
+	anim_player.advance(0)
+	contact.rail = vehicle.model.get_node("Cab_Rail")
+	contact.active = true
+
+
+func cancel_cab() -> void:
+	if cab_vehicle == null:
+		return
+	cab_vehicle = null
+	visual_root.transform = Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
+	contact.let_go()
+	if reactions.rank < Reactions.Rank.HIT:
+		_play_anim("idle")
+
+
+# Turn from the landing into the seat while the pose changes from standing
+# to sitting. The collision body stays outside until the seat takes over.
+func _seat_pose(weight: float) -> void:
+	var landing := Transform3D(Basis(Vector3.UP,PI),Vector3.ZERO)
+	var seat: Transform3D = cab_vehicle.seat_driver.global_transform.translated_local(Vector3.UP*SEAT_Y_OFFSET)
+	visual_root.transform = landing.interpolate_with(global_transform.affine_inverse()*seat,weight)
+
+
+func _cab_step(delta: float) -> void:
+	var clip := "cab_up" if _going_up else "cab_down"
+	if _going_up and _seat_blend>0:
+		clip = cab_vehicle.get_drive_anim()
+	if reactions.rank >= Reactions.Rank.HIT or (anim_player.is_playing() and anim_player.current_animation != clip):
+		cancel_cab()
+		return
+	global_transform = cab_vehicle.model.get_node("Cab_Start").global_transform.rotated_local(Vector3.UP,-PI/2)
+	if not _going_up and _seat_blend>0:
+		_seat_blend = maxf(0,_seat_blend-delta)
+		_seat_pose(_seat_blend/SEAT_TIME)
+	if _going_up and (_seat_blend>0 or not anim_player.is_playing()):
+		if _seat_blend==0:
+			contact.let_go()
+			_play_anim(cab_vehicle.get_drive_anim(),SEAT_TIME)
+		_seat_blend = minf(SEAT_TIME,_seat_blend+delta)
+		_seat_pose(_seat_blend/SEAT_TIME)
+		if _seat_blend==SEAT_TIME:
+			var vehicle := cab_vehicle
+			cab_vehicle = null
+			visual_root.transform = Transform3D.IDENTITY
+			cab_entered.emit(vehicle)
+		return
+	var frame := anim_player.current_animation_position*24
+	contact.rail_frame = frame if _going_up else 34-frame
+	if not anim_player.is_playing():
+		cancel_cab()
+
+
 func _ready() -> void:
 	super()
+	reactions.struck.connect(func(_from: Vector3): cancel_cab())
 	agility = 1.8
 	reactions.quick = true
 	reactions.pace = 1.45
@@ -33,6 +113,7 @@ func _ready() -> void:
 func set_character(hero: String) -> void:
 	flight.stop()
 	jump_held = false
+	cancel_cab()
 	super(hero)
 	flight.bind_body(self)
 	if special.body != null:
@@ -113,6 +194,9 @@ func _stick_way() -> Vector3:
 
 
 func _physics_process(delta: float) -> void:
+	if cab_vehicle != null:
+		_cab_step(delta)
+		return
 	if in_vehicle != null:
 		return
 	if gifts.move == "Fly" and flight.step(delta):

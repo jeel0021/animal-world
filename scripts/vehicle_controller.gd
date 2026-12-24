@@ -228,7 +228,7 @@ func _move_parts(delta: float, turn: float) -> void:
 	for part: Node3D in _front:
 		part.rotation.y = _steer * data.steer
 	if _hand_wheel != null:
-		_hand_wheel.basis = Basis(COLUMN, _steer * HAND_TURN) * _hand_basis
+		_hand_wheel.basis = Basis(COLUMN, _steer * (.35 if data.clip == "drive_truck" else HAND_TURN)) * _hand_basis
 	model.rotation.z = -_steer * data.lean * clampf(absf(_speed) / 14.0, 0.0, 1.0)
 	for wheel: Node3D in _wheels:
 		wheel.rotate_object_local(Vector3.RIGHT, _speed / (float(wheel.get_meta("radius",data.wheel)) * (Upgrades.GROW if upgrades.monster else 1.0)) * delta)

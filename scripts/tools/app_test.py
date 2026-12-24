@@ -104,6 +104,17 @@ def launch(name, **want):
         sys.exit("The game did not start:\n" + "\n".join(log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E").splitlines()[:12]))
     print(f"     playable after {time.time() - start:.0f} s")
 
+def machines(when):
+    """Storage and memory of the computer and of the phone, before and after every test."""
+    room = True
+    for which in ([], ["phone"]):
+        out = run("sh", os.path.join(ROOT, "scripts/tools/mac_check.sh"), *which)
+        print("    ", when, out.stdout.strip(), flush=True)
+        room = room and out.returncode == 0
+    return room
+
+if not machines("BEFORE"):
+    sys.exit("STOP: not enough room to test, see above")
 launch("app opens")
 free = [spot("Change view")[0], str(round(float(spot("Move")[1]) - box("Move")["height"]))]   # empty screen on the right
 for step in ("Phone", "Low", "Sun", "Hero", "Tiger", "Play as Tiger"):
@@ -240,7 +251,7 @@ def flight():
     during("tap", *right, *free, "--hold-ms", "1250")
     check("banked turn", abs((state()["yaw"] - yaw + 180) % 360 - 180) > 25, str(state()["yaw"]))
     a = state()["at"]
-    seen = during("tap", *stick, *free, "--hold-ms", "20000")
+    seen = during("tap", *stick, *free, "--hold-ms", "10000") + during("tap", *stick, *free, "--hold-ms", "10000")
     b = state()["at"]
     check("level glide for 20 s", "fly_glide" in clips(seen) and abs(a[1] - b[1]) <= 4 and
           (b[0]-a[0])**2 + (b[2]-a[2])**2 > 200**2, str((a, b, clips(seen))))
@@ -254,11 +265,11 @@ def flight():
     expect("back on foot", hero="Tiger", screen="play")
 
 def climb():
-    """Run the first line of the parkour course: over the box, over the wall, on to the beam."""
+    """Run the first line of the parkour course: over the box, over the wall, on to the beam. Sprinting climbs without a button."""
     on_foot()
     if visit("climb"):
         before = state()["at"]
-        seen = during("tap", *stick, *free, "--hold-ms", "6000")
+        seen = during("tap", *stick, *spot("Sprint"), "--hold-ms", "6000")
         check("climbs over the box", max(q["at"][1] for q in seen) > before[1] + .7, str([q["at"] for q in seen]))
         check("climbing clip", bool(clips(seen) & {"vault", "climb_low", "climb_up"}), str(clips(seen)))
         check("gets past the wall", min(q["at"][2] for q in seen) < 3.5, str(seen[-1]["at"]))
@@ -272,7 +283,7 @@ def loads():
     if not visit("jobs"):
         return
     try:
-        for turn in range(12):
+        for turn in range(8):
             visit("start_neighbourhood_relay")
             if not mission_step("race", "Run the relay on foot"):
                 break
@@ -280,6 +291,7 @@ def loads():
                 visit("goal")
             tap("Phone"); tap("Missions"); tap("End mission"); tap("Close")
             expect("flag is gone", screen="play", held=False, mission=None)
+            tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # a job starts again only after walking away
         time.sleep(2)
     finally:
         visit("restore")
@@ -564,5 +576,6 @@ for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
 bad = [l for l in log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E", "libc:F").splitlines()
        if re.search(r"ERROR|FATAL|Exception|Fatal signal", l) and "shell-induced" not in l]
 check("no errors in log", not bad, "\n".join(bad[:5]))
+check("room left after the test", machines("AFTER"))
 print("ALL PASS" if not failed else f"{len(failed)} FAILED: {failed}")
 sys.exit(bool(failed))

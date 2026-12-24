@@ -27,6 +27,7 @@ func setup(env_node: WorldEnvironment, sun_node: DirectionalLight3D, cam: Camera
 
 	_env = Environment.new()
 	_sky_mat = ProceduralSkyMaterial.new()
+	_sky_mat.ground_curve = 1.0  # from the air the strip below the horizon must stay in the haze colour of the fog
 	var sky := Sky.new()
 	sky.sky_material = _sky_mat
 	_env.background_mode = Environment.BG_SKY
@@ -118,7 +119,7 @@ func apply_weather(mood: String) -> void:
 		"sunny":
 			_sky_mat.sky_top_color = Color(0.16, 0.44, 0.84)
 			_sky_mat.sky_horizon_color = Color(0.62, 0.78, 0.90)
-			_sky_mat.ground_horizon_color = Color(0.56, 0.60, 0.50)
+			_sky_mat.ground_horizon_color = Color(0.70, 0.80, 0.88)
 			_sky_mat.ground_bottom_color = Color(0.24, 0.28, 0.18)
 			sun.rotation_degrees = Vector3(-46.0, 34.0, 0.0)
 			sun.light_color = Color(1.0, 0.94, 0.82)
@@ -132,7 +133,7 @@ func apply_weather(mood: String) -> void:
 		"monsoon":
 			_sky_mat.sky_top_color = Color(0.24, 0.30, 0.37)
 			_sky_mat.sky_horizon_color = Color(0.56, 0.62, 0.66)
-			_sky_mat.ground_horizon_color = Color(0.42, 0.46, 0.46)
+			_sky_mat.ground_horizon_color = Color(0.52, 0.58, 0.62)
 			_sky_mat.ground_bottom_color = Color(0.18, 0.22, 0.20)
 			sun.rotation_degrees = Vector3(-62.0, -25.0, 0.0)
 			sun.light_color = Color(0.76, 0.84, 0.94)
@@ -146,7 +147,7 @@ func apply_weather(mood: String) -> void:
 		"night":
 			_sky_mat.sky_top_color = Color(0.03, 0.05, 0.13)
 			_sky_mat.sky_horizon_color = Color(0.10, 0.15, 0.26)
-			_sky_mat.ground_horizon_color = Color(0.07, 0.09, 0.14)
+			_sky_mat.ground_horizon_color = Color(0.08, 0.12, 0.22)
 			_sky_mat.ground_bottom_color = Color(0.02, 0.03, 0.05)
 			sun.rotation_degrees = Vector3(-35.0, -140.0, 0.0)
 			sun.light_color = Color(0.58, 0.70, 0.96)
