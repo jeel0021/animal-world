@@ -48,6 +48,7 @@ const POLES := {"PowerPole": 0.35, "StreetLamp": 0.3, "Palm": 0.5, "Neem": 0.6, 
 
 var lamps := PackedVector3Array()
 
+var _boxes := {}
 var _body := StaticBody3D.new()
 var _cells := {}
 var houses := []  ## kind, place and look of every building, for the skyline and for hiding what stands behind them
@@ -270,15 +271,12 @@ func _house(house: String, at: Vector3, yaw: float) -> void:
 	add_child(part)
 	houses.append([house.get_slice("/", 0), place, part])
 	for solid: CollisionShape3D in scene.find_children("*", "CollisionShape3D", true, false):
-		var shape := CollisionShape3D.new()
-		shape.shape = solid.shape
 		var spot := Transform3D.IDENTITY
 		var up: Node = solid
 		while up != scene:
 			spot = (up as Node3D).transform * spot
 			up = up.get_parent()
-		shape.transform = place * spot
-		_body.add_child(shape)
+		_solid(solid.shape, place * spot)
 	scene.free()
 
 
@@ -320,13 +318,17 @@ func _pole(at: Vector3, yaw: float) -> void:
 
 
 func _wall(at: Vector3, size: Vector3, yaw := 0.0, pitch := 0.0) -> void:
-	var box := BoxShape3D.new()
-	box.size = size
-	var shape := CollisionShape3D.new()
-	shape.shape = box
-	shape.position = at
-	shape.rotation = Vector3(pitch, yaw, 0.0)
-	_body.add_child(shape)
+	if not _boxes.has(size):
+		var box := BoxShape3D.new()
+		box.size = size
+		_boxes[size] = box
+	_solid(_boxes[size], Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), at))
+
+
+func _solid(shape: Shape3D, pose: Transform3D) -> void:
+	var owner := _body.create_shape_owner(_body)
+	_body.shape_owner_set_transform(owner, pose)
+	_body.shape_owner_add_shape(owner, shape)
 
 
 func _block(at: Vector3, size: Vector3, surface: String, pitch := 0.0) -> void:

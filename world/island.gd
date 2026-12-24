@@ -78,6 +78,18 @@ var _meshes := {}
 var _reaching: Array[ShaderMaterial] = []
 var _leaf := {}  # set -> how its near trees are painted
 var _reach: float = REACH[0]
+# Static scenery has no script or transform updates. The tile owns the draw
+# instances and keeps shared meshes alive until its last instance is released.
+class Scenery:
+	var instances: Array[RID] = []
+	var batches: Array[MultiMesh] = []
+	var plants := {}  # instance -> bounding radius
+
+	func clear() -> void:
+		for instance in instances:
+			RenderingServer.free_rid(instance)
+
+var _scenery := {}
 var _bodies := {}  # tile -> solid groups
 var _used := {}  # tile -> the building models it needs
 var _far_looks := {}  # kind of building -> its light copy
@@ -549,8 +561,9 @@ func set_quality(level: int) -> void:
 	_reach = REACH[_level] * (0.7 if _less else 1.0)
 	for paint: ShaderMaterial in _reaching:
 		paint.set_shader_parameter("reach", _reach)
-	for part: GeometryInstance3D in get_tree().get_nodes_in_group("near_plants"):
-		part.visibility_range_end = _reach + float(part.get_meta("room"))
+	for scenery: Scenery in _scenery.values():
+		for instance: RID in scenery.plants:
+			_range_end(instance, _reach + scenery.plants[instance])
 	_share = HOUSE_SHARE[_level] * (0.7 if _less else 1.0)
 	_far_paint.set_shader_parameter("share", _share)
 	for part: GeometryInstance3D in get_tree().get_nodes_in_group("near_houses"):
@@ -950,6 +963,8 @@ func _drop(tile: Vector2i) -> void:
 	for solid: RID in _bodies.get(tile, []):
 		PhysicsServer3D.free_rid(solid)
 	_bodies.erase(tile)
+	_scenery[tile].clear()
+	_scenery.erase(tile)
 	_tiles[tile].queue_free()
 	_tiles.erase(tile)
 	_used.erase(tile)
@@ -1058,6 +1073,7 @@ func _finish(tile: Vector2i) -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
 	_tiles[tile] = body
+	_scenery[tile] = Scenery.new()
 	_highway.place(self, body, tile)
 	if made[0] != null:
 		body.shape_owner_add_shape(body.create_shape_owner(body), made[0])
@@ -1093,8 +1109,11 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
 	if look.is_empty():
 		return true
 	var middle: Vector3 = spots[0].origin
-	var items := []
 	var signal_head := what.trim_suffix("Far") in Signals.MODELS
+	if not signal_head and not data.sizes.has(what):
+		_draw_static(_scenery[tile], look[0], look[1], spots, look[2], TRUNK.has(what))
+		return true
+	var items := []
 	for spot: Transform3D in spots:
 		var local := Transform3D(spot.basis, spot.origin - middle)
 		if signal_head:
@@ -1112,14 +1131,49 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
 	var part := _group(look[0], paint, items, signal_head)
 	part.position = middle
 	part.visibility_range_end = look[2]
-	if TRUNK.has(what):
-		part.set_meta("room", _room(part))
-		part.visibility_range_end = _reach + _room(part)
-		part.add_to_group("near_plants")
-	elif data.sizes.has(what) and what != "fort_wall":
+	if data.sizes.has(what) and what != "fort_wall":
 		near_house(part, what)
 	body.add_child(part)
 	return true
+
+
+func _range_end(instance: RID, distance: float) -> void:
+	RenderingServer.instance_geometry_set_visibility_range(instance, 0, distance, 0, 0, RenderingServer.VISIBILITY_RANGE_FADE_DISABLED)
+
+
+## Same cell, material and culling distance as a MultiMeshInstance3D. A lone
+## prop can use the original mesh directly, without a one-element MultiMesh.
+func _draw_static(scenery: Scenery, mesh: Mesh, paint: Material, spots: Array, distance: float, plant: bool) -> void:
+	var pose: Transform3D = spots[0]
+	var base := mesh.get_rid()
+	var bounds := AABB()
+	if spots.size() == 1:
+		if plant:
+			bounds = pose * mesh.get_aabb()
+	else:
+		pose.basis = Basis.IDENTITY
+		var batch := MultiMesh.new()
+		batch.transform_format = MultiMesh.TRANSFORM_3D
+		batch.mesh = mesh
+		batch.instance_count = spots.size()
+		for i in spots.size():
+			var spot: Transform3D = spots[i]
+			spot.origin -= pose.origin
+			batch.set_instance_transform(i, spot)
+		scenery.batches.append(batch)
+		base = batch.get_rid()
+		if plant:
+			bounds = batch.get_aabb()
+	var instance := RenderingServer.instance_create2(base, get_world_3d().scenario)
+	scenery.instances.append(instance)
+	RenderingServer.instance_set_transform(instance, pose)
+	RenderingServer.instance_geometry_set_material_override(instance, paint.get_rid())
+	RenderingServer.instance_geometry_set_cast_shadows_setting(instance, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	if plant:
+		var room := bounds.size.length() / 2.0 + 1.0
+		scenery.plants[instance] = room
+		distance = _reach + room
+	_range_end(instance, distance)
 
 
 ## Reads a building on another thread, so the picture never waits for it. True when look and solid parts are ready.
@@ -1252,6 +1306,9 @@ func _solids_of(what: String, size: float) -> Array:
 
 
 func _exit_tree() -> void:
+	for scenery: Scenery in _scenery.values():
+		scenery.clear()
+	_scenery.clear()
 	for tile: Vector2i in _waiting:
 		WorkerThreadPool.wait_for_task_completion(_waiting[tile])
 	for tile: Vector2i in _bodies:
