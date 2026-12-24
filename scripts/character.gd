@@ -199,8 +199,6 @@ func _guarded_step() -> String:
 
 
 func _play_anim(clip: String, blend := 0.12) -> void:
-	if not anim_player.has_animation(clip):  # TEMPORARY until the fight clips are baked
-		clip = "idle" if clip == "fight_idle" else "walk"
 	if _current_anim == clip:
 		return
 	var phase := -1.0
