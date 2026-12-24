@@ -107,7 +107,6 @@ func _ready() -> void:
 	name = "Island"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	data = JSON.parse_string(FileAccess.get_file_as_string(PATH + "island.json"))
-	signals.build(data)
 	origin = Vector2(data.origin[0], data.origin[1])
 	wide = int(data.size[0])
 	deep = int(data.size[1])
@@ -121,6 +120,7 @@ func _ready() -> void:
 	heights = raw.slice(0, wide * deep * 4).to_float32_array()
 	kinds_of_ground = raw.slice(wide * deep * 4)
 	_plants = FileAccess.get_file_as_bytes(PATH + "things.bin").to_float32_array()
+	signals.build(data,_plants)
 	_built = _plants.slice(int(data.things) * 6)
 	_paint(raw)
 	_sort()
