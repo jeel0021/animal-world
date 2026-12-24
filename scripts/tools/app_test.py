@@ -45,7 +45,7 @@ def expect(name, wait=4, **want):
         time.sleep(.2)
 
 def box(name):
-    for _ in range(6):   # a new screen may still be opening
+    for _ in range(16):   # a new screen may still be opening
         out = run(DEVICE, "get", "attrs", f'label="{name}"', "--json").stdout
         found = re.search(r'"rect":\s*(\{[^}]*\})', out)
         if found:

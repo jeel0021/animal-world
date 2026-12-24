@@ -3,6 +3,7 @@ extends RefCounted
 
 const REST := {"Roar": 3.0, "Pounce": 4.0, "Slam": 6.0, "Charge": 6.0, "Leap": 2.5, "Fly": 0.0}
 const WINGS := 6.0  ## seconds of flying before a rest on the ground
+const WISH := 0.4
 const FLAP := 5.5
 const SINK := 1.8  ## m/s downwards while gliding
 const GLIDE := 9.0
@@ -13,6 +14,7 @@ var wings := WINGS
 var flying := false
 var charge_left := 0.0
 var _rest := 0.0
+var _wish := 0.0  # seconds a press stays wanted, like a blow in reactions.gd
 var _blast_in := -1.0  # until the blow of a slam
 var _pounce := false  # the blow comes with the landing
 var _air := 0.0
@@ -28,6 +30,7 @@ func stop() -> void:
 	flying = false
 	charge_left = 0.0
 	_blast_in = -1.0
+	_wish = 0.0
 	_pounce = false
 	body.sink = INF
 
@@ -40,7 +43,10 @@ func use() -> void:
 		flap()
 		return
 	if not body.reactions.can_move() or not body.is_on_floor():
+		if _wish <= 0.0:
+			_wish = WISH
 		return
+	_wish = 0.0
 	_rest = REST[move]
 	match move:
 		"Roar":
@@ -85,6 +91,10 @@ func flap() -> void:
 ## Runs before the body moves. Returns the way to run while a charge lasts, else zero.
 func step(delta: float) -> Vector3:
 	_rest -= delta
+	if _wish > 0.0:
+		_wish -= delta
+		if _wish > 0.0:
+			use()
 	if body.is_on_floor() and body.velocity.y <= 0.0:
 		if flying:
 			stop()
