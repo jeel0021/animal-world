@@ -7,7 +7,7 @@ import numpy as np
 from pathlib import Path
 from collections import Counter
 from lanes import lanes
-import markets, reuse
+import markets, reuse, industry, skyline
 from wayfinding import fixtures
 from airfield import furnish
 from details import decorate, walks, PLANTS
@@ -700,7 +700,7 @@ for x, y, rad, style in VILLAGES:
 # Winding walking lanes through the Suryanagar blocks, laid before the
 # buildings so nothing stands on them. Four of them meet at a round court.
 round_court = W(728, 636)
-for lane in [
+for lane in industry.LANES + [
         [(676,604),(687,622),(705,620),(717,632),(728,636)],
         [(728,636),(743,626),(757,637),(772,624),(786,628),(797,616)],
         [(728,636),(735,649),(724,660),(733,669),(730,680)],
@@ -722,10 +722,8 @@ for lane in [
 rural_walks[-1] = np.vstack([np.linspace(W(582,768),rural_walks[-1][0],8,endpoint=False),rural_walks[-1]])   # over the open verge to the street
 claim(*round_court,22,22,0,False)
 village_courts.append(round_court)
-for kind, spots in dict(plant_block=[(712, 876), (738, 878)], grey_hall=[(700, 962), (752, 1030), (795, 1022)], pipe_yard=[(775, 945), (756, 905), (800, 968)], office_wing=[(690, 812)],
-        plant_tower=[(762, 880), (806, 857), (744, 872), (790, 940)], keeper_house=[(842, 1398)], air_cargo=[(530, 903)], air_service=[(448, 908), (393, 943), (597, 942), (378, 1078), (418, 1085), (502, 856)],
-        mall=[(760, 652)], city_shops=[(690, 612), (712, 612), (752, 612), (770, 612), (810, 655), (650, 742), (682, 744), (690, 688), (800, 688), (650, 692), (632, 692), (725, 826), (745, 826)], factory=[(705, 885), (728, 890), (760, 888), (712, 940), (800, 890), (765, 930)], blue_shed=[(755, 958), (782, 962), (712, 980), (770, 1000), (800, 1000), (838, 890)], storage_tank=[(812, 930), (824, 930), (836, 930), (812, 945), (824, 945)],
-        chimney=[(782, 915), (795, 960)], control_tower=[(566, 938)], lighthouse=[(857, 1385)], hill_lodge=[(505, 292), (560, 262), (640, 240), (590, 145)], watch_hut=[(300, 330), (200, 400), (420, 400), (330, 460), (240, 300)], hideout=[(870, 1395)]).items():
+for kind, spots in dict(keeper_house=[(842, 1398)], air_cargo=[(530, 903)], air_service=[(448, 908), (393, 943), (597, 942), (378, 1078), (418, 1085), (502, 856)],
+        mall=[(760, 652)], city_shops=[(690, 612), (712, 612), (752, 612), (770, 612), (810, 655), (650, 742), (682, 744), (690, 688), (800, 688), (650, 692), (632, 692), (725, 826), (745, 826)],         control_tower=[(566, 938)], lighthouse=[(857, 1385)], hill_lodge=[(505, 292), (560, 262), (640, 240), (590, 145)], watch_hut=[(300, 330), (200, 400), (420, 400), (330, 460), (240, 300)], hideout=[(870, 1395)]).items():
     for x, y in spots:
         for t in range(95):   # step aside until it fits
             a = t*2.4; q = 1.1*math.sqrt(t)*2
@@ -739,13 +737,10 @@ def fill(name, tries, names, road, turn=True):
     for _ in range(tries): j, i = where[rnd.integers(len(where))]; put(names[rnd.integers(len(names))], gx[j, i], gz[j, i], math.atan2(-gx_r[j,i],-gz_r[j,i]), road=road)
 # Real tower blocks occupy the broad plots north of the cross street,
 # placed organically and turned to face the nearest street.
-import sys
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-from skyline import place_skyline
-place_skyline(W, cell, area, any_road, STEP, SIZE, claim, put)
+skyline.place(W, cell, area, any_road, STEP, SIZE, claim, put)
 fill('city', 1900, 'tower_round tower_glass tower_flats office office city_shops', 3)
 del houses[-6:]   # open plots between the towers
-fill('industry', 600, 'factory blue_shed storage_tank warehouse', 3)
+industry.place(put, claim, W, SIZE, any_road, cell)
 # Infill the spaces around tall buildings with lower offices. Keep the
 # service streets, the river margin and the stadium approaches open.
 towers = [(x,z) for k,x,_,z,_ in houses if kinds[k].startswith('tower_')]
@@ -832,8 +827,11 @@ def blend_plots():
     wherever two foundations use the same triangle of the terrain."""
     h[:] = natural
     pad = np.zeros_like(block)
-    owner, plots = {}, {}
-    for index, (k, x, y, z, angle) in enumerate(houses):
+    owner, plots, span, gone = {}, {}, {}, []
+    # Named places and shops first. An ordinary building gives way when its
+    # row would share one floor over a hill, so rows step with the street.
+    ordinary = ('city_shops','office','office_small','warehouse','factory','blue_shed','storage_tank','containers')
+    for index, (k, x, y, z, angle) in sorted(enumerate(houses), key=lambda q: kinds[q[1][0]] in ordinary):
         name = kinds[k]
         if name.startswith('terrace_') or name in ('tug_boat','cargo_ship','fish_pier','dam','cricket_ground'): continue
         width, depth, _ = SIZE[name]
@@ -848,7 +846,16 @@ def blend_plots():
         rows, cols = np.nonzero((abs(u)<=width/2+margin)&(abs(v)<=depth/2+margin))
         cells = set((rows+j-n)*NX+cols+i-n)
         ids = [index]
-        for prev in {owner[v] for v in cells if v in owner}:
+        spots = np.fromiter(cells,int)
+        by_road = near.flat[spots]<12
+        wish = float(np.median(level.flat[spots][by_road])-.2 if by_road.any() else np.median(h.flat[spots]))
+        touching = {owner[v] for v in cells if v in owner}
+        lo, hi = min([wish]+[span[q][0] for q in touching]), max([wish]+[span[q][1] for q in touching])
+        if touching and hi-lo>1.5 and name in ordinary:
+            gone.append(index)
+            continue
+        span[index] = lo, hi
+        for prev in touching:
             old_ids, old_cells = plots.pop(prev)
             ids.extend(old_ids)
             cells.update(old_cells)
@@ -867,6 +874,8 @@ def blend_plots():
         for i in ids:
             k,x,_,z,angle = houses[i]
             houses[i] = (k,x,float(floor),z,angle)
+    print('Buildings left out where a row met a hill',len(gone),Counter(kinds[houses[i][0]] for i in gone).most_common(8))
+    for i in sorted(gone,reverse=True): del houses[i]
     edge = step(.001,.16,blur(pad.astype(float),12))*~pad*~block*~gardens*~lake*(d>5)*step(7,13,near)
     edge *= (pitch>114)&(stream>10)&(below_dam>16)&(falls>16)&~port
     for _ in range(25):
@@ -892,6 +901,8 @@ for x,z,w,depth,yaw in blocks((ox,oz),WALL_RADIUS,roads,houses,kinds,SIZE,FRONT,
     SIZE[name] = (int(w),int(depth),5.0)
     put(name,x,z,yaw,force=True)
 blend_plots()
+stadium_start = min(i for i,q in enumerate(houses) if kinds[q[0]]=='stadium')
+stadium_end = 1+max(i for i,q in enumerate(houses) if kinds[q[0]]=='stadium')
 # Low inner terraces fit around the original square, park, bazaar and
 # the two streets. The same height grid now supplies all ground.
 protected = ((abs(gx-40)<23)|(abs(gz+20)<10)|
@@ -1399,7 +1410,7 @@ markets.clear(roads,things,houses,kinds)
 # Keep rocks clear of the ring-road burger shop customer counter.
 things[:] = [obj for obj in things if not (
     sorts[obj[0]] in FOOT and any(
-        kinds[k] == 'burger_shop' and math.hypot(obj[1]-hx, obj[3]-hz) < 10+FOOT[sorts[obj[0]]]*obj[5]
+        kinds[k] in markets.SHOPS and math.hypot(obj[1]-hx, obj[3]-hz) < 10+FOOT[sorts[obj[0]]]*obj[5]
         for k, hx, _, hz, _ in houses))]
 fittings,tolls = markets.furnish(plaza_sites,roads,houses,kinds,SIZE,things,sorts,height)
 reuse.furnish(dict(kinds=kinds,sorts=sorts,sizes=SIZE,roads=roads,prop_ranges=RANGES,

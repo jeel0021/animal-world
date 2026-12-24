@@ -68,7 +68,7 @@ def _yaw_to_street(px, pz, cell, gx_r, gz_r, rng):
     return math.atan2(-gx_r[j, i], -gz_r[j, i]) + float(rng.uniform(-0.22, 0.22))
 
 
-def place_skyline(W, cell, area, any_road, STEP, SIZE, claim, put):
+def place(W, cell, area, any_road, STEP, SIZE, claim, put):
     """Places the Suryanagar tower clusters and edge offices."""
     rng = np.random.default_rng(735)
     gz_r, gx_r = np.gradient(any_road, STEP)
@@ -91,7 +91,7 @@ def place_skyline(W, cell, area, any_road, STEP, SIZE, claim, put):
     # Fill remaining organic gaps inside the main skyline cluster (target ~36-42 towers total).
     target = 38
     cx, cy = 742.0, 555.0
-    for _ in range(180):
+    for _ in range(3000):
         if placed >= target:
             break
         px = float(rng.uniform(682, 804))
@@ -109,7 +109,7 @@ def place_skyline(W, cell, area, any_road, STEP, SIZE, claim, put):
         yaw = _yaw_to_street(px, pz, cell, gx_r, gz_r, rng)
         w, dep, _ = SIZE[kind]
         x, z = W(px, pz)
-        if claim(x - math.sin(yaw) * dep / 2, z - math.cos(yaw) * dep / 2, w + 22, dep + 22, yaw):
+        if claim(x - math.sin(yaw) * dep / 2, z - math.cos(yaw) * dep / 2, w + 14, dep + 14, yaw):
             if put(kind, x, z, yaw, road=9):
                 placed += 1
 
