@@ -40,6 +40,7 @@ var people: Array[CharacterBody3D] = []  ## everyone else in the street
 var patrol: Node  ## the officer driving the police car, until somebody takes it
 
 var traffic := preload("res://world/traffic.gd").new()
+var missions := preload("res://world/missions.gd").new()
 var crowd := preload("res://world/crowd.gd").new()
 var life := preload("res://world/small_life.gd").new()
 var island: Node3D
@@ -119,6 +120,7 @@ func _ready() -> void:
 	cam_rig.set_target(player, 4.8, 1.45, false)
 	cam_rig.reset_behind_target()
 	cam_rig.set_first(bool(save_mgr.get_value("first_person", false)))
+	missions.build(self)
 	if Engine.has_singleton("JungleCityHost"):
 		add_child(preload("res://host/bridge.gd").new())
 	crowd.build(self)
@@ -146,6 +148,8 @@ func _warm_up(parts: Array) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if loading == 1.0:
+		missions.update(delta)
 	island.follow(player.global_position)
 	player.foe = _angry_near() if active_vehicle == null else null
 	cam_rig.fight = player.foe != null
@@ -251,9 +255,6 @@ func _create_vehicle(kind: String, pos: Vector3, yaw: float) -> CharacterBody3D:
 	v.weather_mgr = weather_mgr
 	v.position = pos
 	v.rotation.y = yaw
-	v.stunt_landed.connect(func(air_t: float, dist: float):
-		commands.say("STUNT! %.1f m  (%.1fs air)" % [dist, air_t], 2.8)
-	)
 	add_child(v)
 	_seen_within(v, VEHICLES_SEEN)
 	vehicles.append(v)
@@ -306,7 +307,9 @@ func _connect_commands() -> void:
 		commands.say("Quality: %s" % ["Low", "Medium", "High"][lvl])
 	)
 	commands.character_selected.connect(func(cname: String):
+		missions.end()
 		player.set_character(cname)
+		missions.refresh()
 		save_mgr.set_value("character", cname)
 		commands.say("New clothes" if Heroes.OUTFITS.has(cname) or Heroes.COLOURS.has(cname) else "Hero: %s" % cname)
 	)
@@ -384,6 +387,7 @@ func _on_enter_exit() -> void:
 	if active_vehicle != null:
 		var exit_pos: Vector3 = active_vehicle.global_position + active_vehicle.global_transform.basis.x * (active_vehicle.half_size.x + 0.7) + Vector3(0.0, 0.2, 0.0)
 		var yaw := active_vehicle.global_rotation.y
+		missions.air.reset(player)
 		active_vehicle.set_driver_active(false)
 		player.dismount_vehicle(self, exit_pos, yaw)
 		active_vehicle = null
@@ -458,7 +462,9 @@ func _ground_at(at: Vector3, from: float) -> float:
 	return hit.position.y if hit else Island.height(at.x, at.z)
 
 
-func _teleport_actor(pos: Vector3, yaw: float) -> void:
+func _teleport_actor(pos: Vector3, yaw: float, mission_start := false) -> void:
+	if not mission_start:
+		missions.end()
 	island.follow(pos, true)
 	await get_tree().physics_frame  # the new ground is solid from the next step
 	player.climb.cancel()
@@ -471,6 +477,7 @@ func _teleport_actor(pos: Vector3, yaw: float) -> void:
 	actor.global_rotation = Vector3(0.0, yaw, 0.0)
 	actor.velocity = Vector3.ZERO
 	if active_vehicle != null:
+		missions.air.reset(player)
 		active_vehicle.stand_still()
 	actor.reset_physics_interpolation()
 	cam_rig.reset_behind_target()

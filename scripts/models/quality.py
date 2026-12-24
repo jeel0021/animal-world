@@ -17,7 +17,7 @@ def mark(p):
     h = hashlib.sha256(p.read_bytes())
     for t in sorted([*p.parent.glob(paint_name(p.stem)+'*.webp'), *p.parent.glob(f'textures/{paint_name(p.stem)}*.webp')]): h.update(t.read_bytes())
     return h.hexdigest()[:16]
-def motions(): return sorted((ROOT/SKIP[0]).glob('*.glb'))
+def motions(): return sorted((ROOT/SKIP[0]).glob('*.res'))
 def touch_mark(p):
     """Fingerprint of a clip library together with every vehicle its hands and feet hold."""
     h = hashlib.sha256(p.read_bytes()); [h.update((ROOT/f'assets/{v}.glb').read_bytes()) for v in RIDDEN]; return h.hexdigest()[:16]

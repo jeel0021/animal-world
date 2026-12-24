@@ -31,6 +31,7 @@ func set_character(hero: String) -> void:
 	super(hero)
 	if special.body != null:
 		special.stop()
+		special.rested()
 	if in_vehicle != null:
 		_play_anim(in_vehicle.get_drive_anim())
 

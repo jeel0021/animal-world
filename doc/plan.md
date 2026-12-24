@@ -16,7 +16,7 @@ One phase at a time. A phase starts when the one before it passes on the emulato
 | 5 | Drive the new bike, auto, car and jeep | Batch 3, done | built |
 | 6 | Explore one finished Old City block | Batches 4 and 7, done | built |
 | 7 | Meet townspeople, traffic and police | Batch 5, done | people walk the street and a police car patrols, no traffic or chase yet |
-| 8 | Earn money, do missions, own a garage | none yet | |
+| 8 | Earn points, do missions, own a garage | none yet | |
 | 9 | Explore every region finished | one batch per region | |
 | 10 | Install a smooth release build | store pictures | |
 
@@ -62,7 +62,7 @@ One phase at a time. A phase starts when the one before it passes on the emulato
 ## Phase 8 · Game
 
 - Outfits for every hero, bought and changed in a clothes shop and in the hero picker. Two test outfits come earlier, from Batch 8.
-- Money, shops, garage with jugaad upgrades, save points and the first ten missions with a short story.
+- Points, shops, garage with jugaad upgrades, save points and the first ten missions with a short story.
 - Pass: a new player goes from the first screen to the end of mission three without help.
 
 ## Phase 9 · Whole island

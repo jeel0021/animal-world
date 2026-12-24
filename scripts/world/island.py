@@ -6,6 +6,7 @@ import json, math, subprocess, zlib
 import numpy as np
 from pathlib import Path
 from lanes import lanes
+from airfield import furnish
 from details import decorate, walks, PLANTS
 from roadside import dress, markings, RANGES, district, TOWNS
 from layout import METRES_PER_PIXEL, world, pixels
@@ -378,7 +379,7 @@ for width, points in SEA_RIVERS:
 for (w, p), profile in zip(STREAMS, (cascade, brook, outflow), strict=True):
     q, y = carve(p, w*2, 1.4, profile=profile)
     if profile is not cascade:
-        rivers.append(dict(wide=w*2+5, p=q, y=y-.45))
+        rivers.append(dict(wide=w*2+5, p=q, y=y-.45, spill=profile is outflow))
         continue
     # Share endpoints of adjacent water strips. The pool widens only
     # below its drop, so there are no overlapping water surfaces.
@@ -806,6 +807,8 @@ def blend_plots():
         h[:] += edge*(average-h)
 
 blend_plots()
+# Keep the service stands level between the individual aircraft pads.
+h[apron & (near>9) & (gx>-70) & (gx<109)] = 1.
 # Complete the ring around the pitch, leaving the south entrance open.
 pitch_x, pitch_z = W(748,742)
 houses[stadium_start:stadium_end] = [
@@ -984,7 +987,83 @@ for node in junctions:
         else:
             road['edges'][i] &= ~32
 paths = walks(roads,things,sorts,slopes,RANGES)
-pitch = markings(roads,junctions,[p[-2:] for p in PLACES],things,sorts)
+road_pitch = markings(roads,junctions,[p[-2:] for p in PLACES],things,sorts)
+furnish(things,sorts,RANGES,roads,houses,kinds,SIZE,height)
+# Carry changes in soil and vegetation across the long views. Use the
+# original colour samples to break the hard outlines of district masks.
+open_ground = (any_road>3)&~block&~gardens&(h>SEA+.1)&~lake
+grassland = open_ground & np.isin(s,[S['grass'],S['moss'],S['jungle']])
+# Preserve the flagstone paths while breaking up bare hilltops.
+s[open_ground & (fort<83) & (s==S['rock']) & (ripple<.35)] = S['moss']
+s[grassland & (fort<78) & (r>g-8)] = S['stone']
+s[open_ground & (PZ<280) & (s==S['rock']) & (slope<.32) & (ripple<.42)] = S['moss']
+s[open_ground & (PZ>1090) & (s==S['rock']) & (slope<.36) & (d>28)] = S['grass']
+s[open_ground & (PZ>1090) & (s==S['sand']) & (d>14) & (stony>.08)] = S['moss']
+s[grassland & (PZ<265) & (slope>.39) & (stony>.14)] = S['rock']
+s[grassland & (falls<55) & (slope<.45)] = S['moss']
+s[grassland & (to_lake<60) & (slope<.4) & (r>g-15)] = S['gravel']
+s[grassland & (below_dam<32) & (dam_axis>0)] = S['stone']
+s[grassland & area['jungle'] & (stream<25)] = S['moss']
+s[grassland & area['jungle'] & (canopy>.63) & (stream>25)] = S['jungle']
+s[grassland & area['tea'] & (slope<.4)] = S['tea']
+s[open_ground & field & (bund>.54)] = S['soil']
+s[open_ground & field & (bund<.4) & (course%3<1) & (s==S['green'])] = S['tea']
+s[open_ground & old & (s==S['paving']) & (ripple<-.35)] = S['stone']
+s[open_ground & city & (pitch>110) & (s==S['concrete']) & (g>r+8)] = S['grass']
+s[open_ground & (pitch<85)] = S['green']
+s[open_ground & area['port'] & (s==S['concrete']) & (d<24)] = S['stone']
+s[open_ground & area['industry'] & (s==S['concrete']) & (ripple>.26)] = S['gravel']
+s[grassland & wet & (h<-.85)] = S['mud']
+s[grassland & wet & (h>=-.85)] = S['moss']
+s[grassland & (PZ>1130) & (d<24) & (stony>.18)] = S['rock']
+s[grassland & (PZ>1190) & (d<21) & (stony<.1)] = S['sand']
+s[open_ground & sandbar & (d<21+4*ripple)] = S['sand']
+s[open_ground & sandbar & (d>27) & (dark>.36)] = S['jungle']
+# Keep the grass strips between taxiways, including the narrow infield.
+s[area['airport'] & (PZ>1006) & (PZ<1026) & (any_road>3)] = S['grass']
+s[area['airport'] & (PZ>1053) & (any_road>3)] = S['grass']
+
+# Shape existing crowns rather than adding more objects to a busy cell.
+for index,(k,x,y,z,yaw,scale) in enumerate(things):
+    if k>=19 or (abs(x)<=150 and abs(z)<=150): continue
+    j,i = round((z-Z0)/STEP),round((x-X0)/STEP)
+    u,v = pixels(x,z)
+    if any_road[j,i]<7: continue
+    # Thicken the wooded skylines from existing low planting. Keep
+    # approaches open, leave cliffs bare and stay off the level pads.
+    if k>=8:
+        if k not in leaves or slope[j,i]>.5 or any_road[j,i]<13: continue
+        if taken[j-1:j+2,i-1:i+2].any() or not free[j,i]: continue
+        if v>1130 and d[j,i]>14:
+            k = N['Coconut']
+        elif v<260 and fort[j,i]>85 and falls[j,i]>19 and dark[j,i]>.28:
+            k = N['Pine'] if h[j,i]>58 else N['Neem']
+        elif wet[j,i] and index%3==0:
+            k = N['Mangrove']
+        elif to_lake[j,i]<80 and index%3==0:
+            k = N['Neem']
+        else: continue
+        scale = .9
+    if area['jungle'][j,i]:
+        scale *= 1.19 if canopy[j,i]>.66 else .97
+    elif sandbar[j,i]:
+        k = N['Coconut'] if v<690 else N['Palm']
+        scale *= 1.12 if d[j,i]>24 else .85
+    elif wet[j,i] and h[j,i]<.55:
+        k = N['Mangrove']
+        scale *= .89
+    elif v>1190:
+        k = N['Coconut'] if u<520 else N['Palm'] if u<750 else N['Neem']
+        scale *= .82 if u>750 else 1.09
+    elif to_lake[j,i]<65:
+        k = N['Coconut'] if u>790 else N['Neem']
+        scale *= .89
+    elif v<260:
+        scale *= .75 if fort[j,i]<92 or stony[j,i]>.32 else 1.12
+    elif area['farms'][j,i] or area['industry'][j,i] or area['port'][j,i]:
+        scale *= .84
+    things[index]=(k,x,y,z,yaw,scale)
+
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = np.where((np.abs(gx) < BLOCK) & (np.abs(gz) < BLOCK), h-3, h).astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
 # The land that hides things behind it (world/cover.gd): a point every 25 m, never above the ground the game shows, near (5 m) or far (50 m)
@@ -1019,7 +1098,34 @@ def arrival_yaw(place):
     direction = line[min(i+2,len(line)-1)]-line[max(i-2,0)]
     if i>=len(line)-3 or (i>2 and direction@[x-a,z-b]<0): direction = -direction
     return round(math.atan2(*(-direction)),6)
-data = dict(lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:pitch[t] for i,t in enumerate(order) if t in pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
+# Encode the columns needed by each water row. Keep both triangles of
+# every shoreline cell, sample the light shelf every 20 m and span the
+# rest with long triangles. Include the map boundary and the centre so
+# even the longest gap fits in a byte. A zero terminates each row.
+def water_rows():
+    import base64
+    wet = h<SEA
+    crossing = (wet[:-1,:-1]!=wet[:-1,1:]) | (wet[:-1,:-1]!=wet[1:,:-1]) | (wet[:-1,:-1]!=wet[1:,1:])
+    # The same shelf samples must occur on adjacent rows. Keep one
+    # deep sample past both ends so a long triangle never fades across
+    # the open sea all the way to the map boundary.
+    shelf = wet & (h>SEA-5.3)
+    band = np.lib.stride_tricks.sliding_window_view(np.pad(shelf,((1,1),(4,4))), (3,9)).any((2,3))
+    use = (band & (I%4==0)) | (wet & (h>SEA-.38))
+    for i in (0,1):
+        for j in (0,1):
+            use[j:j+NZ-1,i:i+NX-1] |= crossing
+    use[:,::225] = True
+    use[:,-1] = True
+    rows = bytearray()
+    for row in use:
+        offsets = np.diff(np.flatnonzero(row),prepend=-1)
+        assert offsets.max()<=255
+        rows.extend(offsets.astype('u1').tobytes())
+        rows.append(0)
+    return base64.b64encode(rows).decode()
+bounds = np.argwhere(blur(lake.astype(float),14)>.06)
+data = dict(water_rows=water_rows(),lake_bounds=[*bounds.min(0).tolist(),*bounds.max(0).tolist()],lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:road_pitch[t] for i,t in enumerate(order) if t in road_pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], spill=q.get('spill',False), line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps(dict(metresPerPixel=METRES_PER_PIXEL, places=[[p[0], *map(round, pixels(p[4], p[5]))] for p in PLACES])))   # for the map in the app, in picture pixels
 (OUT/'island.json').write_text(json.dumps(data, separators=(',', ':')))
 COLOR = np.array([(88, 128, 48), (214, 178, 114), (38, 91, 39), (84, 56, 34), (104, 98, 92), (96, 104, 60), (120, 106, 92), (118, 74, 46), (48, 48, 52), (158, 150, 136), (160, 92, 68), (112, 104, 92), (170, 146, 44), (66, 96, 60), (92, 138, 44), (40, 84, 72)], float)

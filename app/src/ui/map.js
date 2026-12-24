@@ -16,7 +16,7 @@ const grip = touches => {
 };
 
 /** The game's own map: drag to move, two fingers to zoom. Drawn by scripts/world/game_map.py. */
-function Chart({at, yaw}) {
+function Chart({at, yaw, jobs, mission}) {
   const me = [(at[0] - 40) / metresPerPixel + 491, (at[2] + 20) / metresPerPixel + 684.5];
   const [box, setBox] = React.useState(null);
   const [view, setView] = React.useState({x:me[0], y:me[1], k:0});   // the map place in the middle, and the zoom
@@ -43,6 +43,13 @@ function Chart({at, yaw}) {
       style:{position:'absolute', ...on(0, 0), width:WIDE * shown.k, height:HIGH * shown.k}}),
     shown && shown.k > .4 && names.map(([name, x, y]) => h(View, {key:name, pointerEvents:'none', style:{position:'absolute', ...around(on(x, y), 140, 18)}},
       label(name, {textAlign:'center', fontSize:11, textShadowColor:'#0D1011', textShadowRadius:6}))),
+    shown && [...jobs.list.filter(j => !j.done && j.id !== mission?.id), ...(mission ? [mission] : [])].map(j => {
+      const goal = j === mission, size = goal ? 16 : 11;
+      const xy = on((j.x - 40) / metresPerPixel + 491, (j.z + 20) / metresPerPixel + 684.5);
+      return h(View, {key:j.id, pointerEvents:'none', accessible:true, accessibilityLabel:goal ? j.text : j.title,
+        style:{position:'absolute', ...around(xy, size, size), transform:[{rotate:'45deg'}], borderRadius:3,
+          borderWidth:1, borderColor:color.solid, backgroundColor:goal ? color.marigold : color.cream}});
+    }),
     shown && h(View, {pointerEvents:'none', style:{position:'absolute', ...around(on(...me), 26, 26)}},
       h(View, {style:{flex:1, borderRadius:13, backgroundColor:color.solid, borderWidth:1, borderColor:color.cream, alignItems:'center', justifyContent:'center',
           transform:[{rotate:-yaw + 'deg'}]}},
@@ -53,7 +60,7 @@ function Chart({at, yaw}) {
 /** The map, and a list of places to travel to. */
 module.exports = function Island({state:s}) {
   return h(View, {style:{...fill, flexDirection:'row', gap:14}},
-    h(Chart, {at:s.at, yaw:s.yaw || 0}),
+    h(Chart, {at:s.at, yaw:s.yaw || 0, jobs:s.jobs, mission:s.mission}),
     h(View, {style:{width:328, gap:10, padding:14, backgroundColor:color.solid, borderWidth:1, borderColor:color.line, borderRadius:28}},
       h(View, {style:row}, label('Map', {flex:1, fontSize:18, marginLeft:8}), round('Close', 'close', () => command('screen', 'play'), 'small')),
       h(ScrollView, {contentContainerStyle:{gap:8, flexDirection:'row', flexWrap:'wrap'}},

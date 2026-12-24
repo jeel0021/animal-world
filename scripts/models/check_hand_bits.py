@@ -1,7 +1,7 @@
 """Inspect real socket attachments. Run in Blender from the project root.
 blender -b --factory-startup --python-exit-code 1 -P scripts/models/check_hand_bits.py -- verify render all
-Use -- fit verify to regenerate the table after rig or mesh changes.
-Each character has four sheets per clip. Rows follow hand_bits.PARTS.
+Use -- close all for close-ups. Use -- fit verify to regenerate the table after rig or mesh changes.
+Each sheet shows four items per clip in PARTS order. See offsets.csv for row numbers.
 Columns are front, right, rear and left. No changes to the source rigs.
 """
 import csv
@@ -10,6 +10,7 @@ import sys
 import json
 from pathlib import Path
 import bpy
+import bmesh
 from mathutils import Matrix as M, Vector as V, Euler, Quaternion
 from mathutils.bvhtree import BVHTree
 
@@ -17,7 +18,13 @@ ROOT = Path.cwd()
 sys.path.insert(0,str(ROOT/'scripts/models'))
 from hand_bits import PARTS
 
-PEOPLE = dict(Fox='Female', Goat='Male', Buffalo='Bear', Lioness="Female", Rhino="Bear", Peahen="Female", Macaque="Male", Nilgai="Male")
+PEOPLE = dict(Fox='Female', Goat='Male', Buffalo='Bear', Lioness="Female", Rhino="Bear", Peahen="Female", Macaque="Male", Nilgai="Male",
+              Langur="Male", Wolf="Male", Lion="Male")
+SUBSETS = {
+    'Langur': ('MobilePhone','TeaGlass','ShoppingBag','UmbrellaOpen'),
+    'Wolf': ('Briefcase','Clipboard','UmbrellaOpen','CameraSmall'),
+    'Lion': ('Newspaper','TeaGlass','Briefcase','UmbrellaOpen'),
+}
 OUT = ROOT/'tmp/hand_bits'
 OUT.mkdir(parents=True,exist_ok=True)
 HEAD = ('VegBasket','WaterPot')
@@ -31,7 +38,7 @@ def setup(n,size):
     rig.data.pose_position='POSE'
     rig.animation_data_create()
     with bpy.data.libraries.load(str(ROOT/'blender/hand_bits/HandBits.blend')) as (_,items):
-        items.objects=[p[0] for p in PARTS]
+        items.objects=[p[0] for p in PARTS if n not in SUBSETS or p[0] in SUBSETS[n]]
     return rig,bpy.data.objects[n],data.actions,items.objects
 
 
@@ -42,13 +49,14 @@ def play(r,act,frame):
 
 
 TABLE = ROOT/'scripts/held_poses.gd'
-FINGERS = ('Thumb','Middle','Index','Pinky','Ring')
+FINGERS = ('Thumb','Middle')  # Town skins weight the four fingers to the Middle chain.
 UPRIGHT = ('TeaGlass','MobilePhone','Sickle','CameraSmall','Broom','Umbrella','UmbrellaOpen')
 
 
 def mode(name):
     if name in HEAD: return 'head'
     if name=='UmbrellaOpen': return 'raised'
+    if name=='FishBasket': angles=[(0,0,z) for z in (-48,-36,-30,-24,0,15,30,-60)]
     if name in UPRIGHT: return 'forward'
     return 'low'
 
@@ -124,7 +132,8 @@ def fit(ob,poses,body):
             if hit(a): bad=a
             else: good=a
         return good,(0,0,0)
-    angles=[(0,0,z) for z in (-24,-18,-30,-12,-36,0,-48,15,30)]
+    angles=[(0,0,z) for z in (-24,-18,-30,-12,-36)]
+    if name=='FishBasket': angles=[(0,0,z) for z in (-48,-36,-30,-24,0,15,30,-60)]
     if name in UPRIGHT:
         angles=[(0,0,0),(0,-10,0),(0,10,0),(0,0,90),(0,0,-90)]
     if name in ('Broom','Umbrella'):
@@ -134,26 +143,39 @@ def fit(ob,poses,body):
         ids={g.index for g in body.vertex_groups if g.name.startswith(prefix) and g.name.endswith('R')}
         return [coords[v.index] for v in mesh.vertices if any(g.group in ids and g.weight>.34 for g in v.groups)]
     thumb,tip=samples('Thumb'),samples('Middle3')
+    if name=='MobilePhone': angles=[(0,0,90),(0,0,70),(0,0,-90),(0,0,0)]
+    if name=='TeaGlass': angles=[(0,0,0)]
+    # Search the pocket between the thumb and the curled fingers. Approach
+    # from inside the pocket as well as outside for broad objects.
     best=None
     for i,ang in enumerate(angles):
         tree=geometry(ob,ang)
-        for z in (-.023,-.037,-.01,0,-.055):
-            for y in (-.039,-.047,-.055,-.065,-.08,-.10,-.125,-.15):
-                for x in (.027,.04,.05,.062,.075,.095,.12):
+        for z in (-.023,-.04,-.01,-.055,0):
+            for y in (-.036,-.045,-.027,-.055,-.065,-.08,-.1,-.125,-.15):
+                for x in (.03,.04,.05,.02,.06,.07,.08,.095,.12):
                     at=V((x,y,z))
-                    cost=.6*(at-V((.04,-.045,-.026))).length+.003*i
+                    cost=.32*(at-V((.035,-.039,-.026))).length+.002*i
                     if best and cost>best[0]: continue
                     if hit(at): continue
+                    b=tree(at)
+                    def nearest(vs):
+                        return min((b.find_nearest(v)[3],k) for k,v in enumerate(vs))
+                    dt,it=nearest(thumb)
+                    df,jf=nearest(tip)
+                    if best and cost+.55*(dt+df)>best[0]: continue
+                    # Reward opposed contacts rather than balancing on a fingertip.
+                    u=thumb[it]-at
+                    v=tip[jf]-at
+                    u.z=v.z=0
+                    score=cost+.55*(dt+df)+.016*(1+u.normalized().dot(v.normalized()))
+                    if best and score>=best[0]: continue
                     end=V((-.021,y*.8,z))
                     if not hit(end): continue
-                    for _ in range(8):
+                    for _ in range(10):
                         mid=at.lerp(end,.5)
                         if hit(mid): end=mid
                         else: at=mid
-                    b=tree(at)
-                    gap=lambda vs:min((b.find_nearest(v)[3] for v in vs),default=.1)
-                    score=cost+.4*gap(thumb)+.4*gap(tip)
-                    if best is None or score<best[0]: best=(score,at,ang)
+                    best=(score,at,ang)
     return best
 
 
@@ -166,7 +188,9 @@ def inspect(n,size):
     for ob in items:
         kind=mode(ob.name)
         best=None
-        for weight in ((1,) if kind=='head' else (1,.76,.55,1.16)):
+        wide=ob.name in ('TeaGlass','CameraSmall')
+        weights=(.95,.8,1.07) if wide else (1.14,1.23,1,.88,1.32)
+        for weight in ((1,) if kind=='head' else weights):
             key=kind if weight==1 else kind+str(round(weight*100))
             if key not in cache:
                 rot=arm(rig,kind)
@@ -176,19 +200,27 @@ def inspect(n,size):
                         rest=(b.parent.matrix_local.inverted()@b.matrix_local).to_quaternion()
                         delta=rest.inverted()@q
                         if delta.w<0: delta.negate()
-                        rot[bone]=rest@Quaternion(delta.axis,delta.angle*(1 if bone.startswith('Thumb') else weight))
-                result['poses'][key]={b:list(q) for b,q in rot.items()}
-                cache[key]=[pose(rig,body,a,rot,kind=='head') for a in actions[:2]]
+                        bend={'MiddleR':.93,'Middle2R':1,'Middle3R':1.13}
+                        curl=weight*bend[bone] if bone in bend else 1
+                        rot[bone]=rest@Quaternion(delta.axis,delta.angle*curl)
+                    # Oppose the thumb across the palm, then fold its tip back.
+                    base=rig.data.bones['HandR'].matrix_local.to_quaternion()
+                    local=base.inverted()@rig.data.bones['Socket_HandR'].matrix_local.to_quaternion()
+                    axis=local@V((0,0,1))
+                    rot['ThumbR']=Quaternion(axis,math.radians(57))@rot['ThumbR']
+                    rot['Thumb2R']=Quaternion(rot['ThumbR'].inverted()@axis,math.radians(-30))@rot['Thumb2R']
+                result['poses'][key]={b:[round(c,6) for c in q] for b,q in rot.items()}
+                cache[key]=[pose(rig,body,a,result['poses'][key],kind=='head') for a in actions[:2]]
             trial=fit(ob,cache[key],body)
             if kind=='head':
                 best=(0,key,*trial)
                 break
             if trial is None: continue
             score,off,ang=trial
-            score+=.009*abs(weight-1)
+            score+=.032*abs(weight-weights[0])
             if best is None or score<best[0]:
                 best=score,key,off,ang
-            if score<.016: break
+            if score<.012: break
         if not best: raise ValueError((n,ob.name))
         score,key,offset,ang=best
         print(n,ob.name,key,tuple(round(c,4) for c in offset),ang,flush=True)
@@ -232,9 +264,34 @@ def validate(n,size,result):
                             bad=[]
                             break
                     if not bad: break
+            _,off,ang=result['items'][ob.name]
+            for digits in ((5,6,7,8) if 'fit' in sys.argv else ()):
+                rounded=[round(c,digits) for c in off]
+                trial=geometry(ob,ang)(V(rounded))
+                if not any(p[1].overlap(trial) for p in poses):
+                    result['items'][ob.name]=[kind,rounded,ang]
+                    break
             if bad: raise ValueError((n,ob.name,bad))
             print('CHECK',n,ob.name,len(bad),bad[:5],flush=True)
         for p in poses: bpy.data.meshes.remove(p[2])
+
+
+def detail(data,matrix):
+    # Trim a temporary copy to a 34 cm viewing window. Leave camera
+    # depth intact so the closer arm and sleeve can occlude the grip.
+    bm=bmesh.new()
+    bm.from_mesh(data)
+    bm.transform(matrix)
+    for normal in (V((1,0,0)),V((0,0,1))):
+        for side in (-1,1):
+            bmesh.ops.bisect_plane(bm,geom=list(bm.verts)+list(bm.edges)+list(bm.faces),
+                                   plane_co=normal*side*.17,plane_no=normal*side,
+                                   clear_outer=True)
+    part=bpy.data.meshes.new('Detail')
+    for mat in data.materials: part.materials.append(mat)
+    bm.to_mesh(part)
+    bm.free()
+    return part
 
 
 def pictures(n,size,result):
@@ -262,28 +319,45 @@ def pictures(n,size,result):
         light.data.energy=brightness
         light.data.use_shadow=False
     body.hide_render=True
+    close='close' in sys.argv
+    if close:
+        sc.render.resolution_x=8*256
+        sc.render.resolution_y=len(items)*256
+        cam.data.ortho_scale=max(8,len(items))*.35
     for clip,action,f in zip(('idle','walk'),actions,(1,7)):
         poses={k:pose(rig,body,action,rot,k=='head',f) for k,rot in result['poses'].items()}
-        for bank in range(4):
+        for bank in range(len(items)//4):
             shown=[]
-            crops=[]
             for row,ob in enumerate(items[4*bank:4*bank+4]):
                 kind,off,ang=result['items'][ob.name]
                 socket,_,mesh,_=poses[kind]
                 attachment=socket@M.Translation(V(off))@turn(ang).to_4x4()
+                pair=((mesh,M.Identity(4)),(ob.data,attachment))
                 for col in range(4):
-                    view=M.Translation(((col-1.5)*2.6,0,(1.5-row)*2.6-1.08))@M.Rotation(-col*math.pi/2,4,'Z')
-                    centre=view@attachment.translation
-                    crops.append([round((centre.x+5.2)*3072/10.4),round((5.2-centre.z)*3072/10.4)])
-                    for data,matrix in ((mesh,view),(ob.data,view@attachment)):
+                    if close:
+                        x=col+(4 if clip=='walk' else 0)-3.5
+                        z=(len(items)-1)/2-4*bank-row
+                        pos=(x*.35,0,z*.35)
+                    else:
+                        pos=((col-1.5)*2.6,0,(1.5-row)*2.6-1.08)
+                    view=M.Rotation(-col*math.pi/2,4,'Z')
+                    for data,local in pair:
+                        if close:
+                            data=detail(data,view@M.Translation(-attachment.translation)@local)
+                            matrix=M.Translation(pos)
+                        else:
+                            matrix=M.Translation(pos)@view@local
                         copy=bpy.data.objects.new('View',data)
                         sc.collection.objects.link(copy)
                         copy.matrix_world=matrix
                         shown.append(copy)
+            if close: continue
             sc.render.filepath=str(OUT/f'{n}_{clip}_{bank+1}.jpg')
             bpy.ops.render.render(write_still=True)
-            (OUT/f'{n}_{clip}_{bank+1}.json').write_text(json.dumps(crops))
             for o in shown: bpy.data.objects.remove(o,do_unlink=True)
+    if close:
+        sc.render.filepath=str(OUT/f'{n}.jpg')
+        bpy.ops.render.render(write_still=True)
 
 
 def write_report(table,counts):
@@ -292,34 +366,68 @@ def write_report(table,counts):
         writer.writerow(('character','object','socket','x_m','y_m','z_m','rx_deg','ry_deg','rz_deg',
                          'triangles','pose','idle','walk','row'))
         for n,data in table.items():
-            for j,(name,*_) in enumerate(PARTS):
+            for j,name in enumerate(data['items']):
                 key,off,ang=data['items'][name]
                 socket='Socket_Head' if key=='head' else 'Socket_HandR'
                 paths=[OUT/f'{n}_{clip}_{j//4+1}.jpg' for clip in ('idle','walk')]
                 writer.writerow((n,name,socket,*off,*ang,counts[name],key,*paths,j%4+1))
 
 
-def compact(table):
-    import re
-    # Keep each socket transform and quaternion on a single line.
-    return re.sub(r'\[\s*(?:"[^"]+",\s*\[[^]]+\],\s*\[[^]]+\]|[-0-9.e+,\s]+)\s*\]',
-                  lambda m:json.dumps(json.loads(m.group())),json.dumps(table,indent='\t'))
+def pack(table):
+    # Equal arms and grips recur independently. Store each group only once.
+    groups={}
+    holds={}
+    def intern(label,rotation):
+        for key,stored in groups.items():
+            if stored==rotation: return key
+        key=label+str(len(groups))
+        groups[key]=rotation
+        return key
+    for n,data in table.items():
+        holds[n]={}
+        for name,(key,off,ang) in data['items'].items():
+            pose=data['poses'][key]
+            keys=[]
+            for label,prefix in [('arm',('Hand','Upper','Lower')),('thumb',('Thumb',)),('curl',('Middle',))]:
+                part={bone:q for bone,q in pose.items() if bone.startswith(prefix)}
+                if part: keys.append(intern(label,part))
+            holds[n][name]=[keys,off,ang]
+    def block(rows):
+        return '{\n'+',\n'.join('\t'+json.dumps(k)+': {\n'+',\n'.join(
+            '\t\t'+json.dumps(name)+': '+json.dumps(row) for name,row in vals.items()
+        )+'\n\t}' for k,vals in rows.items())+'\n}'
+    return ('# Generated by scripts/models/check_hand_bits.py -- fit verify\n'
+            '# Local WXYZ turns. Rows give rotation groups (empty for head loads), socket metres and XYZ degrees.\n'
+            'extends RefCounted\n\nconst TURNS := '+block(groups)+'\n\nconst HOLDS := '+block(holds)+'\n')
+
+
+def unpack():
+    a,b=TABLE.read_text().split('const HOLDS := ')
+    groups=json.loads(a.split('const TURNS := ')[1])
+    table={}
+    for n,items in json.loads(b).items():
+        data=table[n]={'poses':{},'items':{}}
+        for name,(keys,off,ang) in items.items():
+            key='_'.join(keys) or 'head'
+            data['poses'][key]={bone:q for k in keys for bone,q in groups[k].items()}
+            data['items'][name]=[key,off,ang]
+    return table
 
 
 if __name__=='__main__':
     _,_,_,objects=setup('Fox',PEOPLE['Fox'])
     counts={o.name:len(o.data.loop_triangles) for o in objects}
-    table={} if 'fit' in sys.argv else json.loads(TABLE.read_text().split('const HOLDS := ',1)[1])
+    table={} if 'fit' in sys.argv else unpack()
     for n,size in PEOPLE.items():
+        if 'all' not in sys.argv and any(p in sys.argv for p in PEOPLE) and n not in sys.argv: continue
         if 'fit' in sys.argv:
             table[n]=inspect(n,size)
         if 'verify' in sys.argv:
             validate(n,size,table[n])
-        if "render" in sys.argv and (n in sys.argv or "all" in sys.argv):
+        if ("render" in sys.argv or "close" in sys.argv) and (n in sys.argv or "all" in sys.argv):
             pictures(n,size,table[n])
-    write_report(table,counts)
-    if 'fit' in sys.argv:
+    if 'fit' in sys.argv and len(table)==len(PEOPLE):
         assert 'verify' in sys.argv
-        TABLE.write_text('# Generated by scripts/models/check_hand_bits.py -- fit verify\n'
-                         '# Poses are local WXYZ rotations. Items specify pose, metres and XYZ degrees.\n'
-                         'extends RefCounted\n\nconst HOLDS := '+compact(table)+'\n')
+        TABLE.write_text(pack(table))
+        table=unpack()
+    write_report(table,counts)
