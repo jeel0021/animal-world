@@ -32,8 +32,8 @@ Every object in the game is made like an engineer's drawing, not by eye. These r
 7. **Sections.** For a rounded body, cut it at several places along its length, measure width and height at each cut, and skin over the cuts.
 8. **Fits and clearances.** Leave room for what moves: 2 cm round a wheel at full lock, 5 cm above the tallest hero's head, a door 1 m by 2.2 m.
 9. **The mesh follows the drawing, not only the paint.** Laid over the front, side, back and top drawing, its outline differs by at most 2 cm, or 3 cm on a truck or bus. A round thing is round: a wheel has 14 sides or more near the player and 8 or more far away, its own width, and sits in a real arch. Never a flat plate with a wheel painted on it. This counts for far versions too.
-9. **Mask.** Paint comes only from the object, never from the studio background. `kit.py` moves a stray point to the nearest paint and keeps the mask in the .blend.
-10. **UV.** A face takes its paint from the picture it faces, at an even scale. A thin edge gets the neighbouring paint folded round it. A wide face with no picture of its own gets a clean plain patch or a real view, never one line of pixels pulled long.
+10. **Mask.** Paint comes only from the object, never from the studio background. `kit.py` moves a stray point to the nearest paint and keeps the mask in the .blend.
+11. **UV.** A face takes its paint from the picture it faces, at an even scale. A thin edge gets the neighbouring paint folded round it. A wide face with no picture of its own gets a clean plain patch or a real view, never one line of pixels pulled long.
 
 ## Quality check, for every object in the game
 
