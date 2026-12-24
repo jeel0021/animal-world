@@ -60,6 +60,7 @@ var _last := Vector3.ZERO
 var _waiting: Walker
 var _seat := Vector3.ZERO
 var _ticks := 0
+var _arriving := false  # the player has just travelled, so people may appear in view
 var _space: PhysicsDirectSpaceState3D
 var _floor := PhysicsRayQueryParameters3D.new()
 var _room := PhysicsShapeQueryParameters3D.new()
@@ -134,6 +135,15 @@ func _style(at: Vector3) -> Array:
 	return DISTRICTS.get(district, DEFAULT)
 
 
+## The street is already busy when the player arrives somewhere.
+func arrive(game: Node3D, ahead: Vector3) -> void:
+	_arriving = true
+	for i in 12:
+		_last = game.player.global_position - ahead
+		tick(game)
+	_arriving = false
+
+
 func tick(game: Node3D) -> void:
 	_ticks += 1
 	_space = game.get_world_3d().direct_space_state
@@ -173,7 +183,7 @@ func tick(game: Node3D) -> void:
 	pool.sort_custom(func(a, b): return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
 	for body in pool:
 		var far := body.global_position.distance_to(at)
-		if body.visible and body.free_to_move() and (far > 100.0 or (far > 85.0 and _hidden(body.global_position, planes)) or left <= 0 or triangles < _cost[body]):
+		if body.visible and body.free_to_move() and (far > 95.0 or (far > 52.0 and _hidden(body.global_position, planes)) or left <= 0 or triangles < _cost[body]):
 			_leave(body)
 			_awake(body, false)
 		if body.visible:
@@ -253,7 +263,9 @@ func _hidden(p: Vector3, planes: Array[Plane]) -> bool:
 
 func _valid(p: Vector3, at: Vector3, planes: Array[Plane]) -> bool:
 	var gap := p.distance_to(at)
-	return gap >= 45.0 and gap <= 70.0 and _hidden(p, planes)
+	if _arriving:
+		return gap >= 9.0 and gap <= 45.0
+	return (gap >= 30.0 and gap <= 50.0 and _hidden(p, planes)) or (gap >= 74.0 and gap <= 86.0)  # that far away a person is a dot
 
 
 func _find(at: Vector3, forward: Vector3, planes: Array[Plane]) -> Vector3:
@@ -264,7 +276,7 @@ func _find(at: Vector3, forward: Vector3, planes: Array[Plane]) -> Vector3:
 			for p: Vector3 in _cells.get(_cell(at) + Vector2i(x, z), PackedVector3Array()):
 				if not _valid(p, at, planes):
 					continue
-				var score := forward.dot((p - at).normalized()) + randf() * 0.5 - absf(p.distance_to(at) - 56.0) * 0.025
+				var score := forward.dot((p - at).normalized()) + randf() * 0.5 - absf(p.distance_to(at) - (22.0 if _arriving else 56.0)) * 0.025
 				if score <= best or pool.any(func(other): return other.visible and other.global_position.distance_to(p) < 4.0):
 					continue
 				if _clear(p):

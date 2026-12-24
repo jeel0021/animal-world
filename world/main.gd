@@ -464,6 +464,7 @@ func _teleport_actor(pos: Vector3, yaw: float) -> void:
 		active_vehicle.stand_still()
 	actor.reset_physics_interpolation()
 	cam_rig.reset_behind_target()
+	crowd.arrive(self, Vector3.FORWARD.rotated(Vector3.UP, yaw))
 
 
 func _unhandled_input(event: InputEvent) -> void:
