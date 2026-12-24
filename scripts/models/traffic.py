@@ -138,13 +138,21 @@ class Vehicle(Drawing):
                                 max(p.y for p in pts)>=self.pt(0,Y,0).y):
                 return self.paint(pts,q)
             return self.project("U",pts) if q.z<-.95 else self.dark(pts,q)
-        self.profile(path,w,paint=panels)
+        if self.kind=='taxi':
+            # Pull the lower panel corners in to meet the rounded bonnet and boot.
+            self.profile([(y+24,z),*path[1:-3],(Y-24,z),(Y-24,Z),(y+24,Z)],w,paint=panels)
+            for tip,base in ((y,y+24),(Y,Y-24)):
+                self.m.loft([[self.pt(x,t,h) for x,h in [(-u,z),(u,z),(u,Z),(-u,Z)]]
+                             for u,t in ((.8,tip),(1,base+(.4 if tip<base else -.4)))])
+        else:
+            self.profile(path,w,paint=panels)
         self.box(y+3,Y-3,z+2,Z-2,.475,paint=lambda p,q: self.project("U",p) if q.z<-.95 else self.dark(p,q))
 
     def mirrors(self,y,z,size):
+        reach = 1.025 if self.kind=="taxi" else 1.13
         for sign in (-1,1):
-            self.rod((.72*sign,y+size*.86,z+size*.38),(1.13*sign,y,z+size*.4),size*self.k*.06)
-            self.box(y-size*.15,y+size*.15,z-size*.55,z+size*.55,.06,1.13*sign,self.dark)
+            self.rod((.72*sign,y+size*.86,z+size*.38),(reach*sign,y,z+size*.4),size*self.k*.06)
+            self.box(y-size*.15,y+size*.15,z-size*.55,z+size*.55,.06,reach*sign,self.dark)
 
     def bed(self,y,Y,z,Z,w=1):
         wood = self.strip('T',(y+12)/self.d,.19,(Y-12)/self.d,.81)
@@ -226,13 +234,24 @@ def bus(d):
 def car(d):
     taxi = d.kind=='taxi'
     if taxi:
-        d.arch(19,679,55,124,d.axles)
-        d.shell([(122,19,679,1,22),(153,28,674,.99,31),(173,58,642,.95,36),
+        d.arch(19,679,55,138,d.axles)
+        d.shell([(136,19,679,1,22),(153,28,674,.99,31),(177,58,642,.95,36),
                  (190,204,572,.92,21),(248,253,529,.81,19),(272,279,497,.74,21),
                  (283,323,461,.62,15)])
         d.box(0,48,71,98,1,bevel=.075)
         d.box(656,697,76,98,1,bevel=.06)
-        d.mirrors(248,198,16)
+        d.mirrors(240,199,16)
+        for sign in (-1,1):
+            # Lamp bezels, bumper guards, tail lenses and sill trim.
+            d.m.lathe(d.pt(.728*sign,22,143),(0,1,0),[(-.038,.092),(-.02,.119),(.088,.119)],12,caps=True)
+            d.box(662,682,108,164,.072,.776*sign,bevel=.02)
+            for y in (0,684):
+                d.box(y,y+13,66,111,.043,.544*sign,bevel=.012)
+            d.box(198,468,56,65,.037,.972*sign)
+        for _,c,r,*_ in d.axles:
+            d.rod((-.84,c,r),(.84,c,r),.072)
+        d.box(12,25,99,142,.49,bevel=.03)
+        d.box(100,607,47,70,.46)
     else:
         d.arch(11,600,52,125,d.axles)
         d.shell([(124,11,600,1,12),(175,15,598,.98,12),(205,38,590,.95,13),(292,119,564,.87,14),
@@ -390,6 +409,16 @@ def far(d):
                   for z,y,Y,w in [(124,11,600,1),(181,15,598,.98),(307,133,558,.83),(324,195,521,.69)]])
         for sign in (-1,1):
             d.profile([(87,213),(102,212),(96,241)],.065,1.12*sign,d.dark)
+
+
+    elif d.kind=='taxi':
+        d.profile([(0,77),(21,148),(60,175),(202,188),(573,188),(666,163),(697,79),
+                   (608,61),(583,108),(545,123),(502,115),(473,53),(191,53),
+                   (169,101),(128,123),(82,111),(55,66)])
+        d.m.loft([[d.pt(x,t,z) for x,t in [(-w,y),(w,y),(w,Y),(-w,Y)]]
+                  for z,y,Y,w in [(185,198,579,.92),(261,266,519,.78),(283,318,464,.61)]])
+        for sign in (-1,1):
+            d.profile([(233,189),(252,196),(237,208)],.06,1.1*sign,d.dark)
 
 
 def wheel_names():
