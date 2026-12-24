@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Play the real app on the emulator by touch and check the game's live state after every step.
-Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [flight] [outfits] [menus] [phone] [rate] [closing] [missions] [shops] [signals] [police] [soak]
-With no part named it runs them all except soak, the long one.
+Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [flight] [outfits] [menus] [phone] [rate] [closing] [missions] [shops] [signals] [police] [soak] [air]
+With no part named it runs them all except soak and air (a flight over the whole island), the long ones.
 Screenshots go to tmp/test_*.png. Look at them: this script cannot judge how things look."""
-import json, os, re, signal, subprocess, sys, time
+import json, math, os, re, signal, subprocess, sys, time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 DEVICE = sys.argv[1]
 ADB = [os.path.join(os.environ.get("ANDROID_HOME", os.path.expanduser("~/Library/Android/sdk")), "platform-tools/adb"), "-s", "emulator-5554"]
@@ -598,14 +598,55 @@ def growth():
     finally:
         run(*ADB, "shell", "settings", "put", "system", "font_scale", "1.0"); run(*ADB, "shell", "cmd", "uimode", "night", "no"); run(*ADB, "shell", "wm", "density", "reset")
 
-parts = dict(growth=growth, move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, flight=flight, climb=climb, loads=loads, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
+AIR_ROUTE = (("Old City", 32, -21), ("Suryanagar", 528, -69), ("Stadium", 554, 95), ("Beach island south", 972, 171), ("Beach island", 972, -109), ("Dam", 438, -499), ("Lake", 458, -689),
+             ("Fishing village", 702, -729), ("Waterfall", 330, -1009), ("Hill fort", 128, -1175), ("Pahadi Hills", -82, -1069), ("Jungle reserve", -342, -589), ("Port Bandar", -692, -229),
+             ("Farmland", -442, -49), ("Wetlands", -522, 471), ("Airport", 28, 581), ("Industrial area", 598, 491), ("Lighthouse", 758, 1401), ("Southern islands east", 258, 1281), ("Southern islands", -22, 1141))
+
+def air():
+    """A peahen flies over the whole island by touch. A picture about every 150 m, numbers in tmp/air.json."""
+    on_foot()
+    for step in ("Phone", "Hero", "Women", "Peahen", "Play as Peahen"):
+        tap(step)
+    expect("bird selected for the long flight", hero="Peahen", power="Fly", screen="play")
+    if failed:
+        return
+    if state()["first"]:
+        tap("Change view")
+    tap("Fly"); wait_for("airborne", lambda q: q["clip"].startswith("fly_"))
+    pad, climb = box("Move"), spot("Climb")
+    trail, last, count = [], (1e9, 1e9), 0
+    for name, x, z in AIR_ROUTE:
+        began, best, stuck = time.time(), 1e9, 0
+        while True:
+            now = state(); at = now["at"]; far = math.dist((at[0], at[2]), (x, z))
+            trail.append(dict(to=name, **{k: now.get(k) for k in ("place", "at", "fps", "draws", "tris", "clip", "fly", "yaw")}))
+            if far < 70 or math.dist((at[0], at[2]), last) > 150:
+                count += 1; last = (at[0], at[2]); trail[-1]["picture"] = count; shot(f"air_{count:02}")
+            if far < 70:
+                check(f"flew to {name}", True); break
+            stuck = 0 if far < best - 5 else stuck + 1
+            best = min(best, far)
+            if stuck > 14 or time.time() - began > 200:
+                check(f"flew to {name}", False, f"{far:.0f} m away at {at}, clip {now['clip']}"); break
+            if not now.get("fly"):
+                trail[-1]["down"] = True; tap("Fly"); time.sleep(.5)
+            turn = math.radians(now["yaw"]) - math.atan2(at[0] - x, at[2] - z)   # clockwise from the view direction
+            finger = [str(round(pad["x"] + pad["width"] * (.5 + .4 * math.sin(turn)))), str(round(pad["y"] + pad["height"] * (.5 - .4 * math.cos(turn))))]
+            low = (now.get("fly") or {"height": 0})["height"] < 38 or stuck > 2
+            hold = "1200" if abs(math.sin(turn / 2)) > .3 else "3500"
+            during("tap", *finger, *(climb if low else free), "--hold-ms", hold)
+    json.dump(trail, open(os.path.join(ROOT, "tmp/air.json"), "w"))
+    rates = sorted(q["fps"] for q in trail if q["fps"]); print(f"     {count} pictures, FPS lowest {rates[0]}, middle {rates[len(rates) // 2]}, most triangles {max(q['tris'] or 0 for q in trail)}")
+    tap("Phone"); tap("Start"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
+
+parts = dict(air=air, growth=growth, move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, flight=flight, climb=climb, loads=loads, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
 for _ in range(60):   # right after a start the device tool may still see an old screen
     if '"Change view"' in run(DEVICE, "snapshot").stdout:
         break
     time.sleep(1)
 else:
     sys.exit("STOP: the play buttons never showed, nothing was tested")
-for part in sys.argv[2:] or [p for p in parts if p not in ("soak", "growth")]:
+for part in sys.argv[2:] or [p for p in parts if p not in ("soak", "growth", "air")]:
     print("--", part)
     if part not in ("missions", "shops", "signals", "climb", "loads"):
         try:
