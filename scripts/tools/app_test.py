@@ -164,8 +164,14 @@ def fight():
     saw("combo of three punches", clips(seen), "punch", "punch_2", "hook"); check("an animal finisher ends it", bool(clips(seen) & {"headbutt", "claw_left", "claw_right", "back_kick", "tail_sweep", "wing_slap", "spin_kick"}), str(clips(seen)))
     saw("bear is hit from the front and falls", clips(seen, 0), "hit_front", "fall_back")
     check("the bear's health is shown", any(q["rival"] and q["rival"][0] == "Bear" for q in seen), str(seen[-1]))
-    seen = watch(lambda: shot("fight"), 4); saw("bear gets up", clips(seen, 0), "get_up")
-    seen = watch(lambda: None, 7); check("bear strikes back", bool(clips(seen, 0) & {"punch", "punch_2", "hook", "claw_left", "claw_right"}), str(clips(seen, 0))); check("his blow counts", bool(clips(seen) & {"hit_front", "fall_back"}), str(clips(seen))); shot("hit_back")
+    recovery = watch(lambda: shot("fight"), 11)
+    got_up = next((i for i, q in enumerate(recovery) if q["others"][0] in {"get_up", "get_up_front"}), None)
+    check("bear gets up", got_up is not None, str(clips(recovery, 0)))
+    reply = recovery[got_up:] if got_up is not None else []
+    replies = {"punch", "punch_2", "hook", "heavy", "claw_left", "claw_right"}
+    check("bear strikes back", bool(clips(reply, 0) & replies), str(clips(reply, 0)))
+    check("his blow counts", bool(clips(reply) & {"hit_front", "hit_heavy", "hit_left", "hit_right", "hit_back", "fall_front", "fall_back"}), str(clips(reply)))
+    shot("hit_back")
     practice(); guard = spot("Guard")
     seen = during("tap", *guard, *free, "--hold-ms", "1200"); saw("guard while held", clips(seen), "block"); expect("guard ends", clip="idle")
     seen = watch(lambda: tap("Guard"), .3); saw("tap on guard dodges", clips(seen), "dodge")
