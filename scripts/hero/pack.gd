@@ -55,6 +55,8 @@ func _initialize() -> void:
 		var a := src.get_animation(clip)
 		var out := Animation.new()
 		out.length = a.length
+		if clip in ["fly_flap", "fly_glide", "fly_climb", "fly_dive", "fly_hover", "fly_bank_l", "fly_bank_r"]:
+			out.loop_mode = Animation.LOOP_LINEAR
 		out.step = 1.0/FPS
 		var n := roundi(a.length*FPS)
 		refs[clip] = []

@@ -10,6 +10,8 @@ var weather_mgr: Node
 var camera_ref: Camera3D
 var move_input := Vector2.ZERO
 var sprint_held := false
+var jump_held := false
+var flight := preload("res://scripts/flight.gd").new()
 var guard_held := false
 var foe: CharacterBody3D  ## an angry person close by, or null
 var climb := preload("res://scripts/climb.gd").new()
@@ -25,10 +27,14 @@ func _ready() -> void:
 	reactions.pace = 1.45
 	climb.body = self
 	special.body = self
+	reactions.struck.connect(func(_from: Vector3): flight.stop())
 
 
 func set_character(hero: String) -> void:
+	flight.stop()
+	jump_held = false
 	super(hero)
+	flight.bind_body(self)
 	if special.body != null:
 		special.stop()
 		special.rested()
@@ -37,14 +43,17 @@ func set_character(hero: String) -> void:
 
 
 func trigger_jump() -> void:
-	if in_vehicle == null and not is_on_floor() and _air > LEDGE and gifts.move == "Fly":
-		special.flap()  # a flier beats its wings with the jump button too
+	if flight.active:
+		flight.unfold()
+		return
+	if in_vehicle == null and not climb.active() and not is_on_floor() and _air > LEDGE and gifts.move == "Fly":
+		flight.toggle()
 	elif in_vehicle == null:
 		reactions.ask(_jump)
 
 
 func _jump() -> bool:
-	if climb.active() or not reactions.can_move() or _air > LEDGE:
+	if flight.active or climb.active() or not reactions.can_move() or _air > LEDGE:
 		return false
 	if climb.start(reactions.aim if reactions.aim != Vector3.ZERO else -global_basis.z, _walk.length(), true):
 		return true
@@ -72,18 +81,24 @@ func roar() -> void:
 
 
 func trigger_wave() -> void:
-	if in_vehicle == null:
-		reactions.emote("emote_wave")
+	if in_vehicle == null and not flight.active:
+		var clip: String = gifts.get("wave", "emote_wave")
+		if clip == "fan_show" and anim_player.has_animation(clip) and is_on_floor() and reactions.can_move():
+			reactions.act(clip, 1.0, 0.2)
+		else:
+			reactions.emote("emote_wave")
 
 
 func trigger_attack() -> void:
-	if in_vehicle == null:
+	if flight.active:
+		flight.swoop()
+	elif in_vehicle == null:
 		reactions.ask(reactions.attack)
 
 
 ## Hops where the stick points, or straight back without it.
 func trigger_dodge() -> void:
-	if in_vehicle == null:
+	if in_vehicle == null and not flight.active:
 		var way := _stick_way()
 		reactions.ask(reactions.dodge.bind(way if way != Vector3.ZERO else global_basis.z))
 
@@ -99,6 +114,9 @@ func _stick_way() -> Vector3:
 
 func _physics_process(delta: float) -> void:
 	if in_vehicle != null:
+		return
+	if gifts.move == "Fly" and flight.step(delta):
+		_air = 0.0 if is_on_floor() else _air + delta
 		return
 	if climb.active():
 		reactions.step(delta)
@@ -124,7 +142,7 @@ func _physics_process(delta: float) -> void:
 		move(delta, rush, special.CHARGE)
 		return
 	watching = (foe.global_position - global_position).slide(Vector3.UP).normalized() if foe != null and way == Vector3.ZERO else Vector3.ZERO
-	move(delta, way, special.GLIDE if special.flying else SPRINT_SPEED if sprint_held else (RUN_SPEED if move_input.length() > 0.6 else WALK_SPEED))
+	move(delta, way, SPRINT_SPEED if sprint_held else (RUN_SPEED if move_input.length() > 0.6 else WALK_SPEED))
 	_footsteps(delta)
 
 

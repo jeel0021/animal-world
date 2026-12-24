@@ -32,6 +32,8 @@ var _focus := Vector3.ZERO
 var _inside := false  ## a wall pushed the camera so close that the target is hidden
 var fight := false  ## step aside and up, so the hero does not hide the opponent
 var _aside := 0.0  ## 0 to 1
+var _roll := 0.0
+var _spread := 0.0
 var _shake := 0.0  ## metres
 var _probe := PhysicsShapeQueryParameters3D.new()
 
@@ -54,10 +56,10 @@ func _eyes() -> Vector3:
 func _look_out(delta: float) -> void:
 	yaw = lerp_angle(yaw, _yaw_goal, _ease(30.0, delta))
 	pitch = lerpf(pitch, _pitch_goal, _ease(30.0, delta))
-	camera.fov = EYE_LENS
+	camera.fov = EYE_LENS + _spread * 5.0
 	arm = 0.0
 	global_position = _eyes()
-	global_rotation = Vector3(pitch, yaw, 0.0)
+	global_rotation = Vector3(pitch, yaw, _roll)
 
 
 func _ready() -> void:
@@ -124,10 +126,16 @@ func _process(delta: float) -> void:
 	var heading := place.basis.get_euler().y
 	var speed := Vector2(target.velocity.x, target.velocity.z).length()
 
+	var flying: bool = not _driving and rider != null and rider.flight.active
+	var roll: float = clampf(-rider.flight.bank * 0.16, -deg_to_rad(8.0), deg_to_rad(8.0)) if flying else 0.0
+	_roll = lerpf(_roll, roll, _ease(5.0, delta))
+	_spread = lerpf(_spread, target.velocity.length() / 30.0 if flying else 0.0, _ease(3.0, delta))
 	_rest -= delta
 	if _rest <= 0.0:
 		if not _driving and first:
 			pass  # only the finger turns the eyes
+		elif flying:
+			_yaw_goal = lerp_angle(_yaw_goal, heading, _ease(3.0, delta))
 		elif not _driving:
 			# Drift towards where the hero walks. Walking straight at the camera does not turn it.
 			_yaw_goal += sin(heading - _yaw_goal) * speed * 0.12 * delta
@@ -143,7 +151,7 @@ func _process(delta: float) -> void:
 	_aside = lerpf(_aside, 1.0 if fight and not _driving else 0.0, _ease(4.0, delta))
 	if not _driving:
 		camera.v_offset = -0.45 * _aside  # the feet stay clear of the status strip
-	_zoom = lerpf(_zoom, _distance + minf(speed * 0.05, 1.2), _ease(3.0, delta))
+	_zoom = lerpf(_zoom, _distance + minf(speed * 0.05, 1.2) + 2.0 * _spread, _ease(3.0, delta))
 	camera.fov = LENS + (_zoom - _distance) * 3.0
 	# Step in quickly in front of a wall, step back out slowly.
 	arm = lerpf(arm, minf(_zoom, _room), _ease(30.0 if _room < arm else 4.0, delta))
@@ -156,7 +164,7 @@ func _process(delta: float) -> void:
 	var time := Time.get_ticks_msec() * 0.001
 	focus += Vector3(cos(yaw) * 0.95, 0.3, -sin(yaw) * 0.95) * _aside * minf(1.0, arm / _distance)
 	global_position = focus + _back() * arm + Vector3(sin(time * 71.0), sin(time * 93.0), 0.0) * _shake
-	global_rotation = Vector3(pitch, yaw, 0.0)
+	global_rotation = Vector3(pitch, yaw, _roll)
 	_hide_target(arm < 0.9)
 
 

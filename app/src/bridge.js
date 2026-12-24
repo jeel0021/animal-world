@@ -19,10 +19,10 @@ let sprint = false;   // stays on after a tap until the stick is let go
 let onSprint = () => {};
 function flush() {
   const guard = held.has('guard') || held.has('brake');   // one flag: guard on foot, brake in a vehicle
-  if (stick) return native.controls(0, 0, stick.x, stick.y, guard, sprint);
+  if (stick) return native.controls(0, 0, stick.x, stick.y, guard, sprint, held.has('jump'));
   const steer = Number(held.has('left')) - Number(held.has('right'));
   const throttle = Number(held.has('accel')) - Number(held.has('back'));
-  native.controls(steer, throttle, 0, 0, guard, held.has('boost'));
+  native.controls(steer, throttle, 0, 0, guard, held.has('boost'), held.has('jump'));
 }
 /** Returns the function that lets go. */
 function hold(action) {

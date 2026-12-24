@@ -35,10 +35,20 @@ function round(title, glyph, onPress, big = 'normal') {
  * onDown may return a function to run when the finger lifts. */
 function Control({title, glyph, onDown, active, big}) {
   const [down, setDown] = React.useState(false);
-  const ref = useTouch(() => {
+  const ref = useTouch((touch, box) => {
     setDown(true);
     const lift = onDown();
-    return {end:() => { setDown(false); if (lift) lift(); }};
+    let pressed = true;
+    const end = () => {
+      if (!pressed) return;
+      pressed = false;
+      setDown(false);
+      if (lift) lift();
+    };
+    if (glyph !== 'jump') return {end};
+    return {end, move:({pageX, pageY}) => {
+      if (Math.hypot(pageX - box.x - box.width / 2, pageY - box.y - box.height / 2) > box.width / 2) end();
+    }};
   });
   return h(View, {ref, ...button(title), style:{...surface(active, down), ...disc(big)}}, art(glyph, big));
 }

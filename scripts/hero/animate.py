@@ -33,6 +33,7 @@ def pose(over):
         P[n] = H0[n].copy() if not q else P[q]+dp @ (H0[n]-H0[q])
         if n == 'Hips': P[n] += V(p['hips'])*K if not p.get('abs') else V(p['hips'])
     put('Root', I); put('Hips', E(*p['hipsR'])); put('Spine', E(*p['spine'])); put('Chest', E(p['chest'][0]-p['breath'], *p['chest'][1:])); put('Neck', E(*p['neck'])); put('Head', E(*p['head']))
+    if 'gaze' in p: put('Head',d=E(*p['gaze']))
     put('Jaw', E(p['jaw']))
     for sd, sg in SD:
         put('Lid'+sd, E(S.get('lid_open', 80)*p['lid'])); put('Ear'+sd, E(p['ear'], 0, 0)); put('Eye'+sd, I); put('Brow'+sd, E(p['brow']))
@@ -43,6 +44,12 @@ def pose(over):
             (bx, by, up_), pit, way = p['step'+sd]; lift = up_; Df = E(0, sg*5) @ E(pit); tgt = V((sg*bx, by, up_-min(0, (Df @ (heel-ball)).z)))+Df @ (an-ball)
         solve(put, D, P, 'UpperLeg'+sd, 'LowerLeg'+sd, tgt, E(p.get('knee', 0)) @ V((sg*(.10+p.get('splay', 0)), -1, .15)) if 'step'+sd not in p else V((sg*way[0], *way[1:])), BACK, 'Foot'+sd); put('Foot'+sd, d=Df)
         put('Toes'+sd, E(0 if pit <= 0 else -pit*lerp(.92, .3, smooth((lift-.02)/.08)) if 'step'+sd in p else -pit*.92 if lift < .02 else -pit*.3))
+        if 'trail' in p:
+            leg = p['trail']+sg*1.5
+            put('UpperLeg'+sd,d=E(leg-5,sg*3))
+            put('LowerLeg'+sd,d=E(leg+6,-sg*5))
+            put('Foot'+sd,d=E(leg+64,-sg*5))
+            put('Toes'+sd,E(18))
         th = D['UpperLeg'+sd] @ (H0['LowerLeg'+sd]-H0['UpperLeg'+sd]); a0 = H0['LowerLeg'+sd]-H0['UpperLeg'+sd]; hp = D['Hips'].inverted() @ th
         an_ = math.degrees(math.atan2(-hp.y, -hp.z)-math.atan2(-a0.y, -a0.z)); out = math.degrees(math.atan2(hp.x*sg, max(.15, -hp.z if an_ < 45 else abs(hp.y)))-math.atan2(a0.x*sg, -a0.z))
         put('CoatF'+sd, E(-max(-6, an_*(.72+.2*min(1, abs(an_)/70)))+p['coat'], 0, -sg*max(-5, min(30, out*.7))))
@@ -53,6 +60,17 @@ def pose(over):
         if isinstance(a, dict):
             Dh = frame(V((sg*a['dir'][0], *a['dir'][1:])), V((sg*a['thumb'][0], *a['thumb'][1:]))) @ frame(hd, wd).inverted(); hold, wrap = fist(sd, a['bar'])
             solve(put, D, P, UA, LA, V((sg*a['at'][0], *a['at'][1:]))-Dh @ hold, V((sg*a['pole'][0], *a['pole'][1:])), FWD, HA)
+        elif a[0] == 'wing':
+            _,rise,sweep,bend,wrist = a
+            plane = E(0,0,-sg*rise)
+            span = lambda angle: plane @ E(0,sg*angle) @ V((sg,0,0))
+            aim(put,D,UA,LA,span(sweep+bend*.54),span(sweep-bend*.46),FWD,HA)
+            # Feather chord is perpendicular to the arm in bind space.
+            # The primary feathers already carry 54 degrees of palm roll.
+            u,l = span(sweep+bend*.54),span(sweep-bend*.46)
+            put(UA,d=Q(u,sg*pi/2) @ D[UA])
+            put(LA,d=Q(l,sg*pi/2) @ D[LA])
+            Dh = plane @ E(0,sg*wrist) @ plane.inverted() @ Q(l,-sg*math.radians(54)) @ D[LA]
         elif len(a) == 7:
             x, y, z, out, back, down, _ = a
             solve(put, D, P, UA, LA, V((sg*x, y, z)), V((sg*out, back, -down)), FWD, HA)
@@ -548,12 +566,70 @@ CLIPS.update(run_start=(12,start_run,0),run_stop=(14,skid,0),turn_180=(12,revers
                           (46,rb(chest=(1,21,0),head=(0,28,0),armL=(97,37,16,0)))),
              salute=(36,lambda f: transition(idle(0),rb(armR=(.18,.135,.12,1,0,.24),head=(-4,7,0),curlR=1),min(f/8,(36-f)/9)),0))
 
-def flight(f, beat):
-    t = 2*pi*f/(14 if beat else 32)
-    spread = 91 + (52*sin(t) if beat else 6*sin(t))
-    return move((0,0,.94+.035*sin(t-.8)),(57,0,5*cos(t)),(.18,.54,.44,58),(.2,.63,.55,64),
-                armL=(17,spread,17+12*cos(t),0), armR=(12,spread-3,20+12*cos(t),0),
-                neck=(-21,0,0),head=(-26,9*cos(t),0),tailw=(9,t),ear=-16)
+# Flight runs in a separate AnimationLibrary for the two bird rigs.
+# Length, torso pitch, stroke amplitude, sweep, pitch of the trailing legs.
+STROKES = dict(flap=(9,74,48,5,70), climb=(8,55,57,2,56), hover=(6,35,53,0,38),
+               glide=(32,74,0,5,70), dive=(24,102,0,53,95),
+               bank_l=(24,74,0,7,70), bank_r=(24,74,0,7,70))
+def air(f, mode):
+    length,pitch,amp,sweep,trail = STROKES[mode]
+    t = 2*pi*f/length
+    bank = (mode=='bank_l')-(mode=='bank_r')
+    roll = bank*(28+2*sin(t))
+    # Reach forward on the power stroke. Fold at the elbow and then
+    # the wrist as the primaries trail behind the shoulder on recovery.
+    fold = max(0,-sin(t))**1.4 if amp else 0
+    elevation = 7+amp*cos(t) if amp else (2 if mode=='dive' else 7)+2*sin(t)
+    sweep += -14*sin(t) if amp else 2*sin(t-.4)
+    bend = 7+51*fold
+    heave = -.032*cos(t) if amp else .006*sin(t)
+    pitch += (1.3 if amp else .45)*cos(t)
+    p = dict(hips=(0,0,heave),hipsR=(pitch,0,roll),neck=(-pitch*.54,0,0),
+             gaze=(16 if mode=='dive' else 0,bank*23,bank*4),tail=(7,5,3,2) if mode!='dive' else (16,14,12,10),
+             tailw=(1,t-.6),ear=-17,trail=trail,curl=2,thumb=0)
+    for sd,sg in SD:
+        p['arm'+sd] = ('wing',elevation+sg*(sin(t)-roll),sweep,bend,48*fold)
+    return p
+
+def launch(f):
+    # The controller starts vertical travel at toe-off on frame six.
+    u = smooth(f/4)
+    load = u-smooth((f-4)/2)
+    p = dict(hips=(0,-.05*load,-.03-.205*load),hipsR=(12*load,0,0),
+             spine=(15*load,0,0),head=(-19*load,0,0),tail=(8,5,2,3),ear=-14)
+    for sd,sg in SD:
+        p['arm'+sd] = ('wing',-55+110*u,18-13*u,24-17*u,8*(1-u))
+    if f<4: return transition(idle(0),p,u)
+    if f<=6: return p
+    # Keep the first stroke long while the feet peel back.
+    q = air(f-6,'climb')
+    return transition(p,q,(f-6)/5) if f<11 else q
+
+def settle(f):
+    reach = dict(hips=(0,0,.06),hipsR=(14,0,0),neck=(-8,0,0),head=(3,0,0),
+                 footL=(.04,.26,.20,-16,8),footR=(.04,.18,.24,-12,9),tail=(8,6,4,4),
+                 armL=('wing',38,-14,14,3),armR=('wing',36,-13,15,3))
+    if f<7: return transition(air(0,'glide'),reach,f/7)
+    load = smooth((f-11)/4)*(1-smooth((f-15)/7))
+    p = dict(hips=(0,-.08*load,-.065-.18*load),hipsR=(20*load,0,0),spine=(12*load,0,0),
+             head=(-20*load,0,0),tail=(8,6,4,4),footL=(.04,.18,0,0,7),footR=(.04,.06,0,0,8))
+    for sd,sg in SD:
+        p['arm'+sd] = ('wing',16-43*load+sg*3,-6+20*load,12+18*load,8)
+    if f<11: return transition(reach,p,(f-7)/4)
+    return transition(p,idle(0),(f-16)/8) if f>16 else p
+
+def fan(f):
+    open_ = smooth(f/18)*(1-smooth((f-53)/19))
+    turn = 23*sin(2*pi*f/72)*open_
+    shake = 3*sin(2*pi*f/5)*open_
+    p = dict(hips=(.035*sin(f*pi/18),0,-.065),hipsR=(3,turn,0),chest=(-7,turn*.42,0),
+             head=(5,-turn*.7,3),armL=(8,32,21,0),armR=(4,28,24,0),
+             tail=(60+shake,75+shake,82,86),taz=(turn*.4,turn*.4,0,0),tailw=(1,f),lid=blink(f,22,48))
+    return transition(idle(0),p,open_)
+
+AIR = {'fly_'+mode:(row[0],lambda f,m=mode:air(f,m),1) for mode,row in STROKES.items()}
+AIR.update(fly_takeoff=(14,launch,0),fly_land=(24,settle,0))
+if size == 'Male': AIR['fan_show'] = (72,fan,0)
 
 def ground_strike(closed):
     p = move((0,0,.44),(76,0,0),(.21,-.27,0,0),(.21,-.27,0,0),spine=(31 if size in ('SheBear','Doe','Stag') else 16,0,0),
@@ -598,7 +674,7 @@ def charge(f):
             p['step'+sd] = ((x,y,max(z,.05)), angle, pole)
     return p
 
-CLIPS.update(fly_flap=(14,lambda f: flight(f,True),1),fly_glide=(32,lambda f: flight(f,False),1),
+CLIPS.update(
              pounce=(26,pounce,0),slam=(34,slam,0),charge=(16,charge,1),
              leap_high=(34,high_jump,0))
 
@@ -787,6 +863,8 @@ def bake():
             m = BODY.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
             z += .625-min(m.vertices[i].co.z for i in seat if abs(m.vertices[i].co.x)<.205 and -.065<m.vertices[i].co.y<.11)
         CLIPS[clip] = (48,lambda f,ride=ride,z=z:dict(ride(f),hips=(0,0,z-hipz)),1)
+    if flying:
+        CLIPS.clear(); CLIPS.update(AIR)
     for name, (N, fn, loop) in CLIPS.items():
         if name == 'sit_bench': fn = lambda f: bench(f, height)
         BENT.clear(); act = bpy.data.actions.new(name); act.use_fake_user = True; act.use_cyclic = bool(loop); ad.action = act; prev = {}; low = 9
@@ -814,12 +892,12 @@ def bake():
                 if n in prev and q.dot(prev[n]) < 0: q = -q
                 prev[n] = q; pb = rig.pose.bones[n]; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f+1, group=n)
             rig.pose.bones['Hips'].location = h; rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
-            if name == 'pounce' and 5 < f < 15:
+            if (name == 'pounce' and 5 < f < 15) or (name == 'fly_takeoff' and f>6):
                 sc.frame_set(f+1)
                 clearance = min(0, lowest())
                 rig.pose.bones['Hips'].location = h-RQ['Hips'].inverted() @ V((0,0,clearance))
                 rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
-            elif name in LOCK or (name == 'charge' and f%8 in (0,1,5,6,7)) or (name == 'pounce' and (f<=5 or f>=15)) or (name == 'leap_high' and (f<=5 or f==34)) or (name == 'vault' and f in (0, 2, 14, 15, 16)) or name.startswith('fight_') or name in ('hook', 'heavy', 'uppercut', 'hit_heavy', 'parry'):
+            elif (name == 'fly_takeoff' and f<=6) or (name == 'fly_land' and f>=11) or name == 'fan_show' or name in LOCK or (name == 'charge' and f%8 in (0,1,5,6,7)) or (name == 'pounce' and (f<=5 or f>=15)) or (name == 'leap_high' and (f<=5 or f==34)) or (name == 'vault' and f in (0, 2, 14, 15, 16)) or name.startswith('fight_') or name in ('hook', 'heavy', 'uppercut', 'hit_heavy', 'parry'):
                 sc.frame_set(f+1); rig.pose.bones['Hips'].location = h-RQ['Hips'].inverted() @ V((0, 0, lowest(name in ('land_roll', 'slide', 'slide_end', 'land_hard')))); rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
         worst = max(BENT, key=lambda q: q[1], default=None); print('CLIP', name, N, 'loop' if loop else 'once', 'overreach', worst)
 if __name__ == '__main__':
@@ -827,6 +905,7 @@ if __name__ == '__main__':
     BODY, = d.objects; sc.collection.objects.link(BODY); BODY.parent = rig; next(m for m in BODY.modifiers if m.type == 'ARMATURE').object = rig
     gn = {g.index: g.name for g in BODY.vertex_groups}; SOLID = [v.index for v in BODY.data.vertices if not gn[max(v.groups, key=lambda g: g.weight).group].startswith(('Tail', 'Coat'))]
     owner = [gn[max(v.groups, key=lambda g: g.weight).group] for v in BODY.data.vertices]
+    flying = '--flight' in sys.argv
     bake()
     bpy.data.batch_remove([BODY, *(o for o in bpy.data.objects if o != rig and o != BODY), *bpy.data.meshes, *bpy.data.materials, *bpy.data.images, *(a for a in bpy.data.armatures if a != rig.data), *(a for a in bpy.data.actions if a.name not in CLIPS)])
     # one small triangle per bone keeps every joint in the exported skin
@@ -834,6 +913,7 @@ if __name__ == '__main__':
     for n in ORDER: a = H0[n]; k = len(vs); vs += [a, a+V((.012, 0, 0)), a+V((0, 0, .012))]; fs.append((k, k+1, k+2))
     me = bpy.data.meshes.new('RigProxy'); me.from_pydata(vs, [], fs); ob = bpy.data.objects.new('RigProxy', me); sc.collection.objects.link(ob); ob.parent = rig; ob.modifiers.new('Skin', 'ARMATURE').object = rig
     for i, n in enumerate(ORDER): ob.vertex_groups.new(name=n).add([3*i, 3*i+1, 3*i+2], 1, 'REPLACE')
-    rig.animation_data.action = bpy.data.actions['idle']; bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
-    bpy.ops.export_scene.gltf(filepath=str(root/f'tmp/HeroMotion_{size}.glb'), use_selection=True, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS', export_yup=True, export_def_bones=False, export_force_sampling=True, export_optimize_animation_size=True, export_anim_slide_to_zero=True)
-    bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=str(root/f'blender/heroes/HeroRig_{size}.blend'), compress=True); print('SAVED', size, len(ORDER), 'bones', len(CLIPS), 'clips')
+    rig.animation_data.action = bpy.data.actions['fly_glide' if flying else 'idle']; bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
+    prefix = 'Bird' if flying else 'Hero'
+    bpy.ops.export_scene.gltf(filepath=str(root/'tmp'/f'{prefix}Motion_{size}.glb'), use_selection=True, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS', export_yup=True, export_def_bones=False, export_force_sampling=True, export_optimize_animation_size=True, export_anim_slide_to_zero=True)
+    bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=str(root/f'tmp/BirdRig_{size}.blend' if flying else root/f'blender/heroes/HeroRig_{size}.blend'), compress=True); print('SAVED', size, len(ORDER), 'bones', len(CLIPS), 'clips')
