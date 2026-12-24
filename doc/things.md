@@ -1,6 +1,6 @@
 # Things we already have
 
-590 objects. Look here first: reuse, turn, recolour or combine these before asking for anything new.
+601 objects. Look here first: reuse, turn, recolour or combine these before asking for anything new.
 Take one in the game with `scripts/things.gd`, `node()` for things that move and `merge()` for things that do not. Place it on the island through the data in `scripts/world/`.
 Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
@@ -626,26 +626,32 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
-| Banyan | 14.98, 14.01, 13.97 | 114 |
-| Bougainvillea | 2.90, 2.00, 0.39 | 6 |
-| BushPot | 0.75, 1.05, 0.72 | 224 |
+| Banyan | 15.65, 11.44, 14.31 | 750 |
+| Banyan_Mid | 15.65, 11.44, 14.31 | 120 |
+| Bougainvillea | 2.56, 1.72, 0.45 | 54 |
+| BushPot | 0.78, 1.08, 0.76 | 266 |
 | Crack | 1.70, 0.00, 1.80 | 2 |
 | DryLeaves | 1.10, 0.00, 1.00 | 2 |
-| Fern | 0.78, 0.60, 0.68 | 6 |
-| Grass | 0.70, 0.75, 0.61 | 6 |
+| Fern | 1.18, 0.64, 1.25 | 44 |
+| Fern_Mid | 1.05, 0.63, 1.04 | 22 |
+| Grass | 0.83, 0.82, 0.80 | 24 |
+| Grass_Mid | 0.76, 0.76, 0.89 | 12 |
 | Grate | 0.80, 0.00, 0.79 | 2 |
-| Gulmohar | 11.03, 9.89, 11.30 | 114 |
+| Gulmohar | 10.51, 7.82, 10.20 | 640 |
+| Gulmohar_Mid | 10.51, 7.82, 10.20 | 120 |
 | Hump | 1.00, 0.06, 0.36 | 10 |
-| LeafPot | 0.78, 1.05, 0.55 | 224 |
+| LeafPot | 0.75, 1.10, 0.72 | 254 |
 | Manhole | 0.80, 0.00, 0.81 | 2 |
-| MarigoldPot | 0.51, 0.70, 0.36 | 224 |
-| Neem | 9.58, 9.84, 9.82 | 110 |
-| Palm | 6.73, 9.64, 6.48 | 278 |
+| MarigoldPot | 0.50, 0.72, 0.48 | 252 |
+| Neem | 9.20, 8.70, 9.08 | 552 |
+| Neem_Mid | 9.20, 8.70, 9.08 | 120 |
+| Palm | 5.15, 9.52, 5.19 | 512 |
+| Palm_Mid | 5.16, 9.13, 4.92 | 96 |
 | Puddle | 2.00, 0.00, 1.72 | 2 |
 | Rocks | 1.49, 0.29, 1.38 | 305 |
 | Slab | 1.20, 0.00, 1.08 | 2 |
-| TulsiPot | 0.52, 0.95, 0.37 | 224 |
-| Vine | 2.09, 2.38, 0.31 | 6 |
+| TulsiPot | 0.48, 0.98, 0.47 | 252 |
+| Vine | 1.92, 2.05, 0.36 | 54 |
 
 ## assets/office/Office.glb
 
@@ -1171,15 +1177,20 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
-| Banana | 3.39, 3.60, 3.39 | 8 |
+| Banana | 3.14, 3.38, 2.84 | 258 |
+| Banana_Mid | 3.22, 3.44, 3.18 | 58 |
 | Boulder | 3.09, 1.66, 2.38 | 130 |
-| Bracken | 1.31, 1.00, 1.07 | 6 |
+| Bracken | 1.77, 1.06, 2.01 | 44 |
 | CliffTall | 8.92, 16.85, 4.59 | 250 |
 | CliffWide | 9.10, 10.47, 6.75 | 292 |
-| Coconut | 6.83, 11.60, 6.87 | 320 |
-| Hibiscus | 1.74, 1.80, 1.42 | 6 |
-| JungleTree | 14.81, 18.02, 15.07 | 158 |
-| Mangrove | 6.27, 6.43, 5.89 | 42 |
-| Pine | 6.75, 13.00, 6.75 | 88 |
-| Reed | 1.80, 2.30, 1.47 | 6 |
+| Coconut | 7.30, 12.43, 7.60 | 492 |
+| Coconut_Mid | 7.51, 12.46, 7.46 | 96 |
+| Hibiscus | 1.45, 1.96, 1.51 | 48 |
+| JungleTree | 11.12, 15.00, 10.99 | 768 |
+| JungleTree_Mid | 10.54, 15.00, 10.67 | 120 |
+| Mangrove | 6.44, 6.20, 6.29 | 780 |
+| Mangrove_Mid | 6.26, 6.01, 6.04 | 150 |
+| Pine | 5.68, 13.05, 6.36 | 462 |
+| Pine_Mid | 5.68, 13.05, 6.37 | 118 |
+| Reed | 1.60, 2.47, 1.54 | 30 |
 | SeaRock | 6.13, 6.42, 4.23 | 202 |

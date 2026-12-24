@@ -104,6 +104,7 @@ func _ready() -> void:
 	island.follow(Ground.SPAWN, true)
 	var ground := Ground.new()
 	add_child(ground)
+	island.add_trees(ground.trees)
 	var houses: Array = ground.houses.filter(func(house: Array) -> bool: return house[0] in Island.MODELS)
 	island.join_far(houses)
 	for house: Array in houses:

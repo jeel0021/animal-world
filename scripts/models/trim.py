@@ -1,12 +1,11 @@
-"""Remove buried building faces and weld the tiny rings at the tips of palm fruit.
-Only applied to the eight inspected sources. Run inspect.sh after rebuilding.
+"""Remove buried building faces.
+Only applied to the six inspected sources. Run inspect.sh after rebuilding.
 """
 import bmesh
 import bpy
 import numpy as np
 
 BUILDINGS = {'TileHouseA', 'TileHouseB', 'TileHouseC', 'TileHouseLow', 'Haveli', 'VillageHouse'}
-PALMS = {'Nature': 'Palm', 'Wild': 'Coconut'}
 
 
 def buried_faces(mesh):
@@ -49,18 +48,15 @@ def buried_faces(mesh):
 
 
 def trim(name):
-    if name not in BUILDINGS and name not in PALMS:
+    if name not in BUILDINGS:
         return
-    data = bpy.data.objects[PALMS.get(name, 'Body')].data
+    data = bpy.data.objects['Body'].data
     mesh = bmesh.new()
     mesh.from_mesh(data)
-    if name in PALMS:
-        bmesh.ops.remove_doubles(mesh, verts=list(mesh.verts), dist=.0021)
-    else:
-        hidden = buried_faces(mesh)
-        if name == 'TileHouseC':
-            # Preserve the long joins at the stair and landing.
-            hidden = {f for f in hidden if max(e.calc_length() for e in f.edges) < .45}
-        bmesh.ops.delete(mesh, geom=list(hidden), context='FACES')
+    hidden = buried_faces(mesh)
+    if name == 'TileHouseC':
+        # Preserve the long joins at the stair and landing.
+        hidden = {f for f in hidden if max(e.calc_length() for e in f.edges) < .45}
+    bmesh.ops.delete(mesh, geom=list(hidden), context='FACES')
     mesh.to_mesh(data)
     mesh.free()

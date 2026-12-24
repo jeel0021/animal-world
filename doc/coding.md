@@ -22,3 +22,13 @@ All interface lives in the app (`app/src/ui/`, plain JavaScript). Godot has no b
 Change all sides in the same commit.
 
 Finish with the emulator [test](testing.md). An error in the log is a failure even when the exit code is zero.
+
+## Plants
+
+Every plant is a real model made with `scripts/models/plant.py`: solid trunk, forked branches, closed leaf masses inside, and leafy twigs that grow out of them. No whole plant pressed on crossed cards.
+
+- `Name` has every twig. `Name_Mid` is the light model of the same tree, at most 120 triangles. Farther away stands its picture.
+- `world/island.gd` draws the few trees right around the camera with every twig, one group for each kind (`DETAIL`), and all others as `Name_Mid`. The shader hides the light model where the detailed one stands.
+- Plants of the Old City and the practice park lie joined in one mesh (`Things.merge`). `UV2` holds the place of each tree, so the same swap works there.
+- Wind is in the corner colours, read by `assets/island/Tree.gdshader`: R the whole plant (0 at the foot, 1 at the top), G the branch (0 at its fork, 1 at its end), B the leaf edge (0 on wood), A a number of its own for every branch, always 0.05 to 0.90. A thing without colours stands still.
+- Try one plant and look at it from six sides: `sh scripts/tools/mac_check.sh run sh scripts/models/plant_try.sh nature neem`, then open `tmp/try/Neem.png` and `tmp/try/Neem_Mid.png`.

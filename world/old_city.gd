@@ -57,6 +57,7 @@ var lamps := PackedVector3Array()
 var _boxes := {}
 var _body := StaticBody3D.new()
 var _air := preload("res://world/overhead.gd").new()
+var trees := []  ## [kind, place], the island shows them with every twig near the camera
 var _cells := {}
 var _wall_mats := {}
 var houses := []  ## kind, place and look of every building, for the skyline and for hiding what stands behind them
@@ -254,7 +255,7 @@ func _green() -> void:
 		if absf(at.x - 40.0) < 8.0 or absf(at.z + 20.0) < 7.0:
 			continue
 		if kind == "Grass" or kind == "Dirt" and i % 3 == 0 and at.z < -26.0 and at.x > 15.0:
-			_put([["Grass", "Grass", "Fern", "Grass", "Rocks"][i % 5], at.x, at.z, _rnd.randf() * TAU, 0.0, _rnd.randf_range(0.8, 1.5)])
+			_put([["Grass_Mid", "Grass_Mid", "Fern_Mid", "Grass_Mid", "Rocks"][i % 5], at.x, at.z, _rnd.randf() * TAU, 0.0, _rnd.randf_range(0.8, 1.5)])
 
 
 ## Things that fall over and roll when hit.
@@ -338,7 +339,8 @@ func _put(spot: Array) -> void:
 	var bounds := Things.mesh(thing).get_aabb()
 	if thing in ["Neem", "Palm", "Gulmohar", "Banyan"]:
 		_air.crown(thing, bounds, place)
-	if at.y == floor_y and bounds.size.y > 0.2 and thing != "Grass":
+		trees.append([thing, place])
+	if at.y == floor_y and bounds.size.y > 0.2 and not thing.begins_with("Grass"):
 		var wide := Vector2(bounds.size.x, bounds.size.z) * size
 		if POLES.has(thing):
 			wide = Vector2.ONE * float(POLES[thing]) * size * 3.0  # only the foot, not the arms or the crown

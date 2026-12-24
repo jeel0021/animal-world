@@ -72,7 +72,7 @@ const DRESSING := [
 	["Bench", -41.2, 47.0, 166], ["LeafPot", -42.9, 46.0, -20],
 	["StreetLamp", -42.4, 48.2, 134], ["VegMat", -30.3, 43.9, -35],
 	["Crack", -38.2, 47.0, -31, 0.006], ["DryLeaves", -43, 43.5, -27, 0.006],
-	["Grass", -43.7, 45.9, 40, 0, 0.38], ["Slab", -39.4, 47.9, 31, 0.006],
+	["Grass_Mid", -43.7, 45.9, 40, 0, 0.38], ["Slab", -39.4, 47.9, 31, 0.006],
 	["Banyan", -30.7, 34.2, -24, 0, 0.68], ["Bench", -32.2, 35.5, 140],
 	["RuinedPillar", -33.1, 32.0, -29, 0, 0.24],
 	["TulsiPot", -33.1, 32.0, -29, 0.72, 0.82],
@@ -268,12 +268,13 @@ func _dress_spot(city: Node3D, patches: SurfaceTool, groups: Dictionary, row: Ar
 		var trunk := 1.7 if kind == "Banyan" else 0.6
 		_box(Vector3.UP * 2.0 * scale, Vector3(trunk, 4.0, trunk) * scale)
 		city._air.crown(kind, bounds, place)
+		city.trees.append([kind, place])
 	elif kind == "StreetLamp":
 		_box(Vector3(0, 2.0, -0.79), Vector3(0.3, 4.0, 0.3))
 		city.lamps.append(place * Vector3(0, 5.49, 0.72))
 	elif kind == "StrawUmbrella":
 		_box(Vector3.UP * 0.9, Vector3(0.15, 1.8, 0.15))
-	if y == 0.0 and bounds.size.y > 0.45 and kind != "Grass":
+	if y == 0.0 and bounds.size.y > 0.45 and not kind.begins_with("Grass"):
 		var size := Vector2(bounds.size.x, bounds.size.z) * scale
 		Shadows.patch(patches, at, size * (0.22 if tree else 1.15), yaw, 0.44)
 

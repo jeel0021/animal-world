@@ -40,6 +40,7 @@ THRESHOLD = number(r'return HOUSE_REACH .* < ([\d.]+)')
 PAD = number(r'get_aabb\(\)\.size\.length\(\) / 2\.0 \+ ([\d.]+)')
 SETS = {'mission_props','wall_city','field_bits','street_coast','wall_old','road_marks','street_old','street_city','street_wild','island_props', 'wild', 'nature', 'temple_props', 'props'}
 TRUNKS = set('Banyan Neem Palm Gulmohar JungleTree Pine Mangrove Coconut'.split())
+DETAIL = low('DETAIL')+low('DETAIL_ROOM')  # trees this near are drawn with every twig, one group for each kind, all others as Name_Mid
 ROCKS = {'CliffWide', 'CliffTall', 'SeaRock'}
 NO_FAR = set('fort_wall fort_wall_broken jet_bridge cricket_ground sea_wall fish_pier tug_boat'.split())
 
@@ -150,14 +151,17 @@ def scan(data, plants, houses, looks, far):
     print('Low metres before group padding', SHORT*SHARE, TALL*SHARE, TREE)
     print('Always enabled, before frustum:', dict(skyline), 'triangles in', len(distant), 'groups')
     causes = []
+    twigs = defaultdict(lambda: np.zeros(shape, bool))
     from block_budget import block
     sets = {k:p.stem for p in ASSETS.rglob('*.glb') if p.parent.name in SETS for k,_ in visuals(p)}
     hand = {}
     for name,a,b,reach,cost,count,building in block(ROOT,looks,sets,data['sizes'],SHARE,SHORT,CITY_HOUSE):
+        if name.startswith('twigs '): reach = DETAIL
         reach += GRID/np.sqrt(2)
         ix = slice(*x.searchsorted([a-reach, a+reach]))
         iz = slice(*z.searchsorted([b-reach, b+reach]))
         hit = (x[ix]-a)**2+(z[iz,None]-b)**2 <= reach**2
+        if name.startswith('twigs '): twigs[name[6:]][iz,ix] |= hit
         tri[iz,ix] += hit*cost
         draws[iz,ix] += hit*count
         if building:
@@ -176,7 +180,7 @@ def scan(data, plants, houses, looks, far):
                 continue
             tile = (int((a-origin[0])//TILE), int((b-origin[1])//TILE))
             for k in range(1+i % (2 if home else 3)):
-                what = 'DryLeaves' if name in TRUNKS and k == 0 else 'PebblePatch' if name in stones and k == 0 else 'Grass'
+                what = 'DryLeaves' if name in TRUNKS and k == 0 else 'PebblePatch' if name in stones and k == 0 else 'Grass_Mid'
                 cell = scatter[tile, what == 'PebblePatch', a//CELL, b//CELL]
                 cell[0] += looks[what][0]
                 cell[1].append((a, b))
@@ -226,6 +230,12 @@ def scan(data, plants, houses, looks, far):
             iz = slice(*z.searchsorted([b-reach, b+reach]))
             hit = (x[ix]-a)**2+(z[iz,None]-b)**2 < reach**2
             hit &= (abs(tiles_x[ix]-tx) <= 2) & (abs(tiles_z[iz,None]-tz) <= 2)
+            if name in TRUNKS and name+'_Mid' in looks:
+                cost = looks[name+'_Mid'][0]
+                for px, pz in rows[:, [1, 3]]:
+                    r = DETAIL+GRID/np.sqrt(2); dx = slice(*x.searchsorted([px-r, px+r])); dz = slice(*z.searchsorted([pz-r, pz+r]))
+                    near = (x[dx]-px)**2+(z[dz,None]-pz)**2 < r*r
+                    tri[dz,dx] += near*looks[name][0]; twigs[name][dz,dx] |= near
             tri[iz,ix] += hit*(cost*len(items))
             draws[iz,ix] += hit*surfaces
             mask[iz,ix] |= hit
@@ -239,6 +249,7 @@ def scan(data, plants, houses, looks, far):
                     iz = slice(*tiles_z.searchsorted([tz-ring, tz+ring+1]))
                     mask[iz,ix] = True
                 total += mask
+    for mask in twigs.values(): draws += mask
     for mask in hand.values(): visible += mask
     print('Old City (40,90)',tri[z.searchsorted(90),x.searchsorted(40)])
     def peak(values):

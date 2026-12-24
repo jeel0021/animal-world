@@ -11,9 +11,16 @@ def block(root, looks, sets, sizes, share, reach, city_house_reach):
     widths, poles = value('HOUSES'), value('POLES')
     cell, small, tall = map(value, ('CELL','SMALL','TALL'))
     groups = defaultdict(list)
+    for k in looks:
+        if k.endswith('_Mid'): sets.setdefault(k, sets[k[:-4]])
+    near = []
+    def light(kind,x,z):
+        # A tree lies in the joined mesh as its light model. Near the camera it is drawn on its own with every twig.
+        if kind+'_Mid' not in looks or sets.get(kind) not in ('Nature','Wild') or kind == 'Grass' or kind == 'Fern': return kind
+        near.append((kind,x,z)); return kind+'_Mid'
     def put(kind,x,z):
         distance = tall if kind in poles else small
-        groups[sets[kind],x//cell,z//cell,distance].append((kind,x,z))
+        groups[sets[kind],x//cell,z//cell,distance].append((light(kind,x,z),x,z))
 
     # Each facade has its own switch to its light copy.
     for x,z,along,yaw,names in re.findall(
@@ -66,7 +73,7 @@ def block(root, looks, sets, sizes, share, reach, city_house_reach):
         rotation = np.deg2rad(yaw)
         c, s = np.cos(rotation)*scale, np.sin(rotation)*scale
         turn = np.array([[c,s],[-s,c]])
-        cost, _, lo, hi = looks[kind]
+        cost, _, lo, hi = looks[light(kind,x,z)]
         centre = (turn @ ((lo+hi)/2)) + [x,z]
         extent = abs(turn) @ ((hi-lo)/2)
         cell = (0, 0) if tree else (x//dressing_cell, z//dressing_cell)
@@ -87,6 +94,7 @@ def block(root, looks, sets, sizes, share, reach, city_house_reach):
         x, z = (low+high)/2
         yield 'park '+atlas,x,z,dressing_sizes[tree],sum(cost for _, _, cost in props),1,False
 
+    for kind,x,z in near: yield 'twigs '+kind,x,z,0,looks[kind][0],0,False
     ground = rows('GROUND_PATCHES')
     segments = int(re.search(r'const PATCH_SEGMENTS := (\d+)', park)[1])
     yield 'park ground',0,0,10000,len(ground)*segments*3,len({row[0] for row in ground}),False
@@ -98,7 +106,7 @@ def block(root, looks, sets, sizes, share, reach, city_house_reach):
     loose = ['WoodCrate']*5+re.findall(r'\["(\w+)",',source.split('func _loose()')[1].split('func _row')[0])
     yield 'loose',0,-30,small+66,sum(looks[k][0] for k in loose),len(loose),False
     # All random trials, even those rejected by the surface test.
-    cost = 48*sum(looks[k][0] for k in ('Grass','Grass','Fern','Grass','Rocks'))
+    cost = 48*sum(looks[k][0] for k in ('Grass_Mid','Grass_Mid','Fern_Mid','Grass_Mid','Rocks'))
     yield 'ground cover',0,-27,small+cell/2+136,cost,32,False
     yield 'camera wall',0,0,10000,12,1,False
     # Park batches include ground arrows. Charge every batch at once, irrespective of culling.

@@ -160,14 +160,14 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Eagle": {
-  "mark": "4a05f4d7bd4f3377",
+  "mark": "25dda91468a5f72a",
   "passed": true,
-  "note": "background 0.08%, pulled 1.7%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+  "note": "background 0.08%, pulled 1.7%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
  },
  "EagleStreet": {
-  "mark": "3acd40dffadf65b0",
+  "mark": "232a3548223720ce",
   "passed": true,
-  "note": "background 0.08%, pulled 2.3%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+  "note": "background 0.08%, pulled 2.4%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Factory": {
   "mark": "f927a6aa4bcf5783",
@@ -455,9 +455,9 @@
   "note": "background 0.00%, pulled 0.8%, leaning 0.0%, inwards 0.6%, open edge 0.00 m"
  },
  "Nature": {
-  "mark": "ce83c243fd10712a",
+  "mark": "0faedeb4bb949e4c",
   "passed": true,
-  "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 138.59 m, plain 6%"
+  "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 203.77 m, plain 5%"
  },
  "Nilgai": {
   "mark": "918348fea5f5e441",
@@ -490,32 +490,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Parrot": {
-  "mark": "7130236b2a65027d",
+  "mark": "1b901f8daef063d7",
   "passed": true,
-  "note": "background 0.12%, pulled 0.9%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+  "note": "background 0.12%, pulled 0.9%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
  },
  "ParrotStreet": {
-  "mark": "ca06a613f112e974",
+  "mark": "0a0f983885aeae2f",
   "passed": true,
-  "note": "background 0.11%, pulled 1.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+  "note": "background 0.12%, pulled 1.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "Peacock": {
-  "mark": "ff018409c062a9c8",
+  "mark": "bb44e7f1a154797f",
   "passed": true,
-  "note": "background 0.03%, pulled 1.3%, leaning 0.0%, inwards 0.2%, open edge 0.00 m, plain 1%"
+  "note": "background 0.03%, pulled 1.4%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "PeacockStreet": {
-  "mark": "5e070378a1db72cb",
+  "mark": "17c8c91ebfab72a7",
   "passed": true,
-  "note": "background 0.04%, pulled 1.7%, leaning 0.0%, inwards 0.1%, open edge 0.28 m, plain 1%"
+  "note": "background 0.04%, pulled 1.9%, leaning 0.0%, inwards 0.1%, open edge 0.28 m, plain 1%"
  },
  "Peahen": {
-  "mark": "2eb2b288cf094f59",
+  "mark": "9f290b1f8b9e9e0d",
   "passed": true,
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "PeahenStreet": {
-  "mark": "065b854e293b8551",
+  "mark": "a68807243973f5dc",
   "passed": true,
   "note": "background 0.00%, pulled 0.4%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
@@ -840,9 +840,9 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Wild": {
-  "mark": "f4a1424dc36c91b0",
+  "mark": "54dbaa768259f563",
   "passed": true,
-  "note": "background 0.00%, pulled 0.4%, leaning 0.0%, inwards 0.0%, open edge 84.27 m, plain 1%"
+  "note": "background 0.00%, pulled 0.8%, leaning 0.0%, inwards 0.0%, open edge 141.10 m, plain 0%"
  },
  "Wolf": {
   "mark": "41b63a1b37895377",

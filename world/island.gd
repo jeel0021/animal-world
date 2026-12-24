@@ -43,12 +43,16 @@ const MODELS := SHOPS + [
 const COLORS := {"dome_hall": "#e3d3ae", "red_temple": "#b75a3b", "round_dome": "#58534b", "city_wall": "#b08a63", "city_wall_tower": "#a98460", "temple_tower": "#b0764a", "tile_house_c": "#c9824f", "plant_block": "#b5ab9a", "pipe_yard": "#a9a59c", "grey_hall": "#8f9296", "shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
 const SETS := ["nature", "wild"]  ## trees far away are pictures from these
 const REACH := [45.0, 85.0, 120.0]  ## metres to which trees are real, for Low, Medium and High
+const DETAIL := [12.0, 30.0, 40.0]  ## metres to which a tree shows every twig, for Low, Medium and High. Further away it is its light model, Name_Mid
+const DETAIL_ROOM := 4.0  ## metres the camera may move before the trees around it are counted again
+const DETAIL_CELL := 32.0
 const CRANE_REACH := 500.0
 const HOUSE_REACH := 86.0  ## metres to which small buildings are full models
 const CITY_HOUSE_REACH := 64.0  ## dense courtyard facades have textured skyline copies
 const VILLAGE_REACH := 61.0  ## the textured copies show the same tiled roofs down the lane
 const HOUSE_SHARE := [0.5, 0.8, 1.0]  ## of that distance, for Low, Medium and High
 const ROCKS := ["CliffTall", "CliffWide", "SeaRock"]  ## seen from everywhere
+const SWAYS := ["Banana", "Hibiscus", "Reed", "Bracken", "Fern", "Grass"]
 ## size of the solid trunk
 const TRUNK := {"Banyan": 1.6, "Neem": 0.6, "Palm": 0.5, "Gulmohar": 0.6, "JungleTree": 1.6, "Pine": 0.6, "Mangrove": 1.0, "Coconut": 0.5}
 
@@ -98,6 +102,11 @@ var _solids := {}  # kind of building -> [[shape, transform], ...]
 var _meshes := {}
 var _reaching: Array[ShaderMaterial] = []
 var _leaf := {}  # set -> how its near trees are painted
+var _twigs := {}  # the same for the trees with every twig
+var _low := {}  # and for small plants, which are never swapped
+var _detail := {}  # kind of tree -> the few right around the camera, drawn together
+var _detail_at := Vector3.INF
+var _own_trees := {}
 var _reach: float = REACH[0]
 # Static scenery has no script or transform updates. The tile owns the draw
 # instances and keeps shared meshes alive until its last instance is released.
@@ -105,6 +114,7 @@ class Scenery:
 	var instances: Array[RID] = []
 	var batches: Array[MultiMesh] = []
 	var plants := {}  # instance -> bounding radius
+	var trees := {}  # square of 32 m -> [[kind, place], ...], for the ones shown with every twig
 
 	func clear() -> void:
 		for instance in instances:
@@ -593,6 +603,12 @@ func _far_trees() -> void:
 		near.set_shader_parameter("reserve", reserve)
 		_reaching.append(near)
 		_leaf[folder] = near
+		var twigs := near.duplicate() as ShaderMaterial
+		_twigs[folder] = twigs
+		var small := near.duplicate() as ShaderMaterial
+		small.set_shader_parameter("reach", 1e6)
+		_low[folder] = small
+		Things.joined(folder).set_shader_parameter("reserve", reserve)
 		var cells := {}
 		for i in int(data.things):
 			var sort: String = data.sorts[int(_plants[i * 6])]
@@ -697,12 +713,80 @@ func keep_less() -> void:
 		set_quality(_level)
 
 
+func _note_tree(trees: Dictionary, what: String, spot: Transform3D) -> void:
+	if not Things.has(what + "_Mid"):
+		return
+	var square := Vector2i(floori(spot.origin.x / DETAIL_CELL), floori(spot.origin.z / DETAIL_CELL))
+	if not trees.has(square):
+		trees[square] = []
+	trees[square].append([what, spot])
+	if Vector2(spot.origin.x - _detail_at.x, spot.origin.z - _detail_at.z).length() < _detail_reach() + DETAIL_ROOM:
+		_detail_at = Vector3.INF
+
+
+## Trees that stand in a finished block. list: [kind, place].
+func add_trees(list: Array) -> void:
+	for tree: Array in list:
+		_note_tree(_own_trees, tree[0], tree[1])
+
+
+func _detail_reach() -> float:
+	return DETAIL[_level] * (0.7 if _less else 1.0)
+
+
+## The trees right around the camera with every twig. The shader hides their light models there, so nothing shows twice.
+func _detail_trees(at: Vector3) -> void:
+	if at.distance_squared_to(_detail_at) < DETAIL_ROOM * DETAIL_ROOM:
+		return
+	_detail_at = at
+	var far := _detail_reach() + DETAIL_ROOM
+	var found := {}
+	var spot := Vector2(at.x, at.z)
+	var from := Vector2i(floori((at.x - far) / DETAIL_CELL), floori((at.z - far) / DETAIL_CELL))
+	var to := Vector2i(floori((at.x + far) / DETAIL_CELL), floori((at.z + far) / DETAIL_CELL))
+	for trees: Dictionary in _scenery.values().map(func(scenery: Scenery) -> Dictionary: return scenery.trees) + [_own_trees]:
+		if trees.is_empty():
+			continue
+		for j in range(from.y, to.y + 1):
+			for i in range(from.x, to.x + 1):
+				for tree: Array in trees.get(Vector2i(i, j), []):
+					var place: Transform3D = tree[1]
+					if spot.distance_squared_to(Vector2(place.origin.x, place.origin.z)) < far * far:
+						if not found.has(tree[0]):
+							found[tree[0]] = []
+						found[tree[0]].append(place)
+	for what: String in _detail:
+		_detail[what].visible = found.has(what)
+	for what: String in found:
+		if not _detail.has(what):
+			var part := MultiMeshInstance3D.new()
+			part.multimesh = MultiMesh.new()
+			part.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			part.multimesh.mesh = Things.mesh(what)
+			part.material_override = _twigs[Things.set_of(what)]
+			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			add_child(part)
+			_detail[what] = part
+		var many: MultiMesh = _detail[what].multimesh
+		var spots: Array = found[what]
+		if many.instance_count < spots.size():
+			many.instance_count = spots.size() + 4
+		many.visible_instance_count = spots.size()
+		for i in spots.size():
+			many.set_instance_transform(i, spots[i])
+
+
 ## Low, Medium or High: how far trees are real.
 func set_quality(level: int) -> void:
 	_level = clampi(level, 0, 2)
 	_reach = REACH[_level] * (0.7 if _less else 1.0)
 	for paint: ShaderMaterial in _reaching:
 		paint.set_shader_parameter("reach", _reach)
+	for folder: String in _leaf:
+		_leaf[folder].set_shader_parameter("min_reach", _detail_reach())
+		_twigs[folder].set_shader_parameter("reach", _detail_reach())
+		Things.joined(folder).set_shader_parameter("min_reach", _detail_reach())
+	_detail_at = Vector3.INF
 	for scenery: Scenery in _scenery.values():
 		for instance: RID in scenery.plants:
 			_range_end(instance, _reach + scenery.plants[instance])
@@ -1258,6 +1342,8 @@ func _city_treads(tool: SurfaceTool, from: Array, to: Array, length: float) -> v
 ## Keeps the tiles around a place. now: do not wait, somebody is about to stand there.
 func follow(at: Vector3, now := false) -> void:
 	var tile := _tile_of(at.x, at.z)
+	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
+	_detail_trees(camera.global_position if camera else at)
 	if now:
 		_finish_near(at)
 	if tile != _centre:
@@ -1500,7 +1586,7 @@ func _is_earth_or_grass(at: Vector3) -> bool:
 ## Reads vertex arrays and materials once on the main thread for off-thread scatter building.
 func _load_scatter_sources() -> void:
 	for name: String in ["DryLeaves", "Grass", "PebblePatch"]:
-		var m := Things.mesh(name)
+		var m := Things.mesh("Grass_Mid" if name == "Grass" and Things.has("Grass_Mid") else name)
 		if m == null or m.get_surface_count() == 0:
 			continue
 		var arr := m.surface_get_arrays(0)
@@ -1707,6 +1793,7 @@ func _place(tile: Vector2i, id: int, what: String, spots: Array) -> bool:
 		var bounds := Things.mesh(what).get_aabb()
 		for spot: Transform3D in spots:
 			air.crown(what, bounds, spot)
+			_note_tree(_scenery[tile].trees, what, spot)
 	var solid := RID()
 	for spot: Transform3D in spots:
 		var size := spot.basis.x.length()
@@ -1895,7 +1982,7 @@ func _look_of(what: String) -> Array:
 			_meshes[what] = []
 			if what in data.sorts and not ROCKS.has(what):
 				var kind := Things.set_of(what)
-				_meshes[what] = [Things.mesh(what), _leaf[kind] if TRUNK.has(what) else _paints[_prop_path[what]], float(data.prop_ranges.get(what, 60.0))]
+				_meshes[what] = [Things.mesh(what + "_Mid" if TRUNK.has(what) and Things.has(what + "_Mid") else what), _leaf[kind] if TRUNK.has(what) else _low[kind] if what in SWAYS else _paints[_prop_path[what]], float(data.prop_ranges.get(what, 60.0))]
 	return _meshes[what]
 
 
