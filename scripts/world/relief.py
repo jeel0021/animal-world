@@ -29,6 +29,8 @@ width, depth, high = np.array([data['sizes'][k] for k in kind]).T
 _, x, y, z, yaw = houses.T
 co, si = np.cos(yaw), np.sin(yaw)
 front = np.select([kind == 'round_dome', kind == 'red_temple'], [11, 12.765], default=np.where(kind=="cricket_ground",87.,0.))
+from markets import FRONTS
+for name,offset in FRONTS.items(): front[kind==name] = offset
 cx, cz = x+si*(front-depth/2), z+co*(front-depth/2)
 u, v = np.array([-1, 1, 1, -1])[:, None]*width/2, np.array([-1, -1, 1, 1])[:, None]*depth/2
 xx, zz = cx+u*co+v*si, cz-u*si+v*co

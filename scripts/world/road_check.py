@@ -195,6 +195,57 @@ def check_details():
     print('Checked arrival headings, prop spacing and road marks',pieces)
 
 
+def check_counters():
+    import json,re,math
+    from budget import GD
+    trunks = json.loads(re.search(r'const TRUNK := (.*)',GD)[1])
+    from markets import FRONTS,SOCKETS,SOLIDS,SHOPS
+    from streets import houses,props
+    from budget import ASSETS,SETS,visuals
+    looks = {name:look for path in ASSETS.glob('*/*.glb') if path.parent.name in SETS
+             for name,look in visuals(path)}
+    names = np.array(data['kinds'])[houses[:,0].astype(int)]
+    whd = np.array([data['sizes'][name] for name in names])
+    c,s = np.cos(houses[:,4]),np.sin(houses[:,4])
+    checked = 0
+    for i,name in enumerate(names):
+        if name not in SHOPS or name not in SOCKETS: continue
+        assert set(SOCKETS[name])=={'keeper','customer'},name
+        assert np.allclose(whd[i],SHOPS[name]),name
+        for role,p in SOCKETS[name].items():
+            # Check a standing character up to head height, excluding floor slabs.
+            for lo,hi in SOLIDS[name]:
+                if hi[1]<=p[1]+.08 or lo[1]>=p[1]+1.8: continue
+                gap = np.maximum(np.maximum(lo-p,p-hi),0)
+                assert np.hypot(gap[0],gap[2])>.24,(name,role,lo,hi)
+            point = houses[i,[1,3]]+np.array([c[i]*p[0]+s[i]*p[2],c[i]*p[2]-s[i]*p[0]])
+            dx,dz = (point-houses[:,[1,3]]).T
+            front = np.array([{'cricket_ground':87,'round_dome':11,'red_temple':12.765}.get(k,FRONTS.get(k,0)) for k in names])
+            blocked = (abs(dx*c-dz*s)<whd[:,0]/2+.3)&(abs(dx*s+dz*c-front+whd[:,1]/2)<whd[:,1]/2+.3)
+            blocked[i] = False
+            assert not blocked.any(),(name,role,names[blocked])
+            for k,x,y,z,yaw,size in props[np.linalg.norm(point-props[:,[1,3]],axis=1)<15]:
+                prop = data['sorts'][int(k)]
+                if prop not in looks: continue
+                _,_,lo,hi = looks[prop]
+                if prop in trunks:
+                    hi = np.full(2,trunks[prop]/2)
+                    lo = -hi
+                a,b = np.cos(yaw),np.sin(yaw)
+                local = np.array([[a,-b],[b,a]])@(point-[x,z])
+                gap = np.maximum(np.maximum(lo*size-local,local-hi*size),0)
+                assert np.linalg.norm(gap)>.24,(name,role,prop,point)
+            for kind,bx,_,bz,angle,_,*span in data['boards']:
+                if math.hypot(point[0]-bx,point[1]-bz)>15: continue
+                half = {'HighwayGantry':span[0]/2 if span else 8,
+                        'DistanceBoard':1.7,'SpeedBoard':1.15}.get(kind,0)
+                for side in (-half,half):
+                    pole = [bx+math.cos(angle)*side,bz-math.sin(angle)*side]
+                    assert math.dist(pole,point)>.95,(name,role,kind)
+            checked += 1
+    print('Clear shop sockets',checked)
+
+
 def check_markets():
     from markets import SHOPS
     from streets import houses,props
@@ -315,6 +366,7 @@ if __name__=='__main__':
     missing,failures = audit(data,props)
     assert not missing and not failures
     check_markets()
+    check_counters()
     check_lanes()
     check_shore_and_airport()
     check_stunt()

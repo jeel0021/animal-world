@@ -1,5 +1,6 @@
 """Choose market frontages and pull-ins on the existing sampled roads."""
-import math
+import json,math,struct
+from pathlib import Path
 import numpy as np
 
 # Width along the front, reserved depth and height. Replace reservations
@@ -8,6 +9,39 @@ SHOPS = dict(pan_shop=(2.4,2.5,3), cafe=(9,7,5), pizza_shop=(8,6,5),
              burger_shop=(11,7,5), juice_stall=(3,3,3), dhaba=(14,8,5),
              salon=(6,5,4), kirana=(6,5,4), mart=(18,9,6), medical_store=(5,5,4),
              mobile_shop=(5,5,4), petrol_pump=(16,9,6), tyre_shop=(5,5,4))
+
+
+def read_shop(path):
+    """Shop exports have one untransformed root, mesh children and named sockets."""
+    with path.open('rb') as f:
+        _,_,_,length,_ = struct.unpack('<4sIII4s',f.read(20))
+        doc = json.loads(f.read(length))
+    bounds,solids,markers = [],[],{}
+    for node in doc['nodes']:
+        name = node.get('name','').lower()
+        assert not {'matrix','scale','rotation'}.intersection(node), (path,name)
+        offset = np.array(node.get('translation',[0.,0.,0.]))
+        for role in ('keeper','customer'):
+            if role in name: markers[role] = offset
+        if 'mesh' not in node: continue
+        for part in doc['meshes'][node['mesh']]['primitives']:
+            attr = doc['accessors'][part['attributes']['POSITION']]
+            box = np.array([attr['min'],attr['max']])+offset
+            if name.endswith('colonly'): solids.append(box)
+            else: bounds.extend(box)
+    lo,hi = np.min(bounds,axis=0),np.max(bounds,axis=0)
+    # The island stores a symmetric width around the model's origin.
+    return (2*float(max(-lo[0],hi[0])),float(hi[2]-lo[2]),float(hi[1])),float(hi[2]),markers,solids
+
+
+FRONTS,SOCKETS,SOLIDS = {},{},{}
+for name in [*SHOPS,'mall']:
+    path = Path('assets')/name/(name.title().replace('_','')+'.glb')
+    if not path.exists(): continue
+    dims,FRONTS[name],SOCKETS[name],SOLIDS[name] = read_shop(path)
+    if name=='mall': MALL = dims
+    else: SHOPS[name] = dims
+
 COST = {name:1600 if size[0]>=8 else 900 for name,size in SHOPS.items()}
 STOPS = ['dhaba pan_shop tyre_shop','petrol_pump cafe','kirana dhaba juice_stall',
          'cafe tyre_shop','pan_shop petrol_pump tyre_shop','burger_shop juice_stall']
@@ -24,7 +58,7 @@ def plan(roads, nodes, houses, kinds, sizes, grid, h, water, places):
         w,d,_ = sizes[name]
         t = np.array([math.cos(yaw),-math.sin(yaw)])
         n = np.array([-t[1],t[0]])
-        pivot = dict(cricket_ground=87.,round_dome=11,red_temple=12.765).get(name,0)
+        pivot = dict(cricket_ground=87.,round_dome=11,red_temple=12.765).get(name,FRONTS.get(name,0))
         polygons.append([*([x,z]+n*(pivot-d/2)),*t,w/2,d/2])
     boxes = np.array(polygons)
     points = np.vstack([np.column_stack([r['p'],np.full(len(r['p']),r['wide']/2)]) for r in roads])
@@ -98,6 +132,15 @@ def plan(roads, nodes, houses, kinds, sizes, grid, h, water, places):
         raise ValueError('no closed stop route')
     for j,i in enumerate(min(ends)[1]):
         selected.append(min(pool[i],key=lambda q:q[0]+.8*((STOPS.index(' '.join(q[4]))-j)%len(STOPS))))
+    # Retain a fuel stop on each part of the ring when a larger canopy
+    # displaces the preferred group. Move to a nearby clear site if needed.
+    for j in (1,4,10,13):
+        if 'petrol_pump' in selected[j][4]: continue
+        prev,nxt = (distance[selected[k][2]] for k in (j-1,j+1))
+        options = [q for i,items in pool.items() for q in items if 'petrol_pump' in q[4]
+                   and 251<=distance[i]-prev<=399 and 251<=nxt-distance[i]<=399]
+        if options:
+            selected[j] = min(options,key=lambda q:abs(q[2]-selected[j][2])+.5*q[0]-len(q[4]))
     # Target streets, in order of preference by proximity to a crossing.
     rows = [
         ('old_city_north north_south west_east',-185,-85,'kirana pan_shop'),
@@ -130,12 +173,18 @@ def place(roads,nodes,houses,kinds,sizes,grid,h,water,places):
     kinds.extend(SHOPS)
     rows = plan(roads,nodes,houses,kinds,sizes,grid,h,water,places)
     lines = {r['name']:r for r in roads}
-    def row(centre,yaw,names):
+    def row(centre,yaw,names,road=None):
         along = np.array([math.cos(yaw),-math.sin(yaw)])
         start = -(sum(SHOPS[n][0]+GAP for n in names)-GAP)/2
         for n in names:
             w = SHOPS[n][0]
-            x,z = centre+along*(start+w/2)
+            pos = centre+along*(start+w/2)
+            if road is not None:
+                # Keep the doors beside the curved edge while preserving the
+                # width of the passage between adjoining shop side walls.
+                edge = np.linalg.norm(road['p']-pos,axis=1).min()-road['wide']/2
+                pos += np.array([math.sin(yaw),math.cos(yaw)])*max(0,edge-7.85)
+            x,z = pos
             houses.append((kinds.index(n),x,0,z,yaw))
             start += w+GAP
     # Use existing level high street plots opposite the mall entrance.
@@ -155,7 +204,7 @@ def place(roads,nodes,houses,kinds,sizes,grid,h,water,places):
         t = p[i+1]-p[i-1]
         out = t[::-1]*[-side,side]/np.linalg.norm(t)
         centre = p[i]+out*(road['wide']/2+(7.45 if name=='ring' else 6.75))
-        row(centre,math.atan2(*-out),shops)
+        row(centre,math.atan2(*-out),shops,road)
         road.setdefault('markets',[]).append([i,side,shops])
         print('Market',name,i,centre.round(),shops)
 
