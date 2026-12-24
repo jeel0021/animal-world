@@ -227,7 +227,7 @@ func _sample(action: String, i: int) -> void:
 		"traffic_models": _game.traffic._models.size(), "board_variants": island._highway._variants.size(),
 		"prop_meshes": Things._meshes.size(), "prop_sets": Things.SETS.size(), "hull_point_bytes": hull_bytes,
 		"motion_sizes": _game.Heroes._motion.size(), "vehicle_parts": _game.Vehicles._parts.size(),
-		"audio_streams": _game.audio_mgr._streams.size(), "sfx_players": _game.audio_mgr._sfx_pool.size()}
+		"sounds": _game.audio_mgr._takes.size(), "voices": _game.audio_mgr._near.size() + _game.audio_mgr._far.size()}
 	print("MEMORY ", action, " ", i, " ", JSON.stringify(counts), " ", JSON.stringify(nodes), " ", JSON.stringify(resources), " ", JSON.stringify(caches))
 
 
@@ -277,9 +277,7 @@ func _run() -> void:
 	if "mount" in actions and _mounts != 100:
 		_failed = true
 		push_error("The mount soak did not complete 100 entry and exit cycles")
-	for child in _game.audio_mgr.get_children():
-		if child is AudioStreamPlayer:
-			child.stop()
+	_game.audio_mgr.silence()
 	_game.queue_free()
 	for i in 8:
 		OS.delay_msec(20)

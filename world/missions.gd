@@ -122,6 +122,7 @@ func begin(job: Dictionary) -> void:
 	index = 0
 	_blocked = ""
 	refresh()
+	game.audio_mgr.music.ending("start")
 	_next()
 
 
@@ -132,6 +133,8 @@ func _next() -> void:
 		end()
 		return
 	step = active.steps[index]
+	if index:
+		game.audio_mgr.play("point")
 	index += 1
 	remaining = step.limit
 	_elapsed = 0.0
@@ -171,6 +174,7 @@ func _finish() -> void:
 		save.finished.append(active.id)
 	save.points += points
 	game.save_mgr.save_now()
+	game.audio_mgr.music.ending("won")
 	game.commands.say("%s  +%d points" % [title, points])
 
 
@@ -199,6 +203,7 @@ func end(reason := "") -> void:
 	game.player.flight.stop()
 	_blocked = active.id
 	if not reason.is_empty():
+		game.audio_mgr.music.ending("lost")
 		game.commands.say(reason)
 	_release()
 	_props.clear()

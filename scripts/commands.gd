@@ -19,6 +19,8 @@ signal dodge_requested
 signal wave_requested
 signal practice_requested
 signal horn_requested
+signal music_requested(on: bool)
+signal sound_requested(on: bool)
 signal quality_requested(level: int)
 signal character_selected(hero: String)
 

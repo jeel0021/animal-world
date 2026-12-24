@@ -43,7 +43,7 @@ func _check(cars: Array[CharacterBody3D], people: Array[Node]) -> void:
 			if absf(local.x) < side and absf(local.z) < end and absf(gap.y) < 1.8:
 				if person.reactions.rank < person.Reactions.Rank.HIT:
 					person.reactions.crash(Vector3(way.x, 0.0, way.z), speed)
-					person.sound("crash", -6.0)
+					person.sound("crash")
 					person_hit.emit(vehicle,person.global_position)
 			elif warns:  # nobody fears a patrol
 				var ahead := gap.dot(way)

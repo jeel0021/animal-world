@@ -41,5 +41,6 @@ module.exports = function Phone({state:s}) {
           item('Night', 'night', 'weather', 'night', s.weather === 'night'),
           item('Practice', 'practice', 'practice'), item('Wave', 'wave', 'wave')),
         line(...['Low', 'Medium', 'High'].map((name, i) => item(name, null, 'quality', i, s.quality === i)),
+          item('Music', null, 'music', !s.music, s.music), item('Sound', null, 'sound', !s.sound, s.sound),
           pill('Report', null, report, {wide:true})))));
 };

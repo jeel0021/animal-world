@@ -107,7 +107,7 @@ func get_speed_kmh() -> float:
 func set_driver_active(active: bool) -> void:
 	has_driver = active
 	if not active:
-		audio_mgr.stop_vehicle()
+		audio_mgr.engines.stop()
 
 
 func set_rocket_booster(on: bool) -> void:
@@ -128,7 +128,7 @@ func stand_still() -> void:
 
 
 func honk() -> void:
-	audio_mgr.play_sfx(data.horn, -4.0)
+	audio_mgr.play(data.horn)
 
 
 func _physics_process(delta: float) -> void:
@@ -203,6 +203,7 @@ func _physics_process(delta: float) -> void:
 				contact_id = other.get_instance_id()
 				if contact_id != _contact_id and -forward.dot(hit.get_normal())*_speed > 1.5:
 					vehicle_hit.emit(hit.get_position())
+					audio_mgr.play("crash")
 				break
 		_contact_id = contact_id
 	_push_loose_things(forward)
@@ -212,7 +213,7 @@ func _physics_process(delta: float) -> void:
 	_dust.emitting = is_on_floor() and absf(_speed) > 4.5
 	if has_driver:
 		var skid := is_on_floor() and absf(_speed) > 6.5 and (brake or (wet and absf(turn) > 0.5))
-		audio_mgr.drive_vehicle(data, absf(_speed) / top, is_boosting, skid)
+		audio_mgr.engines.drive(data, _road_speed / top, is_boosting, skid, gas, delta)
 
 
 ## Wheels roll over a kerb or a paving edge, but the box would stop at it.
@@ -241,7 +242,7 @@ func _land() -> void:
 	if _airborne and _air_time > 0.45:
 		var gap := global_position - _launch_pos
 		stunt_landed.emit(_air_time, Vector2(gap.x, gap.z).length())
-		audio_mgr.play_sfx("stunt", -5.0)
+		audio_mgr.play("stunt")
 	_airborne = false
 	_air_time = 0.0
 
@@ -253,7 +254,7 @@ func _push_loose_things(forward: Vector3) -> void:
 		var thing := get_slide_collision(i).get_collider() as RigidBody3D
 		if thing != null:
 			thing.apply_central_impulse(forward * absf(_speed) * 2.2 + Vector3.UP * 4.5)
-			audio_mgr.play_sfx("crate", -7.0, randf_range(0.88, 1.15))
+			audio_mgr.play("crate")
 
 
 func _move_parts(delta: float, turn: float) -> void:

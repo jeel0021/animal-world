@@ -90,6 +90,8 @@ func _ready() -> void:
 	add_child(weather_mgr)
 	weather_mgr.setup(env_node, sun, cam_rig.camera)
 	audio_mgr.set_weather(weather_mgr.current_mood)
+	audio_mgr.set_music(bool(save_mgr.get_value("music", true)))
+	audio_mgr.set_sound(bool(save_mgr.get_value("sound", true)))
 
 	island = Island.new()
 	add_child(island)
@@ -124,6 +126,7 @@ func _ready() -> void:
 	_build_player_and_vehicles()
 	_build_bystanders()
 	_connect_commands()
+	audio_mgr.follow(self)
 
 	cam_rig.rider = player
 	cam_rig.set_target(player, 4.8, 1.45, false)
@@ -207,6 +210,7 @@ func _keep_dry() -> void:
 	var actor: CharacterBody3D = active_vehicle if active_vehicle != null else player
 	var at := actor.global_position
 	if Island.drowning(at) or at.y < Island.height(at.x, at.z) - 12.0:
+		audio_mgr.play("splash")
 		_teleport_actor(_dry, _dry_yaw)
 		commands.say("Out of the water")
 	elif actor.is_on_floor() and at.y > Island.sea + 0.3:
@@ -345,6 +349,14 @@ func _connect_commands() -> void:
 			active_vehicle.honk()
 			get_tree().call_group("bystanders", "hear", active_vehicle.global_position, HORN_REACH)
 	)
+	commands.music_requested.connect(func(on: bool):
+		audio_mgr.set_music(on)
+		save_mgr.set_value("music", on)
+	)
+	commands.sound_requested.connect(func(on: bool):
+		audio_mgr.set_sound(on)
+		save_mgr.set_value("sound", on)
+	)
 	commands.quality_requested.connect(func(lvl: int):
 		weather_mgr.apply_quality(lvl)
 		save_mgr.set_value("quality", lvl)
@@ -389,7 +401,7 @@ func _on_spawn_vehicle(kind: String) -> void:
 		target_veh.global_rotation = Vector3(0.0, yaw, 0.0)
 		target_veh.process_mode = PROCESS_MODE_INHERIT  # it may sleep where it was left
 		target_veh.stand_still()
-	audio_mgr.play_sfx("wrench", -8.0)
+	audio_mgr.play("wrench")
 	save_mgr.set_value("vehicle", kind)
 	commands.say("Spawned %s" % Vehicles.VEHICLES[kind].say)
 
@@ -407,7 +419,7 @@ func _on_toggle_booster() -> void:
 	var next_on := not bool(v.upgrades.rocket)
 	v.set_rocket_booster(next_on)
 	save_mgr.set_value("rocket_booster", next_on)
-	audio_mgr.play_sfx("wrench", -7.0)
+	audio_mgr.play("wrench")
 	commands.say("Rocket Booster: %s" % ("ON" if next_on else "OFF"))
 
 
@@ -419,7 +431,7 @@ func _on_toggle_monster() -> void:
 	var next_on := not bool(v.upgrades.monster)
 	v.set_monster_tyres(next_on)
 	save_mgr.set_value("monster_tyres", next_on)
-	audio_mgr.play_sfx("wrench", -7.0)
+	audio_mgr.play("wrench")
 	commands.say("Monster Tyres: %s" % ("ON" if next_on else "OFF"))
 
 
@@ -512,6 +524,8 @@ func _drive_vehicle(near: CharacterBody3D) -> void:
 	player.flight.stop()
 	player.mount_vehicle(near, near.seat_driver, near.get_drive_anim())
 	near.set_driver_active(true)
+	if near.data.lean == 0:
+		audio_mgr.play("door")
 	cam_rig.set_target(near, near.data.view, 1.55, true)
 	cam_rig.reset_behind_target()
 

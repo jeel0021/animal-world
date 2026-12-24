@@ -83,6 +83,12 @@ func _command(cmd: Dictionary) -> void:
 		"quality":
 			if value is float and int(value) in [0, 1, 2]:  # JSON numbers are always float
 				commands.quality_requested.emit(int(value))
+		"music":
+			if value is bool:
+				commands.music_requested.emit(value)
+		"sound":
+			if value is bool:
+				commands.sound_requested.emit(value)
 		"enter":
 			_apply(0)
 			host.call("clearControls")
@@ -121,7 +127,7 @@ func _command(cmd: Dictionary) -> void:
 			else:
 				commands.preview_hero(value.hero)
 		_: return
-	world.audio_mgr.play_sfx("ui_tap", -10.0)
+	world.audio_mgr.play("tap")
 	_publish()
 
 
@@ -242,7 +248,7 @@ func _publish() -> void:
 		"near": not driving and world._nearest_vehicle(world.ENTER_REACH) != null,
 		"rocket": v != null and v.upgrades.rocket, "monster": v != null and v.upgrades.monster,
 		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.upgrades.heat if driving else 0, "gap": snappedf(v.wheel_gap() * 100.0, 0.1) if driving else 0.0, "miss": snappedf(p.contact.miss * 100.0, 0.1) if driving else 0.0, "backward": driving and v._speed < -0.3,
-		"weather": world.weather_mgr.current_mood, "quality": world.weather_mgr.current_quality,
+		"weather": world.weather_mgr.current_mood, "quality": world.weather_mgr.current_quality, "music": world.save_mgr.get_value("music", true), "sound": world.save_mgr.get_value("sound", true),
 		"fps": Engine.get_frames_per_second(), "hero": p.current_char, "loading": world.loading,
 		"clip": p._current_anim, "power": p.gifts.move, "charge": snappedf(p.special.ready(), 0.1), "fly": _air(p) if p.flight.active else null, "first": world.cam_rig.first, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),
 		"patrol": [roundi(world.patrol.vehicle.position.x), roundi(world.patrol.vehicle.position.z)] if world.patrol != null else null, "objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),

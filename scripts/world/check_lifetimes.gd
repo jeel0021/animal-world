@@ -177,9 +177,7 @@ func _run() -> void:
 		await physics_frame
 		await process_frame
 
-	for child in game.audio_mgr.get_children():
-		if child is AudioStreamPlayer:
-			child.stop()
+	game.audio_mgr.silence()
 	# Let shutdown invalidate a world with a travel callback still pending.
 	missions.select(_mission(missions).id)
 	game.queue_free()

@@ -71,6 +71,7 @@ func start(way: Vector3, speed: float, high: bool) -> bool:
 	_time = 0.0
 	_length = clampf(2.1 / maxf(speed, 1.0), 0.32, 0.5) if _over else 0.45 if height <= LOW else 0.85
 	body.rotation.y = atan2(-_way.x, -_way.z)
+	body.sound("grab")
 	body.reactions.climb("vault" if _over else "climb_low" if height <= LOW else "climb_up", _length)
 	return true
 

@@ -139,7 +139,7 @@ func _jump() -> bool:
 	if climb.start(reactions.aim if reactions.aim != Vector3.ZERO else -global_basis.z, _walk.length(), true):
 		return true
 	spring(JUMP_VEL * gifts.jump, "jump_run" if _walk.length() > 3.0 else "jump_start")
-	sound("jump", -8.0)
+	sound("jump")
 	return true
 
 
@@ -157,7 +157,7 @@ func trigger_special() -> void:
 
 func roar() -> void:
 	reactions.emote("emote_roar")
-	sound("roar", -6.0)
+	sound("power")
 	get_tree().call_group("bystanders", "hear", global_position, ROAR_REACH)
 
 
@@ -237,4 +237,4 @@ func _footsteps(delta: float) -> void:
 	_step_timer -= delta * (speed / 4.2)
 	if _step_timer <= 0.0:
 		_step_timer = 0.36
-		sound("step_wet" if weather_mgr.current_mood == "monsoon" else "step_dry", -14.0)
+		audio_mgr.step(global_position, speed)

@@ -1,148 +1,180 @@
 extends Node
-## Pooled procedural audio manager for ambience, vehicles, and UI/action SFX.
+## Plays every sound. Sounds are made by scripts/sound, see doc/sound.md.
+## What happens to the player is heard at both ears. What happens to others is heard from where they are.
 
-var _ambience: AudioStreamPlayer
-var _engine: AudioStreamPlayer
-var _rocket: AudioStreamPlayer
-var _wind: AudioStreamPlayer
-var _skid: AudioStreamPlayer
-var _sfx_pool: Array[AudioStreamPlayer] = []
-var _sfx_idx := 0
+const Engines := preload("res://scripts/engine_sound.gd")
+const Music := preload("res://scripts/music.gd")
+const Places := preload("res://scripts/place_sound.gd")
 
-var _streams: Dictionary = {}
-var _active_weather := ""
-var _thunder_timer := 6.0
+const PATH := "res://assets/sound/"
+## key: file, number of takes, volume in dB, how far it carries in metres
+const SOUNDS := {
+	"step_hard": ["step/hard_", 4, -3.0, 14.0], "step_grass": ["step/grass_", 4, -3.0, 14.0], "step_soil": ["step/soil_", 4, -3.0, 14.0],
+	"step_sand": ["step/sand_", 4, -3.0, 14.0], "step_wet": ["step/wet_", 4, -3.0, 14.0],
+	"jump": ["act/jump_", 2, 0.0, 16.0], "land": ["act/land_", 3, -2.0, 20.0], "grab": ["act/grab_", 2, -1.0, 16.0],
+	"swing": ["act/swing_", 3, -1.0, 16.0], "punch": ["act/punch_", 3, -3.0, 32.0], "heavy": ["act/heavy_", 2, -2.0, 38.0],
+	"block": ["act/block_", 3, -2.0, 30.0], "wing": ["act/wing_", 3, -4.0, 20.0], "power": ["act/power", 0, -2.0, 45.0],
+	"crash": ["act/crash_", 3, -2.0, 60.0], "crate": ["act/crate_", 2, -3.0, 35.0], "splash": ["act/splash_", 2, -2.0, 30.0],
+	"wrench": ["act/wrench", 0, 0.0, 20.0], "door": ["act/door", 0, 0.0, 20.0],
+	"tap": ["ui/tap", 0, 0.0, 0.0], "open": ["ui/open", 0, 0.0, 0.0], "close": ["ui/close", 0, 0.0, 0.0],
+	"point": ["ui/point", 0, -2.0, 0.0], "stunt": ["ui/stunt", 0, -1.0, 0.0],
+	"horn_bike": ["vehicle/horn_bike", 0, -2.0, 70.0], "horn_auto": ["vehicle/horn_auto", 0, -2.0, 70.0],
+	"horn_car": ["vehicle/horn_car", 0, -2.0, 80.0], "horn_truck": ["vehicle/horn_truck", 0, -2.0, 110.0],
+	"temple_bell": ["place/temple_bell", 0, 0.0, 140.0], "cycle_bell": ["place/cycle_bell", 0, -2.0, 45.0],
+	"ship_horn": ["place/ship_horn", 0, 2.0, 420.0], "thunder": ["place/thunder_", 3, -3.0, 0.0],
+}
+const BLOWS := ["punch", "heavy", "block"]
+const MENU := ["tap", "open", "close", "point", "stunt"]  ## also heard while the game is paused
+const VOICES := 8  ## sounds at once, for each of the two kinds
+
+var music := Music.new()
+var places := Places.new()
+var engines := Engines.new()
+var _takes := {}  # key -> streams
+var _last := {}  # key -> take played last
+var _near: Array[AudioStreamPlayer] = []
+var _far: Array[AudioStreamPlayer3D] = []
+var _menu: AudioStreamPlayer
+var _started := {}  # player -> when, so the oldest gives way
+var _game: Node3D
+
+
+func _init() -> void:
+	process_mode = PROCESS_MODE_ALWAYS
 
 
 func _ready() -> void:
-	_ambience = _make_player(-12.0)
-	_engine = _make_player(-10.0)
-	_rocket = _make_player(-6.0)
-	_wind = _make_player(-30.0)
-	_skid = _make_player(-14.0)
-	for i in range(6):
-		_sfx_pool.append(_make_player(-6.0))
-
-	_load("sunny", "res://assets/audio_ambience/sunny_ambience.wav", true)
-	_load("monsoon", "res://assets/audio_ambience/monsoon_rain.wav", true)
-	_load("thunder", "res://assets/audio_ambience/thunder.wav", false)
-	_load("night", "res://assets/audio_ambience/night_crickets.wav", true)
-
-	_load("bike_engine", "res://assets/audio_vehicles/bike_engine.wav", true)
-	_load("auto_engine", "res://assets/audio_vehicles/auto_engine.wav", true)
-	_load("bike_horn", "res://assets/audio_vehicles/bike_horn.wav", false)
-	_load("auto_horn", "res://assets/audio_vehicles/auto_horn.wav", false)
-	_load("rocket_loop", "res://assets/audio_vehicles/rocket_loop.wav", true)
-	_load("skid", "res://assets/audio_vehicles/skid.wav", true)
-	_load("crash", "res://assets/audio_vehicles/crash.wav", false)
-
-	_load("step_dry", "res://assets/audio_ui_sfx/footstep_dry.wav", false)
-	_load("step_wet", "res://assets/audio_ui_sfx/footstep_wet.wav", false)
-	_load("jump", "res://assets/audio_ui_sfx/jump.wav", false)
-	_load("land", "res://assets/audio_ui_sfx/land.wav", false)
-	_load("ui_tap", "res://assets/audio_ui_sfx/ui_tap.wav", false)
-	_load("wrench", "res://assets/audio_ui_sfx/wrench_clank.wav", false)
-	_load("stunt", "res://assets/audio_ui_sfx/stunt_ding.wav", false)
-	_load("crate", "res://assets/audio_ui_sfx/crate_break.wav", false)
-	_load("swing", "res://assets/audio_ui_sfx/swing.wav", false)
-	_load("punch", "res://assets/audio_ui_sfx/punch.wav", false)
-	_load("block", "res://assets/audio_ui_sfx/block.wav", false)
-	_load("roar", "res://assets/audio_ui_sfx/roar.wav", false)
+	for key: String in SOUNDS:
+		var entry: Array = SOUNDS[key]
+		var takes: Array[AudioStream] = []
+		for i in maxi(1, entry[1]):
+			takes.append(stream(entry[0] + (str(i) if entry[1] else ""), false))
+		_takes[key] = takes
+	var world := Node3D.new()
+	world.process_mode = PROCESS_MODE_PAUSABLE  # the world is silent behind a menu
+	add_child(world)
+	for i in VOICES:
+		var close := AudioStreamPlayer.new()
+		close.bus = &"Sound"
+		world.add_child(close)
+		_near.append(close)
+		var away := AudioStreamPlayer3D.new()
+		away.bus = &"Sound"
+		away.attenuation_filter_cutoff_hz = 20500.0  # no filter for every voice, it costs too much on a cheap phone
+		world.add_child(away)
+		_far.append(away)
+	_menu = AudioStreamPlayer.new()
+	_menu.bus = &"Sound"
+	_menu.max_polyphony = 3
+	add_child(_menu)
+	add_child(music)
+	world.add_child(places)
+	world.add_child(engines)
 
 
-func _make_player(vol_db: float) -> AudioStreamPlayer:
-	var p := AudioStreamPlayer.new()
-	p.volume_db = vol_db
-	add_child(p)
-	return p
+## Called when the world is built.
+func follow(game: Node3D) -> void:
+	_game = game
+	music.game = game
+	places.build(game, self)
+	engines.game = game
 
 
-func _load(key: String, path: String, loop: bool) -> void:
-	if not ResourceLoader.exists(path):
-		return
-	var s := load(path) as AudioStream
-	if s == null:
-		return
-	if s is AudioStreamWAV and loop:
-		var wav := s as AudioStreamWAV
-		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
-		wav.loop_begin = 0
-		wav.loop_end = int(wav.get_length() * wav.mix_rate)
-	_streams[key] = s
+## A file as a stream. A loop is written longer on both sides, and the engine jumps at the exact sample. See scripts/sound/kit.py.
+static func stream(file: String, loop: bool) -> AudioStream:
+	var path := PATH + file
+	var ogg := path + ".ogg"
+	if ResourceLoader.exists(ogg):
+		var long := load(ogg) as AudioStreamOggVorbis
+		if loop:
+			set_loop(long)
+		return long
+	var short := load(path + ".wav") as AudioStreamWAV
+	if loop:
+		short.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		short.loop_begin = 0
+		short.loop_end = roundi(short.get_length() * short.mix_rate)
+	return short
 
 
-func _process(delta: float) -> void:
-	if _active_weather == "monsoon":
-		_thunder_timer -= delta
-		if _thunder_timer <= 0.0:
-			play_sfx("thunder", -11.0, randf_range(0.85, 1.12))
-			_thunder_timer = randf_range(10.0, 22.0)
+const LEAD := 0.1  ## seconds before a packed loop starts. Play it from here
+
+static func set_loop(long: AudioStreamOggVorbis) -> void:
+	long.loop = true
+	long.loop_offset = LEAD
+	long.beat_count = 1
+	long.bpm = 60.0 * 44100.0 / (roundf((long.get_length() - LEAD) * 44100.0) + 0.25)
+
+
+## at: where it happens, or nothing for the player's own sounds. softer: dB less.
+func play(key: String, at := Vector3.INF, softer := 0.0) -> void:
+	var entry: Array = SOUNDS[key]
+	var takes: Array = _takes[key]
+	if key in BLOWS and _game != null and at.distance_squared_to(_game.player.global_position) < 81.0:
+		music.fought()
+	var pick := 0
+	if takes.size() > 1:
+		pick = (int(_last.get(key, 0)) + randi_range(1, takes.size() - 1)) % takes.size()  # never the same twice in a row
+		_last[key] = pick
+	var player: Node
+	if key in MENU:
+		player = _menu
+	elif at == Vector3.INF:
+		player = _free(_near)
+	elif _game != null and _game.active_vehicle == null and at.distance_squared_to(_game.player.global_position) < 0.01:
+		player = _free(_near)
+	else:
+		if at.distance_to(_ear()) > entry[3]:
+			return
+		player = _free(_far)
+		player.position = at
+		player.max_distance = entry[3]
+		player.unit_size = entry[3] * 0.16
+	player.stream = takes[pick]
+	player.volume_db = entry[2] - softer
+	player.pitch_scale = 1.0 if key in MENU or key.begins_with("horn") else randf_range(0.95, 1.06)
+	player.play()
+	_started[player] = Time.get_ticks_msec()
+
+
+func _ear() -> Vector3:
+	var camera := get_viewport().get_camera_3d()
+	return camera.global_position if camera != null else Vector3.ZERO
+
+
+func _free(players: Array) -> Node:
+	var oldest: Node = players[0]
+	for player: Node in players:
+		if not player.playing:
+			return player
+		if _started.get(player, 0) < _started.get(oldest, 0):
+			oldest = player
+	return oldest
+
+
+## The step for what is under the feet. A run is louder than a walk.
+func step(at: Vector3, speed: float) -> void:
+	play("step_" + places.floor_at(at), at, clampf(6.0 - speed, 0.0, 5.0))
 
 
 func set_weather(mood: String) -> void:
-	if _active_weather == mood:
-		return
-	_active_weather = mood
-	var s: AudioStream = _streams.get(mood)
-	if s != null:
-		_ambience.stream = s
-		_ambience.volume_db = -11.0 if mood == "monsoon" else -16.0
-		_ambience.play()
-	_thunder_timer = randf_range(5.0, 12.0)
+	places.mood = mood
+	music.night = mood == "night"
 
 
-## The soft hiss under the rain, pitched down as air rushes past the wings.
-func wind(speed: float) -> void:
-	if speed < 4.0:
-		_wind.stop()
-		return
-	if not _wind.playing:
-		_wind.stream = _streams.get("monsoon")
-		if _wind.stream != null:
-			_wind.play()
-	_wind.pitch_scale = 0.55 + speed * 0.012
-	_wind.volume_db = -38.0 + speed * 0.65
+func set_music(on: bool) -> void:
+	_mute(&"Music", not on)
 
 
-func stop_vehicle() -> void:
-	for player in [_engine, _rocket, _skid]:
+func set_sound(on: bool) -> void:
+	_mute(&"Sound", not on)
+
+
+func _mute(bus: StringName, off: bool) -> void:
+	AudioServer.set_bus_mute(AudioServer.get_bus_index(bus), off)
+
+
+## Stops everything, for tests that close the game.
+func silence() -> void:
+	for player: Node in find_children("*", "AudioStreamPlayer", true, false) + find_children("*", "AudioStreamPlayer3D", true, false):
 		player.stop()
-
-
-## vehicle: its line in scripts/vehicles.gd. effort: 0 standing, 1 at top speed.
-func drive_vehicle(vehicle: Dictionary, effort: float, boosting: bool, skidding: bool) -> void:
-	var sound: AudioStream = _streams.get(vehicle.engine)
-	if _engine.stream != sound:
-		_engine.stream = sound
-	if sound != null and not _engine.playing:
-		_engine.play()
-	_engine.pitch_scale = clampf(0.75 + effort * 1.45, 0.72, 2.35) * vehicle.pitch
-	_engine.volume_db = lerpf(-16.0, -7.0, clampf(effort, 0.0, 1.0))
-
-	if boosting:
-		if _rocket.stream != _streams.get("rocket_loop"):
-			_rocket.stream = _streams.get("rocket_loop")
-		if _rocket.stream != null and not _rocket.playing:
-			_rocket.play()
-	elif _rocket.playing:
-		_rocket.stop()
-
-	if skidding:
-		if _skid.stream != _streams.get("skid"):
-			_skid.stream = _streams.get("skid")
-		if _skid.stream != null and not _skid.playing:
-			_skid.play()
-	elif _skid.playing:
-		_skid.stop()
-
-
-func play_sfx(key: String, vol_db: float = -6.0, pitch: float = 1.0) -> void:
-	var s: AudioStream = _streams.get(key)
-	if s == null or _sfx_pool.is_empty():
-		return
-	var p := _sfx_pool[_sfx_idx % _sfx_pool.size()]
-	_sfx_idx += 1
-	p.stream = s
-	p.volume_db = vol_db
-	p.pitch_scale = pitch
-	p.play()

@@ -47,9 +47,7 @@ func _run() -> void:
 	await _ride(bike, STALL_START, STALL_YAW, 2)
 	for barrier: Array in [["wall", 1, 3.0], ["kerb", 1, 0.45], ["vehicle", 4, 1.4], ["person", 2, 1.72]]:
 		await _check_blocked(bike, barrier[0], barrier[1], barrier[2])
-	for child in game.audio_mgr.get_children():
-		if child is AudioStreamPlayer:
-			child.stop()
+	game.audio_mgr.silence()
 	game.queue_free()
 	for i in 8:
 		OS.delay_msec(20)

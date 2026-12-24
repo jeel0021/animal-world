@@ -97,13 +97,13 @@ func stop() -> void:
 	body.visual_root.rotation.z = 0.0
 	body.anim_player.speed_scale = 1.0
 	if body.audio_mgr != null:
-		body.audio_mgr.wind(0.0)
+		body.audio_mgr.engines.wind(0.0)
 
 
 func swoop() -> void:
 	if not folded and body.velocity.y < -1.0 and _attack <= 0.0:
 		_attack = 0.48
-		body.sound("swing", -8.0)
+		body.sound("wing")
 
 
 func _feathers(delta: float) -> void:
@@ -231,10 +231,10 @@ func _pose(powered: bool, dt: float) -> void:
 	player.speed_scale = beat if clip in ["fly_flap", "fly_climb", "fly_hover"] else 1.0
 	_beat -= dt
 	if clip in ["fly_flap", "fly_climb", "fly_hover", "fly_takeoff"] and _beat <= 0.0:
-		body.sound("swing", -15.0)
+		body.sound("wing", 5.0)
 		_beat = player.get_animation(clip).length / player.speed_scale
 	if body.audio_mgr != null:
-		body.audio_mgr.wind(speed)
+		body.audio_mgr.engines.wind(speed)
 
 
 func step(delta: float) -> bool:
@@ -268,7 +268,7 @@ func step(delta: float) -> bool:
 	if body.is_on_floor():
 		stop()
 		body.landed_from_climb(body._walk)
-		body.sound("land", -10.0)
+		body.sound("land", 3.0)
 		_landing = true
 		_open = 1.0
 		body.gait = "fly_land"

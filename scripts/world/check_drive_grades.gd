@@ -11,9 +11,10 @@ const REPEATS := 100
 
 class Quiet extends Node:
 	var current_mood := "sunny"
-	func drive_vehicle(_data: Dictionary, _effort: float, _boost: bool, _skid: bool) -> void:
+	var engines := self
+	func drive(_data: Dictionary, _effort: float, _boost: bool, _skid: bool, _gas: float, _delta: float) -> void:
 		pass
-	func play_sfx(_name: String, _volume: float, _pitch := 1.0) -> void:
+	func play(_name: String, _at := Vector3.INF, _softer := 0.0) -> void:
 		pass
 
 class Lane:

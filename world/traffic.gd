@@ -501,7 +501,7 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 	car.speed=minf(Driver.approach(car.speed,minf(speed,sqrt(14*room)),dt),room/dt)
 	car.wait = car.wait+dt if car.speed<.1 else 0.0
 	if car.wait>=2 and car.wait-dt<2 and _game!=null and car.position.distance_squared_to(_game.player.global_position)<45*45:
-		_game.audio_mgr.play_sfx("auto_horn",-6.0)
+		_game.audio_mgr.play(Vehicles.VEHICLES[car.kind].horn,car.global_position)
 	# Reserve a controlled junction only when the bumper actually enters it.
 	if (lane.offset >= 0 or lane.control == "StopSign") and car.owner_id < 0 and car.distance+car.speed*dt+car.half_size.z >= lane.line:
 		_owners[lane.junction] = car

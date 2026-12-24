@@ -146,9 +146,10 @@ func is_walking() -> bool:
 	return reactions.rank == Reactions.Rank.FREE and _walk.length() > 0.5
 
 
-func sound(key: String, volume: float) -> void:
+## Heard from where this body is. softer: dB less.
+func sound(key: String, softer := 0.0) -> void:
 	if audio_mgr != null:
-		audio_mgr.play_sfx(key, volume, randf_range(0.92, 1.08))
+		audio_mgr.play(key, global_position, softer)
 
 
 ## Moves for one physics step. dir is flat and one unit long, or zero to stand.
@@ -200,7 +201,7 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 
 
 func _land(falling: float, speed: float) -> void:
-	sound("land", -8.0)
+	sound("land")
 	if speed > 0.0 and falling > ROLL * gifts.jump and falling < ROLL_END * gifts.jump:
 		reactions.roll(-global_basis.z)
 	elif falling > HARD_LANDING * gifts.jump:

@@ -75,7 +75,7 @@ func use() -> void:
 			charge_left = 0.9
 			body.gait = "charge"
 			_hit.clear()
-			body.sound("jump", -4.0)
+			body.sound("power")
 
 
 ## Runs before the body moves. Returns the way to run while a charge lasts, else zero.
@@ -108,7 +108,7 @@ func step(delta: float) -> Vector3:
 			other.reactions.knock_down(-body.global_basis.z, 3.0 * body.gifts.power)
 			other.reactions.struck.emit(body.global_position)
 			body.reactions.jolt.emit(2.5)
-			body.sound("punch", -2.0)
+			other.sound("heavy")
 	return -body.global_basis.z
 
 
@@ -118,7 +118,7 @@ func _way() -> Vector3:
 
 ## A blow to everybody around.
 func _blast(reach: float, power: float) -> void:
-	body.sound("land", -2.0)
+	body.sound("power")
 	body.reactions.jolt.emit(power)
 	for other in body.reactions._targets(reach, -1.0):
 		other.reactions.hit(body.global_position, power * body.gifts.power)

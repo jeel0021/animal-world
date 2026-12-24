@@ -294,7 +294,7 @@ func _swing(heavy: bool) -> void:
 		body.rotation.y = atan2(-way.x, -way.z)
 		var gap := body.global_position.distance_to(near[0].global_position) - 1.1
 		push = way * sqrt(2.0 * BRAKE * clampf(gap, 0.0, 1.8))
-	body.sound("swing", -12.0)
+	body.sound("swing")
 
 
 ## Talons reach the head below the feet. Resolve guard, hit and feedback
@@ -315,14 +315,14 @@ func _strike(targets: Array, power: float) -> void:
 	for other in targets:
 		if other.reactions.fresh_guard() and other.reactions._side(_away(other.global_position)) == "front":
 			landed_blow.emit(other.global_position)
-			body.sound("block", -2.0)
+			body.sound("block")
 			other.reactions.jolt.emit(1.0)
 			other.upper.play(other.anim_player.get_animation("parry"))
 			parried(other.global_position)
 			return
 		if other.reactions.hit(body.global_position, power):
 			landed_blow.emit(other.global_position)
-			body.sound("block" if other.reactions.guarding else "punch", -4.0)
+			other.sound("block" if other.reactions.guarding else "heavy" if power >= 2.0 else "punch")
 			jolt.emit(power)
 			hold(power)
 
