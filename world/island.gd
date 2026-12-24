@@ -18,9 +18,11 @@ const SIZE := [4.0, 5.0, 4.0, 5.0, 9.0, 8.0, 4.0, 5.0, 5.0, 6.0, 3.5, 5.0, 4.0, 
 const STONE := 9  ## concrete, for bridges
 const BANK := 6
 ## kind of building: model, when it is made. The others stand as plain boxes until then.
-const MODELS := [
+const SHOPS := [
 	"pan_shop", "cafe", "pizza_shop", "burger_shop", "juice_stall", "dhaba", "salon",
 	"kirana", "mart", "medical_store", "mobile_shop", "petrol_pump", "tyre_shop",
+]
+const MODELS := SHOPS + [
 	"shop_house", "haveli", "apartment", "sweet_shop", "garage", "tower_glass", "tower_round",
 	"tower_flats", "office", "mall", "city_shops", "warehouse", "containers", "village_house", "village_hut",
 	"farm_barn", "lake_house", "beach_house", "beach_cafe", "hill_lodge", "watch_hut", "hideout",
@@ -125,6 +127,7 @@ func _ready() -> void:
 	_plants = FileAccess.get_file_as_bytes(PATH + "things.bin").to_float32_array()
 	signals.build(data,_plants)
 	_built = _plants.slice(int(data.things) * 6)
+	_open_shops()
 	_paint(raw)
 	_sort()
 	_far_ground()
@@ -266,10 +269,54 @@ static func _tile_of(x: float, z: float) -> Vector2i:
 	return Vector2i(floori((x - origin.x) / TILE), floori((z - origin.y) / TILE))
 
 
+## An unopened shop has no skyline box, collision or driveway. Leave its
+## bank intact until at least one business at the stop has a model.
+func _open_shops() -> void:
+	var missing := {}
+	for kind: String in SHOPS:
+		if not _made(kind):
+			missing[kind] = true
+	if missing.is_empty():
+		return
+	var count := 0
+	for i in int(data.houses):
+		if missing.has(data.kinds[int(_built[i * 5])]):
+			continue
+		if count != i:
+			for j in 5:
+				_built[count * 5 + j] = _built[i * 5 + j]
+		count += 1
+	_built.resize(count * 5)
+	data.houses = count
+	for road: Dictionary in data.roads:
+		if road.name != "ring":
+			continue
+		for stop: Array in road.markets.duplicate():
+			if not stop[2].all(func(kind: String) -> bool: return missing.has(kind)):
+				continue
+			road.markets.erase(stop)
+			var j := int(stop[0]) * 5
+			var centre := Vector2(road.line[j], road.line[j+2])
+			var tangent := Vector2(road.line[j+5] - road.line[j-5], road.line[j+7] - road.line[j-3]).normalized()
+			_closed_posts.append(centre - tangent.orthogonal() * float(stop[1]) * 11.95)
+
+
+var _closed_posts := PackedVector2Array()
+
+
 func _sort() -> void:
 	for record: Array in data.get("boards", []):
 		_highway.index(_tile_of(record[1], record[3]), record)
 	for i in int(data.things):
+		if data.sorts[int(_plants[i * 6])] == "Bollard":
+			var pos := Vector2(_plants[i * 6 + 1], _plants[i * 6 + 3])
+			var hidden := false
+			for centre in _closed_posts:
+				if pos.distance_squared_to(centre) < 16.0 * 16.0:
+					hidden = true
+					break
+			if hidden:
+				continue
 		if data.sorts[int(_plants[6*i])] == "TrafficLight" and _highway.arms.has(_highway.foot(_plants[6*i+1], _plants[6*i+3])):
 			continue
 		var tile := _tile_of(_plants[i * 6 + 1], _plants[i * 6 + 3])
@@ -612,6 +659,12 @@ func _lay(road: Dictionary) -> void:
 	var steps: Array = road.steps
 	var slopes := {}
 	var marks := {}
+	var give_way := {}
+	for junction: Dictionary in data.junctions:
+		if junction.radius >= 12:
+			for arm: Array in junction.arms:
+				if arm[0] == road.name:
+					give_way[int(arm[1]) + mini(0, int(arm[2]))] = true
 	var clear := {}
 	for entry: Array in road.marks:
 		var first := int(entry[0]) + mini(0, int(entry[1]))
@@ -670,6 +723,8 @@ func _lay(road: Dictionary) -> void:
 					paint = 37.0
 				elif marks.has(i):
 					paint = 33.0 if marks[i] == 1 else 34.0
+					if give_way.has(i):
+						paint += 0.25
 				elif clear.has(i):
 					paint = 8.0  # bare asphalt between the last dash and the stop line
 				elif closed and line[i].x > 600.0 and line[i].z > -215.0 and line[i].z < 265.0:
@@ -852,7 +907,11 @@ func _roundabouts() -> void:
 		var triangles := Geometry2D.triangulate_polygon(polygon)
 		for index in triangles:
 			var v := polygon[index]
-			_corner(tool, Vector3(v.x, h, v.y), v, Vector2(0, 8), Vector3.UP)
+			if junction.radius >= 12:
+				var uv := v - Vector2(junction.pos[0], junction.pos[1])
+				_corner(tool, Vector3(v.x, h, v.y), uv, Vector2(junction.radius * .4, 39), Vector3.UP)
+			else:
+				_corner(tool, Vector3(v.x, h, v.y), v, Vector2(0, 8), Vector3.UP)
 		if junction.radius >= 12:
 			var centre := Vector3(junction.pos[0], h, junction.pos[1])
 			var r := float(junction.radius) * 0.4

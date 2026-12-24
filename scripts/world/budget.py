@@ -66,8 +66,8 @@ def visuals(path):
 
 
 def inventory(data, uses, audit):
-    models = re.search(r'const MODELS := (\[.*?\])', (ROOT/'world/island.gd').read_text(), re.S)
-    made = {'chai_tapri'} | set(re.findall(r'"(\w+)"', models[1]))
+    models = re.search(r'const MODELS := .*?(\[.*?\])', (ROOT/'world/island.gd').read_text(), re.S)
+    made = set(data["kinds"]) | {'chai_tapri'} | set(re.findall(r'"(\w+)"', models[1]))
     looks, far, rows = {}, {}, []
     for path in sorted(ASSETS.rglob('*.glb')):
         folder = path.parent.name
