@@ -1,0 +1,407 @@
+"""Build Traffic with blender -b --factory-startup --python-exit-code 1 -P scripts/models/traffic.py.
+
+Side profile stations are (distance from nose, height from ground) in
+drawing pixels. +X is vehicle left as in car.py, the nose points down -Y.
+The six views are registered to the same physical box before projection.
+"""
+import json
+import math
+import struct
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path.cwd()/'scripts/models'))
+from prop_kit import Atlas, Drawing, Mesh, ROOT, V, bpy, material, np, picture, pivot, save, start
+
+# Name, sheet, length, body width, height, budget. The axle table gives
+# station, radius in the side drawing, half track and tyre width in metres.
+# The last six boxes are the two sides, front, back, roof and underside.
+FLEET = [
+    ('CityBus','bus',10.5,2.5,3.34,1600,
+     [('F',217,37,1.08,.28),('R',541,37,1.08,.28),('RI',541,37,.785,.28)],
+     [(31,75,748,309),(788,75,1505,309),(247,355,522,670),(1009,355,1284,670),(31,758,747,948),(791,755,1516,950)]),
+    ('CargoTruck','truck',7.5,2.42,3.32,1700,
+     [('F',115,52,1.01,.28),('R',525,52,1.04,.28),('RI',525,52,.74,.28)],
+     [(47,26,732,331),(804,26,1490,331),(249,361,519,675),(1001,364,1302,675),(38,734,736,976),(802,734,1500,976)]),
+    ('MiniVan','van',3.7,1.56,1.91,1300,
+     [('F',140,53,.67,.18),('R',492,53,.67,.18)],
+     [(101,13,710,337),(826,13,1435,337),(245,351,530,675),(1008,351,1294,675),(78,716,691,984),(845,711,1458,988)]),
+    ('TaxiCar','taxi',4.32,1.7,1.68,1500,
+     [('F',123,58,.70,.18),('R',540,58,.70,.18)],
+     [(40,29,737,312),(799,29,1496,312),(223,354,550,665),(982,354,1318,665),(46,718,721,983),(804,718,1499,982)]),
+    ('TempoVan','tempo',3.32,1.5,1.79,1300,
+     [('F',47,48,0,.15),('R',443,52,.62,.18)],
+     [(104,12,700,334),(836,12,1432,334),(267,351,502,675),(1006,351,1297,673),(87,715,677,983),(838,710,1448,984)]),
+    ('WaterTanker','tanker',7,2.42,2.96,1900,
+     [('F',126,54,1.02,.28),('R',525,54,1.05,.28),('RI',525,54,.75,.28)],
+     [(28,16,726,311),(810,16,1508,311),(260,341,511,676),(1011,341,1290,676),(38,735,741,967),(808,729,1500,969)]),
+    ('DeliveryScooter','scooter',1.9,.70,1.23,1100,
+     [('F',63,62,0,.10),('R',402,62,0,.10)],
+     [(146,9,670,342),(866,9,1390,342),(291,360,479,680),(1058,360,1244,680),(68,701,704,991),(835,705,1468,995)]),
+    ('Tractor','tractor',6.8,2.02,2.36,1900,
+     [('F',44,39,.72,.20),('R',251,71,.77,.44),('T',566,49,.84,.30)],
+     [(57,52,746,294),(790,52,1479,294),(258,356,514,668),(1014,356,1290,668),(45,743,735,965),(811,741,1508,964)]),
+]
+
+
+def atlas():
+    crops, masks = {}, {}
+    for name,sheet,*_,bounds in FLEET:
+        image = picture(f'vehicles/traffic_{sheet}.webp')
+        for key,(l,t,r,b),scale in zip('RLFBTU',bounds,(1,1,.94,.87,.78,.53)):
+            rgb = image[t:b,l:r].copy()
+            if name=='CityBus' and key=='L':
+                # Register the opposite elevation at both hubs and retain
+                # the original tyre diameters on either side of each hub.
+                columns = np.interp(np.arange(717),[0,134,218,458,542,716],
+                                    [0,156,240,546,630,716])
+                rgb = rgb[:,columns.round().astype(int)]
+            mask = abs(rgb-.49).max(2)>.052
+            # Retain neutral grey detail within panels and metal hubs.
+            def enclosed(m,axis):
+                return np.maximum.accumulate(m,axis) & np.flip(np.maximum.accumulate(np.flip(m,axis),axis),axis)
+            mask |= enclosed(mask,0) & enclosed(mask,1)
+            valid = mask.copy()
+            for _ in range(5):
+                for axis in (0,1):
+                    for step in (-1,1):
+                        take = ~valid & np.roll(valid,step,axis)
+                        rgb[take] = np.roll(rgb,step,axis)[take]
+                        valid |= take
+            rgb[~valid] = rgb[mask].mean(0)
+            masks[name+key] = mask
+            crops[name+key] = (rgb,0,0,r-l,b-t,scale)
+    return Atlas(crops,2048,masks=masks)
+
+
+class Vehicle(Drawing):
+    def __init__(self,a,spec):
+        name,self.kind,self.length,self.width,self.height,self.limit,self.axles,bounds = spec
+        l,t,r,b = bounds[0]
+        super().__init__(Mesh(None),a,name,1,r-l,b-t,self.length/(r-l))
+        self.kz = self.height/self.h
+        self.dark = self.strip('U',.33,.42,.58,.57)
+        _,c,r,*_ = self.axles[0]
+        self.rubber = self.strip('R',(c-.27*r)/self.d,1-1.90*r/self.h,
+                                (c+.27*r)/self.d,1-1.74*r/self.h)
+        self.distant = False
+
+    def pt(self,x,y,z):
+        return V((x*self.width/2,(y-self.d/2)*self.k,z*self.kz))
+
+    def project(self,key,pts):
+        def coords(p):
+            u,v,t = .5+p.x/self.width,.5+p.y/self.length,1-p.z/self.height
+            return dict(R=(v,t),L=(1-v,t),F=(u,t),B=(1-u,t),T=(v,u),U=(v,1-u))[key]
+        return [self.uv(key,*coords(p)) for p in pts]
+
+    def paint(self,pts,q):
+        if self.distant and abs(q.x)<.64 and max(p.z for p in pts)<self.height*.38:
+            return self.project("U",pts) if q.z<-.95 else self.dark(pts,q)
+        if abs(q.x)>.64:
+            return self.project('R' if q.x>0 else 'L',pts)
+        if abs(q.y)>.70:
+            return self.project('F' if q.y<0 else 'B',pts)
+        return self.project('T' if q.z>0 else 'U',pts)
+
+    def box(self,y,Y,z,Z,w=1,x=0,paint=None,bevel=0):
+        self.m.box(self.pt(x-w,y,z),self.pt(x+w,Y,Z),paint,bevel)
+
+    def rod(self,a,b,r,paint=None,n=4):
+        self.m.tube([self.pt(*a),self.pt(*b)],r,n,paint or self.dark)
+
+    def profile(self,points,w=1,x=0,paint=None):
+        self.m.loft([[self.pt(u,y,z) for y,z in points] for u in (x-w,x+w)],paint,flat=True)
+
+    def shell(self,rows,paint=None):
+        # Height, nose, tail, half width, end chamfer in drawing pixels.
+        rings = []
+        for z,y,Y,w,e in rows:
+            a = w-e*self.k*2/self.width
+            rings.append([self.pt(x,t,z) for x,t in ((-a,y),(a,y),(w,y+e),(w,Y-e),
+                                                       (a,Y),(-a,Y),(-w,Y-e),(-w,y+e))])
+        self.m.loft(rings,paint)
+
+    def arch(self,y,Y,z,Z,axles,w=1):
+        # The outer panel goes around each tyre. The narrower floor spans
+        # the space between the wheels, leaving real wells at both sides.
+        path = [(y,z)]
+        for _,c,r,_,_ in axles:
+            a = r+.069/self.k
+            path += [(c-a,z)]
+            path += [(c-a*math.cos(i*math.pi/8),(r+a*math.sin(i*math.pi/8))*self.k/self.kz) for i in range(9)]
+            path += [(c+a,z)]
+        path += [(Y,z),(Y,Z),(y,Z)]
+        def panels(pts,q):
+            if abs(q.x)>.9: return self.paint(pts,q)
+            if abs(q.y)>.9 and (min(p.y for p in pts)<=self.pt(0,y,0).y or
+                                max(p.y for p in pts)>=self.pt(0,Y,0).y):
+                return self.paint(pts,q)
+            return self.project("U",pts) if q.z<-.95 else self.dark(pts,q)
+        self.profile(path,w,paint=panels)
+        self.box(y+3,Y-3,z+2,Z-2,.475,paint=lambda p,q: self.project("U",p) if q.z<-.95 else self.dark(p,q))
+
+    def mirrors(self,y,z,size):
+        for sign in (-1,1):
+            self.rod((.72*sign,y+size*.86,z+size*.38),(1.13*sign,y,z+size*.4),size*self.k*.06)
+            self.box(y-size*.15,y+size*.15,z-size*.55,z+size*.55,.06,1.13*sign,self.dark)
+
+    def bed(self,y,Y,z,Z,w=1):
+        wood = self.strip('T',(y+12)/self.d,.19,(Y-12)/self.d,.81)
+        self.box(y,Y,z,z+10,w,paint=wood)
+        for s in (-1,1):
+            self.box(y,Y,z+4,Z,.04*w,.96*w*s)
+        planks = self.strip('R',(y+15)/self.d,1-(Z-6)/self.h,(Y-12)/self.d,1-(z+9)/self.h)
+        self.box(y,y+9,z+4,Z,.94*w,paint=planks)
+        self.box(Y-9,Y,z+4,Z,.94*w)
+
+    def wheel(self,c,r,x,width,suffix,parent,mat):
+        hub = self.pt(0,c,0)
+        hub.x,hub.z = x,r*self.k
+        radius = hub.z
+        def paint(pts,q):
+            if abs(q.x)>.72:
+                # Project both faces on one circular patch, inset from the tyre edge.
+                return [self.uv('R',(c+.94*(p.y-hub.y)/self.k)/self.d,
+                                1-(r+.94*(p.z-radius)/self.k)/self.h) for p in pts]
+            return self.rubber(pts,q)
+        m = self.m if self.distant else Mesh(paint)
+        h = width/2
+        shoulder = min(.028,width*.18)
+        profile = [(-h+.03,.59*radius),(-h,.87*radius),(-h+shoulder,radius),
+                   (h-shoulder,radius),(h,.87*radius),(h-.03,.59*radius)]
+        segments = 14 if self.kind in ('bus','truck','tanker','tractor') else 16
+        if self.distant:
+            profile = [(-h,radius),(h,radius)]
+            segments = 8
+        edge = m.edge
+        m.edge = 0
+        m.lathe(hub,(1,0,0),profile,segments,paint,caps=True)
+        m.edge = edge
+        if self.distant:
+            return 0
+        ob = m.build(self.name+'_Wheel_'+suffix,mat,parent,hub)
+        assert abs(min(v.co.z+hub.z for v in ob.data.vertices))<1e-5
+        print('HUB',self.name,suffix,tuple(round(q,4) for q in hub))
+        return m.tris
+
+    def wheels(self,parent,mat):
+        total = 0
+        for label,c,r,track,width in self.axles:
+            if self.distant and label=='RI':
+                continue
+            if self.distant and label=='R' and self.axles[-1][0]=='RI':
+                pair = track-self.axles[-1][3]
+                track -= pair/2
+                width += pair
+            for sign,side in (((1,'L'),(-1,'R')) if track else ((0,''),)):
+                total += self.wheel(c,r,sign*track,width,label+side,parent,mat)
+        return total
+
+
+def bus(d):
+    d.arch(5,712,24,84,d.axles[:2])
+    d.shell([(82,5,712,1,7),(111,5,712,1,8),(198,16,710,.98,10),
+             (214,19,707,.94,12),(221,26,698,.86,14)])
+    for y,Y in ((158,284),(551,631)):
+        d.box(y,Y,219,234,.57,bevel=.07)
+    for y in (52,355):
+        d.box(y,y+44,219,226,.27)
+    d.box(0,20,30,52,1,bevel=.05)
+    d.box(699,717,32,57,1,bevel=.05)
+    d.mirrors(7,161,28)
+    for y in (96,408):
+        d.box(y,y+76,26,201,.018,.993)
+    for s in (-1,1):
+        for y in (258,581):
+            d.box(y,y+3,14,46,.14,s*.84,d.dark)
+    for y in (217,541):
+        d.rod((-.89,y,37),(.89,y,37),.12)
+    d.box(58,649,23,33,.48)
+    for sign in (-1,1):
+        d.box(1,6,62,81,.19,.685*sign,bevel=.02)
+        d.box(710,715,52,109,.074,.907*sign,bevel=.02)
+
+
+def car(d):
+    taxi = d.kind=='taxi'
+    if taxi:
+        d.arch(19,679,55,124,d.axles)
+        d.shell([(122,19,679,1,22),(153,28,674,.99,31),(173,58,642,.95,36),
+                 (190,204,572,.92,21),(248,253,529,.81,19),(272,279,497,.74,21),
+                 (283,323,461,.62,15)])
+        d.box(0,48,71,98,1,bevel=.075)
+        d.box(656,697,76,98,1,bevel=.06)
+        d.mirrors(248,198,16)
+    else:
+        d.arch(11,600,52,117,d.axles)
+        d.shell([(115,11,600,1,12),(181,15,598,.98,12),(292,119,564,.87,14),
+                 (310,137,557,.81,14),(324,195,521,.69,16)])
+        d.box(0,40,58,114,1,bevel=.054)
+        d.box(583,609,61,103,1,bevel=.04)
+        d.mirrors(94,226,31)
+
+
+def commercial(d):
+    tanker = d.kind=='tanker'
+    end = 698 if tanker else 685
+    d.box(36,end-29,63,127,.55,paint=d.dark)
+    for y in (d.axles[0][1],525):
+        d.rod((-.90,y,65),(.90,y,65),.175,n=3)
+    d.arch(11,178,51,118,d.axles[:1],.96)
+    d.shell([(115,10,174,.96,9),(176,11,174,.97,9),(258,40,171,.91,10),
+             (275 if tanker else 293,51,166,.85,11)])
+    d.box(0,36,65,88,.99)
+    d.box(end-52,end-3,68,108,.97)
+    d.mirrors(19,216,46)
+    for s in (-1,1):
+        d.box(235,355,50,101,.19,.72*s)
+        d.box(581,590,32,132,.24,.76*s,d.dark)
+        d.profile([(456,75),(475,127),(566,127),(596,76),(590,74),
+                   (562,120),(479,120),(462,74)],.24,.76*s)
+    if not tanker:
+        d.bed(174,685,103,235)
+        d.box(170,185,103,305)
+        for s in (-1,1):
+            for y in (182,253,325,394,463,533,605,674):
+                d.box(y-4,y+4,104,232,.025,s*1.005)
+        return
+    # Elliptical tank sections, rolled end caps, hatch and top handrails.
+    rings = []
+    for y,r in ((191,.78),(220,1),(650,1),(675,.78)):
+        rings.append([d.pt(.91*r*math.cos(i*math.pi/5),y,199+68*r*math.sin(i*math.pi/5))
+                      for i in range(10)])
+    d.m.loft(rings)
+    d.box(209,655,117,140,.72)
+    d.rod((0,429,257),(0,429,295),.31,n=5)
+    for s in (-1,1):
+        d.rod((s*.42,234,282),(s*.42,634,282),.025,n=3)
+        for y in (234,634):
+            d.rod((s*.42,y,246),(s*.42,y,282),.026,n=3)
+    d.rod((0,646,142),(0,698,142),.09,n=3)
+
+
+def tempo(d):
+    d.shell([(58,106,246,.69,13),(95,70,258,.81,21),(179,53,260,.89,19),
+             (221,74,260,.9,18),(300,129,259,.79,18),(322,154,245,.68,17)])
+    d.box(212,579,99,135,.59,paint=d.dark)
+    d.bed(257,596,124,215)
+    d.mirrors(132,234,32)
+    d.profile([(2,97),(23,122),(61,135),(88,127),(93,110),(63,120),(24,109)],.16)
+    for s in (-1,1):
+        d.rod((s*.115,47,48),(s*.13,85,155),.023)
+        d.box(553,580,93,132,.15,.79*s)
+        d.box(280,344,54,111,.14,.55*s)
+    d.rod((-.87,443,52),(.87,443,52),.058)
+    d.box(412,470,48,107,.25,paint=d.dark)
+
+
+def scooter(d):
+    d.profile([(65,157),(96,216),(143,237),(167,220),(149,162),
+               (176,71),(148,47),(112,128)],.52)
+    d.profile([(129,72),(292,77),(323,100),(294,51),(139,38)],.46)
+    d.profile([(226,67),(250,169),(374,193),(472,187),(450,158),
+               (354,127),(307,79)],.51)
+    d.profile([(234,160),(254,203),(375,223),(395,206),(389,186),(263,155)],.5,paint=d.strip("T",.52,.35,.66,.65))
+    def cargo(pts,q):
+        if q.y<-.7: return d.strip('T',.773,.28,.954,.70)(pts,q)
+        return d.paint(pts,q)
+    d.box(386,522,201,305,.65,paint=cargo)
+    d.box(385,524,284,313,.68,paint=cargo)
+    d.box(367,514,182,203,.5,paint=d.dark)
+    d.box(114,174,230,269,.53)
+    d.rod((-.94,155,255),(.94,155,255),.018)
+    d.profile([(11,113),(42,143),(86,153),(113,139),(110,121),(57,129)],.3)
+    for s in (-1,1):
+        d.rod((s*.20,63,62),(s*.24,118,165),.017)
+        d.rod((s*.20,402,62),(s*.24,281,80),.03)
+        d.rod((s*.51,154,253),(s*.88,169,319),.009)
+        d.box(155,182,306,333,.12,.88*s,paint=d.dark)
+
+
+def tractor(d):
+    d.box(11,310,61,86,.30,paint=d.dark)
+    d.shell([(74,4,140,.32,5),(120,0,158,.39,9),(149,4,160,.38,7),(157,15,145,.32,8)])
+    d.rod((-.28,92,146),(-.28,92,242),.05)
+    d.box(199,260,77,151,.26,paint=d.dark)
+    d.box(209,270,148,163,.34,paint=d.dark)
+    d.profile([(253,158),(261,194),(271,194),(265,157)],.31,paint=d.dark)
+    d.rod((0,131,112),(0,176,169),.025)
+    d.rod((-.23,176,169),(.23,176,169),.026)
+    d.box(138,166,77,117,.21,paint=d.dark)
+    for s in (-1,1):
+        d.profile([(177,129),(207,159),(289,159),(314,132),(308,128),
+                   (284,150),(209,150),(181,124)],.19,s*.64)
+        d.rod((s*.24,245,129),(s*.64,245,155),.037)
+        d.rod((0,331,70),(s*.63,416,88),.055)
+    d.rod((0,280,70),(0,345,70),.06)
+    d.bed(375,689,95,166,.85)
+    d.box(394,660,81,104,.63)
+    d.box(534,607,45,90,.42,paint=d.dark)
+    for _,c,r,track,_ in d.axles:
+        d.rod((-track*2/d.width,c,r),(track*2/d.width,c,r),.08)
+    d.box(35,59,39,81,.2,paint=d.dark)
+
+
+def far(d):
+    d.distant = True
+    d.m = Mesh(d.paint)
+    d.wheels(None,None)
+    if d.kind=='bus':
+        d.profile([(0,30),(5,115),(22,221),(699,221),(710,208),
+                   (717,34),(580,24),(580,51),(561,75),(521,75),(502,51),
+                   (502,24),(256,24),(256,51),(237,75),(197,75),(178,51),(178,24)])
+        for y,Y in ((158,284),(551,631)):
+            d.box(y,Y,219,234,.57)
+        for sign in (-1,1):
+            d.profile([(4,145),(12,146),(7,177)],.06,1.13*sign,d.dark)
+
+
+def wheel_names():
+    # Blender names must be globally unique. glTF and Godot scope siblings
+    # per parent. Leave the mesh IDs unique and shorten only the node names.
+    path = ROOT/'assets/traffic/Traffic.glb'
+    data = path.read_bytes()
+    size, = struct.unpack_from('<I',data,12)
+    doc = json.loads(data[20:20+size])
+    for node in doc['nodes']:
+        name = node.get('name','')
+        if '_Wheel_' in name:
+            node['name'] = 'Wheel_'+name.split('_Wheel_')[1]
+    chunk = json.dumps(doc,separators=(',',':')).encode()
+    chunk += b' '*(-len(chunk)%4)
+    tail = data[20+size:]
+    path.write_bytes(data[:8]+struct.pack('<II',20+len(chunk)+len(tail),len(chunk))+b'JSON'+chunk+tail)
+
+
+def build():
+    start()
+    a = atlas()
+    mat = material('Traffic',a,metal=.28)
+    root = pivot('Traffic',(0,0,0))
+    for spec,draw in zip(FLEET,(bus,commercial,car,car,tempo,commercial,scooter,tractor),strict=True):
+        d = Vehicle(a,spec)
+        parent = pivot(d.name,(0,0,0),root)
+        draw(d)
+        ob = d.m.build(d.name+'_Shell',mat,parent)
+        d.unfold_edges(ob)
+        total = d.m.tris+d.wheels(parent,mat)
+        far(d)
+        ob = d.m.build(d.name+'_Far',mat,root)
+        d.unfold_edges(ob)
+        print('TOTAL',d.name,total,d.m.tris)
+        assert total<=d.limit and d.m.tris<=220
+        if d.name==sys.argv[-1]:
+            break
+    bpy.data.images['Traffic_RMA'].scale(512,512)
+    save('Traffic','traffic')
+    wheel_names()
+    for suffix,limit in (('',2048),('_RMA',512)):
+        path = ROOT/'assets/traffic'/f'Traffic{suffix}.webp.import'
+        if 'process/size_limit=' not in path.read_text():
+            with path.open('a') as f:
+                print('process/size_limit='+str(limit),file=f)
+
+
+if __name__=='__main__':
+    build()
