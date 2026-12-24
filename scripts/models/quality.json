@@ -189,6 +189,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "HandBits": {
+  "mark": "e02dcd0344f241b1",
+  "passed": true,
+  "note": "background 0.04%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
+ },
  "Hangar": {
   "mark": "ad378b58a8d7739d",
   "passed": true,
