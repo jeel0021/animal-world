@@ -9,6 +9,7 @@ class AndroidTextures extends EditorExportPlugin:
 		return "AndroidTextures"
 
 	func _export_begin(_features: PackedStringArray, _debug: bool, _path: String, _flags: int) -> void:
+		DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://tmp"))
 		count = 0
 		saved = 0
 
@@ -33,7 +34,7 @@ class AndroidTextures extends EditorExportPlugin:
 		var image := Image.create_from_data(width, height, levels > 0, format as Image.Format, data.slice(52))
 		if image == null or image.get_mipmap_count() != levels:
 			return
-		var tmp := "res://tmp/texture_pack.res"
+		var tmp := "res://tmp/texture_pack_%d.res" % OS.get_process_id()
 		var texture := ImageTexture.create_from_image(image)
 		if ResourceSaver.save(texture, tmp, ResourceSaver.FLAG_COMPRESS) != OK:
 			push_error("Texture export failed for " + path)
