@@ -6,6 +6,7 @@ import json, math, subprocess, zlib
 import numpy as np
 from pathlib import Path
 from lanes import lanes
+from wayfinding import fixtures
 from airfield import furnish
 from details import decorate, walks, PLANTS
 from roadside import dress, markings, RANGES, district, TOWNS
@@ -1083,7 +1084,6 @@ def centre_first(items):
         yield from group
 order = list(centre_first(order))
 houses = list(centre_first(houses))
-T = np.array(order, np.float32); H = np.array(houses, np.float32); (OUT/'things.bin').write_bytes(T.astype('<f4').tobytes()+H.astype('<f4').tobytes())
 def skirt(q):   # how deep the bank of a road must reach on both sides
     t = np.gradient(q['p'], axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; o = q['wide']/2+2.6; return [np.minimum(height(q['p'][:, 0]+n*t[:, 1]*o, q['p'][:, 1]-n*t[:, 0]*o)-.25, q['y']-.5) for n in (1, -1)]
 def pack(q): a, c = skirt(q); return dict(name=q['name'],steps=q.get('steps',[]),cuts=q['cuts'],marks=q['marks'], edges=q['edges'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c]),3), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
@@ -1125,7 +1125,12 @@ def water_rows():
         rows.append(0)
     return base64.b64encode(rows).decode()
 bounds = np.argwhere(blur(lake.astype(float),14)>.06)
-data = dict(water_rows=water_rows(),lake_bounds=[*bounds.min(0).tolist(),*bounds.max(0).tolist()],lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:road_pitch[t] for i,t in enumerate(order) if t in road_pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], spill=q.get('spill',False), line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
+street_data = dict(roads=[pack(q) for q in roads],places=PLACES,junctions=junctions,
+                   kinds=kinds,sizes=SIZE,sorts=sorts)
+fixtures(street_data,order,height,houses)
+order = list(centre_first(order))
+T = np.array(order, np.float32); H = np.array(houses, np.float32); (OUT/'things.bin').write_bytes(T.astype('<f4').tobytes()+H.astype('<f4').tobytes())
+data = dict(wires=street_data['wires'],boards=street_data['boards'],water_rows=water_rows(),lake_bounds=[*bounds.min(0).tolist(),*bounds.max(0).tolist()],lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:road_pitch[t] for i,t in enumerate(order) if t in road_pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=street_data['roads'], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], spill=q.get('spill',False), line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps(dict(metresPerPixel=METRES_PER_PIXEL, places=[[p[0], *map(round, pixels(p[4], p[5]))] for p in PLACES])))   # for the map in the app, in picture pixels
 (OUT/'island.json').write_text(json.dumps(data, separators=(',', ':')))
 COLOR = np.array([(88, 128, 48), (214, 178, 114), (38, 91, 39), (84, 56, 34), (104, 98, 92), (96, 104, 60), (120, 106, 92), (118, 74, 46), (48, 48, 52), (158, 150, 136), (160, 92, 68), (112, 104, 92), (170, 146, 44), (66, 96, 60), (92, 138, 44), (40, 84, 72)], float)

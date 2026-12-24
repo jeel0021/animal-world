@@ -139,7 +139,7 @@ def fight():
         check(name, set(want) <= found, str(sorted(found)))
     practice()
     seen = during("tap", *fists, *free, "--count", "8", "--hold-ms", "60", "--pause-ms", "300")
-    saw("combo of three punches", clips(seen), "punch", "punch_2", "hook"); check("a kick or an uppercut ends it", bool(clips(seen) & {"kick", "uppercut"}), str(clips(seen)))
+    saw("combo of three punches", clips(seen), "punch", "punch_2", "hook"); check("an animal finisher ends it", bool(clips(seen) & {"headbutt", "claw_left", "claw_right", "back_kick", "tail_sweep", "wing_slap", "spin_kick"}), str(clips(seen)))
     saw("bear is hit from the front and falls", clips(seen, 0), "hit_front", "fall_back")
     check("the bear's health is shown", any(q["rival"] and q["rival"][0] == "Bear" for q in seen), str(seen[-1]))
     seen = watch(lambda: shot("fight"), 4); saw("bear gets up", clips(seen, 0), "get_up")

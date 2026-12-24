@@ -170,7 +170,7 @@ def check_details():
         else: raise AssertionError((name,x,z))
     assert len(pieces)==9
     for i,name in enumerate(data['sorts'][20:],20):
-        if name in PLANTS or name in ('SeaRailing','HighwayLamp','StreetLamp','Bollard','PowerPole','CrashBarrier','FootRail'): continue
+        if name in PLANTS or name in ('TrafficLight','SeaRailing','HighwayLamp','StreetLamp','Bollard','PowerPole','CrashBarrier','FootRail'): continue
         xy = props[props[:,0]==i][:,[1,3]]
         for j,pos in enumerate(xy):
             # Consecutive three-metre panels share their end posts.
@@ -271,6 +271,10 @@ def check():
     assert not issues
 if __name__=='__main__':
     check()
+    from wayfinding import audit
+    from streets import props
+    missing,failures = audit(data,props)
+    assert not missing and not failures
     check_lanes()
     check_shore_and_airport()
     check_stunt()
