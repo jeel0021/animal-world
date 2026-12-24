@@ -6,6 +6,7 @@ import json
 import subprocess
 from collections import Counter
 import numpy as np
+from layout import METRES_PER_PIXEL, pixels, world
 
 root = Path('assets/island')
 data = json.loads((root/'island.json').read_text())
@@ -27,7 +28,7 @@ kind = np.array(data['kinds'])[houses[:, 0].astype(int)]
 width, depth, high = np.array([data['sizes'][k] for k in kind]).T
 _, x, y, z, yaw = houses.T
 co, si = np.cos(yaw), np.sin(yaw)
-front = np.select([kind == 'round_dome', kind == 'red_temple'], [11, 12.765])
+front = np.select([kind == 'round_dome', kind == 'red_temple'], [11, 12.765], default=np.where(kind=="cricket_ground",87.,0.))
 cx, cz = x+si*(front-depth/2), z+co*(front-depth/2)
 u, v = np.array([-1, 1, 1, -1])[:, None]*width/2, np.array([-1, -1, 1, 1])[:, None]*depth/2
 xx, zz = cx+u*co+v*si, cz-u*si+v*co
@@ -44,17 +45,27 @@ def inspect():
     for road in data['roads']:
         p = np.array(road['line']).reshape(-1, 5)
         grades[road['name']] = np.max(abs(np.diff(p[:, 1]))/np.linalg.norm(np.diff(p[:, [0,2]], axis=0), axis=1))
-    bad = [k for k, g in grades.items() if g > (1/6 if k == 'fort_road' else .12)]
+    bad = [k for k, g in grades.items() if g > .12]
     steepest = max(grades, key=grades.get)
     print(f'Steepest road {steepest} {100*grades[steepest]:.3f}%, fort {100*grades["fort_road"]:.3f}%, over limit {len(bad)}', bad)
+    assert not bad
     # Boats, dam sections and piers are designed to be in the water. The
     # pitch has a central pivot and its floor sits on the stadium platform.
     buildings = ~np.isin(kind, ['tug_boat','cargo_ship','fish_pier','dam','cricket_ground'])
     floor = ground(xx, zz)
     wet = water[np.rint((zz-z0)/step).astype(int), np.rint((xx-x0)/step).astype(int)]
-    for label, error in [('Floating', y-floor.min(0) > .4), ('In water', (floor < wet).any(0))]:
+    for label, error in [('Floating', y-floor.min(0) > .001), ('Sunk', floor.max(0)-y > .001), ('In water', (floor < wet).any(0))]:
         ids = np.flatnonzero(buildings & error)
         print(label, len(ids), Counter(kind[ids].tolist()), 'examples', ids[:12])
+        assert not len(ids)
+    # Sample interiors as well as corners. The circular pitch has a centre pivot.
+    for u in np.linspace(-.5,.5,21):
+        for v in np.linspace(-.5,.5,21):
+            px,pz = cx+u*width*co+v*depth*si, cz-u*width*si+v*depth*co
+            assert abs(ground(px,pz)-y)[buildings].max()<.001
+    pitch = kind=='cricket_ground'
+    assert np.allclose(y[pitch],y[kind=='stadium'])
+    assert abs(ground(cx[pitch],cz[pitch])-y[pitch]).max()<.001
     # Separating axes on oriented footprints. Adjacent sections of one
     # structure intentionally interlock, including towers along the wall.
     groups = [('fort_gate','fort_tower','fort_wall','fort_wall_broken'), ('city_wall','city_gate','city_wall_tower'),
@@ -72,6 +83,7 @@ def inspect():
                    abs(dx[j]*si[k]+dz[j]*co[k]) < (depth[k]+width[m]*s+depth[m]*c)/2-.02 for k,m in ((i,j),(j,i))):
                 overlaps.append((int(i),int(j)))
     print('Crossing buildings', len(overlaps), [(i,str(kind[i]),j,str(kind[j])) for i,j in overlaps[:16]])
+    assert not overlaps
     print('Buildings', len(houses), 'plants and rocks', data['things'], 'peak', round(float(a.max()),1))
     for name, px, pz, radius, tx, tz in data['places']:
         region = (gx-px)**2+(gz-pz)**2 < radius**2
@@ -134,8 +146,73 @@ def routes():
             stops.append(name)
     print('Wet or disconnected arrivals', len(stops), stops)
 
+    assert not stops
+
+def check_export():
+    props = np.fromfile(root/'things.bin','<f4',count=data['things']*6).reshape(-1,6)
+    total = sum(f.stat().st_size for f in [*root.glob('*.bin'), root/'island.json'])
+    assert total < 2_500_000 and len(houses)<=1600 and len(props)<=24000
+    assert 250%step == (w-1)*step%250 == (h-1)*step%250 == 0
+    assert (root/'cover.bin').stat().st_size == 4*((w-1)//5+1)*((h-1)//5+1)
+    assert len(raw)==5*w*h
+    def bound(items,radius):
+        # Each centre rounds by at most half the grid diagonal.
+        counts = np.zeros_like(gx)
+        radius += step/np.sqrt(2)
+        n = int(radius/step)+2
+        for px,pz in items[:,[1,3]].astype(float):
+            i,j = round((px-x0)/step), round((pz-z0)/step)
+            part = np.s_[max(0,j-n):j+n+1,max(0,i-n):i+n+1]
+            counts[part] += (gx[part]-px)**2+(gz[part]-pz)**2 <= radius**2
+        return counts.max()
+    buildings, plants = bound(houses,150), bound(props,85)
+    print(f'{total} bytes, circle upper bounds {buildings} buildings and {plants} plants/rocks')
+    assert plants<=900
+    assert len(data['places'])==21
+    pins = [[name,*map(round,pixels(tx,tz))] for name,_,_,_,tx,tz in data['places']]
+    assert dict(metresPerPixel=METRES_PER_PIXEL,places=pins)==json.loads(Path('app/src/places.json').read_text())
+    assert {'mahal','fort_gate','fort_tower','terminal','port_crane','dam','stadium','cricket_ground','lighthouse','control_tower'} <= set(kind)
+    assert sum(kind=='stadium')==14 and sum(kind=='city_gate')==4
+    assert 'runway' in {r['name'] for r in data['roads']}
+    def clearance(px,pz):
+        dx,dz = px-cx,pz-cz
+        gap = np.hypot(np.maximum(abs(dx*co-dz*si)-width/2,0),np.maximum(abs(dx*si+dz*co)-depth/2,0))
+        return np.where(kind=='cricket_ground',np.hypot(dx,dz)-87,gap)
+    for name,_,_,_,px,pz in data['places']:
+        assert clearance(px,pz).min()>4 and np.hypot(props[:,1]-px,props[:,3]-pz).min()>4,name
+    for px,pz,_,r in data['rounds']:
+        assert clearance(px,pz).min()>r,(px,pz)
+    for road in data['roads']:
+        name = road['name']
+        p = np.array(road['line']).reshape(-1,5)
+        if name in ('north_south','west_east'):
+            assert np.any((p[:,:3]==[40,0,-20]).all(1))
+            axis = 0 if name=='north_south' else 2
+            join = abs(p[:,2-axis])<=154
+            assert np.all(p[join,axis]==(40 if axis==0 else -20)) and not p[join,1].any()
+        # Sample the width of the deck to catch raised plot edges.
+        tx,tz = np.gradient(p[:,[0,2]],axis=0).T
+        off = np.linspace(-.5,.5,7)[:,None]*road['wide']/np.hypot(tx,tz)
+        exposed = ground(p[:,0]+off*tz,p[:,2]-off*tx)-p[:,1]
+        exposed[:,road['skip']] = 0
+        assert exposed.max()<=.01,name
+        # At 0.5 m spacing, a 0.25 m margin covers the entire segment.
+        run = np.r_[0.,np.linalg.norm(np.diff(p[:,[0,2]],axis=0),axis=1).cumsum()]
+        at = np.linspace(0,run[-1],int(np.ceil(run[-1]*2))+1)
+        gap = np.full(len(kind),np.inf)
+        for part in np.array_split(at,1+len(at)//256):
+            px,pz = [np.interp(part,run,p[:,i])[:,None] for i in (0,2)]
+            gap = np.minimum(gap,clearance(px,pz).min(0))
+        # Only the approach through the arch can enter a gate footprint.
+        gate = {'fort_road':'fort_gate','north_south':'city_gate','west_east':'city_gate'}.get(name,'')
+        blocked = (gap<road['wide']/2+.25)&(kind!=gate)
+        assert not blocked.any(),(name,kind[blocked])
+    print('Landmarks, start joins, road clearance and arrivals passed')
+
+
 inspect()
 routes()
+check_export()
 
 def photo():
     rgb = subprocess.run(['ffmpeg','-v','error','-i','concept/map/island_map.webp','-pix_fmt','rgb24',
@@ -145,7 +222,7 @@ def photo():
 reference = photo()
 # Invert the picture-to-world transform, including the off-centre start block.
 j, i = np.mgrid[:1536,:1024]
-X, Z = (i-491)*3+40, (j-684.5)*3-20
+X, Z = world(np.stack([i,j],-1)).transpose(2,0,1)
 elevation = ground(X, Z)
 wet = water[np.rint((Z-z0)/step).astype(int).clip(0,h-1), np.rint((X-x0)/step).astype(int).clip(0,w-1)]
 def light(grid, spacing):
@@ -153,7 +230,7 @@ def light(grid, spacing):
     return np.clip(.28+(.73+.84*dx+.89*dz)/np.sqrt(1+1.8*(dx**2+dz**2)), .36, 1.34)
 
 tone = np.clip(elevation/130,0,1)[...,None]
-rgb = ((1-tone)*[146,168,100]+tone*[217,203,177])*light(elevation,3)[...,None]
+rgb = ((1-tone)*[146,168,100]+tone*[217,203,177])*light(elevation,METRES_PER_PIXEL)[...,None]
 rgb[np.floor(elevation/10)!=np.floor(np.roll(elevation,1,0)/10)] *= .8
 rgb[elevation <= wet] = [35,98,150]
 save('shade', np.hstack((rgb, reference)))
@@ -162,8 +239,9 @@ def view(name, px, pz, span, exaggeration):
     """Orthographic view from the south. Keep the nearest row for each
     projected pixel, then depth-test the plain building sides and roofs."""
     cols, rows = 1280, 760
+    span *= METRES_PER_PIXEL/3
     scale = cols/span
-    left, mid = (px-491)*3+40-span/2, (pz-684.5)*3-20
+    left, mid = world((px,pz))-[span/2,0]
     X = left+np.arange(cols)/scale
     Z = mid+(np.arange(-rows,rows*2)-rows*.58)/(.59*scale)
     ground_y = ground(X[None,:], Z[:,None])
@@ -266,5 +344,5 @@ for args in [('north',493,165,2180,1.45), ('fort',507,130,1050,1.2), ('lake',697
              ('city',735,666,984,1.4), ('airport',492,985,1500,1.65),
              ('industry',766,945,910,2), ('islands',636,1335,1990,2),
              ('beach',930,657,1020,2), ('ravine',634,173,635,1),
-             ('round',831,667,210,1), ('garden',467,758,246,1), ('domes',492,590,370,1)]:
+             ('round',831,667,210,1), ('garden',467,786,246,1), ('domes',492,590,370,1)]:
     view(*args)
