@@ -97,7 +97,10 @@ static func create(hero: String, street := false) -> Node3D:
 	var suffix := "Street" if street and PEOPLE.has(model) and ResourceLoader.exists(path + "Street.glb") else ""
 	var node := (load(path + suffix + ".glb") as PackedScene).instantiate() as Node3D
 	var mesh := node.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	mesh.get_node(mesh.skeleton).set_meta("body_size",size_of(hero))
+	var skeleton := mesh.get_node(mesh.skeleton)
+	skeleton.set_meta("body_size",size_of(hero))
+	if mesh.find_blend_shape_by_name("TrainTuck") >= 0:
+		skeleton.set_meta("seat_train", true)
 	var paint := load(path + ".tres") as StandardMaterial3D
 	if COLOURS.has(hero):
 		paint = paint.duplicate() as StandardMaterial3D
@@ -124,7 +127,7 @@ static func create(hero: String, street := false) -> Node3D:
 	return node
 
 
-## Each seated fold is a correction to the clothing only. Shared clips keep driving the joints.
+## Pose corrections shape the cloth and train while shared clips drive the joints.
 static func _fold_clothing(clip: StringName, mesh: MeshInstance3D) -> void:
 	if clip == &"bike_cheer":
 		clip = &"drive_bike"

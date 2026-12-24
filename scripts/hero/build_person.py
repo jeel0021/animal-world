@@ -636,3 +636,5 @@ if __name__ == '__main__':
                 build(n)
                 build(n,True)
             fit(n)
+            if n == 'Peacock':
+                fit(n,street=True)
