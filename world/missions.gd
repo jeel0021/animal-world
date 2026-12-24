@@ -31,7 +31,7 @@ var _used := false
 var _blocked := ""
 var _travel := 0
 var _pins: Array[MeshInstance3D] = []
-var _parcel: MeshInstance3D
+var _props := preload("res://world/mission_props.gd").new()
 var _starts: Array = []
 
 
@@ -63,10 +63,6 @@ func build(world: Node3D) -> void:
 		pin.hide()
 		game.add_child(pin)
 		_pins.append(pin)
-	_parcel = preload("res://scripts/things.gd").node("VegCrate")
-	_parcel.visibility_range_end = 80
-	_parcel.hide()
-	game.add_child(_parcel)
 	refresh()
 
 
@@ -145,6 +141,7 @@ func _next() -> void:
 	_used = false
 	_ready_before = game.player.special.ready()
 	_mark(step.points[0])
+	_props.enter_step(game.player, active, step, _cargo)
 
 
 func _finish() -> void:
@@ -177,18 +174,19 @@ func _finish() -> void:
 
 
 func _mark(at: Vector3) -> void:
+	var previous: Vector3 = active.start if index == 1 and point == 0 else goal
 	goal = at
 	_pins[0].position = at + Vector3.UP * 2
 	_pins[0].show()
-	_parcel.visible = step.kind == "collect" or (step.kind == "gift" and step.need != "Roar")
-	_parcel.position = at
+	if step.kind != "follow":
+		_props.mark(game, active, index - 1, at, previous)
 
 
 func _release() -> void:
 	if _actor != null:
 		game.crowd.release_contact(_actor)
 		_actor = null
-	_parcel.hide()
+	_props.hide_marker()
 
 
 func end(reason := "") -> void:
@@ -199,6 +197,7 @@ func end(reason := "") -> void:
 	if not reason.is_empty():
 		game.commands.say(reason)
 	_release()
+	_props.clear()
 	_ride = null
 	_cargo = false
 	active = {}
@@ -290,6 +289,7 @@ func tick(delta: float) -> void:
 				return
 			if not reached:
 				return
+			_props.drop()
 			_cargo = false
 		"race", "collect":
 			if step.need == "stunt":
@@ -309,6 +309,8 @@ func tick(delta: float) -> void:
 				return
 			if not reached:
 				return
+			if step.kind == "collect":
+				_props.pickup(player)
 			point += 1
 			if point < step.points.size():
 				_mark(step.points[point])
