@@ -214,6 +214,7 @@ func _publish() -> void:
 		world.missions.dirty = false
 	var state := {
 		"mission": world.missions.state(), "shop": world.crowd.shops.action(world),
+		"police": world.police.level,
 		"screen": screen, "driving": driving,
 		"foe": not driving and world.foe_near(), "grit": snappedf(maxf(0.0, p.reactions.grit) / p.reactions.tough, 0.05),
 		"place": _place(p.global_position), "at": [roundi(p.global_position.x), roundi(p.global_position.y), roundi(p.global_position.z)], "rival": world.rival(),

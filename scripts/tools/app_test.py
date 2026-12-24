@@ -306,6 +306,12 @@ def soak():
     check("memory stays level", used[-1]["TOTAL PSS"] < used[4]["TOTAL PSS"] * 1.1, str(used))
 
 parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, police=police, soak=soak)
+for _ in range(60):   # right after a start the device tool may still see an old screen
+    if '"Change view"' in run(DEVICE, "snapshot").stdout:
+        break
+    time.sleep(1)
+else:
+    sys.exit("STOP: the play buttons never showed, nothing was tested")
 for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
     print("--", part)
     parts[part]()

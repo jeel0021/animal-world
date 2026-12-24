@@ -244,6 +244,11 @@
   "passed": true,
   "note": "background 0.01%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
+ "HighwayBits": {
+  "mark": "691a72d3070afb03",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "HillLodge": {
   "mark": "badafea128d691ab",
   "passed": true,
@@ -323,6 +328,11 @@
   "mark": "673b04a3825d2d27",
   "passed": true,
   "note": "background 0.00%, pulled 3.3%, leaning 0.1%, inwards 0.2%, open edge 7.39 m"
+ },
+ "MissionProps": {
+  "mark": "b6efb0098140bad4",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 10%"
  },
  "Motorcycle": {
   "mark": "18d949fff445c9a4",

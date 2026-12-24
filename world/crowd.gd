@@ -205,8 +205,12 @@ func build(game: Node3D) -> void:
 		pool.append(body)
 		_awake(body, false)
 	for body: CharacterBody3D in game.people + game.bystanders + pool + [game.patrol.officer]:
-		var mesh: Mesh = body.char_instance.find_children("*", "MeshInstance3D", true, false)[0].mesh
-		_cost[body] = mesh.surface_get_array_index_len(0) / 3
+		register_cost(body)
+
+
+func register_cost(body: CharacterBody3D) -> void:
+	var mesh: Mesh = body.char_instance.find_children("*", "MeshInstance3D", true, false)[0].mesh
+	_cost[body] = mesh.surface_get_array_index_len(0) / 3
 
 
 func _dry(p: Vector3) -> bool:
@@ -287,8 +291,8 @@ func tick(game: Node3D) -> void:
 			left -= 1
 			triangles -= _cost[body]
 	# Reserve room for the block, practice and the patrol first.
-	if game.patrol != null:
-		var cop: CharacterBody3D = game.patrol.officer
+	for unit in game.police.units():
+		var cop: CharacterBody3D = unit.officer
 		var near: bool = left > 0 and triangles >= _cost[cop] and cop.global_position.distance_to(at) < game.PEOPLE_SEEN
 		if cop.visible != near:
 			_awake(cop, near)

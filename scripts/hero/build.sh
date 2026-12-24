@@ -3,7 +3,7 @@
 # --motion also rebakes the shared clip library for that body size.
 set -e
 cd "$(dirname "$0")/../.."; export PYTHONDONTWRITEBYTECODE=1
-sh scripts/tools/disk_check.sh
+sh scripts/tools/mac_check.sh
 run() { log="tmp/$1.log"; shift; "$@" >"$log" 2>&1 || { tail -15 "$log"; exit 1; }; grep -E "^(BUILT|SAVED|MOTION|CLIP)" "$log" || true; }
 run "$1-build" blender -b --factory-startup --python-exit-code 1 -P scripts/hero/build_hero.py -- "$1"
 if [ "$3" = "--motion" ]; then
