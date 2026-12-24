@@ -119,11 +119,11 @@ def outline(mask):
                                        for axis in (0,1) for k in (-1,1)])
 
 
-def distance(a,b,scale):
-    def points(m):
+def distance(a,b,scale,other=None):
+    def points(m,scale):
         y,x = np.where(m)
-        return list(zip(x/scale[0],y/scale[1],np.zeros(len(x))))
-    p,q = points(a),points(b)
+        return list(zip((x-419.5)/scale[0],(y-209.5)/scale[1],np.zeros(len(x))))
+    p,q = points(a,scale),points(b,scale if other is None else other)
     tree = KDTree(len(p))
     for i,v in enumerate(p):
         tree.insert(v,i)
@@ -133,6 +133,7 @@ def distance(a,b,scale):
 
 def overlay(tri):
     diffs = {}
+    outlines = {}
     panels = []
     for key,(l,t,r,b),direction in zip('RLFBT',bounds,[(1,0,0),(-1,0,0),(0,-1,0),(0,1,0),(0,0,1)]):
         size = (length,height) if key in 'RL' else (length,width) if key=='T' else (width,height)
@@ -144,7 +145,7 @@ def overlay(tri):
         x,y = 420-(l+r)//2,210-(t+b)//2
         # Include mirrors outside the body box, stopping at sheet dividers.
         left,right = (4,764) if l<768 else (772,1532)
-        top,bottom = (3,340) if key in 'RL' else (688,1021) if key=='T' else (346,681)
+        top,bottom = (3,337) if key in 'RL' else (688,1021) if key=='T' else (346,678)
         if kind=='tanker':
             top,bottom = (3,327) if key in 'RL' else (696,1021) if key=='T' else (334,689)
         left,right = max(left,-x),min(right,840-x)
@@ -154,16 +155,23 @@ def overlay(tri):
         # Suppress isolated speckles.
         ref &= sum(np.roll(ref.astype(int),s,a) for a in (0,1) for s in (-1,1))>=2
         a,b = outline(ref),outline(sil)
+        outlines[key] = a,scale
         gap,point = max(distance(a,b,scale),distance(b,a,scale))
         diffs[key] = round(gap,2)
-        x0,y0 = np.round(np.array(point[:2])*scale).astype(int)
+        x0,y0 = np.round(np.array(point[:2])*scale+[419.5,209.5]).astype(int)
         yy,xx = np.ogrid[:420,:840]
         panel[abs(np.hypot(xx-x0,yy-y0)-8)<1] = [1,.15,.3]
         panel[a] = [1,.72,0]
         panel[b] = [0,1,1]
         panels.append(panel)
     write('overlay',np.vstack(panels))
-    return diffs
+    lower = {}
+    for first,second in ('RL','FB'):
+        a,s = outlines[first]
+        b,t = outlines[second]
+        b = b[:,::-1]
+        lower[first+second] = round(max(distance(a,b,s,t),distance(b,a,t,s))[0]/2,2)
+    return diffs,lower
 
 
 def inspect():
@@ -171,10 +179,12 @@ def inspect():
     xyz = tri[:,:,:3].reshape(-1,3)
     center = [0,0,height/2]
     data = dict(near=len(tri),far=len(low),dimensions=np.ptp(xyz.astype(float),0).round(4).tolist(),
-                cm=overlay(tri),wheels={})
+                wheels={})
+    data["cm"],data["lower"] = overlay(tri)
     if '--overlay' in sys.argv:
         record = json.loads((out/'measure.json').read_text())
         record['cm'] = data['cm']
+        record['lower'] = data['lower']
         (out/'measure.json').write_text(json.dumps(record,indent=2))
         print('OUTLINE',name,data['cm'])
         return
@@ -195,6 +205,7 @@ def inspect():
         vertices = np.array([v.co for v in ob.data.vertices],dtype=float)
         radius = np.linalg.norm(vertices[:,1:],axis=1)
         rings = [radius[np.isclose(vertices[:,0],x,atol=1e-6)] for x in np.unique(vertices[:,0])]
+        assert len(rings)==6 and min(map(len,rings))>=14
         error = max(np.ptp(r)/r.mean() for r in rings)
         assert error<.01 and abs(hub[2]-radius.max())<1e-5 and abs((vertices[:,2]+hub[2]).min())<1e-5
         data['wheels'][ob.name.split('_Wheel_')[1]] = [*hub.round(5),round(error*100,6)]
