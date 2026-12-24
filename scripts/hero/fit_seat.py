@@ -31,6 +31,7 @@ def fit(name):
         bpy.context.scene.frame_set(1)
         transforms = [rig.pose.bones[n].matrix @ rig.data.bones[n].matrix_local.inverted() for n in groups]
         key = body.shape_key_add(name=action.name,from_mix=False)
+        key.value = 0.0
         for vertex in body.data.vertices:
             owner = groups[max(vertex.groups,key=lambda g:g.weight).group]
             if not owner.startswith(('Hips','UpperLeg','Coat')): continue
