@@ -253,6 +253,38 @@ def flight():
     tap("Phone"); tap("Start"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
     expect("back on foot", hero="Tiger", screen="play")
 
+def climb():
+    """Run the first line of the parkour course: over the box, over the wall, on to the beam."""
+    on_foot()
+    if visit("climb"):
+        before = state()["at"]
+        seen = during("tap", *stick, *free, "--hold-ms", "6000")
+        check("climbs over the box", max(q["at"][1] for q in seen) > before[1] + .7, str([q["at"] for q in seen]))
+        check("climbing clip", bool(clips(seen) & {"vault", "climb_low", "climb_up"}), str(clips(seen)))
+        check("gets past the wall", min(q["at"][2] for q in seen) < 3.5, str(seen[-1]["at"]))
+        shot("climb"); let_go("climb controls released")
+
+def loads():
+    """Finish and cancel jobs with something in the hand, again and again. This once closed the game."""
+    on_foot()
+    tap("Phone"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
+    first = pid()
+    if not visit("jobs"):
+        return
+    try:
+        for turn in range(12):
+            visit("start_neighbourhood_relay")
+            if not mission_step("race", "Run the relay on foot"):
+                break
+            if turn % 2:
+                visit("goal")
+            tap("Phone"); tap("Missions"); tap("End mission"); tap("Close")
+            expect("flag is gone", screen="play", held=False, mission=None)
+        time.sleep(2)
+    finally:
+        visit("restore")
+    check("same process after every job", first and pid() == first, f"{first} {pid()}")
+
 def outfits():
     for name, cloth, look in (("Tiger", "Kurta", "TigerKurta"), ("Tigress", "Zip jacket", "TigressJacket")):   # new clothes load, walk, ride and stay
         tap("Phone"); tap("Hero"); tap(name); tap(cloth); time.sleep(.6); shot(f"pick_{look}"); tap(f"Play as {name}")
@@ -506,7 +538,7 @@ def soak():
             return
     check("memory stays level", used[-1]["TOTAL PSS"] < used[4]["TOTAL PSS"] * 1.1, str(used))
 
-parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, flight=flight, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
+parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, flight=flight, climb=climb, loads=loads, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
 for _ in range(60):   # right after a start the device tool may still see an old screen
     if '"Change view"' in run(DEVICE, "snapshot").stdout:
         break
@@ -515,7 +547,7 @@ else:
     sys.exit("STOP: the play buttons never showed, nothing was tested")
 for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
     print("--", part)
-    if part not in ("missions", "shops", "signals"):
+    if part not in ("missions", "shops", "signals", "climb", "loads"):
         parts[part]()
         continue
     def expired(*_):

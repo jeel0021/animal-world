@@ -51,6 +51,9 @@ func visit(world: Node, request: String) -> void:
 		await _counter(world, stop.trim_prefix("shop_"))
 	elif stop == "light":
 		await _approach(world)
+	elif stop == "climb":
+		# Start of the parkour course, facing the vault box.
+		await world._teleport_actor(Vector3(-14, 0.1, 11), 0.0, true)
 	ticket = request
 
 
