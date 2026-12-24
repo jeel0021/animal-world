@@ -311,7 +311,7 @@ def menus():
     drawn = re.search(r"Output Layer \S+\(com.multicodegenius.junglecity\S*MainActivity#\d+\).*?visibleNonTransparentRegion[^\n]*\n\s*\[\s*(-?\d+),\s*(-?\d+),\s*(\d+),\s*(\d+)", layers, re.S)
     size = sorted(map(int, re.search(r"(\d+)x(\d+)", run(*ADB, "shell", "wm", "size").stdout).groups()))
     check("no button is cut off after a quality change", drawn and sorted(map(int, drawn.groups()[2:])) == size and drawn[1] == drawn[2] == "0", drawn and str(drawn.groups()) or "not found")
-    tap("Phone")
+    tap("Phone"); expect("phone opens on High", screen="phone")
     tap("Night"); expect("night", weather="night")
     tap("Hero"); expect("hero picker", screen="creator"); tap("Tigress"); time.sleep(.6); shot("picker")
     tap("Play as Tigress"); expect("hero Tigress", hero="Tigress", screen="play"); shot("night")

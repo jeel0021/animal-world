@@ -13,6 +13,8 @@ We test the real app on the Android emulator, by touch. Do not open Godot or run
 7. Before giving out an APK, run the `soak` part too. It plays everything over and over in one run of the game and stops at the first restart.
 8. Try the new thing yourself by touch, and add a step for it to `app_test.py`.
 
+After changing anything that is removed during play (jobs, cars, people, map tiles, held things), run `sh scripts/world/check_lifetimes.sh`. A phone build closes when a removed thing is still used.
+
 For heroes and clips, also run the Blender checks in [hero](hero.md).
 
 ## Reading the game

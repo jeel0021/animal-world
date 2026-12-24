@@ -447,7 +447,7 @@ func _forget_vehicle(car: CharacterBody3D) -> void:
 		cancel_cab()
 	vehicles.erase(car)
 	crowd.shops.service.vehicle_leaving(car)
-	preload("res://scripts/road_users.gd").changed()
+	preload("res://scripts/road_users.gd").renew()
 
 
 func _nearby_ride() -> CharacterBody3D:

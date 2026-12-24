@@ -385,8 +385,8 @@ func _toss(thing: String, at: Vector3, mass: float) -> void:
 	body.add_child(shape)
 	body.position = Vector3(at.x, Roads.foot(at.x, at.z) + 0.03, at.z)
 	body.add_to_group("grounded")
-	body.tree_entered.connect(func(): Users.changed())
-	body.tree_exited.connect(func(): Users.changed())
+	body.tree_entered.connect(Users.renew)
+	body.tree_exited.connect(Users.renew)
 	body.set_meta("patch", Vector2(bounds.size.x, bounds.size.z) * 1.4)
 	add_child(body)
 

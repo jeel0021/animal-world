@@ -11,7 +11,7 @@ var _members: Array[Node] = []
 var _cars := 0
 
 
-static func changed() -> void:
+static func renew() -> void:
 	revision += 1
 
 
