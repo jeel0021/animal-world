@@ -134,3 +134,11 @@ Read in travel order. The reference exaggerates vertical scale and landmark size
 | Southern islands west | Paler beach, coconut canopy, grassy inland slopes | Sparse village |
 | Southern islands east | Palm clusters, smaller rocky rim, shallow water around islets | Smaller houses in the long view |
 | Lighthouse | Lower crowns, exposed cool rock, foaming outer ledges | The lighthouse occupies less of the headland |
+
+## Roadside controls and signs
+
+Each arm of a public junction has a control on the incoming driver's left. Small farm lanes use stop signs, roundabouts use give-way signs and the other approaches use lights. The generator emits a normal traffic light at each future SignalArm foot. Replace that light when the long arm is installed.
+
+In `island.json`, `boards` contains [kind, X, Y, Z, yaw, rows] with an optional seventh value for gantry span in metres. The front faces local +Z. Each destination row is [place, arrow, whole km]. One signed kilometre represents 100 m along the road graph. Directions use the outgoing arm at the junction. Speed limits store the number in the first column. Place names use the public approach to the arrival. A gantry requires room for both supports at nearly the same height. Bridge decks and the hand-built square are excluded. The board data awaits the HighwayBits meshes. No school is marked on this island.
+
+Run `scripts/world/road_check.py` to measure the gaps between actual lamp posts and roadside objects by projecting them onto the road centre lines. The test covers public road runs including bridges, excluding junction interiors, the hand-built block and airfield decks. It checks the control type, position and facing on each approach.
