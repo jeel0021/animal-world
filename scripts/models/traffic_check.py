@@ -99,13 +99,24 @@ def camera(direction):
 
 
 def outline(mask):
-    # Keep both extremes of each occupied row and column, excluding internal paint.
-    edge = np.zeros_like(mask)
-    for a,e in ((mask,edge),(mask.T,edge.T)):
-        rows = np.flatnonzero(a.any(axis=1))
-        e[rows,a[rows].argmax(1)] = True
-        e[rows,a.shape[1]-1-a[rows,::-1].argmax(1)] = True
-    return edge
+    # Flood the connected studio background one horizontal run at a time.
+    # Interior paint, windows and highlights are not silhouette edges.
+    runs = [np.flatnonzero(np.diff(row,prepend=False,append=False)).reshape(-1,2)
+            for row in ~mask]
+    outside = np.zeros_like(mask)
+    pending = [(0,0,mask.shape[1])]
+    while pending:
+        y,left,right = pending.pop()
+        if outside[y,left]:
+            continue
+        outside[y,left:right] = True
+        for row in (y-1,y+1):
+            if 0<=row<len(runs):
+                for l,r in runs[row]:
+                    if l<right and left<r and not outside[row,l]:
+                        pending.append((row,l,r))
+    return mask & np.logical_or.reduce([np.roll(outside,k,axis)
+                                       for axis in (0,1) for k in (-1,1)])
 
 
 def distance(a,b,scale):
@@ -117,7 +128,7 @@ def distance(a,b,scale):
     for i,v in enumerate(p):
         tree.insert(v,i)
     tree.balance()
-    return max(tree.find(v)[2] for v in q)*100
+    return max((tree.find(v)[2]*100,v) for v in q)
 
 
 def overlay(tri):
@@ -143,7 +154,11 @@ def overlay(tri):
         # Suppress isolated speckles.
         ref &= sum(np.roll(ref.astype(int),s,a) for a in (0,1) for s in (-1,1))>=2
         a,b = outline(ref),outline(sil)
-        diffs[key] = round(max(distance(a,b,scale),distance(b,a,scale)),2)
+        gap,point = max(distance(a,b,scale),distance(b,a,scale))
+        diffs[key] = round(gap,2)
+        x0,y0 = np.round(np.array(point[:2])*scale).astype(int)
+        yy,xx = np.ogrid[:420,:840]
+        panel[abs(np.hypot(xx-x0,yy-y0)-8)<1] = [1,.15,.3]
         panel[a] = [1,.72,0]
         panel[b] = [0,1,1]
         panels.append(panel)
@@ -157,6 +172,12 @@ def inspect():
     center = [0,0,height/2]
     data = dict(near=len(tri),far=len(low),dimensions=np.ptp(xyz.astype(float),0).round(4).tolist(),
                 cm=overlay(tri),wheels={})
+    if '--overlay' in sys.argv:
+        record = json.loads((out/'measure.json').read_text())
+        record['cm'] = data['cm']
+        (out/'measure.json').write_text(json.dumps(record,indent=2))
+        print('OUTLINE',name,data['cm'])
+        return
     corners = []
     for direction in [(1,-1,.52),(-1,-1,.52),(-1,1,.52),(1,1,.52),(0,0,1),(0,0,-1)]:
         axes = camera(direction)
