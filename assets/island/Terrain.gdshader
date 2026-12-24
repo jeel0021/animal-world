@@ -53,11 +53,29 @@ vec3 coat(int kind, vec2 uv, vec2 dx, vec2 dy, float near) {
 	return mix(mean[kind], sheet_coat(kind, uv * k, dx * k, dy * k), near);
 }
 
+// Surface IDs follow SURFACES in scripts/world/island.py.
+float green_cover(int kind) {
+	return (kind == 0 || kind == 2 || kind == 5 || (kind >= 13 && kind <= 15)) ? 1.0 : 0.0;
+}
+
+float stone_cover(int kind) {
+	return (kind == 4 || kind == 6 || (kind >= 9 && kind <= 11)) ? 1.0 : 0.0;
+}
+
+float relief(vec3 color, int kind) {
+	vec3 luma = vec3(0.2126, 0.7152, 0.0722);
+	float average = dot(mean[kind], luma);
+	return clamp(dot(color, luma) / max(average, 0.02) - 1.0, -0.65, 0.65);
+}
+
 void fragment() {
 	vec2 g = (place.xz - frame.xy) / frame.z;
-	g += vec2(sin(place.z * 0.9) + sin(place.x * 0.37 + place.z * 0.21), sin(place.x * 0.8) + sin(place.z * 0.33 - place.x * 0.27)) * 0.07;
+	// Warp the sample grid in world space so the border crosses tile seams continuously.
+	vec2 ground = place.xz;
+	g += 0.26 * sin(vec2(dot(ground, vec2(0.13, 0.19)), dot(ground, vec2(0.17, -0.11))));
+	g += 0.12 * sin(vec2(dot(ground, vec2(0.81, -0.64)), dot(ground, vec2(0.67, 0.88))));
 	vec2 c = floor(g);
-	vec2 f = smoothstep(0.2, 0.8, g - c);
+	vec2 f = smoothstep(0.06, 0.94, g - c);
 	float near = (1.0 - frame.w) * clamp(1.6 - length(VERTEX) / 170.0, 0.0, 1.0);
 	vec3 side = abs(facing);
 	vec3 dx = dFdx(place), dy = dFdy(place);
@@ -76,11 +94,23 @@ void fragment() {
 		if (b == a) { w.x += w.y; w.y = 0.0; }
 		if (d == a) { w.x += w.z; w.z = 0.0; } else if (d == b) { w.y += w.z; w.z = 0.0; }
 		if (e == a) { w.x += w.w; w.w = 0.0; } else if (e == b) { w.y += w.w; w.w = 0.0; } else if (e == d) { w.z += w.w; w.w = 0.0; }
-		col = vec3(0.0);
-		if (w.x > 0.02) col += w.x * coat(a, uv, ux, uy, near);
-		if (w.y > 0.02) col += w.y * coat(b, uv, ux, uy, near);
-		if (w.z > 0.02) col += w.z * coat(d, uv, ux, uy, near);
-		if (w.w > 0.02) col += w.w * coat(e, uv, ux, uy, near);
+		vec3 ca = w.x > 0.0 ? coat(a, uv, ux, uy, near) : mean[a];
+		vec3 cb = w.y > 0.0 ? coat(b, uv, ux, uy, near) : mean[b];
+		vec3 cd = w.z > 0.0 ? coat(d, uv, ux, uy, near) : mean[d];
+		vec3 ce = w.w > 0.0 ? coat(e, uv, ux, uy, near) : mean[e];
+
+		// Relative brightness lets raised detail win locally without favoring a lighter material.
+		vec4 detail = vec4(relief(ca, a), relief(cb, b), relief(cd, d), relief(ce, e));
+		w *= 0.65 + w + 0.85 * detail;
+		w /= dot(w, vec4(1.0));
+		col = w.x * ca + w.y * cb + w.z * cd + w.w * ce;
+
+		float greens = dot(w, vec4(green_cover(a), green_cover(b), green_cover(d), green_cover(e)));
+		float stones = dot(w, vec4(stone_cover(a), stone_cover(b), stone_cover(d), stone_cover(e)));
+		float worn = 0.65 * smoothstep(0.23, 0.49, min(greens, stones));
+		if (worn > 0.0) {
+			col = mix(col, coat(7, uv, ux, uy, near), worn);
+		}
 	}
 	float patch_ = 0.5 + 0.25 * sin(place.x * 0.043 + sin(place.z * 0.031) * 2.0) * sin(place.z * 0.037) + 0.25 * sin(place.x * 0.0093 + 1.3 * sin(place.z * 0.0071)) * sin(place.z * 0.0117 + place.x * 0.004);
 	col *= mix(vec3(0.94, 0.80, 0.74), vec3(1.02, 1.0, 1.0), patch_);
