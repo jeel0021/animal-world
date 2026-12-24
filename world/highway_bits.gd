@@ -215,6 +215,8 @@ func place(island: Node3D, body: StaticBody3D, tile: Vector2i) -> void:
 func _draw_cell(island: Node3D, body: Variant, cell: Vector3, boards: Array) -> bool:
 	if not is_instance_valid(body) or body.is_queued_for_deletion():
 		return true
+	if island.loading_mesh():
+		return false
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for item: Array in boards:

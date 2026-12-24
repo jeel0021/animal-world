@@ -23,8 +23,8 @@ def fit(name):
         dst.actions = clips
     rig.animation_data_create()
     groups = [g.name for g in body.vertex_groups]
-    body.shape_key_clear()
-    body.shape_key_add(name='Basis')
+    if not body.data.shape_keys:
+        body.shape_key_add(name='Basis')
     for action in dst.actions:
         rig.animation_data.action = action
         rig.animation_data.action_slot = action.slots[0]
