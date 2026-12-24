@@ -125,6 +125,7 @@ expect("back to start", screen="play"); shot("start")
 stick = spot("Move", .4)   # two fingers from here on: one keeps running, one presses
 
 def move():
+    tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # the part before may end beside a wall
     x, y = spot("Move")
     seen = during("pan", x, y, "0", str(-round(box("Move")["height"] * .4)), "1200")
     check("joystick runs", "run" in {q["clip"] for q in seen}); let_go("joystick lets go")
@@ -242,7 +243,8 @@ def flight():
     start = state()["at"]
     tap("Fly")
     wait_for("airborne", lambda q: q["at"][1] > start[1] + 1 and q["clip"].startswith("fly_"))
-    during("tap", *stick, *spot("Jump"), *free, "--hold-ms", "8500")
+    during("tap", *stick, *spot("Climb"), *free, "--hold-ms", "8500")
+    air = state()["fly"]; check("height, speed and wing strength shown", air["height"] > 30 and air["speed"] > 20 and air["strength"] < 1, str(air))
     check("held jump climbs", state()["at"][1] > start[1] + 38, str(state()["at"]))
     let_go("climb releases"); shot("flight_climb")
     yaw = state()["yaw"]

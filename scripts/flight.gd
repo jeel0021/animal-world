@@ -15,7 +15,7 @@ var strength := 1.0
 var _time := 0.0
 var _beat := 0.0
 var _attack := 0.0
-var _folded := false
+var folded := false
 var _tired := false
 var _takeoff := false
 var _flare := false
@@ -37,13 +37,13 @@ func bind_body(actor: CharacterBody3D) -> void:
 
 
 func unfold() -> void:
-	if _folded:
+	if folded:
 		toggle()
 
 
 func toggle() -> void:
-	if active and not _folded:
-		_folded = true
+	if active and not folded:
+		folded = true
 		_attack = 0.0
 		return
 	if not body.reactions.can_move() or (body.is_on_floor() and strength < 0.05):
@@ -55,7 +55,7 @@ func toggle() -> void:
 	body.reactions.guarding = false
 	body.collision_mask |= AIR
 	active = true
-	_folded = false
+	folded = false
 	_flare = false
 	_tired = strength < 0.05
 	_takeoff = body.is_on_floor()
@@ -100,7 +100,7 @@ func stop() -> void:
 
 
 func swoop() -> void:
-	if not _folded and body.velocity.y < -1.0 and _attack <= 0.0:
+	if not folded and body.velocity.y < -1.0 and _attack <= 0.0:
 		_attack = 0.48
 		body.sound("swing", -8.0)
 
@@ -112,10 +112,10 @@ func _feathers(delta: float) -> void:
 		_finish_landing()
 	if _landing:
 		_open = clampf((21.0 - frame) / 5.0, 0.0, 1.0)
-	elif active and _takeoff and not _folded and _time < 0.0:
+	elif active and _takeoff and not folded and _time < 0.0:
 		_open = clampf((frame - 1.0) / 3.0, 0.0, 1.0)
 	else:
-		_open = move_toward(_open, 1.0 if active and (not _folded or _flare) else 0.0, delta * 4.0)
+		_open = move_toward(_open, 1.0 if active and (not folded or _flare) else 0.0, delta * 4.0)
 	if _wings >= 0:
 		_mesh.set_blend_shape_value(_wings, smoothstep(0.0, 1.0, _open))
 	if _fan >= 0:
@@ -167,7 +167,7 @@ func _fly(dt: float, pitch: float, throttle: float, speed: float, height: float)
 	var lift := GRAVITY * minf(1.0, speed * speed / (STALL * STALL))
 	var stroke := fmod(_time, body.gifts.get("glide", 3.0) + 0.75) < 0.75
 	var needs_lift: bool = climb or rise > 0.3 or speed < STALL or target - speed > 0.6 or body.sprint_held
-	var powered := not _folded and not _tired and dive == 0.0 and (needs_lift or (stroke and absf(bank) < 0.26))
+	var powered := not folded and not _tired and dive == 0.0 and (needs_lift or (stroke and absf(bank) < 0.26))
 	if powered:
 		strength = maxf(0.0, strength - dt / 75.0)
 		_tired = strength <= 0.0
@@ -179,7 +179,7 @@ func _fly(dt: float, pitch: float, throttle: float, speed: float, height: float)
 	var vertical := body.velocity.y + (lift + flap + correction - GRAVITY) * dt
 	if _tired:
 		vertical = maxf(-1.5, vertical)
-	if _folded:
+	if folded:
 		vertical = body.velocity.y - GRAVITY * dt
 		speed = maxf(0.0, speed - 5.0 * dt)
 	var room := LIMIT - height
@@ -206,7 +206,7 @@ func _pose(powered: bool, dt: float) -> void:
 	var clip := "fly_flap" if powered else "fly_glide"
 	if _flare:
 		clip = "fly_land"
-	elif _folded:
+	elif folded:
 		clip = "leap_air"
 	elif _takeoff and _time < 8.0 / 24.0:
 		clip = "fly_takeoff"
@@ -241,7 +241,7 @@ func step(delta: float) -> bool:
 	body.reactions.step(delta)
 	var crouching := _time < 0.0
 	_time += delta
-	if crouching and not _folded:
+	if crouching and not folded:
 		if _time < 0.0:
 			return true
 		body.velocity.y = body.gifts.get("launch", 6.0)

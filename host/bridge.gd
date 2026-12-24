@@ -216,6 +216,13 @@ func _test_view() -> void:
 	world.player.set_physics_process(false)
 
 
+## What a bird in the air has to know: height over the ground, airspeed and how fresh its wings are.
+func _air(p: Node) -> Dictionary:
+	var at: Vector3 = p.global_position
+	return {"height": maxi(0, roundi(at.y - world.Island.height(at.x, at.z))), "speed": roundi(p.velocity.length() * 3.6),
+		"strength": snappedf(p.flight.strength, 0.05), "folded": p.flight.folded}
+
+
 func _publish() -> void:
 	var p: Node = world.player
 	var driving: bool = world.active_vehicle != null
@@ -235,7 +242,7 @@ func _publish() -> void:
 		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.upgrades.heat if driving else 0, "gap": snappedf(v.wheel_gap() * 100.0, 0.1) if driving else 0.0, "miss": snappedf(p.contact.miss * 100.0, 0.1) if driving else 0.0, "backward": driving and v._speed < -0.3,
 		"weather": world.weather_mgr.current_mood, "quality": world.weather_mgr.current_quality,
 		"fps": Engine.get_frames_per_second(), "hero": p.current_char, "loading": world.loading,
-		"clip": p._current_anim, "power": p.gifts.move, "charge": snappedf(p.special.ready(), 0.1), "first": world.cam_rig.first, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),
+		"clip": p._current_anim, "power": p.gifts.move, "charge": snappedf(p.special.ready(), 0.1), "fly": _air(p) if p.flight.active else null, "first": world.cam_rig.first, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),
 		"patrol": [roundi(world.patrol.vehicle.position.x), roundi(world.patrol.vehicle.position.z)] if world.patrol != null else null, "objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
 		"draws": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), "tris": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
 		"pictures": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),  # MB
