@@ -577,6 +577,9 @@ reservations = taken.copy()
 # Repeat compact blocks with a narrow passage between their gables.
 # Use the smaller tiled houses for infill and leave a tree court at intervals.
 courts = []
+# Contiguous tiled bays share a single foundation and collision box.
+for bays in range(2,8):
+    SIZE[f'terrace_{bays}'] = (6*bays,6,8)
 for row, z in enumerate(range(-224, 195, 30)):
     for col, left in enumerate(range(-191+row%2*21, 245, 50)):
         # Paired terraces share a six-metre pedestrian lane. Keep the
@@ -585,6 +588,25 @@ for row, z in enumerate(range(-224, 195, 30)):
         bend = 3.4*math.sin(left/47+row*.7)
         slope_angle = -math.atan(.072*math.cos(left/47+row*.7))
         for yaw, front in ((slope_angle, z+bend-3.5), (math.pi+slope_angle, z+bend+3.5)):
+            if abs(front)>161 or left>154 or left+42<-154:
+                # Work inward from the gables near the curved wall. The
+                # remaining eight metres connect the lanes across rows.
+                for bays in range(7,1,-1):
+                    w = bays*6
+                    for start in range(0,43-w,3):
+                        x = left+start+w/2
+                        door = front-(x-left)*math.tan(slope_angle)
+                        mx,mz = x-3*math.sin(yaw),door-3*math.cos(yaw)
+                        if abs(mx-40)<w/2+16 or abs(mz+20)<18: continue
+                        if math.hypot(abs(mx-ox)+w/2+1,abs(mz-oz)+5)>WALL_RADIUS-12: continue
+                        if not claim(mx,mz,w,6,yaw): continue
+                        put(f'terrace_{bays}',x,door,yaw,force=True)
+                        lane = (abs(gx-x)<w/2+2)&(abs(gz-z-bend+(gx-left)*math.tan(slope_angle))<3)
+                        s[lane] = S['stone']
+                        break
+                    else: continue
+                    break
+                continue
             x = left
             # Shorter east-side rows open a forecourt around the mahal.
             count = 3 if left>62 else 4
@@ -737,7 +759,6 @@ def walls(cx, cz, R, gates, towers, y=None, ruin=False, look='fort_wall', tower=
     """A round wall of short pieces, open at the gates: (x, z, half the opening)."""
     n = round(math.tau*R/12)
     for i in range(n):
-        if look == 'city_wall' and i%4 != 0: continue
         a = (i+.5)*math.tau/n
         if ruin:
             if i in (0,n-1): continue
@@ -758,7 +779,7 @@ for u,v in [(-38,-36),(39,-23),(7,-57),(29,39),(-17,46)]:
 # Short surviving inner ramparts flank the open approach court.
 for u, v, yaw in [(-38,-36,.4),(39,-23,-1.1),(7,-57,0),(29,39,.3),(-17,46,-.3),(8,13,-.25),(-10,-16,.3)]:
     put('fort_ruin',fx+u,fz+v,yaw,force=True)
-cross = [(float(x), float(z)) for q, r_ in zip(laid, ROADS) if r_[0] in ('west_east', 'north_south') for x, z in q[0] if abs(math.hypot(x-ox, z-oz)-WALL_RADIUS) < 6]; walls(ox, oz, WALL_RADIUS, [(x, z, 11) for x, z in cross], 16, look='city_wall', tower='city_wall_tower')
+cross = [(float(x), float(z)) for q, r_ in zip(laid, ROADS) if r_[0] in ('west_east', 'north_south') for x, z in q[0] if abs(math.hypot(x-ox, z-oz)-WALL_RADIUS) < 6]; walls(ox, oz, WALL_RADIUS, [(x, z, 11) for x, z in cross]+[(*W(376,718),14)], 16, look='city_wall', tower='city_wall_tower')
 a, c = np.array(W(638, 436)), np.array(W(737, 452)); n = round(np.linalg.norm(c-a)/24); yaw = math.atan2(-(c-a)[1], (c-a)[0])
 for i in range(n): m = a+(c-a)*(i+.5)/n; put('dam', m[0], m[1], yaw, y=LAKE+2.5-20, force=True)
 
