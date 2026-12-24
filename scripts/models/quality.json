@@ -40,12 +40,12 @@
   "note": "background 0.00%, pulled 3.5%, leaning 0.0%, inwards 0.4%, open edge 0.72 m"
  },
  "BirdMotion_Female": {
-  "mark": "aa4d3d0c971230e3",
+  "mark": "207aeaee105311c0",
   "passed": true,
   "note": "flight contacts and joint limits"
  },
  "BirdMotion_Male": {
-  "mark": "306096f1ddb78b13",
+  "mark": "1e0548cc0e226880",
   "passed": true,
   "note": "flight contacts and joint limits"
  },
