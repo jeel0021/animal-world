@@ -121,6 +121,7 @@ def move():
     check("run and sprint together", "sprint" in {q["clip"] for q in seen}, str({q["clip"] for q in seen})); let_go("both fingers let go")
     seen = during("tap", *stick, *spot("Jump"), "--hold-ms", "1200")
     check("run and jump together", {"run", "jump_start"} <= {q["clip"] for q in seen}, str({q["clip"] for q in seen})); let_go("nothing sticks after jump")
+    tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # out in the open: a policeman in reach would hit back
     seen = during("tap", *spot("Attack"), *free, "--hold-ms", "300")
     check("attack", "punch" in {q["clip"] for q in seen}); expect("attack ends", clip="idle")
     tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)
