@@ -60,7 +60,22 @@ void fragment() {
 	if (!FRONT_FACING) NORMAL = -NORMAL;  // both sides of a piece carry the same light
 	vec2 dx = dFdx(UV), dy = dFdy(UV);
 	float wear = 0.08 * sin(UV.y * 5.1) + 0.055 * sin(UV.y * 13.7 + UV.x);
-	if (UV2.y > 35.5) {
+	if (UV2.y > 40.5) {
+		vec3 stone = coat(9,UV/4.0,dx/4.0,dy/4.0) * vec3(1.28,1.21,1.06);
+		float stripes = step(0.46,fract((UV.x+.25)/.7))*step(abs(UV.x),UV2.x*.5-.24);
+		float crossing = stripes * step(.55,UV.y) * step(UV.y,3.0);
+		float edge = line(length(UV),UV2.x+.42,.09);
+		float mark = UV2.y > 44.5 ? 0.0 : UV2.y > 43.5 ? .7*line(fract(UV.y/.65),0.08,.09) :
+			UV2.y > 42.5 ? crossing : UV2.y < 41.5 ? edge : 0.0;
+		if (UV2.y > 44.5) {
+			float edge_drain = smoothstep(.78, .91, abs(UV.x - 1.0));
+			vec2 slab_uv = UV / vec2(2.8, 3.2);
+			stone = coat(11, slab_uv, dFdx(slab_uv), dFdy(slab_uv)) * vec3(1.80, 1.60, 1.31);
+			stone *= mix(1.0, .64, edge_drain);
+		}
+		ALBEDO = mix(stone,vec3(.94,.89,.79),mark);
+		ROUGHNESS = mix(.91,.42,monsoon_wetness);
+	} else if (UV2.y > 35.5) {
 		vec3 tarmac = coat(8,UV/5.0,dx/5.0,dy/5.0);
 		if (UV2.y > 38.5) {
 			float ring = line(length(UV),UV2.x+.42,.09);

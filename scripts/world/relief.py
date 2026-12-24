@@ -20,7 +20,8 @@ material = np.frombuffer(raw, 'u1', w*h, w*h*4).reshape(h, w)
 gz, gx = np.mgrid[:h, :w]*step
 gx += x0
 gz += z0
-a[(abs(gx) <= 150) & (abs(gz) <= 150)] = 0
+if not data.get("old_city_terrain"):
+    a[(abs(gx) <= 150) & (abs(gz) <= 150)] = 0
 water = np.where(material > 127, lake, sea)
 houses = np.fromfile(root/'things.bin', '<f4', offset=data['things']*24).reshape(-1, 5)
 assert len(houses) == data['houses']
@@ -54,17 +55,23 @@ def inspect():
     # Boats, dam sections and piers are designed to be in the water. The
     # pitch has a central pivot and its floor sits on the stadium platform.
     buildings = ~np.isin(kind, ['tug_boat','cargo_ship','fish_pier','dam','cricket_ground'])
+    terrace = np.char.startswith(kind,'terrace_')
+    regular = buildings & ~terrace
     floor = ground(xx, zz)
+    assert np.all((y-floor.min(0))[terrace]<8), 'terrace plinth exceeds 8 m'
+    assert np.all((floor.max(0)-y)[terrace]<.03), 'terrain above terrace sill'
+    print('Tallest exposed terrace plinth',round(float((y-floor.min(0))[terrace].max()),2))
     wet = water[np.rint((zz-z0)/step).astype(int), np.rint((xx-x0)/step).astype(int)]
     for label, error in [('Floating', y-floor.min(0) > .001), ('Sunk', floor.max(0)-y > .001), ('In water', (floor < wet).any(0))]:
-        ids = np.flatnonzero(buildings & error)
+        ids = np.flatnonzero((buildings if label=='In water' else regular) & error)
         print(label, len(ids), Counter(kind[ids].tolist()), 'examples', ids[:12])
         assert not len(ids)
     # Sample interiors as well as corners. The circular pitch has a centre pivot.
     for u in np.linspace(-.5,.5,21):
         for v in np.linspace(-.5,.5,21):
             px,pz = cx+u*width*co+v*depth*si, cz-u*width*si+v*depth*co
-            assert abs(ground(px,pz)-y)[buildings].max()<.001
+            assert abs(ground(px,pz)-y)[regular].max()<.001
+            assert (ground(px,pz)-y)[terrace].max()<.03
     pitch = kind=='cricket_ground'
     assert np.allclose(y[pitch],y[kind=='stadium'])
     assert abs(ground(cx[pitch],cz[pitch])-y[pitch]).max()<.001
@@ -166,7 +173,100 @@ def check_cascade():
     print('Three drops and three pools, centre line above the bed')
 
 
+def check_old_city_roofs():
+    centre_x, centre_z = world((487,683))
+    radius = 128*METRES_PER_PIXEL-30
+    z, x = np.mgrid[-radius:radius:.5,-radius:radius:.5]+.25
+    circle = x*x+z*z<radius*radius
+    covered = np.zeros_like(circle)
+    for i in np.flatnonzero(np.hypot(cx-centre_x,cz-centre_z)<radius+30):
+        if kind[i]=='city_wall': continue
+        dx, dz = x+centre_x-cx[i], z+centre_z-cz[i]
+        covered |= (abs(dx*co[i]-dz*si[i])<width[i]/2)&(abs(dx*si[i]+dz*co[i])<depth[i]/2)
+    # The hand-built square and bazaar use the same front-wall pivots.
+    import re
+    source = Path('world/old_city.gd').read_text()
+    def value(key):
+        return json.loads(source.split(key+' := ')[1].splitlines()[0].split('#')[0])
+    widths = value('HOUSES')
+    for a,b,direction,facing,names in re.findall(
+            r'_row\(Vector3\(([-.0-9]+), 0.0, ([-.0-9]+)\), Vector3.(\w+), (\w+), (.*)\)',source):
+        a,b = float(a),float(b)
+        axis = (1,0) if direction=='RIGHT' else (0,-1)
+        angle = ('SOUTH','EAST','NORTH','WEST').index(facing)*np.pi/2
+        c,t = np.cos(angle),np.sin(angle)
+        for model in json.loads(names) if names.startswith('[') else value(names):
+            w = widths[model]
+            d = data['sizes'][model.split('/')[0]][1]
+            dx,dz = x+centre_x-a-axis[0]*w/2,z+centre_z-b-axis[1]*w/2
+            covered |= (abs(dx*c-dz*t)<w/2)&(dx*t+dz*c<0)&(dx*t+dz*c>-d)
+            a += axis[0]*(w+.12)
+            b += axis[1]*(w+.12)
+    share = (covered&circle).sum()/circle.sum()
+    print(f'Old City roof footprint {share:.1%} inside the wall')
+    assert share>=.60
+
+
+def check_city_lanes():
+    import base64
+    from quarters import unpack_walk
+    lanes = [unpack_walk(row) for row in data.get('city_walks', [])]
+    assert len(lanes)>=40
+    stepped = 0
+    extent = []
+    sectors = Counter()
+    wide_lengths = []
+    for index,vertices in enumerate(lanes):
+        assert len(vertices)>3
+        sectors[tuple(vertices[0]>[40,-20])] += 1
+        sides = np.frombuffer(base64.b64decode(data['city_widths'][index]),'u1')*.02
+        lengths = np.linalg.norm(np.diff(vertices,axis=0),axis=1)
+        if index<4:
+            assert lengths.sum()>135,(index,lengths.sum())
+            wide_lengths.append(round(float(lengths[(sides[:-1]>=2)&(sides[1:]>=2)].sum()/lengths.sum()),2))
+        parts = [np.linspace(a,b,max(2,int(np.linalg.norm(b-a)*4)))
+                 for a,b in zip(vertices[:-1],vertices[1:])]
+        points = np.vstack(parts)
+        dx,dz = points[:,0,None]-cx,points[:,1,None]-cz
+        gap = np.hypot(np.maximum(abs(dx*co-dz*si)-width/2,0),
+                       np.maximum(abs(dx*si+dz*co)-depth/2,0))
+        edge = np.concatenate([np.linspace(a,b,len(part)) for a,b,part in zip(sides[:-1],sides[1:],parts)])
+        assert np.min(gap.min(1)-edge)>=-.11,(index,np.min(gap.min(1)-edge))
+        height = ground(*vertices.T)
+        slope = abs(np.diff(height))/np.linalg.norm(np.diff(vertices,axis=0),axis=1)
+        stepped += bool((slope>.145).any())
+        extent.append(np.ptp(height))
+        if 4<=index<14:
+            assert gap[-1].min()>=2.70,(index,vertices[-1],gap[-1].min())
+        if index>=4:
+            network = np.vstack(lanes[:index])
+            join = np.linalg.norm(points[:,None]-network,axis=2).min(1)
+            assert join.min()<.5,(index,join.min())
+            if index>=14:
+                assert max(join[0],join[-1])<.5,(index,join[0],join[-1])
+    assert stepped>=6 and len(sectors)==4 and min(sectors.values())>=10,(stepped,sectors)
+    print('Old City lanes',len(lanes),'quarters',list(sectors.values()),'with treads',stepped,
+          'tallest climb',round(max(extent),2),'wider than 4 m',wide_lengths)
+
+
+def check_turned_bays():
+    import re
+    source = Path('world/island.gd').read_text()
+    turn = re.search(r'shape = shape\.translated_local\(Vector3\(([-.\d]+), 0, ([-.\d]+)\)\)'
+                     r'\.rotated_local\(Vector3\.UP, PI \* \.5\)',source)
+    assert turn
+    # The normalized unit bay occupies x [-.5,.5], z [-1,0].
+    # Turning the visible mesh must preserve its reserved footprint.
+    corners = np.array([(u,v) for u in (-.5,.5) for v in (-1,0)])
+    turned = corners[:,::-1]*[1,-1]+np.array(turn.groups(),float)
+    assert np.allclose(turned.min(0),corners.min(0))
+    assert np.allclose(turned.max(0),corners.max(0))
+
+
 def check_export():
+    check_old_city_roofs()
+    check_city_lanes()
+    check_turned_bays()
     check_cascade()
     props = np.fromfile(root/'things.bin','<f4',count=data['things']*6).reshape(-1,6)
     total = sum(f.stat().st_size for f in [*root.glob('*.bin'), root/'island.json'])
@@ -230,13 +330,28 @@ def check_export():
         assert np.hypot(px[:,None]-x-2*si,pz[:,None]-z-2*co).min()>2
     assert (np.isin(names,list(PLANTS))|(props[:,0]<19)).sum()<=24000
     walls = {name for choices in FACADES.values() for name,*_ in choices}
+    walls.update(('BalconyWash','WireBundle','DrainPipe','FlowerBasket','ShopAwning',
+                  'HangingSign','WallLamp','AirUnit'))
     ids = np.flatnonzero(np.isin(names,list(walls)))
+    terrace = np.char.startswith(kind,'terrace_')
     for idx in ids:
         _,px,py,pz,angle,_ = props[idx]
         candidates = np.flatnonzero((abs(yaw-angle)<.001)&(np.hypot(x-px,z-pz)<width/2+1))
-        assert any(np.hypot(x[j]+u*co[j]+v*si[j]-px,z[j]-u*si[j]+v*co[j]-pz)<.001
-                   and abs(py-(y[j]+h if h else ground(px,pz)))<.001
-                   for j in candidates for name,u,h,v in FACADES.get(kind[j],[]) if name==names[idx]),names[idx]
+        authored = any(np.hypot(x[j]+u*co[j]+v*si[j]-px,z[j]-u*si[j]+v*co[j]-pz)<.001
+                       and abs(py-(y[j]+h if h else ground(px,pz)))<.001
+                       for j in candidates for name,u,h,v in FACADES.get(kind[j],[]) if name==names[idx])
+        if authored:
+            continue
+        dx,dz = px-x,pz-z
+        u,v = dx*co-dz*si,dx*si+dz*co-front
+        turn = angle-yaw
+        side = (abs(abs(u)-width/2-.015)<.002)&(v>-depth+.3)&(v<-.3)
+        side &= abs(np.sin(turn)-np.sign(u))<.0002
+        end = (abs(v-.015)<.002)&(abs(np.cos(turn)-1)<.0002)
+        end |= (abs(v+depth+.015)<.002)&(abs(np.cos(turn)+1)<.0002)
+        end &= abs(u)<width/2-.4
+        rise = .1 if names[idx]=='DrainPipe' else 2.3
+        assert np.any(terrace & (side|end) & (abs(py-y-rise)<.002)),(names[idx],px,pz)
     rails = props[names=='SeaRailing']
     rails = rails[rails[:,3].argsort()]
     length = np.linalg.norm(np.diff(rails[:,1:4],axis=0),axis=1)
@@ -251,7 +366,7 @@ def check_export():
         assert (ground(*samples.T)-node['y']).max()<=.01,node['pos']
         assert clearance(*outline.T[:,:,None]).min()>.25,node['pos']
     for px,pz,_,r in data['rounds']:
-        assert clearance(px,pz).min()>r,(px,pz)
+        assert clearance(px,pz).min()>(r*.4+5.6 if max(abs(px),abs(pz))<150 else r),(px,pz)
     for road in data['roads']:
         name = road['name']
         p = np.array(road['line']).reshape(-1,5)

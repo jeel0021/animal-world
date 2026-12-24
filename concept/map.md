@@ -49,7 +49,7 @@ A ring highway joins every region. Two roads cross the middle. Every region has 
 - Buildings, vehicles and trees keep their model sizes. The stadium has 31 stands and a south entrance around an 87 m radius cricket ground. The airport has a 720 × 48 m runway and nine terminal sections.
 - Only the tile you are on and its neighbours load in full. Farther land is one simple low-detail island mesh plus the landmarks.
 - Each region shares one atlas and one kit of buildings and props.
-- Roads, ground height and water edges must match on every shared tile border.
+- Roads, ground height and water edges must match on every shared tile border. Villages, farms, woods and historic districts follow the existing contours with irregular clusters and curved lanes. The tower district can use blocks along curved roads.
 
 ## Regenerating and checking the island
 
@@ -121,7 +121,7 @@ Read in travel order. The reference exaggerates vertical scale and landmark size
 | Jungle reserve | Mixed crowns, open saddles and moss beside the stream | Larger clearings |
 | Port Bandar | Cool concrete, stone quay edge, smaller yard trees | Fewer container rows and a straight quay |
 | Farmland | Gold plots, darker bunds, alternating green crops | Larger plots |
-| Old City | Terraces along stone lanes and a round wall with a temple entrance | Wider gaps in the centre |
+| Old City | Red shared roofs, stone lanes and a stepped well court | Straighter lanes and more regular roofs |
 | Suryanagar | Cooler slabs, greener frontages, stronger lawn colour | Wider tower spacing |
 | Stadium | Radial roof, sloping seats, green centre at distance | Cricket oval with an open gate as designed |
 | Beach island north | Wider pale sand, coconut spine, turquoise surf | Fewer beachfront premises |
@@ -155,7 +155,11 @@ The outer lip of each ring-road parking apron follows the shop pad. Its crown st
 
 The fishing village, beach and reservoir each have a boat, a canoe, a buoy and a jetty aligned to the shoreline. The larger eastern roundabout has a fountain. The farm roads carry village lamps and the runway lights stand outside the aircraft lanes.
 
-The outer Old City lanes have 41 terraced rows. Each shares one foundation and one solid across two to seven six-metre bays. The tiled façades stay in the skyline mesh even at walking distance. The circular wall follows the street to the four gates, leaving the temple forecourt open.
+Old City rooftops cover 60.3% of the circle inside the wall. Shared walls join upright house bays. The bays step independently onto stone plinths, which close against the terrain. Pitched roofs vary in direction, with some flat roofs and four plaster colours. The façades and roofs use the existing 2048² atlas. For a typical 10 × 14 m bay the walls average about 14 texels per metre. The ground atlas adds detail to those walls and textures the plinths and the infill behind the façades. Roofs, walls and plinths merge into 96 m cells.
+
+The Old City uses the same height grid for the square and the outer streets. The practice and stunt area, bazaar and main road entrances stay level. Four longer stone paths cross the quarters, with 38 shorter branches or loops. The main paths have at least four metres of clear width along 75–92% of their length. Shallow treads on 11 paths follow the collision slope so wheels can use the path. Longer branches finish at small paved courts. Lane decoration comes in 136 groups, including 41 attached to plaster walls. The courts have 60 trees and 29 furnishings. Wells and ground-level furniture sit back from the walking width.
+
+The paths join six circular road junctions through the main streets. The two central junctions have six zebra crossings on their approaches. Each roundabout uses the same asphalt outline for the road, collision and connecting traffic lanes.
 
 Three winding channels drain the wetland. Six shallow ponds sit on the outside of bends. Lotus mats grow in small groups away from the deep channel and mangroves gather on the higher silt banks. The village plots allow 225 m² per dwelling including shared yards.
 

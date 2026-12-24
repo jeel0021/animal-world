@@ -78,6 +78,11 @@ def plan(roads,curve):
         p=paths[name]
         p[abs(p[:,1-axis])<=159,axis]=coord
         p[np.linalg.norm(p-[40,-20],axis=1).argmin()]=[40,-20]
+    for name,axis in [('north_south',0),('west_east',1)]:
+        p = paths[name]
+        along = p[:,1-axis]
+        bend = np.clip((abs(along)-159)/65,0,1)
+        p[:,axis] += np.sign(along)*2.0*np.sin(np.pi*bend)**2
     return paths
 
 def crossings(paths):
@@ -110,6 +115,8 @@ def tie(roads,rounds):
     lookup={q['name']:q for q in roads}
     paths={n:q['p'] for n,q in lookup.items()}
     nodes=crossings(paths)
+    nodes += [(np.array([40.,-20.]),{'north_south','west_east'}),
+              (np.array([40.,-117.]),{'north_south'})]
     result=[]
     groups=[]
     for q in roads:
@@ -117,7 +124,7 @@ def tie(roads,rounds):
         q['marks']=[]
     for pos,links in nodes:
         radius=next((r for p,r in rounds if np.linalg.norm(world(p)-pos)<23),0)
-        if len(links)==1: radius=9
+        if len(links)==1 and not radius: radius=9
         # A wide ring road needs one more chord for the 6 m fillet.
         extent=max(radius+4,18 if "ring" in links and not radius else 14)
         endpoints=[]
@@ -154,6 +161,12 @@ def tie(roads,rounds):
         node['y']=round(float(y[ids[0]]),3)
     return result
 
+def road_half(name,point,width):
+    if name=='north_south':
+        return width/2+2*np.clip((144-abs(point[1]))/18,0,1)
+    return width/2
+
+
 def outline(node,roads):
     """Clockwise mouths linked by tangent circular fillets, or a turning head."""
     pos=np.array(node['pos'])
@@ -164,7 +177,7 @@ def outline(node,roads):
         t=sign*(p[i+1]-p[i-1])
         t=t/np.linalg.norm(t)
         n=np.array([-t[1],t[0]])
-        arms.append((np.arctan2(t[1],t[0]),p[i],t,n,road['wide']/2))
+        arms.append((np.arctan2(t[1],t[0]),p[i],t,n,road_half(road['name'],p[i],road['wide'])))
     arms.sort(key=lambda a:a[0])
     arcs=[]
     for i,(_,p,t,n,w) in enumerate(arms):
