@@ -46,16 +46,16 @@ TAILS = dict(
     Lioness=(1.02, 0.022, (1.10, 1.00, 0.90, 0.84, 0.80, 0.80, 0.98, 1.35, 1.12, 0.38), 0.72, 0.30, -0.040, (42, 235)),
     Wolf=(0.95, 0.042, (0.95, 1.15, 1.30, 1.38, 1.35, 1.25, 1.10, 0.92, 0.65, 0.25), 0.70, 0.45, -0.040, (42, 235)),
     SheWolf=(0.92, 0.038, (0.95, 1.15, 1.30, 1.38, 1.35, 1.25, 1.10, 0.92, 0.65, 0.25), 0.70, 0.45, -0.040, (42, 235)),
-    Fox=(0.95, 0.045, (0.90, 1.15, 1.35, 1.45, 1.42, 1.30, 1.12, 0.90, 0.60, 0.25), 0.72, 1.65, -0.040, (42, 235)),
+    Fox=(0.95, 0.045, (0.90, 1.15, 1.35, 1.45, 1.42, 1.30, 1.12, 0.90, 0.60, 0.25), 0.78, 'white', -0.040, (42, 235)),
     Langur=(1.28, 0.017, (1.10, 1.00, 0.95, 0.92, 0.90, 0.88, 0.86, 0.82, 0.72, 0.35), 0.82, 0.85, -0.040, (42, 235)),
     LangurNurse=(1.25, 0.016, (1.10, 1.00, 0.95, 0.92, 0.90, 0.88, 0.86, 0.82, 0.72, 0.35), 0.82, 0.85, -0.040, (42, 235)),
-    Macaque=(0.55, 0.020, (1.15, 1.05, 0.95, 0.88, 0.82, 0.76, 0.70, 0.60, 0.45, 0.25), 0.80, 0.80, -0.040, (42, 235)),
-    Buffalo=(0.88, 0.022, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.32, 1.10, 0.35), 0.72, 0.28, -0.045, (42, 235)),
-    BuffaloCow=(0.85, 0.020, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.30, 1.08, 0.35), 0.72, 0.28, -0.040, (42, 235)),
-    Goat=(0.30, 0.026, (1.15, 1.10, 1.05, 1.00, 0.92, 0.84, 0.76, 0.65, 0.50, 0.28), 0.80, 0.85, -0.035, (42, 235)),
-    SheGoat=(0.28, 0.024, (1.15, 1.10, 1.05, 1.00, 0.92, 0.84, 0.76, 0.65, 0.50, 0.28), 0.80, 0.85, -0.035, (42, 235)),
+    Macaque=(0.45, 0.024, (1.25, 1.12, 1.00, 0.90, 0.82, 0.76, 0.70, 0.60, 0.45, 0.25), 0.80, 0.80, -0.040, (770, 720)),
+    Buffalo=(3.80, 0.022, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.32, 1.10, 0.35), 0.74, 0.28, -0.045, (770, 720)),
+    BuffaloCow=(4.20, 0.020, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.30, 1.08, 0.35), 0.74, 0.28, -0.040, (770, 720)),
+    Goat=(0.25, 0.032, (1.05, 1.25, 1.35, 1.30, 1.18, 1.02, 0.88, 0.72, 0.50, 0.25), 0.80, 0.90, -0.035, (770, 720)),
+    SheGoat=(0.22, 0.030, (1.05, 1.25, 1.35, 1.30, 1.18, 1.02, 0.88, 0.72, 0.50, 0.25), 0.80, 0.92, -0.035, (770, 720)),
     Nilgai=(0.82, 0.020, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.30, 1.08, 0.35), 0.72, 0.32, -0.040, (42, 235)),
-    Rhino=(0.75, 0.022, (1.10, 0.98, 0.88, 0.82, 0.78, 0.78, 0.95, 1.28, 1.05, 0.35), 0.72, 0.30, -0.045, (42, 235)),
+    Rhino=(2.80, 0.020, (1.10, 0.98, 0.88, 0.82, 0.78, 0.78, 0.95, 1.28, 1.05, 0.35), 0.74, 0.30, -0.045, (770, 720)),
 )
 
 def tail_patch(name, atlas, ground, A):
@@ -71,22 +71,29 @@ def tail_patch(name, atlas, ground, A):
         else:
             continue
         break
-    # Sample bare forearm fur on the front body panel (avoiding black background and khaki cloth)
+    # Sample bare fur from the specified atlas patch (avoiding black background)
     sx, sy = fur_xy
     patch = atlas[max(0, sy - 24):sy + 24, max(0, sx - 24):sx + 24]
-    lit = patch[patch.sum(2) > 0.25]
+    lit = patch[patch.sum(2) > 0.20]
     if len(lit) < 16:
-        patch = atlas[620:860, 120:380]
+        patch = atlas[620:860, 620:880]
         lit = patch[patch.sum(2) > 0.20]
     base_col = np.median(lit, axis=0) if len(lit) else np.array([0.55, 0.38, 0.22], np.float32)
+    print(f'TAIL_COLOUR {name} src=({sx},{sy}) rgb=({base_col[0]:.3f},{base_col[1]:.3f},{base_col[2]:.3f})')
     rng = np.random.default_rng(sum(ord(c) for c in name))
     yy, xx = np.mgrid[:ph, :pw]
     v_norm = yy / float(ph - 1)
-    strand = 0.88 + 0.24 * np.sin(xx * 0.9 + rng.uniform(0, 6.28, (1, pw))) * 0.5 + 0.14 * rng.normal(0, 1, (ph, pw))
-    strand = np.clip(strand, 0.72, 1.18)
+    # Lengthwise fur strands only (no horizontal grid / weave)
+    col_var = rng.uniform(0.84, 1.14, (1, pw))
+    strand = np.broadcast_to(col_var, (ph, pw)).copy()
     tuft = np.clip((v_norm - tuft_t) / max(0.05, 1.0 - tuft_t), 0.0, 1.0)
-    shade = (1.0 + tuft * (tip_mul - 1.0))[:, :, None]
-    tex = np.clip(base_col[None, None, :] * strand[:, :, None] * shade, 0.0, 1.0).astype(np.float32)
+    if tip_mul == 'white':
+        white = np.array([0.95, 0.93, 0.90], np.float32)
+        base_v = base_col[None, None, :] * strand[:, :, None]
+        tex = np.clip(base_v * (1.0 - tuft[:, :, None]) + white[None, None, :] * tuft[:, :, None], 0.0, 1.0).astype(np.float32)
+    else:
+        shade = (1.0 + tuft * (tip_mul - 1.0))[:, :, None]
+        tex = np.clip(base_col[None, None, :] * strand[:, :, None] * shade, 0.0, 1.0).astype(np.float32)
     atlas[ty - 2:ty + ph + 2, tx - 2:tx + pw + 2] = np.pad(tex, ((2, 2), (2, 2), (0, 0)), mode='edge')
     ground[ty - 2:ty + ph + 2, tx - 2:tx + pw + 2] = False
     return tx, ty, pw, ph
