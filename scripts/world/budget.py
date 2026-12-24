@@ -1,0 +1,204 @@
+#!/usr/bin/env python3
+"""Low island near-pass budget, before frustum, terrain occlusion and imported LOD.
+
+Count whole MultiMeshes even when Tree.gdshader collapses distant vertices.
+Use horizontal distance to transformed group bounds centres and allow the
+retained tile ring. Report unconstrained far geometry separately. Excludes
+OldCity's scripted placements, cover, ground, roads, actors and shadows.
+Run with --audit for the visual GLB inventory (collision nodes excluded).
+"""
+from collections import Counter, defaultdict
+import json
+from pathlib import Path
+import re
+import struct
+import sys
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+ASSETS = ROOT / 'assets'
+ISLAND = ASSETS / 'island'
+MAX_TRIANGLES, MAX_GROUPS, MAX_MODELS = 120_000, 160, 14
+GRID = 10
+TILE, CELL = 250, 62.5
+TREE, SHARE, PAD = 55, .65, 70
+SETS = {'wild', 'nature', 'temple_props', 'props'}
+TRUNKS = set('Banyan Neem Palm Gulmohar JungleTree Pine Mangrove Coconut'.split())
+ROCKS = {'CliffWide', 'CliffTall', 'SeaRock'}
+NO_FAR = set('fort_wall fort_wall_broken jet_bridge cricket_ground sea_wall fish_pier tug_boat'.split())
+
+
+def visuals(path):
+    with path.open('rb') as f:
+        magic, version, _, length, chunk = struct.unpack('<4sIII4s', f.read(20))
+        if (magic, version, chunk) != (b'glTF', 2, b'JSON'):
+            raise ValueError(path)
+        doc = json.loads(f.read(length))
+    acc = doc.get('accessors', [])
+    for node in doc.get('nodes', []):
+        name = node.get('name', '')
+        if 'mesh' not in node or name.endswith(('-convcolonly', '-colonly')):
+            continue
+        parts = doc['meshes'][node['mesh']]['primitives']
+        tris, bounds = 0, []
+        for part in parts:
+            pos = part['attributes']['POSITION']
+            count = acc[part.get('indices', pos)]['count']
+            mode = part.get('mode', 4)
+            tris += count // 3 if mode == 4 else max(count-2, 0) if mode in (5, 6) else 0
+            bounds.extend(acc[pos][key] for key in ('min', 'max'))
+        points = np.array(bounds)[:, [0, 2]]
+        yield name, (tris, len(parts), points.min(0), points.max(0))
+
+
+def inventory(data, uses, audit):
+    models = re.search(r'const MODELS := (\[.*?\])', (ROOT/'world/island.gd').read_text(), re.S)
+    made = set(re.findall(r'"(\w+)"', models[1]))
+    looks, far, rows = {}, {}, []
+    for path in sorted(ASSETS.rglob('*.glb')):
+        folder = path.parent.name
+        if not audit and folder not in SETS | made | {'far_houses'}:
+            continue
+        parts = list(visuals(path))
+        if not parts:
+            continue
+        if folder == 'far_houses':
+            far.update(parts)
+        elif folder in SETS:
+            looks.update(parts)
+        elif folder in made:
+            looks[folder] = parts[0][1]
+        if audit:
+            tris = sum(p[0] for _, p in parts)
+            surfaces = sum(p[1] for _, p in parts)
+            keys = [name for name, _ in parts] if folder in SETS else [folder]
+            weight = sum(uses[k]*looks[k][0] for k in keys if k in looks)
+            rows.append((weight, sum(uses[k] for k in keys), tris, len(parts), surfaces,
+                         data['sizes'].get(folder, ['-', '-', '-'])[2], str(path.relative_to(ROOT))))
+    if audit:
+        print('PlacedTris Uses FileTris MeshNodes Surfaces Height(m) File Flags')
+        for row in sorted(rows, reverse=True):
+            weight, _, tris, _, surfaces, height, _ = row
+            flags = []
+            if weight >= 100_000:
+                flags.append('frequent')
+            if height != '-' and tris > 250*height:
+                flags.append('dense')
+            if surfaces > 1:
+                flags.append('multiple')
+            print(*row, ','.join(flags) or '-')
+    return looks, far
+
+
+def scan(data, plants, houses, looks, far):
+    origin = np.array(data['origin'])
+    extent = (np.array(data['size'])-1)*data['step']
+    x, z = [start+np.arange(0, size, GRID) for start, size in zip(origin, extent)]
+    shape = len(z), len(x)
+    tri, draws, visible, loaded, retained = np.zeros((5, *shape), dtype=np.int32)
+    tiles_x, tiles_z = (x-origin[0])//TILE, (z-origin[1])//TILE
+    height = np.fromfile(ISLAND/'ground.bin', '<f4', count=int(np.prod(data['size'])))
+    land = height.reshape(data['size'][::-1])[np.ix_(((z-origin[1])/data['step']).astype(int),
+                                                    ((x-origin[0])/data['step']).astype(int))] > data['sea']
+    groups = defaultdict(lambda: defaultdict(list))
+    skyline, distant = Counter(), set()
+    for rows, names in ((plants, data['sorts']), (houses, data['kinds'])):
+        for row in rows:
+            name = names[int(row[0])]
+            a, b = map(float, row[[1, 3]])
+            if name in ROCKS:
+                skyline['rocks'] += looks[name][0]
+                distant.add((name, a//400, b//400))
+                continue
+            if name in TRUNKS:
+                skyline['trees'] += 2
+                distant.add(('wild' if name in ('JungleTree','Coconut','Mangrove','Pine') else 'nature',
+                             a//500, b//500))
+            if rows is houses and name not in NO_FAR:
+                skyline['houses'] += far.get(name, (12,))[0]
+                distant.add(('houses', a//500, b//500))
+            if name == 'fort_wall':
+                w, d, _ = data['sizes'][name]
+                looks[name] = 60, 1, np.array([-w/2, -d]), np.array([w/2, 0])
+            if rows is houses and name not in looks:
+                continue  # only the skyline fallback
+            tile = (int((a-origin[0])//TILE), int((b-origin[1])//TILE))
+            groups[name][tile, a//CELL, b//CELL].append(row)
+    print('Always enabled, before frustum:', dict(skyline), 'triangles in', len(distant), 'groups')
+    causes = []
+    for name in sorted(groups):
+        building = name in data['sizes'] and name != 'fort_wall'
+        reach = TREE+CELL if name in TRUNKS else 700 if name == 'fort_wall' else 60
+        if building:
+            reach = (150 if data['sizes'][name][2] < 15 else 300)*SHARE+PAD
+        cost, surfaces, lo, hi = looks[name]
+        mask = np.zeros(shape, bool)
+        tiles = set()
+        for ((tx, tz), _, _), items in groups[name].items():
+            tiles.add((tx, tz))
+            rows = np.asarray(items, dtype=float)
+            scale = rows[:, 5] if rows.shape[1] == 6 else 1
+            c, s = np.cos(rows[:, 4])*scale, np.sin(rows[:, 4])*scale
+            rotation = np.array([[c, s], [-s, c]]).transpose(2, 0, 1)
+            centres = rows[:, [1, 3]] + rotation @ ((hi+lo)/2)
+            radii = abs(rotation) @ ((hi-lo)/2)
+            a, b = ((centres-radii).min(0)+(centres+radii).max(0))/2
+            ix = slice(*x.searchsorted([a-reach, a+reach]))
+            iz = slice(*z.searchsorted([b-reach, b+reach]))
+            hit = (x[ix]-a)**2+(z[iz,None]-b)**2 < reach**2
+            hit &= (abs(tiles_x[ix]-tx) <= 2) & (abs(tiles_z[iz,None]-tz) <= 2)
+            tri[iz,ix] += hit*(cost*len(items))
+            draws[iz,ix] += hit*surfaces
+            mask[iz,ix] |= hit
+            causes.append((iz, ix, hit, name, len(items)*cost))
+        if building:
+            visible += mask
+            for ring, total in ((1, loaded), (2, retained)):
+                mask.fill(False)
+                for tx, tz in tiles:
+                    ix = slice(*tiles_x.searchsorted([tx-ring, tx+ring+1]))
+                    iz = slice(*tiles_z.searchsorted([tz-ring, tz+ring+1]))
+                    mask[iz,ix] = True
+                total += mask
+    def peak(values):
+        j, i = np.unravel_index(np.where(land, values, -1).argmax(), shape)
+        return int(values[j,i]), (int(x[i]), int(z[j]))
+    for label, values in zip(('Triangles','Groups','Visible models','Loaded 3x3','Retained 5x5 bound'),
+                             (tri, draws, visible, loaded, retained)):
+        print(label, *peak(values))
+    largest = max(causes, key=lambda c: c[-1], default=None)
+    if largest:
+        print('Largest single group:', largest[-2], largest[-1], 'triangles')
+    print('X Z Triangles Groups Visible Loaded Retained Top triangle costs')
+    for index in np.argsort(-np.where(land, tri, -1), axis=None, kind='stable')[:min(20, land.sum())]:
+        j, i = np.unravel_index(index, shape)
+        why = Counter()
+        for iz, ix, hit, name, cost in causes:
+            if iz.start <= j < iz.stop and ix.start <= i < ix.stop and hit[j-iz.start,i-ix.start]:
+                why[name] += cost
+        print(int(x[i]), int(z[j]), tri[j,i], draws[j,i], visible[j,i], loaded[j,i], retained[j,i],
+              ' '.join(f'{k}={v}' for k,v in why.most_common(3)))
+    failed = False
+    for label, values, limit in [('triangles', tri, MAX_TRIANGLES), ('groups', draws, MAX_GROUPS),
+                                 ('visible models', visible, MAX_MODELS), ('loaded models', loaded, MAX_MODELS)]:
+        count, _ = peak(values)
+        if count > limit:
+            print('OVER', label, count, '>', limit)
+            failed = True
+    return failed
+
+
+def main():
+    data = json.loads((ISLAND/'island.json').read_text())
+    raw = np.fromfile(ISLAND/'things.bin', '<f4')
+    cut = 6*data['things']
+    plants = raw[:cut].reshape(data['things'], 6)
+    houses = raw[cut:].reshape(data['houses'], 5)
+    uses = Counter(data[key][int(i)] for rows,key in ((plants,'sorts'),(houses,'kinds')) for i in rows[:,0])
+    looks, far = inventory(data, uses, '--audit' in sys.argv)
+    return scan(data, plants, houses, looks, far)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

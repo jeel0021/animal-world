@@ -197,6 +197,8 @@ roughness_texture_channel = 0
 '''
 def save(name, folder):
     """Write the game model, its two textures, the material and the Blender source."""
+    from trim import trim
+    trim(name)
     out = ROOT/'assets'/folder; out.mkdir(parents=True, exist_ok=True); src = ROOT/'blender'/folder; src.mkdir(parents=True, exist_ok=True); r = bpy.context.scene.render.image_settings; tris = sum(len(o.data.polygons) for o in bpy.data.objects if o.type == 'MESH' and 'col' not in o.name)
     bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=str(src/f'{name}.blend'), compress=True)
     for im in [i for i in bpy.data.images if i.name in (name, name+'_RMA')]:
