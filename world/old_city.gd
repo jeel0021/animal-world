@@ -58,6 +58,7 @@ var _boxes := {}
 var _body := StaticBody3D.new()
 var _air := preload("res://world/overhead.gd").new()
 var _cells := {}
+var _wall_mats := {}
 var houses := []  ## kind, place and look of every building, for the skyline and for hiding what stands behind them
 var _patches := SurfaceTool.new()  # ground shadows
 var _wires := PackedVector3Array()
@@ -280,7 +281,21 @@ func _house(house: String, at: Vector3, yaw: float) -> void:
 	var visual := scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var part := MeshInstance3D.new()
 	part.mesh = visual.mesh
-	part.material_override = load(path + ".tres") as Material
+	var mat := load(path + ".tres") as Material
+	if mat is StandardMaterial3D:
+		if not _wall_mats.has(house):
+			var original := mat as StandardMaterial3D
+			var paint := ShaderMaterial.new()
+			if house == "apartment/Apartment":
+				paint.shader = preload("res://world/windows.gdshader")
+				paint.set_shader_parameter("village", false)
+			else:
+				paint.shader = preload("res://world/wall_base.gdshader")
+			paint.set_shader_parameter("paint", original.albedo_texture)
+			paint.set_shader_parameter("rma", original.roughness_texture)
+			_wall_mats[house] = paint
+		mat = _wall_mats[house]
+	part.material_override = mat
 	part.transform = place
 	part.visibility_range_end = FAR  # a house with a light copy ends sooner, see main.gd
 	add_child(part)

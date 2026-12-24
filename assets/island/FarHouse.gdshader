@@ -25,8 +25,9 @@ void fragment() {
 	if (UV.x < -1.5 || (inside_wall && UV.x < 0.0)) {
 		float across = abs(face.z) > abs(face.x) ? place.x : place.z;
 		vec2 uv = (abs(face.y)<.67 ? vec2(across,place.y) : place.xz) / 4.0;
-		ALBEDO = textureGrad(stone, (vec2(1552.0,1040.0) + fract(uv) * 480.0) / 2048.0,
+		vec3 stone_col = textureGrad(stone, (vec2(1552.0,1040.0) + fract(uv) * 480.0) / 2048.0,
 			dFdx(uv) * .234375, dFdy(uv) * .234375).rgb;
+		ALBEDO = mix(stone_col, vec3(0.32, 0.23, 0.14), UV.x < -1.5 ? 0.35 : 0.0);
 	} else {
 		bool terrace = UV.y > 1.5 && UV.x >= 0.0;
 		vec2 uv = vec2(UV.x, terrace ? mod(UV.y, 2.0) : UV.y);
