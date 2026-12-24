@@ -37,6 +37,12 @@ func stop() -> void:
 	body.gait = ""
 
 
+## A new animal starts fresh.
+func rested() -> void:
+	_rest = 0.0
+	wings = WINGS
+
+
 func use() -> void:
 	var move: String = body.gifts.move
 	if body.climb.active() or _rest > 0.0:
