@@ -168,9 +168,16 @@ def check(name):
             silhouette = bounds(points[:,[0,2]],edges,sole)
             actual[:wrist-14] = silhouette[:wrist-14]
             for i in range(wrist-14, min(wrist+145,sole)):
-                splits = np.split(a:=np.flatnonzero(front[i]),np.flatnonzero(np.diff(a)>5)+1)
-                block = min(splits,key=lambda v:abs(v.mean()-cx))
-                expected[i] = block[0]-cx,block[-1]-cx
+                # The gap between the trousers is part of the silhouette.
+                # Keep both legs when the central painted run splits.
+                block = np.flatnonzero(front[i,cx-168:cx+168])-168
+                expected[i] = block[0],block[-1]
+            # A drawing sometimes ends a pixel earlier on one sole. Register
+            # the last row of each foot separately against the common floor.
+            for foot,half in enumerate((front[:,:cx],front[:,cx:])):
+                end = np.flatnonzero(half.sum(1)>2)[-1]+1
+                if end<sole:
+                    expected[sole-40:,foot] = expected[end-40:end,foot].copy()
         test = y >= neck+8
         diff = np.max(abs(actual-expected),axis=1)
         worst = np.where(test,diff,0).argmax()
