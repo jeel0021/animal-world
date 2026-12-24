@@ -164,7 +164,7 @@ class Vehicle(Drawing):
         def arc(extra):
             radius = r+extra/self.k
             return [(c+radius*math.sin(a),(r+radius*math.cos(a))*self.k/self.kz)
-                    for a in np.linspace(-.79 if c<100 else -1.18,1.18,7)]
+                    for a in np.linspace(-.64 if self.kind=="scooter" and c<100 else -.79 if c<100 else -1.18,1.18,7)]
         self.profile(arc(.068)+arc(.097)[::-1],w,x,self.rubber if self.kind=='tempo' or (self.kind=='scooter' and c>100) else None)
 
     def mirrors(self,y,z,size):
@@ -320,13 +320,19 @@ def commercial(d):
     d.box(end-52,end-3,68,108,.97)
     d.mirrors(48 if tanker else 19,216,46)
     for s in (-1,1):
-        d.box(235,355,50,101,.19,.72*s)
+        d.box(235,355,50,101,.19,.72*s,
+              lambda p,q: d.dark(p,q) if abs(q.y)>.8 else d.paint(p,q))
         d.box(587,592,32,132,.24,.76*s,d.dark)
         d.profile([(456,75),(475,127),(566,127),(596,76),(590,74),
                    (562,120),(479,120),(462,74)],.24,.76*s)
     if not tanker:
         d.bed(174,685,113,235)
-        d.box(170,185,103,305)
+        # Keep the whole headboard inside the painted inner cargo panel.
+        def headboard(pts,q):
+            if q.y>.9:
+                return [d.uv('B',.5-.30*p.x,.39-.141*(p.z-1.11)) for p in pts]
+            return d.paint(pts,q)
+        d.box(170,185,103,305,paint=headboard)
         for s in (-1,1):
             for y in (182,253,325,394,463,533,605,674):
                 d.box(y-4,y+4,114,232,.025,s*1.005)
@@ -379,33 +385,34 @@ def tempo(d):
 
 
 def scooter(d):
-    d.shell([(46,135,173,.36,8),(72,127,180,.47,12),(135,84,159,.55,17),
-             (160,65,151,.59,20),(201,87,158,.51,17),(231,132,169,.43,10)])
+    d.shell([(46,135,173,.36,8),(72,127,180,.47,12),(135,84,159,.475,17),
+             (160,65,151,.472,20),(201,87,158,.46,17),(231,132,169,.43,10)])
     d.profile([(129,72),(292,77),(323,100),(294,51),(139,38)],.46)
     d.profile([(225,67),(250,169),(374,193),(472,187),(450,158),
                (380,142),(341,119),(307,79)],.51)
     d.shell([(155,244,366,.42,12),(173,234,391,.51,24),
-             (198,249,395,.49,21),(211,270,382,.38,18)],d.strip("T",.52,.35,.66,.65))
+             (198,249,395,.49,21),(218,340,389,.38,15)],d.strip("T",.52,.35,.66,.65))
     def cargo(pts,q):
         if q.y<-.7: return d.strip('T',.773,.28,.954,.70)(pts,q)
         return d.paint(pts,q)
-    d.box(386,522,201,305,.65,paint=cargo,bevel=.018)
-    d.box(385,524,284,313,.68,paint=cargo,bevel=.018)
-    d.box(367,514,182,203,.5,paint=d.rubber)
-    d.shell([(229,115,170,.43,11),(251,113,186,.51,16),(269,135,169,.27,8)])
+    d.box(386,518,201,305,.56,paint=cargo,bevel=.018)
+    d.box(385,522,284,313,.593,paint=cargo,bevel=.018)
+    d.box(376,491,183,203,.5,paint=d.rubber)
+    d.shell([(229,115,170,.43,11),(251,113,186,.46,16),(276,138,165,.23,8)])
     d.rod((-.94,155,255),(.94,155,255),.018)
-    d.fender(63,62,.204)
-    d.fender(402,62,.24)
+    d.fender(63,62,.164)
+    d.fender(402,62,.203)
     d.rod((-.36,314,36),(.36,314,36),.011)
-    d.box(282,344,42,127,.31,paint=d.rubber)
-    d.box(301,399,52,76,.07,.255,paint=d.rubber)
+    d.box(282,356,42,127,.31,paint=d.rubber)
+    d.rod((.26,404,64),(.28,375,142),.027,d.rubber)
     d.box(310,432,40,85,.118,-.298,paint=d.strip('R',.622,.767,.802,.87),bevel=.034)
     for s in (-1,1):
         d.rod((s*.28,253,65),(s*.34,314,36),.011)
-        d.rod((s*.69,155,255),(s*.98,155,255),.022,d.rubber,n=6)
+        d.rod((s*.69,155,255),(s*.98,155,255),.022,d.rubber)
+        d.rod((s*.55,154,254),(s*.78,134,244),.008,n=3)
         d.rod((s*.20,63,62),(s*.24,118,165),.017)
         d.rod((s*.20,402,62),(s*.24,281,80),.03)
-        d.rod((s*.51,154,253),(s*.88,169,319),.009)
+        d.rod((.53*s,154,253),(.82*s,169,319),.009)
         d.m.lathe(d.pt(.88*s,169,319),(0,1,0),
                   [(-.026,.031),(-.006,.048),(.015,.043)],9,d.rubber,caps=True)
 
@@ -530,7 +537,7 @@ def far(d):
         d.profile([(65,157),(133,230),(169,220),(149,157),(176,71),(151,47),(115,124)],.52)
         d.profile([(133,73),(286,79),(303,58),(144,38)],.45)
         d.profile([(226,66),(244,197),(382,219),(476,184),(358,129),(300,76)],.5)
-        d.box(385,524,197,313,.66)
+        d.box(385,522,197,313,.59)
         d.box(115,180,230,268,.48)
         d.box(147,164,247,261,.97,paint=d.dark)
         d.profile([(11,109),(51,148),(98,138),(116,112),(53,129)],.28)
@@ -583,8 +590,6 @@ def build():
         d.unfold_edges(ob)
         print('TOTAL',d.name,total,d.m.tris)
         assert total<=d.limit and d.m.tris<=220
-        if d.name==sys.argv[-1]:
-            break
     bpy.data.images['Traffic_RMA'].scale(512,512)
     save('Traffic','traffic')
     wheel_names()
