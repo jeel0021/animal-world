@@ -86,7 +86,7 @@ static func create(hero: String, street := false) -> Node3D:
 	node.add_child(player)
 	player.root_node = NodePath("..")
 	var library := _library(size_of(hero))
-	if model in ["Eagle", "Parrot", "Peahen", "Peacock"]:
+	if preload("res://scripts/abilities.gd").of(hero).move == "Fly":
 		# Keep the original unprefixed clip names without modifying the shared library.
 		var combined := AnimationLibrary.new()
 		var flight := load("res://assets/heroes/motion/BirdMotion_%s.res" % size_of(hero)) as AnimationLibrary

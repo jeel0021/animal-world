@@ -297,9 +297,22 @@ func _swing(heavy: bool) -> void:
 	body.sound("swing", -12.0)
 
 
+## Talons reach the head below the feet. Resolve guard, hit and feedback
+## exactly as for the kick at the end of a combo.
+func swoop() -> bool:
+	var targets := _targets(2.3, 0.0, 2.1)
+	if targets.is_empty():
+		return false
+	_strike(targets, 2.0 * strength)
+	return true
+
+
 func _land_blow() -> void:
-	var power: float = _blow.power * strength
-	for other in _targets(REACH, 0.4):
+	_strike(_targets(REACH, 0.4), _blow.power * strength)
+
+
+func _strike(targets: Array, power: float) -> void:
+	for other in targets:
 		if other.reactions.fresh_guard() and other.reactions._side(_away(other.global_position)) == "front":
 			landed_blow.emit(other.global_position)
 			body.sound("block", -2.0)
@@ -315,13 +328,13 @@ func _land_blow() -> void:
 
 
 ## Bodies on foot within reach, nearest first. facing is the smallest cosine between forward and the target.
-func _targets(reach: float, facing: float) -> Array:
+func _targets(reach: float, facing: float, height := 1.0) -> Array:
 	var found := []
 	for other: CharacterBody3D in get_tree().get_nodes_in_group("characters"):
 		if other == body or other.in_vehicle != null or other.reactions.rank == Rank.DOWN:
 			continue
 		var gap := other.global_position - body.global_position
-		if gap.length() < reach and absf(gap.y) < 1.0 and (-body.global_basis.z).dot(gap.normalized()) >= facing:
+		if gap.length() < reach and absf(gap.y) < height and (-body.global_basis.z).dot(gap.normalized()) >= facing:
 			found.append(other)
 	found.sort_custom(func(a, b): return body.global_position.distance_squared_to(a.global_position) < body.global_position.distance_squared_to(b.global_position))
 	return found

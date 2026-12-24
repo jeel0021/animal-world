@@ -114,6 +114,7 @@ func select(id: String) -> void:
 
 
 func begin(job: Dictionary) -> void:
+	game.player.flight.stop()
 	active = job
 	_time = 0.0
 	_ring = false
@@ -193,6 +194,7 @@ func end(reason := "") -> void:
 	_travel += 1
 	if active.is_empty():
 		return
+	game.player.flight.stop()
 	_blocked = active.id
 	if not reason.is_empty():
 		game.commands.say(reason)
@@ -364,7 +366,7 @@ func _gift(player: CharacterBody3D, at: Vector3) -> bool:
 		"Charge": return gap < 1.6 and power.charge_left > 0
 		"Pounce": return gap < 2 and not power._pounce and player.is_on_floor() and charge < 0.4
 		"Leap": return gap < 1.8 and at.y - goal.y > minf(1.5, player.gifts.jump) and charge < 0.6
-		"Fly": return gap < 2 and power.flying and at.y - goal.y > 0.35
+		"Fly": return gap < 2 and player.flight.active and at.y - goal.y > 0.35
 	return false
 
 

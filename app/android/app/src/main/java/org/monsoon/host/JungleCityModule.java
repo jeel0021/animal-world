@@ -15,10 +15,10 @@ public final class JungleCityModule extends ReactContextBaseJavaModule {
     }
 
     @ReactMethod(isBlockingSynchronousMethod = true)
-    public boolean controls(double steer, double throttle, double x, double y, boolean brake, boolean boost) {
+    public boolean controls(double steer, double throttle, double x, double y, boolean brake, boolean boost, boolean jump) {
         MainActivity game = MainActivity.active;
         if (game == null) return false;
-        game.slot.write(steer, throttle, x, y, brake, boost);
+        game.slot.write(steer, throttle, x, y, brake, boost, jump);
         return true;
     }
 

@@ -13,7 +13,7 @@ function walking(s, sprint) {
   return [
     h(View, {key:'stick', style:{...corner, left:6}}, h(Joystick)),
     at(0, 0, act('Attack', 'attack', 'attack', 'large')),
-    at(92, 0, act('Jump', 'jump', 'jump')),
+    at(92, 0, control('Jump', 'jump', () => { command('jump'); return hold('jump'); })),
     at(4, 92, control('Sprint', 'sprint', toggleSprint, 'normal', sprint)),
     // the special move of this animal, dim until it is ready again
     at(162, 0, h(View, {key:'power', style:{opacity:s.charge < 1 && s.power !== 'Fly' ? .4 : 1}}, act(s.power, 'roar', s.power.toLowerCase(), 'small'))),

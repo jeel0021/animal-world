@@ -3,6 +3,7 @@ extends Node3D
 ## Far away: one simple ground, plain boxes for houses and plain crowns for trees. Around the player: tiles of 250 m
 ## with real houses, trees and solid ground. Everything that takes time is prepared on another thread.
 
+const Overhead := preload("res://world/overhead.gd")
 const Signals := preload("res://world/signals.gd")
 var signals := Signals.new()
 var _highway := preload("res://world/highway_bits.gd").new()
@@ -635,6 +636,8 @@ func _power_lines() -> void:
 	var wire := StandardMaterial3D.new()
 	wire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	wire.albedo_color = Color(.06,.055,.05)
+	var air := Overhead.new()
+	add_child(air)
 	for row: Array in data.wires:
 		var lines := PackedVector3Array()
 		for side: float in [-.75,.75]:
@@ -645,6 +648,7 @@ func _power_lines() -> void:
 					lines.append(a.lerp(b,t)+Vector3.DOWN*3.6*t*(1.0-t))
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
+		air.wires(lines)
 		arrays[Mesh.ARRAY_VERTEX] = lines
 		var mesh := ArrayMesh.new()
 		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES,arrays)
@@ -1134,6 +1138,9 @@ func _finish(tile: Vector2i, background := false) -> void:
 	add_child(body)
 	_tiles[tile] = body
 	_scenery[tile] = Scenery.new()
+	var air := Overhead.new()
+	air.name = "Overhead"
+	body.add_child(air)
 	_highway.place(self, body, tile)
 	if made[0] != null:
 		body.shape_owner_add_shape(body.create_shape_owner(body), made[0])
@@ -1150,6 +1157,11 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
 	_used[tile][what] = true
 	if what in MODELS and not _meshes.has(what) and _made(what) and not _read(what):
 		return false
+	if TRUNK.has(what):
+		var air := body.get_node("Overhead") as Overhead
+		var bounds := Things.mesh(what).get_aabb()
+		for spot: Transform3D in spots:
+			air.crown(what, bounds, spot)
 	var solid := RID()
 	for spot: Transform3D in spots:
 		var size := spot.basis.x.length()
