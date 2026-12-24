@@ -17,9 +17,11 @@ const SIZE := [4.0, 5.0, 4.0, 5.0, 9.0, 8.0, 4.0, 5.0, 5.0, 6.0, 3.5, 5.0, 4.0, 
 const STONE := 9  ## concrete, for bridges
 const BANK := 6
 ## kind of building: model, when it is made. The others stand as plain boxes until then.
-const MODELS := [
+const SHOPS := [
 	"pan_shop", "cafe", "pizza_shop", "burger_shop", "juice_stall", "dhaba", "salon",
 	"kirana", "mart", "medical_store", "mobile_shop", "petrol_pump", "tyre_shop",
+]
+const MODELS := SHOPS + [
 	"shop_house", "haveli", "apartment", "sweet_shop", "garage", "tower_glass", "tower_round",
 	"tower_flats", "office", "mall", "city_shops", "warehouse", "containers", "village_house", "village_hut",
 	"farm_barn", "lake_house", "beach_house", "beach_cafe", "hill_lodge", "watch_hut", "hideout",
@@ -124,6 +126,7 @@ func _ready() -> void:
 	kinds_of_ground = raw.slice(wide * deep * 4)
 	_plants = FileAccess.get_file_as_bytes(PATH + "things.bin").to_float32_array()
 	_built = _plants.slice(int(data.things) * 6)
+	_open_shops()
 	_paint(raw)
 	_sort()
 	_far_ground()
@@ -265,8 +268,52 @@ static func _tile_of(x: float, z: float) -> Vector2i:
 	return Vector2i(floori((x - origin.x) / TILE), floori((z - origin.y) / TILE))
 
 
+## An unopened shop has no skyline box, collision or driveway. Leave its
+## bank intact until at least one business at the stop has a model.
+func _open_shops() -> void:
+	var missing := {}
+	for kind: String in SHOPS:
+		if not _made(kind):
+			missing[kind] = true
+	if missing.is_empty():
+		return
+	var count := 0
+	for i in int(data.houses):
+		if missing.has(data.kinds[int(_built[i * 5])]):
+			continue
+		if count != i:
+			for j in 5:
+				_built[count * 5 + j] = _built[i * 5 + j]
+		count += 1
+	_built.resize(count * 5)
+	data.houses = count
+	for road: Dictionary in data.roads:
+		if road.name != "ring":
+			continue
+		for stop: Array in road.markets.duplicate():
+			if not stop[2].all(func(kind: String) -> bool: return missing.has(kind)):
+				continue
+			road.markets.erase(stop)
+			var j := int(stop[0]) * 5
+			var centre := Vector2(road.line[j], road.line[j+2])
+			var tangent := Vector2(road.line[j+5] - road.line[j-5], road.line[j+7] - road.line[j-3]).normalized()
+			_closed_posts.append(centre - tangent.orthogonal() * float(stop[1]) * 11.95)
+
+
+var _closed_posts := PackedVector2Array()
+
+
 func _sort() -> void:
 	for i in int(data.things):
+		if data.sorts[int(_plants[i * 6])] == "Bollard":
+			var pos := Vector2(_plants[i * 6 + 1], _plants[i * 6 + 3])
+			var hidden := false
+			for centre in _closed_posts:
+				if pos.distance_squared_to(centre) < 16.0 * 16.0:
+					hidden = true
+					break
+			if hidden:
+				continue
 		var tile := _tile_of(_plants[i * 6 + 1], _plants[i * 6 + 3])
 		if not _things.has(tile):
 			_things[tile] = PackedInt32Array()
