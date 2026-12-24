@@ -66,11 +66,11 @@ def pose(over):
             span = lambda angle: plane @ E(0,sg*angle) @ V((sg,0,0))
             aim(put,D,UA,LA,span(sweep+bend*.54),span(sweep-bend*.46),FWD,HA)
             # Feather chord is perpendicular to the arm in bind space.
-            # The primary feathers already carry 54 degrees of palm roll.
+            # Offset the hand bind roll measured on each skeleton in Godot.
             u,l = span(sweep+bend*.54),span(sweep-bend*.46)
             put(UA,d=Q(u,sg*pi/2) @ D[UA])
             put(LA,d=Q(l,sg*pi/2) @ D[LA])
-            Dh = plane @ E(0,sg*wrist) @ plane.inverted() @ Q(l,-sg*math.radians(54)) @ D[LA]
+            Dh = plane @ E(0,sg*wrist) @ plane.inverted() @ Q(l,sg*math.radians(64 if size=='Male' else 54)) @ D[LA]
         elif len(a) == 7:
             x, y, z, out, back, down, _ = a
             solve(put, D, P, UA, LA, V((sg*x, y, z)), V((sg*out, back, -down)), FWD, HA)
@@ -614,7 +614,7 @@ def settle(f):
     p = dict(hips=(0,-.08*load,-.065-.18*load),hipsR=(20*load,0,0),spine=(12*load,0,0),
              head=(-20*load,0,0),tail=(8,6,4,4),footL=(.04,.18,0,0,7),footR=(.04,.06,0,0,8))
     for sd,sg in SD:
-        p['arm'+sd] = ('wing',16-43*load+sg*3,-6+20*load,12+18*load,8)
+        p['arm'+sd] = ('wing',16-29*load+sg*3,-6+20*load,12+18*load,8)
     if f<11: return transition(reach,p,(f-7)/4)
     return transition(p,idle(0),(f-16)/8) if f>16 else p
 
