@@ -627,10 +627,13 @@ s[city] = S['concrete']
 s[city & (any_road<16)] = S['paving']
 s[city & (((any_road>4)&(any_road<11)) | (pitch<100) |
           ((any_road>64)&(g>r+16)&(ripple>.1)))] = S['grass']
-# Two banks of seven stands leave the sight screens and ends open.
+# Keep the two original foundation strips, including the entrance apron.
+# The rest of the ring sits on the already level cricket platform.
+stadium_start = len(houses)
 for i in (*range(-3,4), *range(13,20)):
     a = i*math.tau/32
     put('stadium', cx+math.sin(a)*102, cz+math.cos(a)*102, a, force=True, y=GROUND)
+stadium_end = len(houses)
 put('cricket_ground', cx, cz, force=True, y=GROUND)
 cx_air = W(484,968)[0]
 for i in range(9): put('terminal', cx_air+(i-4)*26.7, W(441, 968)[1], 0, force=True, y=1.0)
@@ -726,6 +729,11 @@ def blend_plots():
         h[:] += edge*(average-h)
 
 blend_plots()
+# Complete the ring around the pitch, leaving the south entrance open.
+pitch_x, pitch_z = W(748,742)
+houses[stadium_start:stadium_end] = [
+    (kinds.index('stadium'), pitch_x+math.sin(a)*102, GROUND, pitch_z+math.cos(a)*102, a)
+    for a in (i*math.tau/32 for i in range(1,32))]
 assert not h[block].any()
 slope = np.hypot(*np.gradient(h, STEP))
 # ---------- rocks: on the grey places of the picture, wide side downhill
