@@ -4,6 +4,8 @@ Updated 2026-12-24. Progress on the 47 pictures is in the [asset checklist](asse
 
 ## Working now
 
+- [Shop counters](../world/shops.gd) borrow keepers and customers from the street crowd. The nearest counter has a two-person line. Food and drinks restore health, Dress opens the hero picker, Repair cools the vehicle and improves grip for 20 seconds, Fuel boosts speed for 10 seconds and Heal restores full health. Only the dhaba, petrol pump and medical store stay open at night. New models need keeper and customer markers. The five existing shop types use local offsets.
+
 - [Missions](missions.md) has the list of 51 role jobs, four island jobs and two replayable park events. Each role uses its animal move. Start at a marigold column or from Phone → Missions. Points and completed jobs are saved.
 
 - Tiger and Tigress on HeroRig, one mesh and one material each, 77 bones, 32 shared clips. See [hero](hero.md).

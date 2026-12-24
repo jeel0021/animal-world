@@ -210,32 +210,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.80 m, plain 0%"
  },
  "HeroMotion_Bear": {
-  "mark": "cd780d7adeee21e0",
+  "mark": "441978e30d6da7e9",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Doe": {
-  "mark": "4bd4d3b96ff7de4c",
+  "mark": "4d3b79c53d813cdb",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Female": {
-  "mark": "c00915ae32f936cc",
+  "mark": "1e866a8b9a6da2c7",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Male": {
-  "mark": "a6bfa715fcd7e4a9",
+  "mark": "f9443e0d521a4632",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_SheBear": {
-  "mark": "647c72cae05ab00e",
+  "mark": "fa2975b0ba97d5e7",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Stag": {
-  "mark": "3a1dd66582c64adf",
+  "mark": "21be828cc65bae76",
   "passed": true,
   "note": "touches every vehicle"
  },
@@ -243,6 +243,11 @@
   "mark": "3168fa6b664b5a0b",
   "passed": true,
   "note": "background 0.01%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "HighwayBits": {
+  "mark": "691a72d3070afb03",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "HillLodge": {
   "mark": "badafea128d691ab",
@@ -315,14 +320,24 @@
   "note": "background 0.00%, pulled 0.3%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
  },
  "Mall": {
-  "mark": "5a386a2fc5e014b2",
+  "mark": "4804be8d4ec54f01",
   "passed": true,
-  "note": "background 0.00%, pulled 0.3%, leaning 0.5%, inwards 0.1%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.3%, leaning 0.5%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "Mart": {
+  "mark": "2209d600fafaf0e1",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "MetroStation": {
   "mark": "673b04a3825d2d27",
   "passed": true,
   "note": "background 0.00%, pulled 3.3%, leaning 0.1%, inwards 0.2%, open edge 7.39 m"
+ },
+ "MissionProps": {
+  "mark": "b6efb0098140bad4",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 10%"
  },
  "Motorcycle": {
   "mark": "18d949fff445c9a4",
@@ -358,6 +373,11 @@
   "mark": "986248163371e60d",
   "passed": true,
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "PetrolPump": {
+  "mark": "97626d70bca6d0b4",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "PipeYard": {
   "mark": "40eda5da16ea684e",
@@ -485,7 +505,7 @@
   "note": "background 0.00%, pulled 0.8%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "StuntPark": {
-  "mark": "831b9be9e8ed3802",
+  "mark": "8aa4a93d5bc76148",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },

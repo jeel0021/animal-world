@@ -12,7 +12,7 @@ The lead agent gives out these tasks, checks every result again and merges it. A
 6. Open every check picture and every render yourself. For each item write one line in the report: what you looked at, what was wrong, what you changed. "Passed" without that line counts as not done.
 7. Fix the build script, not the output. Running the script from a clean checkout must give the same result.
 8. No Godot window, no emulator, no app build, no downloads, no new tools or packages, no asset from the internet.
-9. At most two Blender processes at once. Run `sh scripts/tools/disk_check.sh` before you start and stop at DISK STOP.
+9. One Blender process at a time for each helper, started with `sh scripts/tools/mac_check.sh wait && ...`. Run `sh scripts/tools/mac_check.sh` before you start and stop at DISK STOP.
 10. Scratch goes in `tmp/`. No backup, old, test or v2 files. Nothing new in the project root.
 11. Commit small steps in your checkout with plain messages that say what changed. No agent, tool or company name in commits, code or docs. Never push, rebase, reset or touch another branch.
 12. Not finished is fine, hidden is not. List what is open, untested or guessed. A wrong "done" costs the whole task.

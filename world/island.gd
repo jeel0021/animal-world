@@ -5,6 +5,7 @@ extends Node3D
 
 const Signals := preload("res://world/signals.gd")
 var signals := Signals.new()
+var _highway := preload("res://world/highway_bits.gd").new()
 var _windows := {}
 const Things := preload("res://scripts/things.gd")
 const Cover := preload("res://world/cover.gd")
@@ -111,7 +112,6 @@ func _ready() -> void:
 	name = "Island"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	data = JSON.parse_string(FileAccess.get_file_as_string(PATH + "island.json"))
-	signals.build(data)
 	origin = Vector2(data.origin[0], data.origin[1])
 	wide = int(data.size[0])
 	deep = int(data.size[1])
@@ -125,6 +125,7 @@ func _ready() -> void:
 	heights = raw.slice(0, wide * deep * 4).to_float32_array()
 	kinds_of_ground = raw.slice(wide * deep * 4)
 	_plants = FileAccess.get_file_as_bytes(PATH + "things.bin").to_float32_array()
+	signals.build(data,_plants)
 	_built = _plants.slice(int(data.things) * 6)
 	_open_shops()
 	_paint(raw)
@@ -304,6 +305,8 @@ var _closed_posts := PackedVector2Array()
 
 
 func _sort() -> void:
+	for record: Array in data.get("boards", []):
+		_highway.index(_tile_of(record[1], record[3]), record)
 	for i in int(data.things):
 		if data.sorts[int(_plants[i * 6])] == "Bollard":
 			var pos := Vector2(_plants[i * 6 + 1], _plants[i * 6 + 3])
@@ -314,6 +317,8 @@ func _sort() -> void:
 					break
 			if hidden:
 				continue
+		if data.sorts[int(_plants[6*i])] == "TrafficLight" and _highway.arms.has(_highway.foot(_plants[6*i+1], _plants[6*i+3])):
+			continue
 		var tile := _tile_of(_plants[i * 6 + 1], _plants[i * 6 + 3])
 		if not _things.has(tile):
 			_things[tile] = PackedInt32Array()
@@ -1053,6 +1058,7 @@ func _finish(tile: Vector2i) -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
 	_tiles[tile] = body
+	_highway.place(self, body, tile)
 	if made[0] != null:
 		body.shape_owner_add_shape(body.create_shape_owner(body), made[0])
 	for key: Array in made[1]:

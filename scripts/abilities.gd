@@ -3,25 +3,25 @@ extends RefCounted
 ## run, jump and power multiply the common value. grit is what a body takes before it falls, climb the metres its hands reach.
 ## move is the special move on the button beside Jump, see scripts/special.gd.
 
-const COMMON := {"run": 1.0, "jump": 1.0, "power": 1.0, "grit": 5.0, "climb": 2.35, "move": "Roar"}
+const COMMON := {"run": 1.0, "jump": 1.0, "power": 1.0, "grit": 5.0, "climb": 2.35, "move": "Roar", "finisher": "kick"}
 const ANIMALS := {
-	"Tiger": {"run": 1.05, "jump": 1.1, "power": 1.2, "grit": 5.5, "move": "Roar"},
-	"Tigress": {"run": 1.12, "jump": 1.15, "power": 1.05, "move": "Pounce"},
-	"Bear": {"run": 0.94, "jump": 0.9, "power": 1.35, "grit": 6.5, "move": "Slam"},
-	"SheBear": {"run": 0.97, "jump": 0.92, "power": 1.25, "grit": 6.0, "move": "Slam"},
-	"Stag": {"run": 1.08, "jump": 1.25, "move": "Charge"},
-	"Doe": {"run": 1.18, "jump": 1.35, "power": 0.85, "grit": 4.5, "move": "Leap"},
-	"Lion": {"jump": 1.05, "power": 1.2, "grit": 6.0, "move": "Roar"},
-	"Lioness": {"run": 1.15, "jump": 1.15, "power": 1.1, "move": "Pounce"},
-	"Wolf": {"run": 1.1, "jump": 1.05, "power": 1.05, "move": "Pounce"},
-	"Fox": {"run": 1.1, "jump": 1.2, "power": 0.85, "grit": 4.5, "move": "Leap"},
-	"Goat": {"jump": 1.3, "climb": 2.9, "move": "Charge"},
-	"Buffalo": {"run": 0.94, "jump": 0.85, "power": 1.35, "grit": 7.0, "move": "Charge"},
-	"Langur": {"run": 1.05, "jump": 1.4, "power": 0.85, "grit": 4.5, "climb": 2.9, "move": "Leap"},
-	"Rhino": {"run": 0.92, "jump": 0.8, "power": 1.5, "grit": 7.5, "move": "Charge"},
-	"Peahen": {"jump": 1.1, "power": 0.85, "grit": 4.5, "move": "Fly"},
-	"Macaque": {"run": 1.08, "jump": 1.3, "power": 0.85, "grit": 4.5, "climb": 2.9, "move": "Leap"},
-	"Nilgai": {"run": 1.15, "jump": 1.2, "move": "Charge"},
+	"Tiger": {"run": 1.05, "jump": 1.1, "power": 1.2, "grit": 5.5, "move": "Roar", "finisher": "claw_left", "alternate": "claw_right"},
+	"Tigress": {"run": 1.12, "jump": 1.15, "power": 1.05, "move": "Pounce", "finisher": "claw_left", "alternate": "claw_right"},
+	"Bear": {"run": 0.94, "jump": 0.9, "power": 1.35, "grit": 6.5, "move": "Slam", "finisher": "claw_left", "alternate": "claw_right"},
+	"SheBear": {"run": 0.97, "jump": 0.92, "power": 1.25, "grit": 6.0, "move": "Slam", "finisher": "claw_left", "alternate": "claw_right"},
+	"Stag": {"run": 1.08, "jump": 1.25, "move": "Charge", "finisher": "headbutt"},
+	"Doe": {"run": 1.18, "jump": 1.35, "power": 0.85, "grit": 4.5, "move": "Leap", "finisher": "back_kick"},
+	"Lion": {"jump": 1.05, "power": 1.2, "grit": 6.0, "move": "Roar", "finisher": "claw_left", "alternate": "claw_right"},
+	"Lioness": {"run": 1.15, "jump": 1.15, "power": 1.1, "move": "Pounce", "finisher": "claw_left", "alternate": "claw_right"},
+	"Wolf": {"run": 1.1, "jump": 1.05, "power": 1.05, "move": "Pounce", "finisher": "claw_left", "alternate": "claw_right"},
+	"Fox": {"run": 1.1, "jump": 1.2, "power": 0.85, "grit": 4.5, "move": "Leap", "finisher": "back_kick", "alternate": "tail_sweep"},
+	"Goat": {"jump": 1.3, "climb": 2.9, "move": "Charge", "finisher": "headbutt"},
+	"Buffalo": {"run": 0.94, "jump": 0.85, "power": 1.35, "grit": 7.0, "move": "Charge", "finisher": "headbutt"},
+	"Langur": {"run": 1.05, "jump": 1.4, "power": 0.85, "grit": 4.5, "climb": 2.9, "move": "Leap", "finisher": "tail_sweep", "alternate": "spin_kick"},
+	"Rhino": {"run": 0.92, "jump": 0.8, "power": 1.5, "grit": 7.5, "move": "Charge", "finisher": "headbutt"},
+	"Peahen": {"jump": 1.1, "power": 0.85, "grit": 4.5, "move": "Fly", "finisher": "wing_slap"},
+	"Macaque": {"run": 1.08, "jump": 1.3, "power": 0.85, "grit": 4.5, "climb": 2.9, "move": "Leap", "finisher": "tail_sweep", "alternate": "spin_kick"},
+	"Nilgai": {"run": 1.15, "jump": 1.2, "move": "Charge", "finisher": "headbutt", "alternate": "back_kick"},
 }
 
 

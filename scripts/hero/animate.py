@@ -602,6 +602,59 @@ CLIPS.update(fly_flap=(14,lambda f: flight(f,True),1),fly_glide=(32,lambda f: fl
              pounce=(26,pounce,0),slam=(34,slam,0),charge=(16,charge,1),
              leap_high=(34,high_jump,0))
 
+# Keep the lead ball planted. The rear foot chambers before the turn starts.
+def wheel(kind):
+    sweep, back = kind == 'tail_sweep', kind == 'back_kick'
+    contact = 10 if back else 12
+    load = stance(.05,.01,-.18,5,14,19,6,heel=17)
+    rise = stance(.108,-.1,-.16,0,-16,20,7,footR=(.02,-.09,.23,36,6))
+    ready = stance(.12,-.12,-.24 if sweep else -.14,0,-25,24,8,footR=(.16,-.12,.29,40,14))
+    strike = stance(.15,-.14,-.30 if sweep else -.115,0,-22,37 if back else 29,16,
+                    left=(.37,.27,-.22,1,.4,1),right=(.23,.32,-.09,1,.2,1),
+                    neck=(0,-25,0),head=(-18,-31,-6),footR=(.28,-.18,.11,25,14) if sweep else
+                    (.06,-.96,.88,67,4) if back else (.72,-.12,1.01,12,65),
+                    tail=(-22,-26,-19,-2) if sweep else (9,25,26,10), taz=(10,22,27,31))
+    recover = stance(.11,-.1,-.17,-8,-28,19,6,footR=(.11,-.05,.32,35,16))
+    n = contact+11
+    sample = keyed([(0,stance()),(3,load),(5,rise),(contact-3,ready),(contact,strike),
+                    (contact+3,recover),(contact+7,rise),(n,stance())])
+    yaw = keyed([(0,dict(yaw=0)),(4,dict(yaw=0)),(contact,dict(yaw=-201 if sweep else -179 if back else -270)),
+                 (contact+6,dict(yaw=-360)),(n,dict(yaw=-360))])
+    def at(f):
+        p = sample(f); p['wheel'] = yaw(f)['yaw']; p['tailw'] = (4,2*pi*f/n)
+        return p
+    return n, at, 0
+
+def swipe(right=False, wing=False):
+    hit = 9 if wing else 8
+    def reach(x,y,z,hip,turn,roll):
+        q = stance(.04*turn/50,-.036,-.118,hip,turn,14,roll,(x,y,z,1,-.14,.24),
+                   right=(.61,.02,-.06,1,.2,.4) if wing else (.315,.24,-.13,1,.2,.8),
+                   heel=17,pivot=28,curl=9 if wing else 21,thumb=13,jaw=8)
+        if right:
+            q = mirror(q)
+            q.update(footL=stance()['footL'],footR=(0,-.14,0,22,33))
+        return q
+    n, sample, loop = bout(hit+10,(hit-5,reach(.46,.09,.18,11,24,7)),
+                (hit-2,reach(.54,.38,.13,-19,-10,3)),
+                (hit,reach(.06,.65,-.09 if wing else .025,-30,-49,-5)),
+                (hit+2,reach(-.19,.47,-.12,-32,-61,-9)),
+                (hit+6,reach(.16,.32,-.13,-12,-22,-3)))
+
+    if wing: return n, sample, loop
+    guard = "curlL" if right else "curlR"
+    return n, lambda f: {**sample(f), guard: 90}, loop
+
+def ram(y,z,lean,tuck):
+    return stance(.02,y,z,-7,-5,lean,3,(.33,.17,-.23,1,.6,.8),(.35,.13,-.25,1,.6,.8),
+                  heel=14 if size == "Stag" else 27,neck=(tuck,3,0),head=(tuck,2,-3),ear=-28)
+
+FINISH = dict(headbutt=bout(20,(5,ram(.08,-.185,16,8)),(8,ram(-.06,-.17,42,21)),
+              (10,ram(-.18,-.125,59,13)),(12,ram(-.17,-.15,61,7)),(16,ram(-.035,-.14,24,1))),
+              claw_left=swipe(),claw_right=swipe(True),wing_slap=swipe(wing=True),
+              **{name:wheel(name) for name in ('back_kick','spin_kick','tail_sweep')})
+CLIPS.update(FINISH)
+
 # A closed hand has a different support height from a flat palm.
 pads = [{sd:0 for sd,_ in SD} for _ in range(2)]
 def fit_strikes():
@@ -614,7 +667,7 @@ def fit_strikes():
             for sd,_ in SD:
                 pads[closed][sd] -= min(mesh.vertices[i].co.z for i in SOLID if owner[i].endswith(sd) and owner[i].startswith(('Hand','Index','Middle','Ring','Pinky','Thumb')))
 
-LOCK = ('slam', 'run_start', 'run_stop', 'turn_180', 'repair', 'pick_up', 'put_down', 'dance', 'throw_fish', 'dig', 'jump_run', 'land_hard', 'land_roll', 'slide', 'slide_end', 'balance', 'fall_back', 'fall_front', 'get_up', 'get_up_front')
+LOCK = tuple(FINISH) + ('slam', 'run_start', 'run_stop', 'turn_180', 'repair', 'pick_up', 'put_down', 'dance', 'throw_fish', 'dig', 'jump_run', 'land_hard', 'land_roll', 'slide', 'slide_end', 'balance', 'fall_back', 'fall_front', 'get_up', 'get_up_front')
 def lowest(whole=False):
     """Include the tail and coat when the body rolls or slides over them."""
     m = BODY.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; return min(v.co.z for v in m.vertices) if whole else min(m.vertices[i].co.z for i in SOLID)
@@ -645,6 +698,12 @@ def bake():
                 b = {n: ba[n].slerp(bc[n], u) for n in ORDER}; h = ha.lerp(hc, u)
             elif isinstance(o, tuple): b, h = blended(*o[1:])
             else: b, h, P, D = pose(o)
+            if isinstance(o, dict) and 'wheel' in o:
+                turn = E(0,o['wheel'])
+                axis = P['FootL'] + D['FootL'] @ (H0['ToesL']-H0['FootL'])
+                v = P['Hips']-axis
+                h += RQ['Hips'].inverted() @ (turn @ v-v)
+                b['Hips'] = RQ['Hips'].inverted() @ turn @ RQ['Hips'] @ b['Hips']
             if isinstance(o, dict) and 'spin' in o:
                 # The tail trails across the floor while the pelvis turns.
                 q = D['Hips'].inverted() @ E(*o['spin']).inverted() @ D['Hips']

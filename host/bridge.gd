@@ -53,6 +53,9 @@ func _command(cmd: Dictionary) -> void:
 	var value: Variant = cmd.get("value")
 	match cmd.get("action"):
 		"screen": _screen(str(value))
+		"shop":
+			if screen == "play" and world.crowd.shops.use(world, str(value)):
+				_screen("creator")
 		"mission":
 			_screen("play")
 			world.missions.select(str(value))
@@ -210,7 +213,8 @@ func _publish() -> void:
 		host.call("publish", "jobs", JSON.stringify(world.missions.menu))
 		world.missions.dirty = false
 	var state := {
-		"mission": world.missions.state(),
+		"mission": world.missions.state(), "shop": world.crowd.shops.action(world),
+		"police": world.police.level,
 		"screen": screen, "driving": driving,
 		"foe": not driving and world.foe_near(), "grit": snappedf(maxf(0.0, p.reactions.grit) / p.reactions.tough, 0.05),
 		"place": _place(p.global_position), "at": [roundi(p.global_position.x), roundi(p.global_position.y), roundi(p.global_position.z)], "rival": world.rival(),
