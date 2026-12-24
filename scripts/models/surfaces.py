@@ -4,7 +4,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path.cwd()/'scripts/models'))
 from kit import *
 start(); out = ROOT/'assets/surfaces'; out.mkdir(parents=True, exist_ok=True); r = bpy.context.scene.render.image_settings; r.file_format = 'WEBP'; r.quality = 90; r.color_mode = 'RGB'; bpy.context.scene.view_settings.view_transform = 'Standard'
-for sheet, names in (('ground', ('Asphalt', 'Paving', 'Dirt', 'Grass')), ('walls', ('PlasterGreen', 'PlasterYellow', 'Brick')))):
+for sheet, names in (('ground', ('Asphalt', 'Paving', 'Dirt', 'Grass')), ('walls', ('PlasterGreen', 'PlasterYellow', 'Brick'))):
     p = picture(f'buildings/{sheet}.webp'); h = p.shape[0]//2
     for i, n in enumerate(names):
         q = p[i//2*h:i//2*h+h, i % 2*h:i % 2*h+h]; im = bpy.data.images.new(n, h, h, alpha=False); a = np.ones((h, h, 4), np.float32); a[..., :3] = q[::-1]; im.pixels.foreach_set(a.ravel()); im.save_render(str(out/f'{n}.webp'))
