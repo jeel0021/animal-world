@@ -140,8 +140,11 @@ def decorate(roads,things,sorts,houses,kinds,sizes,height,grid,field,marsh,water
         x,z = gx[j,i],gz[j,i]
         if not water[j,i]-.75<height(x,z)<water[j,i]+.1: continue
         if counts['FishTrap']<35: place('FishTrap',x,z)
-        if counts['LotusPads']<80: place('LotusPads',x,z)
-        if counts['LotusPads']>=80 and counts['FishTrap']>=35: break
+        # Small rafts at the still margins, leaving the deep channel clear.
+        if counts['LotusPads']<150 and place('LotusPads',x,z):
+            for a,b in ((1.6,.2),(-.6,1.6),(1.2,1.9),(-1.7,-.3)):
+                if counts['LotusPads']<150: place('LotusPads',x+a,z+b,a)
+        if counts['LotusPads']>=150 and counts['FishTrap']>=35: break
     kits = {'Beach':'BeachShower Driftwood ShellCart LifeRing','Port':'AnchorOld RopeCoil NetFloats IceBox',
             'Airport':'BaggageCone','Hills':'PathStones PebblePatch','Jungle':'RootTangle LantanaBush PathStones','Farms':'PebblePatch PathStones'}
     for road in roads:

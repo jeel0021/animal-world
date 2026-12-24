@@ -82,14 +82,6 @@ ROADS += [
     ('taxiway_service', 14, [(603,1002), (603,977)])]
 ROUND = [((495, 273), 15), ((836, 667), 18), ((471, 1115), 17), ((136, 673), 17), ((351, 684), 15), ((618, 681), 15), ((484, 812), 13), ((480, 926), 15), ((962, 665), 12)]
 SEA_RIVERS = [(9, [(118, 790), (145, 820), (180, 835), (180, 852), (155, 880), (200, 905), (222, 930), (215, 947), (175, 970), (185, 995), (152, 1025), (137, 1080), (134, 1095)]), (9, [(365, 812), (335, 825), (300, 840), (260, 870), (275, 910), (245, 937), (215, 947)]), (7, [(400, 870), (370, 890), (355, 920), (310, 940), (310, 985), (300, 1005), (275, 1050), (272, 1073), (299, 1087), (326, 1091)])]
-SEA_RIVERS += [
-    (6, [(154, 883), (180, 867), (214, 866), (242, 877), (261, 870)]),
-    (5, [(113, 848), (132, 842), (149, 850), (166, 842), (178, 845)]),
-    (5, [(137, 916), (163, 910), (179, 918), (208, 924)]),
-    (5, [(178, 966), (212, 963), (237, 981), (269, 970), (308, 961)]),
-    (6, [(175, 1008), (199, 994), (211, 1012), (246, 1010), (296, 997)]),
-    (5, [(266, 890), (291, 884), (310, 903), (348, 897), (371, 884)]),
-    (4, [(329, 827), (342, 810), (365, 822), (349, 846), (368, 856), (400, 870)])]
 STREAMS = [(7, [(622, 92), (636, 105), (640, 135), (645, 160), (637, 195), (632, 215), (621, 240), (627, 270), (632, 292)]), (6, [(240, 357), (247, 376), (281, 389), (278, 396), (251, 406), (255, 416), (283, 421), (308, 427), (343, 422), (364, 428), (378, 445), (353, 466), (351, 479), (379, 489)]), (12, [(688, 445), (682, 467), (671, 486), (656, 492), (650, 503), (621, 521), (617, 535), (615, 547), (607, 551), (602, 565), (594, 571)])]
 TALL = ([0, .13, .22, .31, .40, .50, .60, .72, .83, 1], [-.5, 0, 3, 8, 16, 29, 46, 76, 114, 170])   # grey of the height picture and its metres
 GROUND = 13.0*SCALE   # height of the cricket ground
@@ -198,9 +190,16 @@ h += works*(4+4*step(996, 974, grade)+5*step(914, 892, grade)-h)
 marsh = step(.03, .82, blur(area['wetland'].astype(float), 45))
 inlet = blur(((b > r+17) & (g > r+14) & (b > 60)).astype(float), 7)
 ripple = noise(13, 31)+.6*noise(29, 32)
-shoal = -1.6+1.3*ripple
+# Low silt islands separate the main channel from shallow lily ponds.
+# Keep the larger ponds to the outside of the bends in the painted map.
+pond = np.maximum.reduce([hill(x,z,w,d_,lean) for x,z,w,d_,lean in
+    [(140,857,23,15,-.35),(213,875,17,11,.4),(259,916,23,15,.35),
+     (244,982,21,17,-.6),(161,948,14,12,.45),(285,845,20,10,.4)]])
+shoal = -.85+1.12*ripple
 shoal += 2.6*blur(((g > r+21) & (b < 62)).astype(float), 11)
-h += marsh*(shoal-4.5*step(.10,.69,inlet)-h)
+shoal -= 2.5*step(.28,.90,inlet)
+shoal += step(.16,.64,pond)*(SEA-.64+.32*ripple-shoal)
+h += marsh*(shoal-h)
 h = blur(h, 6)
 flat(area['airport'], 1., 122)
 flat(area['port'], -.4, 70)
@@ -409,7 +408,13 @@ h[block] = 0; slope = np.hypot(*np.gradient(h, STEP))
 # ---------- surfaces
 # Let the reserve break into fingers and glades before it meets the foothills.
 # The broad fringe follows the painted greens, with isolated trees beyond it.
-canopy = forest + .23*noise(46, 207) + .13*ripple + .10*(g>r+15)
+# Open clearings along the eastern curve and bays under the northern
+# bluffs. Interior glades follow the stream and the two hill saddles.
+glade = np.maximum.reduce([hill(x,z,a,b_,tilt) for x,z,a,b_,tilt in [
+    (464,485,56,36,.6),(471,356,43,29,-.6),(404,280,46,29,.6),
+    (224,283,35,42,-.7),(175,454,46,20,.2),(293,490,27,30,.7),
+    (337,398,25,13,-.5),(207,365,18,24,.45),(384,332,30,16,.25)]])
+canopy = forest+.37*noise(46,207)+.19*ripple+.1*(g>r+15)-.93*glade
 reserve = (forest>.015)&(canopy>.51)&~built
 s = np.full((NZ, NX), S['grass'], np.uint8)
 s[reserve] = S['jungle']
@@ -663,7 +668,7 @@ def terraces():
 for z in (505,560,612): claim(*W(107.5,z),16,15,-math.pi/2,False)
 terraces()
 for x, y, rad, style in VILLAGES:
-    want = int((rad*METRES_PER_PIXEL)**2*math.pi/210)
+    want = int((rad*METRES_PER_PIXEL)**2*math.pi/225)
     names = {'village': ['village_house','village_house','village_hut','farm_barn'],
              'lake': ['lake_house','village_house'],'beach': ['beach_house','village_hut']}[style]
     done = 0
@@ -905,9 +910,13 @@ grow(meadow, .33, 'Bracken Hibiscus Fern Boulder Bracken', 3, low=True)
 density = step(.21,.86,canopy)*step(.03,.37,forest)
 grow(J, (.36+.24*dark)*density, 'JungleTree Neem JungleTree Banyan Neem Banyan Neem JungleTree Gulmohar Neem Gulmohar JungleTree', 7, (.8, 1.35)); grow(J, .31*density, 'Bracken Bracken Fern Banana Bracken Hibiscus', 3, low=True)
 fringe = wild & ~J & (forest>.002) & (slope<.66)
-grow(fringe, .035+.16*step(0,.54,canopy), 'Neem JungleTree Banyan Coconut JungleTree', 7)
-grow(wild & north & ~J, .24*dark, 'Pine Neem JungleTree Pine Banyan Neem JungleTree Gulmohar'); grow(wild & north & ~J, .07, 'Bracken Fern Hibiscus Grass Boulder Fern', 3, low=True)
-grow(wild & wet, .14, 'Mangrove Mangrove Mangrove Coconut JungleTree'); grow((s == S['mud']) & wet, .07, 'Mangrove'); grow(((s == S['mud']) | wild) & wet, .20, 'Reed Reed Reed Banana Bracken', 3, low=True)
+grow(fringe, .012+.14*step(.03,.56,canopy), 'Neem JungleTree Banyan Coconut Gulmohar', 7)
+grow(wild & north & ~J & ~fringe, .24*dark, 'Pine Neem JungleTree Pine Banyan Neem JungleTree Gulmohar'); grow(wild & north & ~J, .07, 'Bracken Fern Hibiscus Grass Boulder Fern', 3, low=True)
+tufts = step(-.28,.58,noise(15,211)+.46*ripple)
+bank = wet & (h>SEA+.22) & (h<SEA+2.7)
+grow(bank, .035+.44*tufts, 'Mangrove Mangrove Mangrove Coconut JungleTree', 6, (.84,1.34))
+grow(wild & wet & ~bank, .12*tufts, 'Mangrove Coconut JungleTree')
+grow(((s == S['mud']) | wild) & wet, .11+.22*tufts, 'Reed Reed Reed Banana Bracken', 3, low=True)
 grow(wild & ~north & ~wet, .20*dark, 'Neem Coconut Coconut Gulmohar JungleTree Neem Palm Coconut Banyan'); grow(wild & ~north, .06, 'Hibiscus Fern Grass Banana Bracken', 3, low=True)
 grow((s == S['sand']) & (d > 16), .05, 'Coconut', 5, (.75, 1.15)); grow(np.isin(s, [S['ripe'], S['green']]), .004, 'Coconut'); grow(area['farms'] & (s == S['grass']), .09, 'Coconut Neem Banana Palm'); grow(area['city'] & (s == S['grass']), .05, 'Neem Palm Gulmohar Palm', 4); grow(area['city'] & (s == S['grass']), .05, 'Hibiscus Grass', 3, low=True)
 grow((s == S['rock']) & north & (h > 8), .05, 'Pine Fern Bracken Boulder', 6, low=True)
@@ -1030,8 +1039,8 @@ s[grassland & (PZ<265) & (slope>.39) & (stony>.14)] = S['rock']
 s[grassland & (falls<55) & (slope<.45)] = S['moss']
 s[grassland & (to_lake<60) & (slope<.4) & (r>g-15)] = S['gravel']
 s[grassland & (below_dam<32) & (dam_axis>0)] = S['stone']
-s[grassland & area['jungle'] & (stream<25)] = S['moss']
-s[grassland & area['jungle'] & (canopy>.63) & (stream>25)] = S['jungle']
+s[grassland & (forest>.08) & (stream<25)] = S['moss']
+s[grassland & reserve & (canopy>.63) & (stream>25)] = S['jungle']
 s[grassland & area['tea'] & (slope<.4)] = S['tea']
 s[open_ground & field & (bund>.54)] = S['soil']
 s[open_ground & field & (bund<.4) & (course%3<1) & (s==S['green'])] = S['tea']
@@ -1071,8 +1080,10 @@ for index,(k,x,y,z,yaw,scale) in enumerate(things):
             k = N['Neem']
         else: continue
         scale = .9
-    if area['jungle'][j,i]:
-        scale *= 1.19 if canopy[j,i]>.66 else .97
+    if forest[j,i]>.05:
+        if reserve[j,i] and index%9==0:
+            k = N['Gulmohar'] if ripple[j,i]>.22 else N['Neem']
+        scale *= 1.24 if canopy[j,i]>.66 else .95
     elif sandbar[j,i]:
         k = N['Coconut'] if v<690 else N['Palm']
         scale *= 1.12 if d[j,i]>24 else .85

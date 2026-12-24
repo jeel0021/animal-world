@@ -145,7 +145,7 @@ Run `scripts/world/road_check.py` to measure the gaps between actual lamp posts 
 
 ## Shops and road access
 
-The ring has 19 stops spaced 275–387 m apart, measured along the centre line including the closing interval. Each entry in a road's `markets` list gives the centre sample, bank sign and shop names. On the ring the bank opens over eight metres at both ends of a 24 m apron. Three marked parallel bays leave 3.45 m clear to drive through. The road mesh supplies the collision. The promenade railings and walking routes break at the openings.
+The ring has 19 stops spaced 275–395 m apart, measured along the centre line including the closing interval. Each entry in a road's `markets` list gives the centre sample, bank sign and shop names. On the ring the bank opens over eight metres at both ends of a 24 m apron. Three marked parallel bays leave 3.45 m clear to drive through. The road mesh supplies the collision. The promenade railings and walking routes break at the openings.
 
 Four shop plots opposite the mall carry seven businesses. Shorter groups occupy both Old City loops and its northern approach, the farm and fort roads, the two sides of the beach district and the stadium road. The shop origin is the front wall with +Z facing the road. The generator reads installed GLB bounds and counter markers. All 73 shops use the shared counter and furniture layouts in `scripts/world/dressing.py`. The `fittings` map identifies the prop records in each layout so an intentional group, such as the four pumps under a canopy, can be checked against its source.
 
@@ -156,3 +156,7 @@ The outer lip of each ring-road parking apron follows the shop pad. Its crown st
 The fishing village, beach and reservoir each have a boat, a canoe, a buoy and a jetty aligned to the shoreline. The larger eastern roundabout has a fountain. The farm roads carry village lamps and the runway lights stand outside the aircraft lanes.
 
 The outer Old City lanes have 41 terraced rows. Each shares one foundation and one solid across two to seven six-metre bays. The tiled façades stay in the skyline mesh even at walking distance. The circular wall follows the street to the four gates, leaving the temple forecourt open.
+
+Three winding channels drain the wetland. Six shallow ponds sit on the outside of bends. Lotus mats grow in small groups away from the deep channel and mangroves gather on the higher silt banks. The village plots allow 225 m² per dwelling including shared yards.
+
+The reserve thins at the hill saddles, along the stream and around nine clearings. Soil colour and tree size follow the same canopy density across the fringe. The lighter neem and orange gulmohar crowns break up the darker canopy.
