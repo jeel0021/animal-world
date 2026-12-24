@@ -89,7 +89,7 @@ def furnish(data,things,ground,houses,grid,levels,water,gap):
             if clear('RunwayLight',(x,z),.32) and gap[round((z-gz[0,0])/5),round((x-gx[0,0])/5)]>1:
                 add('RunwayLight',(x,z),ground(x,z),0,48)
     # A narrow trail crossing where the hill path cuts a gully.
-    notch = (levels<np.minimum(np.roll(levels,1,1),np.roll(levels,-1,1))-.05)
+    notch = (levels<np.minimum(np.roll(levels,1,1),np.roll(levels,-1,1))-.01)
     site('RopeBridge',(-360,-619),1.5,dry&notch)
     for road in data['roads']:
         if road['name'] not in ('beach_bridge','south_bridge'): continue
