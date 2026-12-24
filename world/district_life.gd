@@ -11,6 +11,7 @@ const PLACES := {
 		["wait", "walk", "walk"], ["walk", "wait"], ["ShoppingBag", "Briefcase"]],
 	"Beach": [["DeckChair", "BeachShower", "Surfboard", "StrawUmbrella", "beach_cafe"],
 		["walk", "walk", "look_around"], ["walk", "wait"], ["CameraSmall", ""]],
+	"Mall": [["mall"], ["walk"], ["walk", "wait"], ["ShoppingBag", ""]],
 	"Temple": [["red_temple", "temple_tower"],
 		["wait", "walk", "look_around"], ["wait", "walk"], ["", ""]],
 }
@@ -40,12 +41,18 @@ func add(kind: String, spot: Transform3D) -> void:
 	if kind == "port_crane":
 		depth = -16.0  # land side of the quay
 	var offsets := [-9, 0, 9] if role == "Temple" or kind == "terminal" else [0]
+	if role == "Mall":
+		offsets = [-9, 9]
 	for x: int in offsets:
 		var p := spot * Vector3(x, 0, depth)
 		var key := Vector2i(floori(p.x / 52), floori(p.z / 52))
 		if not _sites.has(key):
 			_sites[key] = []
-		_sites[key].append([role, p, spot.basis.x.normalized()])
+		var along := spot.basis.x.normalized()
+		if role == "Mall":
+			_sites[key].append([role, p, -along if x > 0 else along, -spot.basis.z])
+		else:
+			_sites[key].append([role, p, along])
 
 
 func _safe(crowd: RefCounted, p: Vector3) -> bool:
@@ -85,11 +92,12 @@ func recruit(crowd: RefCounted, body: CharacterBody3D, at: Vector3, planes: Arra
 	if site.is_empty():
 		return false
 	var side: Vector3 = site[2]
-	crowd._place(body, start, start + side.cross(Vector3.UP), "idle")
+	var facing: Vector3 = site[3] if site[0] == "Mall" else side.cross(Vector3.UP)
+	crowd._place(body, start, start + facing, "idle")
 	body.work = site[0]
 	for signum in [1, -1]:
 		var a := start
-		for i in 3:
+		for i in (2 if body.work == "Mall" else 3):
 			var b := _ground(a + side * signum * 3)
 			if absf(b.y - a.y) > 0.6 or not _safe(crowd, b) or not crowd.clear_way(a, b):
 				break
@@ -97,7 +105,7 @@ func recruit(crowd: RefCounted, body: CharacterBody3D, at: Vector3, planes: Arra
 				body.route.append(start)
 			body.route.append(b)
 			a = b
-		if not body.route.is_empty():
+		if not body.route.is_empty() or body.work == "Mall":
 			break
 	body.rounds.assign(body.route)
 	shift(body, crowd.night)
@@ -114,6 +122,8 @@ static func shift(body: CharacterBody3D, night: bool) -> void:
 	if clip == "walk":
 		body.route.assign(body.rounds)
 		clip = "wait" if body.route.is_empty() else "idle"
+	if body.work == "Mall":
+		clip = "look_around"
 	body.habit = clip if body.anim_player.has_animation(clip) else "idle"
 	body.rest_clip = body.habit
 	if body.hand:
@@ -121,6 +131,7 @@ static func shift(body: CharacterBody3D, night: bool) -> void:
 		if body.habit in ["phone", "sweep", "repair"]:
 			item = {"phone":"MobilePhone", "sweep":"Broom", "repair":"ToolBag"}[body.habit]
 		body.hand.carry(item, body.habit)
+
 
 ## A beach promenade or terminal access road may have no props beside it.
 static func carry(body: CharacterBody3D, district: String) -> void:

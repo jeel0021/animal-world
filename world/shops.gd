@@ -33,8 +33,11 @@ const OLD := {
 class Counter:
 	var kind: String
 	var staff: Vector3
+	var marker: Vector3
 	var front: Vector3
 	var side: Vector3
+	var door: Vector3
+	var exit: Vector3
 	var keeper: CharacterBody3D
 	var line: Array[CharacterBody3D] = []
 	var served := false
@@ -44,10 +47,20 @@ class Counter:
 	var ready := 0.0
 	var change := 0.0
 
+# Keep only immutable placement data and a cooldown on distant buildings.
+# At High, sixteen awake people leave eleven counters after residents and a line.
+const MAX_COUNTERS := 11
+var _spare: Array[Counter] = []
 var _cells := {}
+var _sites := {}
 var _sockets := {}
 var open: Array[Counter] = []
 var clock := 0.0
+
+
+func _init() -> void:
+	for i in MAX_COUNTERS:
+		_spare.append(Counter.new())
 
 
 func _markers(kind: String) -> Array:
@@ -88,27 +101,61 @@ func add(kind: String, spot: Transform3D) -> void:
 	var pair := _markers(kind)
 	if pair.is_empty():
 		return
-	var shop := Counter.new()
-	shop.kind = kind
-	shop.staff = spot * pair[0]
-	shop.front = spot * pair[1]
-	shop.side = (shop.front - shop.staff).cross(Vector3.UP).normalized()
-	var key := _cell(shop.front)
+	var front: Vector3 = spot * pair[1]
+	_sites[front] = [kind, spot * pair[0], spot.basis.z.normalized(), 0.0]
+	var key := _cell(front)
 	if not _cells.has(key):
-		_cells[key] = []
-	_cells[key].append(shop)
+		_cells[key] = PackedVector3Array()
+	_cells[key].append(front)
 
 
-func _near(at: Vector3, night: bool) -> Array[Counter]:
-	var found: Array[Counter] = []
+func _near(at: Vector3, night: bool) -> Array[Vector3]:
+	var found: Array[Vector3] = []
 	var cell := _cell(at)
 	for x in range(-1, 2):
 		for z in range(-1, 2):
-			for shop: Counter in _cells.get(cell + Vector2i(x, z), []):
-				if (not night or DATA[shop.kind][5]) and shop.front.distance_squared_to(at) < 400:
-					found.append(shop)
-	found.sort_custom(func(a, b): return a.front.distance_squared_to(at) < b.front.distance_squared_to(at))
+			for p: Vector3 in _cells.get(cell + Vector2i(x, z), PackedVector3Array()):
+				if p.distance_squared_to(at) < 400 and (not night or DATA[_sites[p][0]][5]):
+					found.append(p)
+	found.sort_custom(func(a, b): return a.distance_squared_to(at) < b.distance_squared_to(at))
 	return found
+
+
+# The pavement can slope above the model's local floor outside its door.
+func _feet(crowd: RefCounted, marker: Vector3) -> Vector3:
+	crowd._floor.from = marker + Vector3.UP * 0.35
+	crowd._floor.to = marker - Vector3.UP * 0.35
+	var hit: Dictionary = crowd._space.intersect_ray(crowd._floor)
+	return hit.position if hit and hit.normal.y > 0.85 else marker
+
+
+func _staff(crowd: RefCounted, front: Vector3, budget: int) -> Counter:
+	for shop in open:
+		if shop.marker == front:
+			return shop
+	if _spare.is_empty() or budget <= 0:
+		return null
+	var row: Array = _sites[front]
+	var customer := _feet(crowd, front)
+	if not crowd._clear(customer):
+		return null
+	var staff := _feet(crowd, row[1])
+	var keeper := _borrow(crowd, DATA[row[0]][0], staff, front, budget)
+	if not keeper:
+		return null
+	var shop: Counter = _spare.pop_back()
+	shop.kind = row[0]
+	shop.staff = staff
+	shop.door = row[2]
+	shop.ready = row[3]
+	shop.marker = front
+	shop.front = customer
+	shop.side = (front - shop.staff).cross(Vector3.UP).normalized()
+	shop.keeper = keeper
+	shop.change = 0
+	shop.next = 0
+	open.append(shop)
+	return shop
 
 
 func _borrow(crowd: RefCounted, who: String, at: Vector3, facing: Vector3, budget: int) -> CharacterBody3D:
@@ -146,7 +193,9 @@ func _close(crowd: RefCounted, shop: Counter) -> void:
 	shop.served = false
 	_release(crowd, shop.keeper)
 	shop.keeper = null
+	_sites[shop.marker][3] = shop.ready
 	open.erase(shop)
+	_spare.append(shop)
 
 
 func tick(game: Node3D, slots: int, budget: int) -> void:
@@ -163,7 +212,7 @@ func tick(game: Node3D, slots: int, budget: int) -> void:
 			slots -= 1
 			budget -= crowd._cost[body]
 	for shop in open.duplicate():
-		if shop not in near or near.find(shop) >= limit or slots < 0 or budget < 0:
+		if shop.marker not in near or near.find(shop.marker) >= limit or slots < 0 or budget < 0:
 			if shop.leaving and shop.leaving.free_for_job():
 				slots += 1
 				budget += crowd._cost[shop.leaving]
@@ -173,17 +222,13 @@ func tick(game: Node3D, slots: int, budget: int) -> void:
 					budget += crowd._cost[body]
 			_close(crowd, shop)
 	var hired: bool = crowd._reserve
-	for shop in near.slice(0, limit):
-		if not shop.keeper:
-			if hired or slots < 1:
-				continue
-			shop.keeper = _borrow(crowd, DATA[shop.kind][0], shop.staff, shop.front, budget)
-			if not shop.keeper:
-				continue
-			hired = true
-			open.append(shop)
-			shop.change = 0
-		var keeper: CharacterBody3D = shop.keeper
+	for front: Vector3 in near.slice(0, limit):
+		var before := open.size()
+		var shop := _staff(crowd, front, budget if not hired and slots > 0 else 0)
+		if not shop:
+			continue
+		hired = hired or before != open.size()
+		var keeper := shop.keeper
 		if not keeper.free_for_job():
 			continue
 		if at.distance_squared_to(shop.front) < 64 and (player.reactions.winding_up() or player.foe != null or player.reactions.rank == player.Reactions.Rank.HIT):
@@ -195,26 +240,49 @@ func tick(game: Node3D, slots: int, budget: int) -> void:
 			keeper.rest_clip = keeper.habit
 			keeper.hand.carry(DATA[shop.kind][4] if clip == "sell" else TOOLS.get(clip, ""), clip)
 			shop.change = clock + randf_range(4, 8)
-		if shop == near[0] and not hired and slots > 0 and shop.line.size() < 2 and clock >= shop.next:
+		if shop.marker == near[0] and not hired and slots > 0 and shop.line.size() < 2 and clock >= shop.next:
 			hired = _join(crowd, shop, at, budget)
 		_serve(game, shop)
 
 
+func _pavement(crowd: RefCounted, front: Vector3, way: Vector3) -> Vector3:
+	for length in [3.5, 2.4]:
+		var p: Vector3 = front + way * length
+		crowd._floor.from = p + Vector3.UP * 0.8
+		crowd._floor.to = p - Vector3.UP * 0.8
+		var hit: Dictionary = crowd._space.intersect_ray(crowd._floor)
+		if hit and hit.normal.y > 0.9 and crowd._clear(hit.position) and crowd.clear_way(front, hit.position):
+			return hit.position
+	return Vector3.INF
+
+
 func _join(crowd: RefCounted, shop: Counter, at: Vector3, budget: int) -> bool:
-	for signum in [1, -1]:
-		var start: Vector3 = shop.front + shop.side * signum * 3.5
-		if (shop.leaving or not shop.line.is_empty()) and signum == -1:
+	# Interior counters need a path through the doorway for both directions.
+	var ways := [shop.side, -shop.side, shop.door, shop.door.rotated(Vector3.UP, 0.85), shop.door.rotated(Vector3.UP, -0.85)]
+	for way: Vector3 in ways:
+		if not shop.line.is_empty() and way != shop.side:
 			break
-		if at.distance_to(start) < 0.9:
+		if way.dot(shop.staff - shop.front) > 0.5:
 			continue
-		if not crowd._clear(shop.front) or crowd.pool.any(func(p): return p.visible and p.global_position.distance_to(start) < 0.9):
+		var start := _pavement(crowd, shop.front, way)
+		if start == Vector3.INF:
 			continue
-		# Sweep the pavement so a parked stall cannot cut the line in half.
-		if not crowd.clear_way(start, shop.front):
+		if at.distance_to(start) < 0.9 or crowd.pool.any(func(p): return p.visible and p.global_position.distance_to(start) < 0.9):
 			continue
+		if shop.line.is_empty():
+			shop.exit = Vector3.ZERO
+			for out: Vector3 in ways:
+				if out.dot(way) > 0.76 or out.dot(shop.staff - shop.front) > 0.5:
+					continue
+				var end := _pavement(crowd, shop.front, out)
+				if end != Vector3.INF:
+					shop.exit = end
+					break
+			if shop.exit == Vector3.ZERO:
+				continue
 		var body := _borrow(crowd, "", start, shop.front, budget)
 		if body:
-			shop.side *= signum
+			shop.side = way
 			shop.line.append(body)
 			return true
 	return false
@@ -244,7 +312,7 @@ func _serve(game: Node3D, shop: Counter) -> void:
 			shop.line.pop_front()
 			shop.served = false
 			body.rest_clip = "idle"
-			body.home = shop.front - shop.side * 5
+			body.home = shop.exit
 			shop.leaving = body
 			shop.next = clock + 5
 		break
