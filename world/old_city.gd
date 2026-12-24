@@ -3,6 +3,7 @@ extends Node3D
 ## Everything stands on a table of places. Things that never move are merged per 32 m cell, so a street costs few draws.
 ## North is -Z. A house stands at the middle of its front wall and looks along its yaw (0 is south, PI / 2 is east).
 
+const StuntPark := preload("res://world/stunt_park.gd")
 const Things := preload("res://scripts/things.gd")
 const Shadows := preload("res://scripts/ground_shadows.gd")
 
@@ -62,6 +63,7 @@ func _ready() -> void:
 	_patches.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_ground()
 	_square()
+	StuntPark.new().build(self, _body, _patches)
 	_bazaar()
 	_main_road()
 	_green()
@@ -78,6 +80,8 @@ static func surface_at(x: float, z: float) -> String:
 	if x >= 34.0 and x < 46.0 or z >= -24.0 and z < -16.0:
 		return "Asphalt"
 	if absf(x) < 22.0 and z >= -16.0 and z < 30.0 or absf(x) < 6.0 and z < -24.0 and z >= -118.0:
+		return "Paving"
+	if x >= -70.0 and x < 22.0 and z >= 42.0 and z < 70.0 or x >= -70.0 and x < -34.0 and z >= 0.0 and z < 42.0:
 		return "Paving"
 	if x > 6.0 and x < 34.0 and z < -24.0 and z > -120.0 or x < -6.0 and x > -16.0 and z < -24.0 and z > -120.0 or absf(x) < 32.0 and z >= -30.0 and z < 40.0 or x >= 46.0 and x < 58.0:
 		return "Dirt"
@@ -140,10 +144,7 @@ func _strip(tool: SurfaceTool, x0: float, x1: float, z: float, size: float) -> v
 # ---------- places
 
 func _square() -> void:
-	# steps to climb, a wall for the camera and the launch ramp on the main road
-	for i in 5:
-		_block(Vector3(-10.0, 0.09 + i * 0.09, -4.0 - i * 0.4), Vector3(4.0, 0.18 + i * 0.18, 0.4), "Paving")
-	_block(Vector3(-10.0, 0.45, -8.0), Vector3(4.0, 0.9, 4.0), "Paving")
+	# Original camera wall and main-road launch.
 	_block(Vector3(12.0, 1.25, -8.0), Vector3(8.0, 2.5, 0.4), "Brick")
 	_block(Vector3(40.0, 1.0, 10.0), Vector3(6.0, 0.4, 12.0), "Tin", deg_to_rad(15.0))
 	_row(Vector3(-24.0, 0.0, 28.0), Vector3.FORWARD, EAST, ["haveli/Haveli", "sweet_shop/SweetShop", "shop_house/ShopHouse", "apartment/Apartment"])
@@ -151,10 +152,10 @@ func _square() -> void:
 	_row(Vector3(25.0, 0.0, 28.0), Vector3.FORWARD, WEST, ["garage/Garage", "shop_house/ShopHouse", "haveli/Haveli"])
 	_house("chai_tapri/ChaiTapri", Vector3(16.0, 0.0, -2.0), SOUTH)
 	for spot in [["Bench", 13.0, 1.2, 0.0], ["Bench", 18.6, 1.4, 0.4], ["PlasticChair", 12.0, -1.0, 1.4], ["Stool", 14.0, 0.0, 0.0], ["GlassTray", 13.0, 1.2, 0.0, 0.5],
-			["Bin", 19.4, -2.5, 0.0], ["WaterPot", 18.6, -2.8, 0.2], ["Banyan", -17.0, -9.0, 0.6], ["Charpoy", -14.0, -7.0, 0.9], ["PlasticChair", -13.0, -10.0, 2.2],
+			["Bin", 19.4, -2.5, 0.0], ["WaterPot", 18.6, -2.8, 0.2], ["Banyan", -19.0, -6.0, 0.6],
 			["StreetLamp", -7.0, 2.0, EAST], ["StreetLamp", 7.0, 2.0, WEST], ["StreetLamp", -7.0, 20.0, EAST], ["StreetLamp", 7.0, 20.0, WEST],
 			["LeafPot", -8.0, -14.5, 0.0], ["BushPot", 8.0, -14.5, 0.0], ["LeafPot", -20.0, 29.0, 0.0], ["BushPot", 20.6, 29.0, 0.0], ["MarigoldPot", 9.0, 29.3, 0.0], ["TulsiPot", -10.6, 29.4, 0.0],
-			["Manhole", 3.0, -10.0, 0.3], ["Puddle", -4.0, 13.0, 0.7], ["DryLeaves", -14.0, -4.0, 0.4], ["DryLeaves", -19.0, -12.0, 2.0], ["Slab", 9.0, 9.0, 0.2], ["Crack", 1.0, 24.0, 1.0],
+			["Puddle", -4.0, 13.0, 0.7], ["DryLeaves", -19.0, -12.0, 2.0], ["Slab", 9.0, 9.0, 0.2], ["Crack", 1.0, 24.0, 1.0],
 			["HandCart", 18.5, 12.0, -0.5], ["TyreStack", 23.4, 19.0, 0.0], ["TyreStack", 23.3, 20.0, 0.4], ["OilDrum", 23.6, 17.7, 0.0], ["ToolBox", 23.2, 25.4, WEST], ["Jack", 22.6, 21.6, 0.7], ["JerryCan", 23.4, 26.2, WEST]]:
 		_put(spot)
 
