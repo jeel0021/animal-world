@@ -56,6 +56,7 @@ var _owners := {}
 var _near: Array[CharacterBody3D]
 var _game: Node
 var _rng := RandomNumberGenerator.new()
+var _no_planes: Array[Plane] = []
 var _retry := 0.0
 var _models := {}
 
@@ -333,7 +334,10 @@ func tick(dt: float, at: Vector3, planes: Array[Plane], obstacles: Array) -> voi
 	var nearest := INF
 	var next := INF
 	for car in pool:
-		if car.visible and (car.position.distance_squared_to(at)>150*150 or car.wait>90) and _hidden(car.position,planes):
+		var check := car.visible and (car.position.distance_squared_to(at)>150*150 or car.wait>90)
+		if (check or (not car.visible and _retry<=0)) and planes.is_empty() and _game!=null:
+			planes = _game.cam_rig.camera.get_frustum()
+		if check and _hidden(car.position,planes):
 			_hide(car)
 		if not car.visible and _retry<=0:
 			_spawn(car,at,planes,obstacles)
@@ -366,5 +370,5 @@ func _physics_process(delta: float) -> void:
 	if _game==null or _game.loading<1:
 		return
 	var actor: Node3D = _game.active_vehicle if _game.active_vehicle!=null else _game.player
-	tick(delta,actor.global_position,_game.cam_rig.camera.get_frustum(),
+	tick(delta,actor.global_position,_no_planes,
 		_users.members(get_tree(), &"characters", _game.vehicles))

@@ -48,6 +48,7 @@ var street_lights := preload("res://world/street_lights.gd").new()
 var traffic := preload("res://world/traffic.gd").new()
 var missions := preload("res://world/missions.gd").new()
 var crowd := preload("res://world/crowd.gd").new()
+var _groups: Array[Array] = [bystanders, people, crowd.pool]
 var life := preload("res://world/small_life.gd").new()
 var island: Node3D
 var _dry := Ground.SPAWN  ## the last place on land
@@ -435,28 +436,38 @@ func _on_enter_exit() -> void:
 
 func _angry_near() -> CharacterBody3D:
 	var best: CharacterBody3D = null
-	var reach := FOE_REACH
-	for person: CharacterBody3D in bystanders + people + crowd.pool:
-		var far := person.global_position.distance_to(player.global_position)
-		if person.mood == BystanderScript.Mood.ANGRY and far < reach:
-			best = person
-			reach = far
+	var reach := FOE_REACH * FOE_REACH
+	for group in _groups:
+		for person: CharacterBody3D in group:
+			if person.mood != BystanderScript.Mood.ANGRY:
+				continue
+			var far := person.global_position.distance_squared_to(player.global_position)
+			if far < reach:
+				best = person
+				reach = far
 	return best
 
 
 func foe_near() -> bool:
-	return (bystanders + people + crowd.pool).any(func(person): return person.visible and person.global_position.distance_to(player.global_position) < FOE_REACH)
+	for group in _groups:
+		for person: CharacterBody3D in group:
+			if person.visible and person.global_position.distance_squared_to(player.global_position) < FOE_REACH * FOE_REACH:
+				return true
+	return false
 
 
 ## The nearest person who is hurt, as name and health, for the app. Null when there is none.
 func rival() -> Variant:
 	var best: CharacterBody3D = null
-	var reach := FOE_REACH
-	for person: CharacterBody3D in bystanders + people + crowd.pool:
-		var far := person.global_position.distance_to(player.global_position)
-		if far < reach and person.visible and person.reactions.grit < person.reactions.tough:
-			best = person
-			reach = far
+	var reach := FOE_REACH * FOE_REACH
+	for group in _groups:
+		for person: CharacterBody3D in group:
+			if not person.visible or person.reactions.grit >= person.reactions.tough:
+				continue
+			var far := person.global_position.distance_squared_to(player.global_position)
+			if far < reach:
+				best = person
+				reach = far
 	return [best.current_char, snappedf(maxf(0.0, best.reactions.grit) / best.reactions.tough, 0.05)] if best != null else null
 
 
