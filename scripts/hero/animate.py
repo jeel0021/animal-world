@@ -594,7 +594,7 @@ def air(f, mode):
              gaze=(16 if mode=='dive' else 0,bank*23,bank*4),tail=(7,5,3,2) if mode!='dive' else (16,14,12,10),
              tailw=(1,t-.6),ear=-17,trail=trail,curl=2,thumb=0)
     for sd,sg in SD:
-        p['arm'+sd] = ('wing',elevation+sg*(sin(t)-roll),sweep,bend,34*fold,tip)
+        p['arm'+sd] = ('wing',elevation-sg*roll,sweep,bend,34*fold,tip)
     return p
 
 def bird_stand():
@@ -609,8 +609,7 @@ def launch(f):
     tail_pitch = -34+27*load
     p = dict(hips=(0,-.05*load,-.03-.205*load),hipsR=(12*load,0,0),
              spine=(15*load,0,0),head=(-19*load,0,0),tail=tuple(tail_pitch+i for i in (0,-3,-2,19)),ear=-14)
-    for sd,sg in SD:
-        p['arm'+sd] = ('wing',-55+110*u,18-13*u,24-17*u,8*(1-u),-24*sin(pi*u))
+    p['armL'] = p['armR'] = ('wing',-55+110*u,18-13*u,24-17*u,8*(1-u),-24*sin(pi*u))
     if f<4: return transition(bird_stand(),p,u)
     if f<=6: return p
     # Keep the first stroke long while the feet peel back.
@@ -620,14 +619,13 @@ def launch(f):
 def settle(f):
     reach = dict(hips=(0,0,.06),hipsR=(14,0,0),neck=(-8,0,0),head=(3,0,0),
                  footL=(.04,.26,.20,-16,8),footR=(.04,.18,.24,-12,9),tail=(-36,-39,-43,-46),
-                 armL=('wing',38,-14,14,3),armR=('wing',36,-13,15,3))
+                 armL=('wing',37,-14,14,3),armR=('wing',37,-14,14,3))
     if f<7: return transition(air(0,'glide'),reach,f/7)
     load = smooth((f-11)/4)*(1-smooth((f-15)/7))
     tail_drop = 14-17*load+31*smooth((f-16)/5)
     p = dict(hips=(0,-.08*load,-.065-.18*load),hipsR=(20*load,0,0),spine=(12*load,0,0),
              head=(-20*load,0,0),tail=tuple(-tail_drop-i for i in (0,4,1,-17)),footL=(.04,.18,0,0,7),footR=(.04,.06,0,0,8))
-    for sd,sg in SD:
-        p['arm'+sd] = ('wing',16-29*load+sg*3,-6+20*load,12+18*load,8)
+    p['armL'] = p['armR'] = ('wing',16-29*load,-6+20*load,12+18*load,8)
     if f<11: return transition(reach,p,(f-7)/4)
     return transition(p,bird_stand(),(f-16)/8) if f>16 else p
 

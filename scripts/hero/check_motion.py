@@ -70,6 +70,7 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
             if not o.parent: o.location += off
         bpy.context.view_layer.update(); solid = [o for o in obs if o.type == 'MESH' and o.name != 'Glass']
         trees = [(o.name, T.FromPolygons([o.matrix_world @ q.co for q in o.data.vertices], [q.vertices[:] for q in o.data.polygons])) for o in solid]
+    mirror_error = 0.0
     low = (9, 0); hit = {}; vel = []; prev = None; first = None; step = 0; touch = {}; spot = {}
     if clip in DRIVER:
         spot = driver_targets(clip)
@@ -94,6 +95,11 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
             grounded = (clip=='fly_takeoff' and f<=7) or (clip=='fly_land' and f>=12) or clip=='fan_show'
             if not grounded and clip in ('fly_takeoff','fly_land'): low = before
             bones = rig.pose.bones
+            if clip.startswith('fly_') and clip not in ('fly_bank_l', 'fly_bank_r'):
+                left, right = (bones['Hand'+side].head for side in 'LR')
+                error = (V((-left.x,left.y,left.z))-right).length
+                mirror_error = max(mirror_error, error)
+                if error > .01: bad.append((clip,f-1,'wing positions differ',round(error*1000,1)))
             core = T.FromPolygons(p,faces['body'])
             for s in 'LR':
                 u,l,w = [bones[k+s] for k in ('UpperArm','LowerArm','Hand')]
@@ -169,6 +175,8 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
     loop = max((a-b).length for a, b in zip(first, prev)); msg = f'{clip:14} frames {N:3} lowest {low[0]*1000:6.1f} mm {low[1]:7} max step {step:.3f} end gap {loop:.4f}'
     if clip in travel or clip in ('charge', 'balance', 'walk', 'run', 'sprint', 'run_scared'):
         vel.sort(); m = vel[len(vel)//2]; msg += f' ground speed {m:.2f} m/s, slide p10-p90 {vel[len(vel)//10]:.2f}..{vel[len(vel)*9//10]:.2f}'
+    if bird and clip.startswith('fly_') and clip not in ('fly_bank_l', 'fly_bank_r'):
+        msg += f' hand mirror error {mirror_error*1000:.2f} mm'
     if touch: msg += ' '+' '.join(f'{k} gap {min(v):.0f}..{max(v):.0f} mm' for k, v in touch.items())+f' tail hits {hit}'
     if clip in ('fly_flap','fly_climb','fly_hover') and max(heights[3:6]) < heights[0]+.015: bad.append((clip,'heave'))
     if act.use_cyclic and loop > .002: bad.append((clip, 'loop'))
