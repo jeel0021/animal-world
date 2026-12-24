@@ -188,10 +188,8 @@ func _main_road() -> void:
 	for i in 7:
 		_put(["StreetLamp", 33.2, 60.0 - i * 30.0, EAST])
 		_pole(Vector3(47.0, 0.0, 62.0 - i * 28.0), 0.0)
-	for z in [-14.5, -25.5]:
-		for i in 6:
-			_put(["Hump", 34.9 + i * 2.0, z, 0.0, 0.0, 2.0])
-	for spot in [["Barrier", 33.4, 44.0, EAST], ["Barrier", 33.4, 41.6, EAST], ["Cone", 35.6, 18.0, 0.0], ["Cone", 44.4, 18.0, 0.0], ["Barricade", 35.4, 24.0, 0.2], ["Manhole", 38.0, -36.0, 0.0], ["Crack", 42.0, -50.0, 1.0], ["Puddle", 36.0, -66.0, 0.4], ["Grate", 45.0, 4.0, 0.0], ["Crack", 41.0, 58.0, 0.3], ["HandPump", 31.4, -28.4, 0.0], ["Bucket", 30.8, -27.8, 0.0], ["RoofTank", 28.0, -88.0, 0.0], ["BambooFrame", 31.6, -83.0, EAST]]:
+	# Keep the launch corridor and landing clear, including loose props.
+	for spot in [["Barrier", 33.4, 44.0, EAST], ["Barrier", 33.4, 41.6, EAST], ["HandPump", 31.4, -28.4, 0.0], ["Bucket", 30.8, -27.8, 0.0], ["RoofTank", 28.0, -88.0, 0.0], ["BambooFrame", 31.6, -83.0, EAST]]:
 		_put(spot)
 
 
@@ -244,8 +242,8 @@ func _green() -> void:
 ## Things that fall over and roll when hit.
 func _loose() -> void:
 	for i in 5:
-		_toss("WoodCrate", Vector3(38.0 + i, 0.42, -22.0), 8.0)
-	for spot in [["Boxes", 10.5, -20.0], ["Boxes", -5.0, -33.6], ["Boxes", 4.8, -56.0], ["WoodCrate", 5.0, -43.4], ["ClayPots", -4.7, -40.0], ["ClayPots", 4.8, -78.0], ["GasCylinder", 14.2, -2.6], ["Cone", 37.0, 21.0], ["Cone", 43.0, 21.0], ["OilDrum", 22.0, 24.2], ["Drum", 5.0, -69.4], ["Cone", 40.0, 21.6]]:
+		_toss("WoodCrate", Vector3(55.0 + i, 0.42, -29.0), 8.0)
+	for spot in [["Boxes", 10.5, -20.0], ["Boxes", -5.0, -33.6], ["Boxes", 4.8, -56.0], ["WoodCrate", 5.0, -43.4], ["ClayPots", -4.7, -40.0], ["ClayPots", 4.8, -78.0], ["GasCylinder", 14.2, -2.6], ["Cone", 32.5, 21.0], ["Cone", 32.5, 19.0], ["OilDrum", 22.0, 24.2], ["Drum", 5.0, -69.4], ["Cone", 32.5, 23.0]]:
 		_toss(spot[0], Vector3(spot[1], 0.5, spot[2]), 5.0 if spot[0] != "OilDrum" else 14.0)
 
 

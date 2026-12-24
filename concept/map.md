@@ -84,3 +84,11 @@ Use `assets/island/island.json` for the grid origin (X, Z), step and size (width
 Each road stores its width in metres in `wide`. Read `line` in groups of five (X, Y, Z and two bank heights). The runway is named `runway`. Omit segments in `cuts` when drawing the junction polygons. Each junction arc is a sequence of X, Z and two outward normal components. The `skip` samples belong to the hand-built streets. Place records hold a name, centre X and Z, radius, then arrival X and Z. The matching entry in `arrival_yaw` faces down the street or towards the fort or lighthouse. Road cutouts use the ordinary object records. The `mark_pitch` dictionary maps those object indices to the slope rotation in radians about local X. Zebra crossings, stop lines and lane dashes stay in the road shader.
 
 Skip `things × 24` bytes in `things.bin` to find the building records. Each is five float32 values (kind index, X, Y, Z, yaw in radians). Look up the name in `kinds` and width, depth and height in `sizes`. The front faces (sin yaw, cos yaw). Subtract half the depth along that direction for the centre. Add the pivot offset along the same direction for round_dome (11 m) and red_temple (12.765 m). The cricket ground uses its centre and an 87 m radius.
+
+## Walking routes and details
+
+`Island.footpaths_near(at, reach)` returns an array of continuous town footpaths within the requested radius, each a PackedVector3Array of world points 5–10 m apart. The data comes from `footpaths` in the island export, with a flat list of XYZ triples per line. Lines break at crossings and bridges.
+
+Keep the launch corridor clear from X 35 to 45 and Z −60 to 60. Only the flat street and the inclined ramp belong there. The road check tests this strip, crossing mouths and the grade change at both ends of every bridge.
+
+The object table also holds wall fixtures and shoreline details. The `tilt` dictionary gives the local X and Z slopes for ground-mounted objects by record index. The generator rejects plots where the four corners do not share a plane within 3 mm. Floating leaves use the water level instead. Wall mounts use individual façade offsets in `scripts/world/details.py`.

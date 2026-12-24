@@ -184,6 +184,45 @@ def check_export():
         dx,dz = px-cx,pz-cz
         gap = np.hypot(np.maximum(abs(dx*co-dz*si)-width/2,0),np.maximum(abs(dx*si+dz*co)-depth/2,0))
         return np.where(kind=='cricket_ground',np.hypot(dx,dz)-87,gap)
+    from details import FIELD, COAST, PLANTS, FACADES
+    names = np.array(data['sorts'])[props[:,0].astype(int)]
+    fields = np.flatnonzero(np.isin(names,list(FIELD)+list(set(COAST)-{'SeaRailing'})))
+    errs = []
+    for idx in fields:
+        k,px,py,pz,angle,_ = props[idx]
+        name = names[idx]
+        w_,d_ = (FIELD|COAST)[name]
+        dx,dz = data['tilt'][str(idx)]
+        u = np.array([1,dx,0])
+        u /= np.linalg.norm(u)
+        n = np.array([-dx,1,-dz])
+        v = np.cross(u,n/np.linalg.norm(n))
+        off = np.array([a*w_*u/2+b*d_*v/2 for a in (-1,1) for b in (-1,1)])
+        i,j = np.cos(angle),np.sin(angle)
+        a,b = px+off[:,0]*i+off[:,2]*j,pz-off[:,0]*j+off[:,2]*i
+        if name=='LotusPads':
+            assert (ground(a,b)<py).all()
+        else:
+            errs.append(max(abs(ground(a,b)-py-off[:,1])))
+    assert max(errs)<.005,max(errs)
+    for part in np.array_split(fields,20):
+        px,pz = props[part][:,[1,3]].T
+        assert clearance(px[:,None],pz[:,None]).min()>1
+        assert np.hypot(px[:,None]-x-2*si,pz[:,None]-z-2*co).min()>2
+    assert (np.isin(names,list(PLANTS))|(props[:,0]<19)).sum()<=24000
+    walls = {name for choices in FACADES.values() for name,*_ in choices}
+    ids = np.flatnonzero(np.isin(names,list(walls)))
+    for idx in ids:
+        _,px,py,pz,angle,_ = props[idx]
+        candidates = np.flatnonzero((abs(yaw-angle)<.001)&(np.hypot(x-px,z-pz)<4))
+        assert any(np.hypot(x[j]+u*co[j]+v*si[j]-px,z[j]-u*si[j]+v*co[j]-pz)<.001
+                   and abs(py-(y[j]+h if h else ground(px,pz)))<.001
+                   for j in candidates for name,u,h,v in FACADES.get(kind[j],[]) if name==names[idx]),names[idx]
+    rails = props[names=='SeaRailing']
+    rails = rails[rails[:,3].argsort()]
+    length = np.linalg.norm(np.diff(rails[:,1:4],axis=0),axis=1)
+    assert ((abs(length-2)<.03)|(length>5)).all()
+    print('Fixtures',len(ids),'ground placements',len(fields),'max corner error',max(errs),'railing runs',1+(length>5).sum())
     for name,_,_,_,px,pz in data['places']:
         assert clearance(px,pz).min()>4 and np.hypot(props[:,1]-px,props[:,3]-pz).min()>4,name
     for node in data['junctions']:

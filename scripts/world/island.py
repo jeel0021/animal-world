@@ -5,6 +5,7 @@ Places are written in pixels of concept/map/island_map.webp. One pixel is METRES
 import json, math, subprocess, zlib
 import numpy as np
 from pathlib import Path
+from details import decorate, walks, PLANTS
 from roadside import dress, markings, RANGES, district, TOWNS
 from layout import METRES_PER_PIXEL, world, pixels
 SCALE = METRES_PER_PIXEL/3  # relief was painted for the original 3 m grid
@@ -316,6 +317,16 @@ for p, y in laid:
     rise = .116*np.r_[0., np.linalg.norm(np.diff(p, axis=0), axis=1).cumsum()]
     y[:] = np.maximum(np.maximum.accumulate(y+rise)-rise, np.maximum.accumulate((y-rise)[::-1])[::-1]+rise)
 junctions = tie(roads, ROUND)
+# Round the change in grade at each bridge abutment. The first and
+# last samples belong to both the approach and the bridge deck.
+for road in roads:
+    y,span = road['y'],road['bridge']
+    ends = np.flatnonzero(np.diff(span))
+    if not len(ends): continue
+    knots = np.unique(np.concatenate([np.arange(i-3,i+5) for i in ends]))
+    assert min(knots)>0 and max(knots)<len(y)-1
+    for _ in range(10):
+        y[knots] = (y[knots-1]+2*y[knots]+y[knots+1])*.25
 near = np.full((NZ, NX), 1e9); level = np.zeros((NZ, NX)); any_road = np.full((NZ, NX), 1e9)
 for q in roads:
     for (x, z), y, br in zip(q['p'], q['y'], q['bridge']):
@@ -716,7 +727,7 @@ for x, y in ((884, 352), (888, 392), (862, 488), (905, 545), (930, 700), (445, 1
 p, y = next(q for q, r_ in zip(laid, ROADS) if r_[0] == 'ring'); t = np.gradient(p, axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; run = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]); px, py = pixels(p[:, 0], p[:, 1]); on = (px > 780) & (py > 520) & (py < 800)
 for at in np.arange(run[on][0], run[on][-1], 30.0):   # the low wall of the sea promenade, on the outer side of the ring road
     k = [np.interp(at, run, v) for v in (p[:, 0], p[:, 1], y, t[:, 0], t[:, 1])]; n = np.array([-k[4], k[3]]); n = n if n[0] < 0 else -n
-    if min(math.hypot(k[0]-a, k[1]-b) for a, b in (W(836, 667), W(806, 473))) > 34: put('sea_wall', k[0]-n[0]*8.2, k[1]-n[1]*8.2, math.atan2(*n), y=k[2]-.22, force=True)
+    if min(math.hypot(k[0]-a, k[1]-b) for a, b in (W(836, 667), W(806, 473))) > 34: claim(k[0]-n[0]*8.2,k[1]-n[1]*8.2,6,.5,math.atan2(*n),False)
 fx, fz = W(535, 107)
 def walls(cx, cz, R, gates, towers, y=None, ruin=False, look='fort_wall', tower='fort_tower'):
     """A round wall of short pieces, open at the gates: (x, z, half the opening)."""
@@ -943,6 +954,8 @@ things = [item for i,item in enumerate(things) if not (i%5==0 and item[0]<8 and
           reserve[round((item[3]-Z0)/STEP),round((item[1]-X0)/STEP)])]
 dress(roads, [(*node['pos'],max(node['radius'],8)) for node in junctions], [p[-2:] for p in PLACES],
       houses,kinds,SIZE,FRONT,things,sorts,height,gx,gz,s,np.where(lake,LAKE,SEA),(fx,fz))
+slopes = decorate(roads,things,sorts,houses,kinds,SIZE,height,(gx,gz),field,area['wetland'],
+                  np.where(lake,LAKE,SEA),any_road,RANGES)
 # Save space first on undergrowth away from streets. Keep all the
 # crowns in the reserve, coastal rock silhouettes and garden plantings.
 leaves = {N[k] for k in ('Banana','Bracken','Fern','Hibiscus','Grass')}
@@ -952,7 +965,7 @@ for index,(k,x,_,z,*_) in enumerate(things):
     if any_road[j,i]<16 or gardens[j,i] or fort[j,i]<120: continue
     if k in leaves or (k<8 and not J[j,i] and not reserve[j,i] and green[j,i]):
         candidates.append((index,1 if k in leaves else .24))
-plants = sum(t[0]<N['StoneLion'] for t in things)
+plants = sum(t[0]<N['StoneLion'] or sorts[t[0]] in PLANTS for t in things)
 if plants>24000:
     ids,weights = np.array(candidates).T
     drop = set(rnd.choice(ids,plants-24000,replace=False,p=weights/weights.sum()))
@@ -960,7 +973,7 @@ if plants>24000:
 by_name = {q['name']: q for q in roads}
 for node in junctions:
     node['arcs'] = outline(node,by_name)
-    town = district('',*pixels(*node['pos'])) in TOWNS
+    town = district('',*pixels(*node['pos'])) in TOWNS or len(node['arms'])>1
     node['town'] = town
     for name,i,sign in node['arms']:
         road = by_name[name]
@@ -969,6 +982,7 @@ for node in junctions:
             if [i,sign] not in road['marks']: road['marks'].append([i,sign])
         else:
             road['edges'][i] &= ~32
+paths = walks(roads,things,sorts,slopes,RANGES)
 pitch = markings(roads,junctions,[p[-2:] for p in PLACES],things,sorts)
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = np.where((np.abs(gx) < BLOCK) & (np.abs(gz) < BLOCK), h-3, h).astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
@@ -992,7 +1006,7 @@ houses = list(centre_first(houses))
 T = np.array(order, np.float32); H = np.array(houses, np.float32); (OUT/'things.bin').write_bytes(T.astype('<f4').tobytes()+H.astype('<f4').tobytes())
 def skirt(q):   # how deep the bank of a road must reach on both sides
     t = np.gradient(q['p'], axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; o = q['wide']/2+2.6; return [np.minimum(height(q['p'][:, 0]+n*t[:, 1]*o, q['p'][:, 1]-n*t[:, 0]*o)-.25, q['y']-.5) for n in (1, -1)]
-def pack(q): a, c = skirt(q); return dict(name=q['name'],cuts=q['cuts'],marks=q['marks'], edges=q['edges'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c]),3), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
+def pack(q): a, c = skirt(q); return dict(name=q['name'],steps=q.get('steps',[]),cuts=q['cuts'],marks=q['marks'], edges=q['edges'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c]),3), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
 lv = lambda x, y: min((np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).min(), float(v[np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).argmin()])) for p, v in laid)[1]
 # Face down the carriageway towards the district. At a dead end look
 # back along the route, except for the fort courtyard and lighthouse.
@@ -1004,7 +1018,7 @@ def arrival_yaw(place):
     direction = line[min(i+2,len(line)-1)]-line[max(i-2,0)]
     if i>=len(line)-3 or (i>2 and direction@[x-a,z-b]<0): direction = -direction
     return round(math.atan2(*(-direction)),6)
-data = dict(mark_pitch={i:pitch[t] for i,t in enumerate(order) if t in pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
+data = dict(footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:pitch[t] for i,t in enumerate(order) if t in pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps(dict(metresPerPixel=METRES_PER_PIXEL, places=[[p[0], *map(round, pixels(p[4], p[5]))] for p in PLACES])))   # for the map in the app, in picture pixels
 (OUT/'island.json').write_text(json.dumps(data, separators=(',', ':')))
 COLOR = np.array([(88, 128, 48), (214, 178, 114), (38, 91, 39), (84, 56, 34), (104, 98, 92), (96, 104, 60), (120, 106, 92), (118, 74, 46), (48, 48, 52), (158, 150, 136), (160, 92, 68), (112, 104, 92), (170, 146, 44), (66, 96, 60), (92, 138, 44), (40, 84, 72)], float)
@@ -1034,4 +1048,4 @@ for k,x,y,z,yaw in houses:
 raw = b''.join(b'\0'+row.tobytes() for row in big); chunk = lambda n, c: len(c).to_bytes(4, 'big')+n+c+zlib.crc32(n+c).to_bytes(4, 'big')
 (ROOT/'tmp/island.png').write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR', big.shape[1].to_bytes(4, 'big')+big.shape[0].to_bytes(4, 'big')+b'\x08\x02\0\0\0')+chunk(b'IDAT', zlib.compress(raw, 6))+chunk(b'IEND', b''))
 from collections import Counter
-print('ISLAND', f'{land.sum()*STEP*STEP*1e-6:.2f} km2 land, height {h.min():.0f} to {h.max():.0f} m,', len(T), 'objects including', sum(t[0]<N['StoneLion'] for t in things), 'plants and rocks,', len(H), 'buildings,', f"{sum(len(q['p']) for q in roads)*GAP/1000:.1f} km road"); print(Counter(sorts[int(t[0])] for t in things)); print(Counter(kinds[int(k)] for k in H[:, 0])); print({q['name']: (round(float(q['y'].min())), round(float(q['y'].max())), round(float(np.abs(np.diff(q['y'])).max()/GAP), 2), int(q['bridge'].sum())) for q in roads})
+print('ISLAND', f'{land.sum()*STEP*STEP*1e-6:.2f} km2 land, height {h.min():.0f} to {h.max():.0f} m,', len(T), 'objects including', sum(t[0]<N['StoneLion'] or sorts[t[0]] in PLANTS for t in things), 'plants and rocks,', len(H), 'buildings,', f"{sum(len(q['p']) for q in roads)*GAP/1000:.1f} km road"); print(Counter(sorts[int(t[0])] for t in things)); print(Counter(kinds[int(k)] for k in H[:, 0])); print({q['name']: (round(float(q['y'].min())), round(float(q['y'].max())), round(float(np.abs(np.diff(q['y'])).max()/GAP), 2), int(q['bridge'].sum())) for q in roads})

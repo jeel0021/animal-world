@@ -3,6 +3,63 @@ from itertools import combinations
 import numpy as np
 from network import length, radii, radius
 from streets import data,roads
+from details import PLANTS
+
+def check_stunt():
+    """The flat slab and the inclined ramp are the only two solid surfaces here."""
+    from pathlib import Path
+    import re
+    from streets import old_city,props,houses
+    source = Path('world/old_city.gd').read_text()
+    assert 'Vector3(40.0, 0.1, 40.0)' in source
+    assert 'Vector3(40.0, 1.0, 10.0), Vector3(6.0, 0.4, 12.0), "Tin", deg_to_rad(15.0)' in source
+    assert 'x >= 34.0 and x < 46.0' in source
+    def clear(x,z,r):
+        return abs(x-40)>5+r or z < -60-r or z > 60+r
+    for x,z in old_city(): assert clear(x,z,.5),(x,z)
+    for _,x,_,z,_,_ in props: assert clear(x,z,1.5),(x,z)
+    for k,x,_,z,_ in houses:
+        w,d,_ = data['sizes'][data['kinds'][int(k)]]
+        assert clear(x,z,np.hypot(w/2,d)),(x,z)
+    loose = source.split('func _loose()')[1].split('func _row')[0]
+    for x,z in re.findall(r'\["\w+", ([-.0-9]+), ([-.0-9]+)\]',loose):
+        assert clear(float(x),float(z),.7),(x,z)
+    start=float(re.search(r'_toss\("WoodCrate", Vector3\(([.0-9]+) \+ i',loose)[1])
+    assert all(clear(start+i,-29,.7) for i in range(5))
+    # A skipped centreline sample by itself still has a rendered neighbour.
+    for road,line in roads:
+        for i,(a,b) in enumerate(zip(line,line[1:])):
+            if i in road['skip'] and i+1 in road['skip']: continue
+            assert clear(*((a+b)/2),road['wide']/2+2.6+np.linalg.norm(b-a)/2),road['name']
+    for row in data['footpaths']:
+        for x,_,z in np.array(row).reshape(-1,3): assert clear(x,z,.5)
+    print('Stunt strip clear x 35..45, z -60..60')
+
+def check_walks():
+    gaps=np.concatenate([np.linalg.norm(np.diff(np.array(row).reshape(-1,3),axis=0),axis=1)
+                         for row in data['footpaths']])
+    assert gaps.min()>=5 and gaps.max()<=10
+    spans,change,arms = 0,0,0
+    for node in data['junctions']:
+        if len(node['arms'])<2: continue
+        for name,i,sign in node['arms']:
+            road=next(r for r,_ in roads if r['name']==name)
+            j=i+min(sign,0)
+            assert [i,sign] in road['marks'] and j not in road['cuts']
+            assert all(k not in road['bridge'] and road['edges'][k]&32 for k in (j,j+1))
+            arms+=1
+    for road,p in roads:
+        if not road['bridge']: continue
+        y=np.array(road['line']).reshape(-1,5)[:,1]
+        slope=np.diff(y)/np.linalg.norm(np.diff(p,axis=0),axis=1)
+        for span in np.split(road['bridge'],np.where(np.diff(road['bridge'])!=1)[0]+1):
+            assert len(span)>1 and not set(span)&set(road['cuts'])
+            spans+=1
+            for i in (span[0],span[-1]):
+                change=max(change,abs(slope[i]-slope[i-1]))
+    assert change<.02
+    print('Footpaths',len(data['footpaths']),'spacing',gaps.min(),gaps.max(),'arms',arms,'bridges',spans,'max grade change',change)
+
 
 def check_details():
     """Check the baked lane directions and heights independently of placement."""
@@ -29,8 +86,7 @@ def check_details():
             if abs(offset@travel)>.01 or abs(travel@ahead)<.999*np.linalg.norm(travel): continue
             if abs(offset@[-ahead[1],ahead[0]])>road['wide']/2+2: continue
             if i in road['cuts']: continue
-            kerb = name in ('TactilePath','DrainGrate')
-            datum = (h[i]+h[i+1])/2+(.14 if kerb else .02)
+            datum = (h[i]+h[i+1])/2+(.14 if name=='DrainGrate' else .02)
             assert abs(y-datum)<.001 and abs(np.tan(pitch)*np.linalg.norm(travel)+side*(h[i+1]-h[i]))<.002,name
             if name.startswith('Arrow'):
                 assert offset@np.array([ahead[1],-ahead[0]])>0
@@ -40,7 +96,7 @@ def check_details():
         else: raise AssertionError((name,x,z))
     assert len(pieces)==9
     for i,name in enumerate(data['sorts'][20:],20):
-        if name in ('HighwayLamp','StreetLamp','Bollard','PowerPole','CrashBarrier','FootRail'): continue
+        if name in PLANTS or name in ('SeaRailing','HighwayLamp','StreetLamp','Bollard','PowerPole','CrashBarrier','FootRail'): continue
         xy = props[props[:,0]==i][:,[1,3]]
         for j,pos in enumerate(xy):
             assert np.all(np.linalg.norm(xy[:j]-pos,axis=1)>=(150 if name=='StoneWell' else 25)-.001),name
@@ -137,5 +193,7 @@ def check():
     assert not issues
 if __name__=='__main__':
     check()
+    check_stunt()
+    check_walks()
     check_details()
     import relief

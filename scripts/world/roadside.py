@@ -237,7 +237,7 @@ def markings(roads, nodes, arrivals, things, sorts):
             if any(math.hypot(x-u,z-v)<25 for u,v in used[name]): return
             if any(math.hypot(x-u,z-v)<5 for u,v in arrivals): return
             if name not in sorts: sorts.append(name)
-            item = (sorts.index(name),x,(y[i]+y[i+1])/2+.02+(.12 if kerb else 0),
+            item = (sorts.index(name),x,(y[i]+y[i+1])/2+.02+(.12 if name=='DrainGrate' else 0),
                     z,math.atan2(side*dx,side*dz),1.)
             if not kerb: painted.add(i)
             things.append(item)

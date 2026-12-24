@@ -37,8 +37,6 @@ def block(root, looks, sets, sizes, share, reach):
     for i in range(7):
         put('StreetLamp',33.2,60-i*30)
         put('PowerPole',47,62-i*28)
-    for z in (-14.5,-25.5):
-        for i in range(6): put('Hump',34.9+i*2,z)
     for side,key in [(-1,'WEST_STREET'),(1,'EAST_STREET')]:
         for kind,d,z in json.loads(source.split(key+' := ')[1].split('\n\n')[0]):
             put(kind,40+side*d,z)
@@ -57,7 +55,7 @@ def block(root, looks, sets, sizes, share, reach):
         yield atlas,(i+.5)*cell,(j+.5)*cell,distance+cell/2+cell/np.sqrt(2)+6,sum(looks[k][0] for k,_,_ in items),1,False
 
     loose = ['WoodCrate']*5+re.findall(r'\["(\w+)",',source.split('func _loose()')[1].split('func _row')[0])
-    yield 'loose',0,-30,small+60,sum(looks[k][0] for k in loose),len(loose),False
+    yield 'loose',0,-30,small+66,sum(looks[k][0] for k in loose),len(loose),False
     # All random trials, even those rejected by the surface test.
     cost = 48*sum(looks[k][0] for k in ('Grass','Grass','Fern','Grass','Rocks'))
     yield 'ground cover',0,-27,small+cell/2+136,cost,32,False
