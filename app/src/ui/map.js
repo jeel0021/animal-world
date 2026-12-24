@@ -7,6 +7,8 @@ const WIDE = 1024, HIGH = 1536, NEAR = 2.4;   // the drawn map in map units, and
 const names = places.filter(([name], i) => places.findIndex(p => p[0] === name) === i);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+const around = ({left, top}, width, height) => ({left:left - width / 2, top:top - height / 2, width, height});
+
 /** Middle of the fingers and their distance. */
 const grip = touches => {
   const [a, b = a] = touches;
@@ -39,10 +41,10 @@ function Chart({at, yaw}) {
       onResponderMove:move, onResponderRelease:() => { last.current = null; }},
     shown && h(Image, {source:require('../../assets/island.jpg'), resizeMode:'stretch', fadeDuration:0,
       style:{position:'absolute', ...on(0, 0), width:WIDE * shown.k, height:HIGH * shown.k}}),
-    shown && names.map(([name, x, y]) => h(View, {key:name, pointerEvents:'none', style:{position:'absolute', ...on(x, y), width:0, height:0, alignItems:'center', justifyContent:'center'}},
-      label(name, {width:140, textAlign:'center', fontSize:11, textShadowColor:'#0D1011', textShadowRadius:5}))),
-    shown && h(View, {pointerEvents:'none', style:{position:'absolute', ...on(...me), width:0, height:0, alignItems:'center', justifyContent:'center'}},
-      h(View, {style:{width:26, height:26, borderRadius:13, backgroundColor:color.solid, borderWidth:1, borderColor:color.cream, alignItems:'center', justifyContent:'center',
+    shown && shown.k > .4 && names.map(([name, x, y]) => h(View, {key:name, pointerEvents:'none', style:{position:'absolute', ...around(on(x, y), 140, 18)}},
+      label(name, {textAlign:'center', fontSize:11, textShadowColor:'#0D1011', textShadowRadius:6}))),
+    shown && h(View, {pointerEvents:'none', style:{position:'absolute', ...around(on(...me), 26, 26)}},
+      h(View, {style:{flex:1, borderRadius:13, backgroundColor:color.solid, borderWidth:1, borderColor:color.cream, alignItems:'center', justifyContent:'center',
           transform:[{rotate:-yaw + 'deg'}]}},
         h(View, {style:{width:0, height:0, borderLeftWidth:6, borderRightWidth:6, borderBottomWidth:13, borderLeftColor:'transparent', borderRightColor:'transparent',
           borderBottomColor:color.marigold, marginBottom:3}}))));

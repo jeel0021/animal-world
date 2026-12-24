@@ -10,6 +10,7 @@ ROOT = Path.cwd(); IN = ROOT/'assets/island'; W, H = 1536, 2304; M = METRES_PER_
 d = json.loads((IN/'island.json').read_text()); nx, nz = d['size']; ox, oz = d['origin']; step = d['step']
 raw = (IN/'ground.bin').read_bytes(); n = nx*nz
 height = np.frombuffer(raw, '<f4', n).reshape(nz, nx); surface = np.frombuffer(raw, np.uint8, n, n*4).reshape(nz, nx)
+gx, gz = np.meshgrid(ox+step*np.arange(nx), oz+step*np.arange(nz)); height = height+3*((np.abs(gx) < 150) & (np.abs(gz) < 150))   # the hand-built block lies 3 m over the stored ground
 lake, surface = surface > 127, surface & 127
 things = np.frombuffer((IN/'things.bin').read_bytes(), '<f4'); plants = things[:d['things']*6].reshape(-1, 6); houses = things[d['things']*6:].reshape(-1, 5)
 left, top = world((0, 0)); X = left+M*(np.arange(W)+.5); Z = top+M*(np.arange(H)+.5)
@@ -58,6 +59,7 @@ for r in d['rivers']:
 
 size = d['sizes']; kinds = d['kinds']
 for k, x, _, z, yaw in houses:   # footprints with a short shadow
+    if kinds[int(k)] == 'cricket_ground': continue   # grass, already in the surfaces
     w, deep_, _ = size[kinds[int(k)]]; c, s = math.cos(yaw), math.sin(yaw); r = math.hypot(w, deep_)/2+4; mx, mz = x-s*deep_/2, z-c*deep_/2
     i0, i1, j0, j1 = [int(v) for v in ((mx-r-left)/M, (mx+r-left)/M+1, (mz-r-top)/M, (mz+r-top)/M+1)]
     if i0 < 0 or j0 < 0 or i1 > W or j1 > H: continue
@@ -76,6 +78,7 @@ for edge, pick in ((3.2, (104, 84, 56)), (0, None)):
     for far, wide in rounds: lay(pick or (255, 244, 214), np.clip((wide+edge-far)/M+.5, 0, 1))
 for far, wide in rounds: lay((126, 160, 92), np.clip((wide*.45-far)/M+.5, 0, 1))
 
+edge = np.minimum(np.minimum(np.arange(W), W-1-np.arange(W))[None], np.minimum(np.arange(H), H-1-np.arange(H))[:, None]); lay(deep, np.clip(1-edge/70, 0, 1)**2*(sea > .99))   # open sea round the picture
 out = ROOT/'app/assets/island.jpg'
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-s', f'{W}x{H}', '-i', '-', '-q:v', '3', str(out)], input=np.clip(img, 0, 255).astype(np.uint8).tobytes(), check=True)
 print('MAP', out.stat().st_size//1024, 'KB')
