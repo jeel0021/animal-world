@@ -43,6 +43,7 @@ const REACH := [45.0, 85.0, 120.0]  ## metres to which trees are real, for Low, 
 const CRANE_REACH := 500.0
 const HOUSE_REACH := 86.0  ## metres to which small buildings are full models
 const CITY_HOUSE_REACH := 64.0  ## dense courtyard facades have textured skyline copies
+const VILLAGE_REACH := 61.0  ## the textured copies show the same tiled roofs down the lane
 const HOUSE_SHARE := [0.5, 0.8, 1.0]  ## of that distance, for Low, Medium and High
 const ROCKS := ["CliffTall", "CliffWide", "SeaRock"]  ## seen from everywhere
 ## size of the solid trunk
@@ -1116,6 +1117,8 @@ func _roundabouts() -> void:
 func _city_walks() -> void:
 	var walks: Array = data.get("city_walks", [])
 	var widths: Array = data.get("city_widths", [])
+	var city_count := walks.size()
+	walks = walks + data.get("village_walks", [])
 	if walks.is_empty():
 		return
 	var tool := SurfaceTool.new()
@@ -1157,7 +1160,10 @@ func _city_walks() -> void:
 			var b := Vector2(lane[mini(lane.size() - 2, i + 2)], lane[mini(lane.size() - 2, i + 2) + 1])
 			var centre := Vector2(lane[i], lane[i + 1]) * .1
 			var normal := Vector2(-(b - a).y, (b - a).x).normalized()
-			var wide_ := side_widths[i / 2] * .02 if not side_widths.is_empty() else (1.96 if index < 4 else 1.0)
+			var fallback := 1.96 if index < 4 else 1.0
+			if index >= city_count:
+				fallback = 1.45
+			var wide_ := side_widths[i / 2] * .02 if not side_widths.is_empty() else fallback
 			var edge := []
 			for side: float in [-1.0, 1.0]:
 				var p := centre + normal * wide_ * side
@@ -1166,7 +1172,9 @@ func _city_walks() -> void:
 				var mid: Vector3 = (edge[0] + edge[1]) * .5
 				var last: Vector3 = (previous[0] + previous[1]) * .5
 				var length := Vector2(mid.x - last.x, mid.z - last.z).length()
-				if absf(mid.y - last.y) > maxf(.06, length * .145):
+				if index >= city_count:
+					_city_paving(tool, previous, edge, run, length, true, 7.0)
+				elif absf(mid.y - last.y) > maxf(.06, length * .145):
 					_city_treads(tool, previous, edge, length)
 				else:
 					_city_paving(tool, previous, edge, run, length)
@@ -1176,7 +1184,7 @@ func _city_walks() -> void:
 	part.visibility_range_end = 700.0
 
 
-func _city_paving(tool: SurfaceTool, from: Array, to: Array, run: float, length: float, drape := true) -> void:
+func _city_paving(tool: SurfaceTool, from: Array, to: Array, run: float, length: float, drape := true, surface := 45.0) -> void:
 	# Sample across the path as well as along it. A wide strip with only
 	# corner heights can cut through the ground along a diagonal.
 	var curved := false
@@ -1200,7 +1208,7 @@ func _city_paving(tool: SurfaceTool, from: Array, to: Array, run: float, length:
 				var p := a.lerp(b, v)
 				if drape:
 					p.y = height(p.x,p.z) + .045
-				_corner(tool, p, Vector2(2.0 * u, run + v * length), Vector2(2.0, 45.0), Vector3.UP)
+				_corner(tool, p, Vector2(2.0 * u, run + v * length), Vector2(2.0, surface), Vector3.UP)
 
 
 func _city_treads(tool: SurfaceTool, from: Array, to: Array, length: float) -> void:
@@ -1595,6 +1603,8 @@ func real_reach(kind: String) -> float:
 		return CRANE_REACH
 	if kind in ["haveli", "apartment"]:
 		return CITY_HOUSE_REACH
+	if kind in ["village_house", "village_hut", "farm_barn", "lake_house"]:
+		return VILLAGE_REACH
 	return HOUSE_REACH if float(data.sizes[kind][2]) < 15.0 else 200.0
 
 

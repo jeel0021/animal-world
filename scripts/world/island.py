@@ -5,6 +5,7 @@ Places are written in pixels of concept/map/island_map.webp. One pixel is METRES
 import base64, json, math, subprocess, zlib
 import numpy as np
 from pathlib import Path
+from collections import Counter
 from lanes import lanes
 import markets, reuse
 from wayfinding import fixtures
@@ -603,7 +604,17 @@ def terraces():
 # Quayside crane bases take priority over warehouses.
 for z in (505,560,612): claim(*W(107.5,z),16,15,-math.pi/2,False)
 terraces()
+rural_walks, village_courts = [], []
+village_roads = np.vstack([q['p'] for q in roads if q['name'] in ('ring','farm_north','farm_south','north_south')])
 for x, y, rad, style in VILLAGES:
+    compact = style=='lake' or (style=='village' and x<358 and y<820)
+    if compact:
+        centre = np.array(W(x,y))
+        col,row = np.rint((centre-[X0,Z0])/STEP).astype(int)
+        reach = math.ceil((rad*METRES_PER_PIXEL+54)/STEP)
+        region = np.s_[row-reach:row+reach+1,col-reach:col+reach+1]
+        before = [grid[region].copy() for grid in (h,taken,levelled)]
+        start = len(houses)
     want = int((rad*METRES_PER_PIXEL)**2*math.pi/225)
     names = {'village': ['village_house','village_house','village_hut','farm_barn'],
              'lake': ['lake_house','village_house'],'beach': ['beach_house','village_hut']}[style]
@@ -619,6 +630,73 @@ for x, y, rad, style in VILLAGES:
                 if done >= want: break
                 done += put('beach_cafe' if style=='beach' and not done else str(rnd.choice(names)), vx+c*u-t*side*4, vz-t*u-c*side*4, turn+(0 if side==1 else math.pi))
         if done >= want: break
+    if not compact or len(houses)-start<3:
+        continue
+    previous = houses[start:]
+    previous_grid = [grid[region].copy() for grid in (h,taken,levelled)]
+    nearest = village_roads[np.linalg.norm(village_roads-centre,axis=1).argmin()]
+    direction = math.atan2(*(nearest-centre)[::-1])
+    choices = [kinds[k] for k,*_ in previous]
+    village_rng = np.random.default_rng(round(x*2081+y))
+    village_rng.shuffle(choices)
+    complete = []
+    radius = rad*METRES_PER_PIXEL
+    for attempt in range(5):
+        for grid,base in zip((h,taken,levelled),before):
+            grid[region] = base
+        del houses[start:]
+        origin = centre + attempt*3*np.array([math.cos(direction+attempt*2.4),math.sin(direction+attempt*2.4)])
+        paths = []
+        active_centres = []
+        for layer,spread in enumerate(np.arange(12,radius+10,16)):
+            opening = direction + .24*math.sin(layer*1.9+attempt)
+            span = np.linspace(opening+.28,opening+math.tau-.31,math.ceil(spread*3))
+            wobble = spread+2.9*np.sin(span*2.1+layer+attempt)+1.7*np.cos(span*3.4)
+            curve = origin + wobble[:,None]*np.column_stack((np.cos(span),np.sin(span)))
+            run = np.r_[0,np.linalg.norm(np.diff(curve,axis=0),axis=1).cumsum()]
+            placed = []
+            count = len(houses)-start
+            for side in (1,-1):
+                along = (6 if side>0 else 12)+3*(layer%2)
+                while count<len(choices) and along<run[-1]-9:
+                    spot = np.array([np.interp(along,run,p) for p in curve.T])
+                    delta = np.array([np.interp(along+1,run,p)-np.interp(along-1,run,p) for p in curve.T])
+                    normal = delta[::-1]*[-side,side]/np.linalg.norm(delta)
+                    yaw = math.atan2(*-normal)
+                    house = choices[count]
+                    pitch = SIZE[house][0]+2.75
+                    front = spot + normal*(3.6+.9*math.sin(along*.076+layer))
+                    if put(house,*front,yaw,road=3.5):
+                        placed.append(along)
+                        count += 1
+                    along += pitch
+            if len(placed)>=2:
+                ends = np.clip([min(placed)-3,max(placed)+3],0,run[-1])
+                path = [np.interp(np.linspace(*ends,max(3,math.ceil(np.diff(ends)[0]/4))),run,p) for p in curve.T]
+                paths.append(np.column_stack(path))
+                middle = np.mean(ends)
+                active_centres.append(tuple(np.interp(middle,run,p) for p in curve.T))
+            if count==len(choices):
+                break
+        if paths and len(houses)-start<len(choices):
+            # Keep sound plots when slopes or shore setbacks block
+            # part of a new lane. The settlement keeps every house.
+            remaining = Counter(choices[len(houses)-start:])
+            for k,a,_,b,yaw in previous:
+                name = kinds[k]
+                if remaining[name] and put(name,a,b,yaw):
+                    remaining[name] -= 1
+        if len(houses)-start==len(choices):
+            complete = paths
+            village_courts.extend(active_centres)
+            break
+    if not complete:
+        for grid,base in zip((h,taken,levelled),previous_grid):
+            grid[region] = base
+        houses[start:] = previous
+    else:
+        rural_walks.extend(complete)
+    print('Village',x,y,style,'homes',len(previous),'curved lanes',len(complete))
 for kind, spots in dict(plant_block=[(712, 876), (738, 878)], grey_hall=[(700, 962), (752, 1030), (795, 1022)], pipe_yard=[(775, 945), (756, 905), (800, 968)], tower_spire=[(741, 550)], tower_slant=[(686, 575), (714, 584)], tower_fins=[(790, 558), (779, 592), (641, 610)], tower_slab=[(646, 718), (640, 574)], office_wing=[(742, 604), (690, 812)], civic_hall=[(724, 655)],
         tower_glass=[(714, 552), (804, 588)], tower_round=[(775, 640), (672, 640)], tower_flats=[(684, 712), (806, 640), (806, 716)], office_small=[(800, 622), (816, 630), (660, 770), (655, 796), (672, 545), (766, 530), (690, 640), (650, 640), (700, 612)],
         plant_tower=[(762, 880), (806, 857), (744, 872), (790, 940)], keeper_house=[(842, 1398)], air_cargo=[(530, 903)], air_service=[(448, 908), (393, 943), (597, 942), (378, 1078), (418, 1085), (502, 856)],
@@ -1137,6 +1215,31 @@ s[open_marsh & (tufts>.31) & (tufts<.44) & (bank_wet>.09)] = S['mud']
 s[marsh_verge & (tufts>.52)] = S['moss']
 s[marsh_verge & (bank_wet>.28)&(tufts<.28)] = S['mud']
 
+# Let bare stone, loose sand and crop headlands break into nearby
+# ground over an irregular band. The authored yards and road pads
+# keep their existing surfaces. Grid tiles and deck levels are intact.
+surface = s.copy()
+band = 10 + 10*step(-.38,.51,noise(21,673)+.24*ripple)
+can_blend = ~old & ~gardens & ~apron & ~forecourt & ~taken[:NZ,:NX] & (any_road>6) & (h>SEA+.16) & ~lake
+falloff = np.zeros_like(h)
+for soft,hard,middle in [
+        (('grass','jungle'),('rock','stone'),'moss'),
+        (('grass','moss'),('sand',),'soil'),
+        (('ripe','green'),('stone','concrete','paving'),'grass'),
+        (('grass','moss'),('concrete','paving'),'soil')]:
+    touches = np.isin(surface,[S[name] for name in hard])
+    soft_side = can_blend & np.isin(surface,[S[name] for name in soft])
+    distance = np.full_like(h,21.)
+    for dz in range(-4,5):
+        for dx in range(-4,5):
+            reach = math.hypot(dx,dz)*STEP
+            if 0<reach<=20:
+                neighbour = np.roll(touches,(dz,dx),axis=(0,1))
+                distance[neighbour & soft_side] = np.minimum(distance[neighbour & soft_side],reach)
+    fade = np.where(soft_side,step(band,0,distance),0)
+    falloff = np.maximum(falloff,fade)
+    s[soft_side & (fade>.12)] = S[middle]
+
 # Shape existing crowns rather than adding more objects to a busy cell.
 for index,(k,x,y,z,yaw,scale) in enumerate(things):
     if k>=19 or (abs(x)<=150 and abs(z)<=150): continue
@@ -1203,6 +1306,10 @@ for index,(k,x,y,z,yaw,scale) in enumerate(things):
     elif area['farms'][j,i] or area['industry'][j,i] or area['port'][j,i]:
         scale *= .84
     things[index]=(k,x,y,z,yaw,scale)
+
+things = [obj for i,obj in enumerate(things) if not (
+    obj[0] in leaves | {N['Reed']} and abs(obj[1])>150 and
+    ((i*2654435761)&65535)/65536 < .56*falloff[round((obj[3]-Z0)/STEP),round((obj[1]-X0)/STEP)])]
 
 markets.clear(roads,things,houses,kinds)
 fittings,tolls = markets.furnish(plaza_sites,roads,houses,kinds,SIZE,things,sorts,height)
@@ -1315,7 +1422,9 @@ street_data = dict(roads=[pack(q) for q in roads],places=PLACES,junctions=juncti
 fixtures(street_data,order,height,houses)
 order = list(centre_first(order))
 T = np.array(order, np.float32); H = np.array(houses, np.float32); (OUT/'things.bin').write_bytes(T.astype('<f4').tobytes()+H.astype('<f4').tobytes())
-data = dict(old_city_terrain=True,city_walks=[pack_walk(lane) for lane in city_walks],city_widths=[pack_widths(row) for row in walk_widths(city_walks,plots,SIZE)],fittings={i:fittings[q] for i,q in enumerate(order) if q in fittings},wires=street_data['wires'],boards=tolls+street_data['boards'],water_rows=water_rows(),lake_bounds=[*bounds.min(0).tolist(),*bounds.max(0).tolist()],lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:road_pitch[t] for i,t in enumerate(order) if t in road_pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=street_data['roads'], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], spill=q.get('spill',False), line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
+data = dict(old_city_terrain=True,village_walks=[pack_walk(np.rint(path*10).astype(int).ravel())
+                                               for path in rural_walks],
+            city_walks=[pack_walk(lane) for lane in city_walks],city_widths=[pack_widths(row) for row in walk_widths(city_walks,plots,SIZE)],fittings={i:fittings[q] for i,q in enumerate(order) if q in fittings},wires=street_data['wires'],boards=tolls+street_data['boards'],water_rows=water_rows(),lake_bounds=[*bounds.min(0).tolist(),*bounds.max(0).tolist()],lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:road_pitch[t] for i,t in enumerate(order) if t in road_pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=street_data['roads'], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], spill=q.get('spill',False), line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps(dict(metresPerPixel=METRES_PER_PIXEL, places=[[p[0], *map(round, pixels(p[4], p[5]))] for p in PLACES])))   # for the map in the app, in picture pixels
 (OUT/'island.json').write_text(json.dumps(data, separators=(',', ':')))
 COLOR = np.array([(88, 128, 48), (214, 178, 114), (38, 91, 39), (84, 56, 34), (104, 98, 92), (96, 104, 60), (120, 106, 92), (118, 74, 46), (48, 48, 52), (158, 150, 136), (160, 92, 68), (112, 104, 92), (170, 146, 44), (66, 96, 60), (92, 138, 44), (40, 84, 72)], float)
@@ -1344,5 +1453,4 @@ for k,x,y,z,yaw in houses:
     big[part][mask] = (220,100,60) if high<15 else (240,240,250)
 raw = b''.join(b'\0'+row.tobytes() for row in big); chunk = lambda n, c: len(c).to_bytes(4, 'big')+n+c+zlib.crc32(n+c).to_bytes(4, 'big')
 (ROOT/'tmp/island.png').write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR', big.shape[1].to_bytes(4, 'big')+big.shape[0].to_bytes(4, 'big')+b'\x08\x02\0\0\0')+chunk(b'IDAT', zlib.compress(raw, 6))+chunk(b'IEND', b''))
-from collections import Counter
 print('ISLAND', f'{land.sum()*STEP*STEP*1e-6:.2f} km2 land, height {h.min():.0f} to {h.max():.0f} m,', len(T), 'objects including', sum(t[0]<N['StoneLion'] or sorts[t[0]] in PLANTS for t in things), 'plants and rocks,', len(H), 'buildings,', f"{sum(len(q['p']) for q in roads)*GAP/1000:.1f} km road"); print(Counter(sorts[int(t[0])] for t in things)); print(Counter(kinds[int(k)] for k in H[:, 0])); print({q['name']: (round(float(q['y'].min())), round(float(q['y'].max())), round(float(np.abs(np.diff(q['y'])).max()/GAP), 2), int(q['bridge'].sum())) for q in roads})

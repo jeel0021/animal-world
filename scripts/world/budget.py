@@ -34,6 +34,7 @@ def low(key):
 TILE, CELL = int(low('TILE')), low('CELL')
 TREE, SHARE, SHORT = low('REACH'), low('HOUSE_SHARE'), low('HOUSE_REACH')
 CITY_HOUSE = low('CITY_HOUSE_REACH')
+VILLAGE = low('VILLAGE_REACH')
 TALL = number(r'return HOUSE_REACH .* else ([\d.]+)')
 THRESHOLD = number(r'return HOUSE_REACH .* < ([\d.]+)')
 PAD = number(r'get_aabb\(\)\.size\.length\(\) / 2\.0 \+ ([\d.]+)')
@@ -177,6 +178,8 @@ def scan(data, plants, houses, looks, far):
             if building:
                 high = data['sizes'][name][2]
                 reach = (CITY_HOUSE if name in ('haveli','apartment') else SHORT if high < THRESHOLD else TALL)*SHARE
+                if name in ('village_house','village_hut','farm_barn','lake_house'):
+                    reach = VILLAGE*SHARE
             if name=="port_crane": reach = low("CRANE_REACH")*SHARE
             scale = rows[:, 5] if rows.shape[1] == 6 else 1
             c, s = np.cos(rows[:, 4])*scale, np.sin(rows[:, 4])*scale
