@@ -17,7 +17,7 @@ var _landed := false
 var _failed := false
 var _samples := PackedFloat32Array()
 var _misses := 0
-var _late := 0
+var _over_target := 0
 var _windup_min := INF
 
 
@@ -87,6 +87,10 @@ func _prepare() -> void:
 func _trial(index: int, knockdown: bool) -> Vector3:
 	seed(index)
 	_prepare()
+	if index % 4 == 1:
+		# A brief hit can leave time on an interrupted combo.
+		_opponent.reactions._combo = 3
+		_opponent.reactions._combo_left = 1.35
 	var power: float = _opponent.reactions.tough if knockdown else _player.gifts.power
 	_opponent.reactions.hit(_player.global_position, power)
 	var ready := -1
@@ -129,7 +133,7 @@ func _run() -> void:
 					_misses += 1
 				else:
 					_samples.append(result.x)
-					_late += int(result.x > 1.25)
+					_over_target += int(result.x > 0.60 + 0.001)
 					_windup_min = minf(_windup_min, result.y)
 					times.append(result.x)
 					windups.append(result.y)
@@ -142,9 +146,12 @@ func _run() -> void:
 		await process_frame
 		await physics_frame
 	_samples.sort()
+	_check(not _samples.is_empty() and _misses == 0, "All opponents must land a counter")
 	if not _samples.is_empty():
-		print("SUMMARY ", _samples.size(), " ", _misses, " ", _late, " ", _samples[0], " ", _samples[_samples.size() / 2], " ", _samples[-1], " ", _windup_min)
-	_check(not _samples.is_empty() and _misses == 0 and _late == 0 and _samples[0] >= 0.55 and _windup_min >= 0.29, "retaliation timing or wind-up")
+		var median := _samples[_samples.size() / 2]
+		print("SUMMARY ", _samples.size(), " ", _misses, " ", _over_target, " ", _samples[0], " ", median, " ", _samples[-1], " ", _windup_min)
+		_check(_samples[0] >= 0.399 and median <= 0.501 and _samples[-1] <= 0.601, "Retaliation took longer than the target or started too soon")
+	_check(_windup_min >= 0.349, "Counterattack wind-up is too short")
 	await _practice_test()
 	await _wall_test()
 	for actor: Node in _actors.values():

@@ -95,7 +95,7 @@ func _on_struck(from: Vector3) -> void:
 		_mood_left = 9.0
 		_blows = 0
 		_reply = true
-		_pause = randf_range(0.28, 0.42)
+		_pause = randf_range(0.05, 0.12)
 	elif reactions.grit < reactions.tough * 0.5:
 		_feel(Mood.SURRENDER, 3.0)
 		_fear = from
@@ -143,7 +143,7 @@ func _fight(delta: float) -> Vector3:
 	if not reactions.can_move():
 		return Vector3.ZERO
 	if clear and _blows == 0 and _pause <= 0.0 and far < RING + 1.0 and _my_turn():
-		_heavy = randf() < 0.25
+		_heavy = randf() < 0.25 and not _reply  # a counter opens with a quick blow
 		_blows = 1 if _heavy else randi_range(1, 4)
 	if _blows > 0:
 		if not near:
@@ -159,7 +159,7 @@ func _fight(delta: float) -> Vector3:
 
 
 func _strike() -> void:
-	if reactions.attack(_heavy):
+	if reactions.attack(_heavy, _reply):
 		_reply = false
 		_heavy = false
 		_blows -= 1

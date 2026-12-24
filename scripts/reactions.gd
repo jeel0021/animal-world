@@ -127,10 +127,10 @@ func emote(clip: String) -> void:
 		_start(clip, Rank.EMOTE, 1.0, 0.1)
 
 
-func attack(heavy := false) -> bool:
+func attack(heavy := false, restart_combo := false) -> bool:
 	if not (can_move() or (rank == Rank.ACTION and _open_in <= 0.0)) or not body.is_on_floor():
 		return false
-	if _combo_left <= 0.0:
+	if restart_combo or _combo_left <= 0.0:
 		_combo = 0
 	_swing(heavy)
 	return true
