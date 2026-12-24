@@ -205,32 +205,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.80 m, plain 0%"
  },
  "HeroMotion_Bear": {
-  "mark": "a29698bdc4769e63",
+  "mark": "7824e7f4119daeeb",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Doe": {
-  "mark": "5be1c23fd99a5560",
+  "mark": "ffa08cbcffce23fe",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Female": {
-  "mark": "bc86bff629296204",
+  "mark": "079807abe60a2160",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Male": {
-  "mark": "fbc79e888aa0fe5c",
+  "mark": "7f0aec186af547fa",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_SheBear": {
-  "mark": "94c5b466435da52f",
+  "mark": "20c1d79988aed909",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Stag": {
-  "mark": "2e68222e3e8f9bf3",
+  "mark": "ff2cdf7476ac57cf",
   "passed": true,
   "note": "touches every vehicle"
  },

@@ -53,6 +53,13 @@ def pose(over):
         if isinstance(a, dict):
             Dh = frame(V((sg*a['dir'][0], *a['dir'][1:])), V((sg*a['thumb'][0], *a['thumb'][1:]))) @ frame(hd, wd).inverted(); hold, wrap = fist(sd, a['bar'])
             solve(put, D, P, UA, LA, V((sg*a['at'][0], *a['at'][1:]))-Dh @ hold, V((sg*a['pole'][0], *a['pole'][1:])), FWD, HA)
+        elif len(a) == 6:
+            x, y, z, out, back, down = a
+            scale = 2*((H0[LA]-H0[UA]).length+(H0[HA]-H0[LA]).length)
+            solve(put, D, P, UA, LA, P['Neck']+V((sg*x, -y, z))*scale, V((sg*out, back, -down)), FWD, HA)
+            Dh = D[LA]
+            if p.get('palms'):
+                Dh = frame(V((0, -.68, .74)), V((0, .74, .68))) @ frame(hd, wd).inverted()
         elif a[0] == 'way':   # recorded arm: direction of the upper and the lower arm
             u, l = (V((sg*q[0], q[1], q[2])).normalized() for q in a[1:]); aim(put, D, UA, LA, u, l, FWD, HA); Dh = D[LA]
         else:
@@ -143,7 +150,7 @@ def seated(clip, hand, thumb, extra):
     return at_
 bike = seated('drive_bike', (.30, -.83, -.47), (-.825, -.565, 0), dict(lean=(14, 12, 10) if not FEM else (17, 15, 12), tail=(14, 4, 10, 48), taz=(0, 0, 8, 16)))
 auto = seated('drive_auto', (.22, -.85, -.47), (-.94, -.34, 0), dict(lean=(9, 10, 9) if not FEM else (13, 14, 11), tail=(4, 4, -56, 14), taz=(84, 98, 100, 66), wag=2, splay=.12, back=-.045 if size == 'Bear' else 0))
-car = seated('drive_car', (0, -.8, -.6), (0, -.6, .8), dict(lean=(2, 1, 4) if not FEM else (0, 5, 6), tail=(20, 17, 8, 12), taz=(-84, -98, -100, -66), wag=2, splay=.10, back={'Bear': -.035, 'Male': -.02}.get(size, 0)))   # the tail lies over the next seat, not through the door
+car = seated('drive_car', (0, -.8, -.6), (0, -.6, .8), dict(lean=(0, 5, 6) if FEM else (2, 1, 4) if size == 'Male' else (-2, 3, 5), tail=(20, 17, 8, 12), taz=(-84, -98, -100, -66), wag=2, splay=.10, back={'Bear': -.035, 'Male': -.02}.get(size, 0)))   # the tail lies over the next seat, not through the door
 def idle(f):
     t = 2*pi*f/72; fem = 1 if FEM else 0
     return dict(hips=((.012+.012*fem)*sin(t), 0, -.012-.003*sin(2*t)), hipsR=(0, 0, (1.2+1.3*fem)*sin(t)), spine=(1, 0, -(.8+.9*fem)*sin(t)), chest=(0, 1.5*sin(t), -.5*sin(t)), breath=1.6*sin(2*t), head=(1.2*sin(2*t+.6), 5*sin(t+.5), 1.5*sin(t)),
@@ -232,6 +239,130 @@ CLIPS = {
    (19, rb(hips=(0, .10, -.34), hipsR=(34, 0, 0), spine=(22, 0, 0), chest=(17, -8, 0), neck=(-8, 0, 0), head=(-6, 0, 0), armR=(38, 4, 16, 0), armL=(24, 14, 60, 0), curlR=72, footL=(.02, .10, 0, 0, 8), footR=(.02, -.10, 0, 32, 5), tail=(14, -8, -16, 40), curl=20)),
    (29, rb(hipsR=(2, 0, 0), armR=(24, 6, 84, 0), curlR=72, head=(10, -8, 0), curl=20)), (36, {})]), 0)}
 
+# Wrist targets relative to the base of the neck, in half-metre arm lengths.
+# Last three numbers pull the elbow out, back and down.
+LEFT = (.155, .31, .012, .6, .1, 1)
+RIGHT = (.16, .25, .03, .7, .1, 1)
+def stance(x=0, y=0, z=-.09, hip=-10, turn=-14, lean=10, roll=0, left=LEFT, right=RIGHT, heel=9, pivot=20, **extra):
+    # Bring the off hand in towards the cheek as its shoulder rotates back.
+    if left == LEFT: left = (.155, .31-.135*smooth((turn+14)/55), .012, .6, .1, 1)
+    if right == RIGHT: right = (.16, .25-.076*smooth((-turn-14)/42), .03, .7, .1, 1)
+    p = dict(hips=(x, y, z), hipsR=(4, hip, 0), spine=((lean-4)*.4, (turn-hip)*.4, roll*.4),
+             chest=((lean-4)*.6, (turn-hip)*.6, roll*.6), neck=(2, -turn*.45, 0), head=(13-lean, -turn*.55, -roll*.6),
+             footL=(0, .14, 0, 0, 5), footR=(0, -.14, 0, heel, pivot), armL=left, armR=right, shrug=6, ear=-10, **FIST)
+    return {**p, **extra}
+
+def shuffle(dx=0, dy=0):
+    def at(f):
+        t = 2*pi*f/(10 if dx or dy else 32); w = sin(t)
+        p = stance(-.034*w*(dx+dy or -1), .024*w*(dx+dy or -1), (-.132 if dx or dy else -.089)+.015*sin(2*t-.6), -10+3*w, -14-3*w, 10+2*sin(2*t-1), 2*w,
+                   ear=-10+3*sin(2*t-1.5), tailw=(6, t-.7))
+        if not (dx or dy):
+            p.update(footL=(0, .14, 0, 4+4*w, 5), footR=(0, -.14, 0, 11-5*w, 20), lid=blink(f, 22))
+            return p
+        # During support the foot travels exactly opposite the root velocity.
+        # The foot nearest the destination swings first. Widen the base along that axis.
+        for sd, sg in SD:
+            u = (f/5 + (0 if sg == dx+dy else 1)) % 2
+            d = .338*(2*smooth(u)-.5-u); lift = .065*sin(pi*min(1, u))**2
+            p['foot'+sd] = ((.225-H0["FootL"].x/K)*abs(dx)+sg*dx*d, sg*(.14+.076*abs(dy))+dy*d, lift, 0 if sg == 1 else 10, 5 if sg == 1 else 20)
+        return p
+    return at
+
+def bout(n, *beats):
+    keys = [(0, stance()), *beats, (n, stance())]; sample = keyed(keys)
+    def at(f):
+        p = sample(f); lag = sample(max(0, f-2))
+        p.update(ear=p['ear']+.5*(lag['head'][0]-p['head'][0]), tailw=(5, 2*pi*f/n))
+        return p
+    return n, at, 0
+
+def recoil(f):
+    k = smooth(f/2)*(1-smooth((f-2)/10)); p = guard(0)
+    return {**p, 'hips': (0, .045*k, -.075-.035*k), 'spine': (8-9*k, 5*k, 0),
+            'head': (4-8*k, -4, 0), 'shrug': 10+5*k, 'lid': .2+.8*k, 'ear': -14-8*k}
+
+def street(n, *beats):
+    action = keyed([(0, {}), *beats, (n, {})])
+    def at(f):
+        t = 2*pi*f/n; p = action(f); x, y, z = p.get('hips', (0, 0, 0))
+        return dict(p, hips=(x, y, z-.035), breath=1.2*sin(2*t), tailw=(7, t), ear=5*sin(2*t-.8),
+                    lid=max(p.get('lid', 0), blink(f, 6, n-8)))
+    return n, at, 0
+
+def bench(f, height=.525):
+    p = sit(f); t = 2*pi*f/48
+    return dict(p, hips=(0, 0, height-hipz), pegs=(.18, -.53*K, 0), head=(3+3*sin(2*t), 21*sin(t), 3*cos(t)),
+                armL=(34, 4, 24, 0), armR=(31, 9, 34, 0))
+
+def broom(f):
+    t = 2*pi*f/36; w = sin(t); x = .064*w; y = (-.37 if FEM else -.41)+.045*cos(t)
+    p = dict(hips=(x, 0, -.067+.017*cos(t)), spine=(12, 7*w, 3*w), chest=(6, 8*w, 0), head=(9, 9*cos(t), 0),
+             footL=(0, .12, 0, 0, 8), footR=(0, -.1, 0, 0, 14), tailw=(7, t-.6), ear=4*cos(t-.8), lid=blink(f, 23))
+    # Two grips on a common shaft, tilted towards the ground ahead of the lead foot.
+    axis = V((-.49-.18*w, .46, 1)).normalized()
+    for sd, sg in SD:
+        at = V((x+.095*w, y, hipz+.22)) + axis*(-sg*.14)
+        p['arm'+sd] = dict(at=(sg*at.x, at.y, at.z), dir=(0, -1, .25), thumb=(sg*axis.x, axis.y, axis.z), bar=.014, pole=(1, .35, -.8))
+    return p
+
+def hawk(f):
+    t = 2*pi*f/60; w = sin(t); offer = (1-cos(t))*.5
+    return dict(hips=(.065*w, 0, -.045), spine=(4*offer, -9*w, 0), chest=(2, -12*w, -4*w), head=(-8+10*offer, 34*w, 4*w),
+                armL=(27+51*offer, 15+26*offer, 58-36*offer, 76), armR=(41-13*offer, 9, 114-63*offer, 20),
+                jaw=4+18*max(0, sin(3*t)), curl=9, lid=blink(f, 41), ear=6*sin(2*t-.6), tailw=(8, t))
+
+def applause(f):
+    t = 2*pi*f/48; a = max(0, cos(4*t))**2; gap = .023+.15*(1-a)
+    palm = (gap, .35, -.09+.024*sin(t), 1, .25, 1)
+    return dict(hips=(.04*sin(t), 0, -.036), chest=(3*a, 0, 2*sin(t)), armL=palm, armR=palm, palms=True,
+                head=(-5+3*sin(4*t-.8), 9*sin(t), 0), curl=3, jaw=9, tailw=(6,t), lid=blink(f, 17))
+
+CLIPS.update({
+ 'fight_idle': (32, shuffle(), 1),
+ 'fight_forward': (10, shuffle(dy=1), 1), 'fight_back': (10, shuffle(dy=-1), 1),
+ 'fight_left': (10, shuffle(dx=1), 1), 'fight_right': (10, shuffle(dx=-1), 1),
+ 'hook': bout(24, (4, stance(.055, -.04, -.13, 7, 12, 14, 5, (.32,.24,-.04,1,.4,.6))),
+    (7, stance(.02, -.05, -.105, -22, -12, 12, 3, (.37,.41,.01,1,0,.18), heel=17, pivot=31)),
+    (9, stance(-.02, -.04, -.082, -31, -48, 9, -4, (.055,.48,.045,1,-.2,.09), heel=22, pivot=39)),
+    (12, stance(-.048, 0, -.099, -29, -57, 12, -6, (-.115,.397,.018,1,-.5,.25), heel=18, pivot=37)),
+    (17, stance(-.03, .015, -.11, -16, -24, left=(.105,.29,-.045,1,.1,1)))),
+ 'uppercut': bout(28, (5, stance(-.07,.04,-.205,-23,-32,21,-8,right=(.24,.21,-.24,1,.6,1))),
+    (8, stance(-.015,0,-.14,14,1,13,-6,right=(.18,.35,-.17,.65,.5,1),heel=24,pivot=7)),
+    (10, stance(.048,-.045,-.064,22,36,5,4,right=(.075,.39,.09,.3,.35,1),heel=30,pivot=3)),
+    (13, stance(.05,-.035,-.069,20,40,2,6,right=(.09,.32,.195,.48,.3,1),heel=28,pivot=4)),
+    (19, stance(.025,0,-.095,0,8,right=(.2,.25,.008,1,.1,1)))),
+ 'heavy': bout(34, (6, stance(-.042,.038,-.14,-20,-32,16,-7,right=(.33,.1,-.13,1,.6,1))),
+    (11, stance(-.08,.064,-.165,-29,-51,9,-12,right=(.43,-.055,.14,1,.7,.35))),
+    (14, stance(.012,-.012,-.093,16,-3,13,-6,right=(.32,.24,.255,1,.45,.12),heel=25,pivot=6)),
+    (16, stance(.065,-.07,-.1,28,43,24,9,right=(.06,.593,.02,1,.4,-.33),heel=34,pivot=1)),
+    (20, stance(.085,-.075,-.16,26,54,34,14,right=(-.135,.394,-.245,1,.4,.25),heel=31,pivot=3)),
+    (26, stance(.045,-.035,-.135,8,12,19,5,right=(.18,.22,-.145,1,.8,1),heel=18))),
+ 'hit_heavy': bout(26, (2, stance(0,.025,-.094,-7,9,-6,5,head=(-27,21,-8),lid=1)),
+    (5, stance(.025,.11,-.12,5,24,-22,12,(.47,.15,.09,1,.45,.6),(.42,.28,-.12,1,.4,1),footR=(0,-.26,.091,15,20),curl=24,head=(-16,14,-7))),
+    (9, stance(-.045,.18,-.185,8,18,-9,7,(.44,.23,-.19,1,.2,1),(.48,.09,-.24,1,.2,1),footR=(0,-.36,0,0,20),curl=15)),
+    (15, stance(-.05,.13,-.175,-4,-7,24,-7,footR=(0,-.36,0,0,20),head=(8,-8,4))),
+    (21, stance(.045,.018,-.103,footR=(0,-.228,.067,15,20)))),
+ 'block_hit': (12, recoil, 0),
+ 'parry': bout(14, (3, stance(left=(.052,.32,.02,.6,.25,1))), (6, stance(-.03,.005,-.115,-1,16,12,-4,(.374,.37,.09,.7,.4,1))),
+    (8, stance(-.025,0,-.11,3,21,left=(.44,.26,.045,1,.15,1)))),
+ 'look_around': street(72, (10, rb(head=(1,42,4))), (22, rb(chest=(2,21,0),head=(-7,45,3),hips=(.054,0,0))),
+    (37, rb(head=(6,-24,0))), (49, rb(chest=(1,-19,0),head=(-6,-49,-5),hips=(-.06,0,0))), (59, rb(head=(3,-39,0)))),
+ 'laugh': street(48, *[(f, rb(hips=(.04,0,-.03*a),spine=(17*a-6,6,3),head=(12*a-14,-8,4),jaw=28-17*a,lid=.5+.4*a,
+    armL=(24,-9,88,30),armR=(13,9,31+16*a,0),shrug=8*a)) for f,a in [(8,0),(12,1),(17,.1),(21,1),(26,.2),(31,.9),(37,.25)]]),
+ 'angry': street(48, *[(f, rb(hips=(.045,-.025,-.025),chest=(9,15,0),head=(3,-15,-5),jaw=9+15*a,
+    armR=(42+32*a,11,115-38*a,15),armL=(-12,19,38,0),curl=82,thumb=32)) for f,a in [(8,0),(13,1),(18,0),(23,1),(28,0),(34,1),(39,.3)]]),
+ 'phone': (72, lambda f: dict(idle(f), armR=(.174,.064,.068,1,-.23,1),curlR=22,head=(3+4*sin(pi*f/12),3,-7),jaw=5+5*sin(pi*f/4)), 1),
+ 'wait': street(96, (17, rb(hips=(.094,0,-.02),head=(-6,-25,0))), (35, rb(hips=(-.081,0,-.02),head=(1,9,0))),
+    (47, rb(hips=(-.083,0,-.022),armL=(52,-18,79,85),head=(29,16,5),neck=(12,0,0))),
+    (64, rb(hips=(-.065,0,-.016),armL=(54,-18,80,85),head=(31,14,2),neck=(12,0,0))), (80, rb(hips=(.06,0,-.012),head=(-8,24,0)))),
+ 'stretch': street(72, (12, rb(spine=(15,0,0),armL=(21,22,53,0),armR=(17,17,55,0))),
+    (25, rb(armL=(134,42,36,0),armR=(122,48,38,0),shrug=14,head=(-14,0,0))),
+    (37, rb(spine=(-7,3,13),armL=(163,14,16,0),armR=(159,9,14,0),shrug=18,head=(-18,12,0))),
+    (50, rb(spine=(-6,0,-12),armL=(158,12,15,0),armR=(167,16,16,0),shrug=16,head=(-10,-8,0))),
+    (61, rb(armL=(105,65,31,0),armR=(96,62,36,0),shrug=7))),
+ 'clap': (48, applause, 1), 'sit_bench': (48, bench, 1), 'sweep': (36, broom, 1), 'sell': (60, hawk, 1)})
+
 LOCK = ('fall_back', 'fall_front', 'get_up', 'get_up_front')
 def lowest():
     """Lowest point of the finished hero in the current pose, without tail and coat."""
@@ -239,7 +370,21 @@ def lowest():
 def bake():
     ad = rig.animation_data_create()
     for pb in rig.pose.bones: pb.rotation_mode = 'QUATERNION'
+    # Fit the underside of the thighs to the seat once, solving the legs
+    # again at each height so the soles stay on the floor.
+    seat = [i for i in SOLID if gn[max(BODY.data.vertices[i].groups, key=lambda g: g.weight).group].startswith(('Hips', 'UpperLeg'))]
+    height = .525
+    for _ in range(6):
+        b, h, _, _ = pose(bench(0, height))
+        for n in ORDER: rig.pose.bones[n].rotation_quaternion = b[n]
+        rig.pose.bones['Hips'].location = h; bpy.context.view_layer.update()
+        m = BODY.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        bottom = min(m.vertices[i].co.z for i in seat if abs(m.vertices[i].co.x) < .205 and -.065 < m.vertices[i].co.y < .11)
+        if abs(bottom-.45) < .001: break
+        height += .45-bottom
+    print('SEAT', size, bottom, 'hips', height)
     for name, (N, fn, loop) in CLIPS.items():
+        if name == 'sit_bench': fn = lambda f: bench(f, height)
         BENT.clear(); act = bpy.data.actions.new(name); act.use_fake_user = True; act.use_cyclic = bool(loop); ad.action = act; prev = {}; low = 9
         for f in range(N+1):
             o = fn(f % N if loop else f)
@@ -251,7 +396,7 @@ def bake():
                 if n in prev and q.dot(prev[n]) < 0: q = -q
                 prev[n] = q; pb = rig.pose.bones[n]; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f+1, group=n)
             rig.pose.bones['Hips'].location = h; rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
-            if name in LOCK:
+            if name in LOCK or name.startswith('fight_') or name in ('hook', 'heavy', 'uppercut', 'hit_heavy', 'parry'):
                 sc.frame_set(f+1); rig.pose.bones['Hips'].location = h-RQ['Hips'].inverted() @ V((0, 0, lowest())); rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
         worst = max(BENT, key=lambda q: q[1], default=None); print('CLIP', name, N, 'loop' if loop else 'once', 'overreach', worst)
 if __name__ == '__main__':
