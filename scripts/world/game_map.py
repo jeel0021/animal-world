@@ -1,7 +1,7 @@
 """Draw the travel map of the app from what the game really loads: height, water, surfaces, roads, buildings and trees of assets/island.
 P=$(ls /Applications/Blender.app/Contents/Resources/*/python/bin/python3* | grep -v config | head -1); "$P" scripts/world/game_map.py
 Run it after every change of the island. Writes app/assets/island.jpg, the same frame as the places in app/src/places.json."""
-import json, math, subprocess, sys
+import base64, json, math, subprocess, sys
 import numpy as np
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
@@ -66,6 +66,15 @@ for k, x, _, z, yaw in houses:   # footprints with a short shadow
     for shift, colour, a in ((1.6, (70, 62, 50), .4), (0, (150, 92, 66) if w < 16 else (122, 104, 92), 1), (0, (201, 138, 98) if w < 16 else (178, 160, 144), 2)):
         x_, z_ = X[i0:i1][None]-mx-shift, Z[j0:j1][:, None]-mz-shift; u, v = np.abs(x_*c-z_*s), np.abs(x_*s+z_*c)
         q = img[j0:j1, i0:i1]; q += (np.array(colour, np.float32)-q)*(np.clip(np.minimum(w/2-u, deep_/2-v)/M+.5-(1.1 if a == 2 else 0), 0, 1)*min(a, 1))[..., None]
+
+def walk(q):   # a walking lane as world/island.gd reads it, in tenths of a metre
+    if not isinstance(q, str): return np.array(q, np.float32).reshape(-1, 2)/10
+    raw = base64.b64decode(q.lstrip('~'))
+    if q[0] != '~': return np.frombuffer(raw, '<i2').reshape(-1, 2).astype(np.float32)/10
+    return np.vstack([np.frombuffer(raw[:4], '<i2')[None], np.frombuffer(raw[4:], np.int8).reshape(-1, 2)]).cumsum(0).astype(np.float32)/10
+lanes = np.full((H, W), 99., np.float32)
+for q in d.get('city_walks', [])+d.get('village_walks', []): np.minimum(lanes, distance(walk(q)), out=lanes)
+lay((120, 98, 68), np.clip((3.1-lanes)/M+.5, 0, 1)*.7); lay((250, 234, 198), np.clip((1.7-lanes)/M+.5, 0, 1))
 
 lines = []
 for r in d['roads']:

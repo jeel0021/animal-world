@@ -70,7 +70,7 @@ ROADS = [   # name, metres wide, points. An earlier road decides the height wher
     ('old_city_north', 8, [(351, 684), (355, 630), (377, 572), (420, 535), (450, 522), (481, 518), (520, 527), (555, 537), (590, 572), (613, 615), (618, 681)]), ('old_city_south', 8, [(618, 681), (612, 720), (595, 760), (535, 797), (484, 812), (450, 810), (420, 795), (385, 772), (362, 775), (350, 730), (351, 684)]),
     ('industry_north', 8, [(552, 788), (564, 817), (605, 834), (665, 842), (710, 851), (764, 838), (815, 830)]), ('industry_west', 8, [(695, 849), (680, 880), (668, 904), (645, 940), (643, 983), (681, 1012), (695, 1040), (690, 1087)]),
     ('farm_north', 6, [(178, 525), (230, 515), (285, 522), (336, 536), (377, 572)]), ('farm_south', 6, [(250, 677), (235, 706), (242, 744), (258, 774), (262, 822), (298, 808), (328, 776), (354, 753)]), ('port_road', 8, [(170, 482), (141, 493), (137, 542), (114, 584), (115, 607), (140, 625)]),
-    ('city_1', 8, [(616, 603), (667, 601), (702, 594), (735, 603), (764, 610), (790, 601), (837, 600)]), ('city_2', 8, [(667, 601), (659, 637), (674, 680), (666, 726), (676, 768), (667, 800), (665, 842)]), ('city_3', 8, [(735, 603), (725, 637), (735, 674)]), ('city_4', 8, [(790, 601), (801, 636), (791, 669)]), ('city_5', 8, [(667, 800), (720, 812), (778, 811), (820, 797)]), ('city_6', 8, [(612, 726), (639, 719), (666, 726)]),
+    ('city_1', 8, [(616, 603), (667, 601), (718, 588), (762, 606), (800, 614), (837, 600)]), ('city_2', 8, [(667, 601), (660, 636), (662, 686), (682, 738), (668, 792), (665, 842)]), ('city_5', 8, [(668, 792), (720, 812), (778, 811), (820, 797)]), ('city_6', 8, [(612, 726), (646, 734), (682, 738)]),
     ('industry_1', 8, [(668, 904), (696, 917), (740, 912), (798, 898), (870, 905)]), ('industry_2', 8, [(740, 912), (751, 960), (732, 1005), (742, 1060)]), ('south_bridge', 10, [(471, 1115), (475, 1160), (469, 1210), (466, 1236), (452, 1256), (445, 1280), (452, 1303), (478, 1309), (507, 1315), (535, 1308), (562, 1325), (595, 1336), (622, 1348), (645, 1357), (685, 1357), (702, 1365), (735, 1380), (765, 1392), (800, 1400), (832, 1392)]),
     ('runway', 48, [(308, 1039), (488, 1039), (668, 1039)]), ('taxiway', 16, [(400, 1039), (402, 1008), (420, 1002), (560, 1002), (572, 1010), (574, 1039)])]
 # Keep the passenger approach separate from the airside taxi lanes.
@@ -697,8 +697,33 @@ for x, y, rad, style in VILLAGES:
     else:
         rural_walks.extend(complete)
     print('Village',x,y,style,'homes',len(previous),'curved lanes',len(complete))
-for kind, spots in dict(plant_block=[(712, 876), (738, 878)], grey_hall=[(700, 962), (752, 1030), (795, 1022)], pipe_yard=[(775, 945), (756, 905), (800, 968)], tower_spire=[(741, 550)], tower_slant=[(686, 575), (714, 584)], tower_fins=[(790, 558), (779, 592), (641, 610)], tower_slab=[(646, 718), (640, 574)], office_wing=[(742, 604), (690, 812)], civic_hall=[(724, 655)],
-        tower_glass=[(714, 552), (804, 588)], tower_round=[(775, 640), (672, 640)], tower_flats=[(684, 712), (806, 640), (806, 716)], office_small=[(800, 622), (816, 630), (660, 770), (655, 796), (672, 545), (766, 530), (690, 640), (650, 640), (700, 612)],
+# Winding walking lanes through the Suryanagar blocks, laid before the
+# buildings so nothing stands on them. Four of them meet at a round court.
+round_court = W(728, 636)
+for lane in [
+        [(676,604),(687,622),(705,620),(717,632),(728,636)],
+        [(728,636),(743,626),(757,637),(772,624),(786,628),(797,616)],
+        [(728,636),(735,649),(724,660),(733,669),(730,680)],
+        [(664,664),(677,655),(692,662),(706,646),(728,636)],
+        [(757,637),(770,650),(786,646),(800,660),(822,656),(836,646)],
+        [(646,736),(638,752),(651,767),(640,786),(652,805),(645,822),(652,842)],
+        [(600,770),(613,778),(626,770),(640,786)]]:
+    knots = np.array([W(*q) for q in lane], float)
+    ends = np.vstack([2*knots[0]-knots[1], knots, 2*knots[-1]-knots[-2]])
+    curve = []
+    for a,b,c,e in zip(ends,ends[1:],ends[2:],ends[3:]):
+        t = np.linspace(0,1,max(2,round(np.linalg.norm(c-b)/3)),endpoint=False)[:,None]
+        curve.append(.5*(2*b+(c-a)*t+(2*a-5*b+4*c-e)*t*t+(3*b-a-3*c+e)*t**3))
+    curve = np.vstack([*curve,knots[-1:]])
+    gap = any_road[np.rint((curve[:,1]-Z0)/STEP).astype(int),np.rint((curve[:,0]-X0)/STEP).astype(int)]
+    curve = curve[gap>2.5]   # the lane ends at the footpath of the street
+    rural_walks.append(curve)
+    for x,z in curve: claim(x,z,5,5,0,False)
+rural_walks[-1] = np.vstack([np.linspace(W(582,768),rural_walks[-1][0],8,endpoint=False),rural_walks[-1]])   # over the open verge to the street
+claim(*round_court,22,22,0,False)
+village_courts.append(round_court)
+for kind, spots in dict(plant_block=[(712, 876), (738, 878)], grey_hall=[(700, 962), (752, 1030), (795, 1022)], pipe_yard=[(775, 945), (756, 905), (800, 968)], tower_spire=[(741, 550)], tower_slant=[(686, 575), (714, 584)], tower_fins=[(790, 558), (779, 592), (641, 610)], tower_slab=[(646, 718), (640, 574)], office_wing=[(690, 812)],
+        tower_glass=[(714, 552), (804, 588)], tower_round=[(775, 640), (672, 640)], tower_flats=[(684, 712), (806, 640), (806, 716)], office_small=[(724, 655), (742, 604), (800, 622), (816, 630), (660, 770), (655, 796), (672, 545), (766, 530), (690, 640), (650, 640), (700, 612)],
         plant_tower=[(762, 880), (806, 857), (744, 872), (790, 940)], keeper_house=[(842, 1398)], air_cargo=[(530, 903)], air_service=[(448, 908), (393, 943), (597, 942), (378, 1078), (418, 1085), (502, 856)],
         office=[(742, 588), (640, 573), (670, 545), (766, 530), (806, 612), (640, 775), (648, 812), (640, 655)],
         mall=[(760, 652)], city_shops=[(690, 612), (712, 612), (752, 612), (770, 612), (810, 655), (650, 742), (682, 744), (690, 688), (800, 688), (650, 692), (632, 692), (725, 826), (745, 826)], factory=[(705, 885), (728, 890), (760, 888), (712, 940), (800, 890), (765, 930)], blue_shed=[(755, 958), (782, 962), (712, 980), (770, 1000), (800, 1000), (838, 890)], storage_tank=[(812, 930), (824, 930), (836, 930), (812, 945), (824, 945)],
@@ -714,12 +739,23 @@ def fill(name, tries, names, road, turn=True):
     """More buildings between the roads of a region, facing the nearest road."""
     where = np.argwhere(area[name] & (any_road > road) & (any_road < 90)); gz_r, gx_r = np.gradient(any_road, STEP); names = names.split()
     for _ in range(tries): j, i = where[rnd.integers(len(where))]; put(names[rnd.integers(len(names))], gx[j, i], gz[j, i], math.atan2(-gx_r[j,i],-gz_r[j,i]), road=road)
-# Real tower blocks occupy the broad plots north of the cross street.
-for px in range(638,821,21):
-    for pz in range(538,667,17):
-        if area['city'][cell(px,pz)]:
-            put('tower_round' if px<735 else 'tower_glass', *W(px,pz), road=2)
+# Real tower blocks occupy the broad plots north of the cross street,
+# placed organically and turned to face the nearest street.
+city_rng = np.random.default_rng(735)
+gz_r, gx_r = np.gradient(any_road, STEP)
+for _ in range(90):
+    px = float(city_rng.uniform(638, 821))
+    pz = float(city_rng.uniform(538, 667))
+    j, i = cell(px, pz)
+    if area['city'][j, i]:
+        yaw = math.atan2(-gx_r[j, i], -gz_r[j, i]) + float(city_rng.uniform(-.22, .22))
+        kind = 'tower_round' if px < 735 + city_rng.uniform(-18, 18) else 'tower_glass'
+        w, dep, _ = SIZE[kind]; x, z = W(px, pz)
+        # Room for its own level plot, so it never shares one with a neighbour.
+        if claim(x-math.sin(yaw)*dep/2, z-math.cos(yaw)*dep/2, w+22, dep+22, yaw):
+            put(kind, x, z, yaw, road=9)
 fill('city', 1900, 'tower_round tower_glass tower_flats office office city_shops', 3)
+del houses[-6:]   # open plots between the towers
 fill('industry', 600, 'factory blue_shed storage_tank warehouse', 3)
 # Infill the spaces around tall buildings with lower offices. Keep the
 # service streets, the river margin and the stadium approaches open.
@@ -900,9 +936,35 @@ for i,(k,x,_,z,yaw) in enumerate(houses):
 h[apron & (near>9) & (gx>-70) & (gx<109)] = 1.
 # Complete the ring around the pitch, leaving the south entrance open.
 pitch_x, pitch_z = W(748,742)
-houses[stadium_start:stadium_end] = [
+stands = [
     (kinds.index('stadium'), pitch_x+math.sin(a)*102, GROUND, pitch_z+math.cos(a)*102, a)
     for a in (i*math.tau/32 for i in range(1,32))]
+houses[stadium_start:stadium_end] = stands
+# Keep the stadium stands and cricket ground on their flat pad after road levelling.
+pad_dist = np.maximum(0., np.hypot(gx-pitch_x, gz-pitch_z) - (87. + STEP*1.5))
+for _, sx, _, sz, _ in stands:
+    # Stand origin is on the outer edge; centre sits inward toward pitch by depth/2.
+    vx, vz = pitch_x - sx, pitch_z - sz
+    vl = max(1e-6, math.hypot(vx, vz))
+    cx_s, cz_s = sx + vx/vl*7.75, sz + vz/vl*7.75
+    cs, sn = vx/vl, vz/vl
+    dx, dz = gx - cx_s, gz - cz_s
+    lx = dx*cs + dz*sn
+    lz = -dx*sn + dz*cs
+    d_stand = np.hypot(np.maximum(0., np.abs(lx) - 7.75), np.maximum(0., np.abs(lz) - 10.))
+    pad_dist = np.minimum(pad_dist, np.maximum(0., d_stand - STEP*1.5))
+pad_fade = np.clip(1. - pad_dist/10., 0., 1.)
+pad_fade = np.where(any_road < 9., 0., pad_fade*pad_fade*(3. - 2.*pad_fade))
+# The slope stops at the level plots of the neighbouring buildings.
+for i,(k,x,_,z,yaw) in enumerate(houses):
+    if kinds[k] in ('stadium','cricket_ground') or math.hypot(x-pitch_x,z-pitch_z)>190: continue
+    w,depth,_ = SIZE[kinds[k]]
+    u = (gx-x)*math.cos(yaw)-(gz-z)*math.sin(yaw)
+    v = (gx-x)*math.sin(yaw)+(gz-z)*math.cos(yaw)-FRONT.get(kinds[k],0)
+    plot = np.hypot(np.maximum(abs(u)-w/2,0),np.maximum(np.maximum(v,-v-depth),0))
+    pad_fade = np.where(pad_dist>0, pad_fade*step(STEP*1.5,STEP*1.5+6,plot), pad_fade)
+h[:] = h*(1. - pad_fade) + GROUND*pad_fade
+print('Stadium pad fade slope max', round(float(np.hypot(*np.gradient(np.where(pad_fade>0, h, GROUND), STEP))[pad_fade>0].max()), 3))
 plaza_sites = markets.plazas(roads,(gx,gz),h,s)
 assert not h[block & protected].any()
 slope = np.hypot(*np.gradient(h, STEP))
@@ -1345,10 +1407,10 @@ things = [obj for i,obj in enumerate(things) if not (
     ((i*2246822519)&65535)/65536 < .45*max(0.,1.-(any_road[round((obj[3]-Z0)/STEP),round((obj[1]-X0)/STEP)]-7)/17.))]
 
 markets.clear(roads,things,houses,kinds)
-# Keep sea rocks clear of the ring-road burger shop customer counter.
+# Keep rocks clear of the ring-road burger shop customer counter.
 things[:] = [obj for obj in things if not (
-    sorts[obj[0]] == 'SeaRock' and any(
-        kinds[k] == 'burger_shop' and math.hypot(obj[1]-hx, obj[3]-hz) < 10
+    sorts[obj[0]] in FOOT and any(
+        kinds[k] == 'burger_shop' and math.hypot(obj[1]-hx, obj[3]-hz) < 10+FOOT[sorts[obj[0]]]*obj[5]
         for k, hx, _, hz, _ in houses))]
 fittings,tolls = markets.furnish(plaza_sites,roads,houses,kinds,SIZE,things,sorts,height)
 reuse.furnish(dict(kinds=kinds,sorts=sorts,sizes=SIZE,roads=roads,prop_ranges=RANGES,

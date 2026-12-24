@@ -173,13 +173,16 @@ def fixtures(data,things,ground,houses):
         boards.append([kind,round(float(p[0]),2),round(float(y),3),round(float(p[1]),2),round(yaw,4),list(rows),*extra])
         return True
     def lamp(r,i,side):
-        choices = [(.2,0)] if i in r.bridge else [(d,u) for u in (0,.6,-.6,1.1,-1.1) for d in (3.2,4.15,5.3,6.7)]
-        for d,u in choices:
-            p,y = base(r,i,side,d,u)
+        choices = [(side,.2,0)] if i in r.bridge else [
+            (s,d,u) for s in (side,-side)
+            for u in (0,.6,-.6,1.1,-1.1,2.0,-2.0,3.2,-3.2)
+            for d in (3.2,4.15,5.3,6.7)]
+        for s,d,u in choices:
+            p,y = base(r,i,s,d,u)
             if free(p,.32) and abs(y-r.y[i])<2: break
         else: return False
         reserve(p,.32)
-        face = -side*r.n[i]
+        face = -s*r.n[i]
         yaw = math.atan2(*face)
         old = r.zone[i]=='Old City'
         emit('StreetLamp' if old else 'HighwayLamp',p+face*(.79 if old else 1.165),y,yaw if old else yaw-math.pi/2)
