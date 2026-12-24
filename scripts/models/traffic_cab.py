@@ -105,6 +105,9 @@ def cab(d,root,mat,seat,window=None,reference_model='jeep/Jeep',lift=0):
     controls = Mesh(d.rubber)
     for side in 'LR':
         peg = seat+offsets['Socket_Peg_'+side]
+        if d.kind=='tempo':
+            # Keep the pedal and the front of the shoe behind the nose.
+            peg.y += .14
         point('Socket_Peg_'+side,peg)
         if d.kind!='scooter':
             chair.box(peg-V((.055,.09,.035)),peg+V((.055,.09,0)))

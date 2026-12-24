@@ -65,6 +65,7 @@ func _process_modification_with_delta(_delta: float) -> void:
 		return
 	if _turner == null:
 		return
+	_fit_cabin(skeleton)
 	_place_tail(skeleton)
 	var column := (here * (_turner.get_parent() as Node3D).global_transform).basis.orthonormalized()
 	var turn := column * _turner.basis * _turner_rest.inverse() * column.inverse()
@@ -74,7 +75,44 @@ func _process_modification_with_delta(_delta: float) -> void:
 		_reach("UpperLeg" + side, "LowerLeg" + side, "Foot" + side, here * _pegs[side].global_position - foot.basis * _balls[side], foot.basis)
 		var hand := skeleton.get_bone_global_pose(_bones["Hand" + side])
 		var fist := _fist(side) - hand.origin
-		_reach("UpperArm" + side, "LowerArm" + side, "Hand" + side, here * _grips[side].global_position - turn * fist, turn * hand.basis)
+		_reach("UpperArm" + side, "LowerArm" + side, "Hand" + side, here * _grips[side].global_position - turn * fist, turn * hand.basis, _elbow(side))
+
+
+# Torso movement belongs to the seated pose. Leave the pelvis on the
+# cushion and solve the limbs back onto the wheel and pedals afterwards.
+func _fit_cabin(skeleton: Skeleton3D) -> void:
+	var body: String = skeleton.get_meta("body_size","")
+	if _vehicle_kind in ["hatchback","police_car"]:
+		var lean := -.20 if body=="Bear" else -.075
+		_turn_bone(skeleton,"Spine",Vector3.BACK,lean)
+		if body=="Bear":
+			_turn_bone(skeleton,"Chest",Vector3.RIGHT,.21)
+	elif _vehicle_kind!="auto_rickshaw":
+		return
+	if body=="Stag":
+		# The antlers lie diagonally under the roof. Roll the upper
+		# body around its forward axis so the driver still looks ahead.
+		var lean := Vector3(-.10,-.35,-.55)
+		if _vehicle_kind=="police_car":
+			lean.z = -.40
+		elif _vehicle_kind=="auto_rickshaw":
+			lean = Vector3(.08,.35,.70)
+		_turn_bone(skeleton,"Spine",Vector3.BACK,lean.x)
+		_turn_bone(skeleton,"Neck",Vector3.BACK,lean.y)
+		_turn_bone(skeleton,"Head",Vector3.BACK,lean.z)
+
+
+func _turn_bone(skeleton: Skeleton3D, label: String, axis: Vector3, angle: float) -> void:
+	var id: int = _bones[label]
+	var pose := skeleton.get_bone_global_pose(id)
+	pose.basis = Basis(axis,angle)*pose.basis
+	skeleton.set_bone_global_pose(id,pose)
+
+
+func _elbow(side: String) -> Vector3:
+	if side=="R" and _vehicle_kind in ["hatchback","police_car"]:
+		return Vector3(.32,-1,-.20)
+	return Vector3.ZERO
 
 
 # First direction through each coat vent, number of bones before the
@@ -155,7 +193,7 @@ func _fist(side: String) -> Vector3:
 
 
 ## Turns two bones so that the end arrives, with the elbow or knee pointing the way it already does.
-func _reach(upper: String, lower: String, end: String, target: Vector3, end_basis: Basis) -> void:
+func _reach(upper: String, lower: String, end: String, target: Vector3, end_basis: Basis, pole := Vector3.ZERO) -> void:
 	var skeleton := get_skeleton()
 	var top := skeleton.get_bone_global_pose(_bones[upper])
 	var mid := skeleton.get_bone_global_pose(_bones[lower])
@@ -169,6 +207,8 @@ func _reach(upper: String, lower: String, end: String, target: Vector3, end_basi
 	var old := (tip - top.origin).normalized()
 	var side := Quaternion(old, way) * (mid.origin - top.origin)
 	side = (side - side.project(way)).normalized()
+	if pole != Vector3.ZERO:
+		side = (pole-pole.project(way)).normalized()
 	var along := (a * a + far * far - b * b) / (2.0 * far)
 	var joint := top.origin + way * along + side * sqrt(maxf(0.0, a * a - along * along))
 	var goal := top.origin + way * far
