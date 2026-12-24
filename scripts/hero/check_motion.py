@@ -4,7 +4,7 @@ import bpy, math, sys, json, subprocess
 from pathlib import Path
 from mathutils import Vector as V, Quaternion as Q
 from mathutils.bvhtree import BVHTree as T
-root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero')); from specs import TRICKS, RIDES, SAME, BAR, SIZES, places
+root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero')); from specs import TRICKS, RIDES, SAME, BAR, SIZES, places, DRIVER, driver_targets
 size = Path(bpy.data.filepath).stem.split('_')[1]; hero = SIZES[size]; sc = bpy.context.scene; rig = bpy.data.objects['HeroRig']; bad = []
 old = set(sc.objects); bpy.ops.import_scene.gltf(filepath=str(root/f'assets/heroes/{hero}.glb'), disable_bone_shape=True); new = set(sc.objects)-old
 h = next(o for o in new if o.type == 'MESH' and o.find_armature()); src = h.find_armature()
@@ -19,7 +19,7 @@ part = {n+s: idx(n+s, n+'2'+s, n+'3'+s) for n in ('Index', 'Middle', 'Ring', 'Pi
 def pts():
     e = h.evaluated_get(bpy.context.evaluated_depsgraph_get()); return [e.matrix_world @ v.co for v in e.data.vertices]
 travel = dict(fight_forward=(0, 1), fight_back=(0, -1), fight_left=(-1, 0), fight_right=(1, 0))
-assert len(bpy.data.actions) == 93
+assert len(bpy.data.actions) == 105
 feet = set(sole['L']+sole['R'])
 hands = {s: [i for i, n in enumerate(own) if n.endswith(s) and n.startswith(('Hand', 'Index', 'Middle', 'Ring', 'Pinky'))] for s in 'LR'}
 seat = idx('Hips', 'UpperLeg')
@@ -61,6 +61,8 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
         bpy.context.view_layer.update(); solid = [o for o in obs if o.type == 'MESH' and o.name != 'Glass']
         trees = [(o.name, T.FromPolygons([o.matrix_world @ q.co for q in o.data.vertices], [q.vertices[:] for q in o.data.polygons])) for o in solid]
     low = (9, 0); hit = {}; vel = []; prev = None; first = None; step = 0; touch = {}; spot = {}
+    if clip in DRIVER:
+        spot = driver_targets(clip)
     if veh:
         spot = places(veh)
         for other in SAME.get(clip, ()):
@@ -78,9 +80,23 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
             parts = {k:T.FromPolygons(p,faces[k]) for k in groups}
             for a,b in (('L','body'),('R','body'),('L','R')):
                 if parts[a].overlap(parts[b]): bad.append((clip, f-1, 'intersection', a, b))
-        if clip == 'sit_bench':
+        if clip in ('cab_up','cab_down'):
+            step_frame = f-1 if clip == 'cab_up' else N-f
+            for s,level in [('L',0 if step_frame<=2 else .3 if 11<=step_frame<=22 else .6 if step_frame>=31 else None),
+                            ('R',0 if step_frame<=12 else .6 if step_frame>=23 else None)]:
+                if level is not None:
+                    touch.setdefault('tread'+s,[]).append(1000*(min(p[i].z for i in sole[s])-level))
+        if clip == 'repair_engine':
+            touch.setdefault('bonnet',[]).append(1000*(min(p[i].z for i in hands['L']+idx('ThumbL','Thumb2L'))-.94))
+        if clip in ('hand_over','take_item') and f in (17,18):
+            for finger in ('Index','Middle','Ring','Pinky'):
+                touch.setdefault('parcel',[]).append(1000*(min(math.hypot(p[i].y+.52,p[i].z-1.12) for i in part[finger+'R'])-.016))
+        if clip in ('sit_down','stand_up','sit_salon','sit_bench'):
+            for s in 'LR':
+                touch.setdefault('floor'+s,[]).append(min(p[i].z for i in sole[s])*1000)
+        if clip in DRIVER or clip in ('sit_bench','sit_salon') or (clip=='sit_down' and f==N) or (clip=='stand_up' and f==1):
             z = min(p[i].z for i in seat if abs(p[i].x) < .205 and -.065 < p[i].y < .11)
-            touch.setdefault('seat', []).append(1000*(z-.45))
+            touch.setdefault('seat', []).append(1000*(z-(.625 if clip in DRIVER else .45)))
         if clip in ('climb_up', 'climb_low'):
             floor = -2.2 if clip == 'climb_up' else -1.2
             low = min(before, min((q.z-(floor if q.y > .46 else 0),own[i]) for i,q in enumerate(p) if i in feet))
@@ -105,11 +121,11 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
                     vel += [((p[i].x-prev[i].x)*dx+(p[i].y-prev[i].y)*dy)*24 for i in c]
         for n, t in trees:
             if t.overlap(T.FromPolygons(p, tail)): hit[n] = hit.get(n, 0)+1
-        if veh and (clip in TRICKS or f % 8 == 1):   # every finger lies on the bar and the ball of the foot stands on its rest, in millimetres
+        if clip in DRIVER or (veh and (clip in TRICKS or f % 8 == 1)):   # every finger lies on the bar and the ball of the foot stands on its rest, in millimetres
             for s in 'LR':
                 if clip == 'bike_cheer' and s == 'L': continue
                 c, e = spot['Socket_Grip_'+s], spot['Socket_Peg_'+s]; a = [rig.pose.bones[n+s].head for n in ('Index', 'Pinky')]; axis = (a[0]-a[1]).normalized()
-                for n in ('Index', 'Middle', 'Ring', 'Pinky'): touch.setdefault('finger', []).append((min(((p[i]-c)-axis*(p[i]-c).dot(axis)).length for i in part[n+s])-BAR[clip])*1000)
+                for n in ('Index', 'Middle', 'Ring', 'Pinky'): touch.setdefault('finger', []).append((min(((p[i]-c)-axis*(p[i]-c).dot(axis)).length for i in part[n+s])-(DRIVER[clip][2] if clip in DRIVER else BAR[clip]))*1000)
                 if clip in TRICKS and clip != 'bike_cheer': continue
                 touch.setdefault('foot', []).append((min(p[i].z for i in sole[s] if abs(p[i].y-e.y) < .03)-e.z)*1000)
         prev = p

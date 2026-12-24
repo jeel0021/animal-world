@@ -6,7 +6,7 @@ import bpy, sys, math, json
 from pathlib import Path
 from mathutils import Vector as V, Quaternion as Q, Matrix as M
 root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero'))
-from specs import SPECS, SLIM, RIDES, BAR, places
+from specs import SPECS, SLIM, RIDES, BAR, places, DRIVER, driver_targets
 from rig import build, hand_frame, FINGERS, TAIL_REST, tail_curve
 key, size = sys.argv[-2:]; S = SPECS[key]; FPS = 24
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
@@ -144,10 +144,10 @@ def gait(name, N, tail, reach=1, lift=1, lean=0, swing=1, wide=.62, out=.14, cro
 SEAT = V((0, 0, .70)); hipz = H0['Hips'].z
 def seated(clip, hand, thumb, extra):
     """hand: the way the fingers point. thumb: along the bar to the thumb side. All for the left hand."""
-    at = places(RIDES[clip]); c = at['Socket_Grip_L']; peg = tuple(at['Socket_Peg_L'])
+    at = driver_targets(clip) if clip in DRIVER else places(RIDES[clip]); c = at['Socket_Grip_L']; peg = tuple(at['Socket_Peg_L'])
     def at_(f):
         t = 2*pi*f/48; j = .0035*sin(t*2)-.0025*sin(t*4)
-        arm = dict(at=tuple(c), dir=hand, thumb=thumb, bar=BAR[clip], pole=extra.get('pole', (.75, .45, -.75)))
+        arm = dict(at=tuple(c), dir=hand, thumb=thumb, bar=DRIVER[clip][2] if clip in DRIVER else BAR[clip], pole=extra.get('pole', (.75, .45, -.75)))
         o = dict(abs=1, hips=(0, extra.get('back', 0), SEAT.z-hipz+j), hipsR=(extra['lean'][0], 0, 0), spine=(extra['lean'][1]+.6*sin(t), 0, 0), chest=(extra['lean'][2], 0, .5*sin(t)), neck=(-sum(extra['lean'])*.45, 0, 0), head=(-sum(extra['lean'])*.5, 1.5*sin(t), 0),
                  pegs=peg, armL=arm, armR=arm, curl=74, thumb=extra.get('thumb', 26), breath=.8*sin(t), tail=extra['tail'], taz=extra['taz'], tailw=(extra.get('wag', 4), t), lid=blink(f, 30), splay=extra.get('splay', .25), shrug=0)
         return o
@@ -655,6 +655,81 @@ FINISH = dict(headbutt=bout(20,(5,ram(.08,-.185,16,8)),(8,ram(-.06,-.17,42,21)),
               **{name:wheel(name) for name in ('back_kick','spin_kick','tail_sweep')})
 CLIPS.update(FINISH)
 
+# Shop gestures. The grip is the centre of a prop, not the wrist.
+def hold(at, radius=.017, axis=(0,0,1), direction=(0,-1,0)):
+    return dict(at=at, dir=direction, thumb=axis, bar=radius, pole=(1,.4,-1))
+
+def snack(f, tea):
+    t = pi*f/24; u = smooth((f-5)/12)*(1-smooth((f-26)/13))
+    tilt = smooth((f-16)/7)*(1-smooth((f-25)/6)) if tea else 0
+    p = dict(hips=(.024*sin(t),0,-.046),spine=(3+4*u,-4,1),chest=(2,3,0),
+             head=(9-10*u-12*tilt if tea else 8+5*u,-7,3),lid=blink(f,22,40),
+             jaw=5*u if tea else 14*blink(f,17)+6*blink(f,26,32,38),
+             armL=(19,10,51,0) if tea else (28,12,59,0),tailw=(5,t),thumb=25)
+    _,_,P,D = pose(p)
+    lip = P['Head']+D['Head'] @ (mouth-H0['Head'])
+    axis = E(-35*tilt) @ V((0,0,1))
+    rim = V((0,-axis.z,axis.y))
+    target = lip+rim*(.026 if tea else .04)-axis*(.061 if tea else .052)
+    grip = V((-.20,-.36,hipz+.18)).lerp(target,u)
+    grip.y -= .08*sin(pi*u)
+    p['armR'] = hold((-grip.x,grip.y,grip.z),.026 if tea else .016,tuple(axis),tuple(rim))
+    return p
+
+def exchange(f, take):
+    # Opposite sides of the same package. At contact the actors face each other 1.04 m apart.
+    u = smooth((f-(4 if take else 1))/10)*(1-smooth((f-(18 if take else 21))/10))
+    p = dict(hips=(.025*u,-.05*u,-.058),spine=(3+6*u,8*u,0),chest=(3,7*u,0),
+             head=(7+8*u,-11*u,3*u),armL=(9+22*u,12,36,0),thumb=24,tailw=(5,pi*f/16))
+    p['armR'] = hold((.22-.10*u,-.25-.27*u,lerp(hipz+.12,1.12,u)),.016,(1,0,0),(0,-.8,-.6))
+    # Release the package on one side as the other hand takes the weight.
+    grip = smooth((f-12)/4) if take else 1-smooth((f-17)/4)
+    loose = dict(p,armR=(.21,.17+.22*u,-.38+.20*u,1,.4,1),curl=7)
+    return transition(loose,p,grip) if 0 < grip < 1 else p if grip else loose
+
+def engine(f):
+    t = pi*f/18; w = sin(t)
+    return dict(hips=(.024*w,.075,-.12),hipsR=(26,0,0),spine=(14,6*w,0),chest=(11,3*w,0),
+                neck=(6,1,0),head=(9,-10,4),footL=(0,.10,0,0,8),footR=(0,-.14,0,0,14),
+                armL=palm(.26,-.48,bonnet),armR=hold((.16+.075*w,-.58+.04*cos(t),.97),.015,(1,0,0),(0,-.3,-1)),
+                curl=5,tail=(0,8,16,38),tailw=(5,t),lid=blink(f,20))
+
+def salon(f, height):
+    p = bench(f,height); t = pi*f/24
+    return dict(p,head=(-13+2*sin(t),4*sin(t),2*cos(t)),neck=(-4,0,0),lid=.82+.18*sin(t),
+                armL=(23,12,46,0),armR=(20,14,49,0),ear=-16+3*sin(2*t))
+
+def chair(f, height):
+    u = smooth((f-3)/17); lean = smooth(f/10)*(1-smooth((f-13)/11))
+    p = bench(0,height)
+    p.update(hips=(0,(-.38*(1-u)-.085*lean)*K,lerp(hipz-.058*K,height,u)-hipz),
+             hipsR=(-6*u+20*lean,0,0),spine=(4*u+14*lean,0,0),chest=(4*u+6*lean,0,0),
+             head=(3*u-18*lean,0,3*u),tailw=(2,0))
+    for sd in 'LR':
+        p['arm'+sd] = lerp((5,10,19,0),p['arm'+sd],u)
+        sw,ab,el,tw = p['arm'+sd]; p['arm'+sd]=(sw+53*lean,ab+13*lean,el,tw)
+    return p
+
+def cab(f):
+    # A half-flight facing the door. Feet clear each riser before swinging in.
+    def step(a,b,start,end):
+        u = smooth((f-start)/(end-start))
+        return (lerp(a[0],b[0],smooth((u-.48)/.52)),lerp(a[1],b[1],smooth(u/.56))+.055*sin(pi*u))
+    l = step((-.13,0),(-.42,.30),2,11) if f<22 else step((-.42,.30),(-.78,.60),22,31)
+    r = step((-.10,0),(-.82,.60),12,23)
+    a = smooth((f-9)/10); b = smooth((f-20)/11)
+    u = smooth(f/8)*(1-smooth((f-23)/11))
+    p = move((.067*sin(pi*f/17),-.28*a-.37*b,hipz-.068+.30*(a+b)-.084*u),(15*u,0,0),
+             (.15,*l,0),(.15,*r,0),spine=(9*u,0,0),head=(-12*u,5,0),
+             armR=(12+26*u,17,35+35*u,0),tailw=(4,pi*f/17))
+    p['armL'] = hold((.32,lerp(-.26-.28*a-.37*b,-.50,u),hipz+.22+.32*a+.28*b),.017)
+    return p
+
+SHOP = dict(eat=(48,lambda f:snack(f,False),1), drink_tea=(48,lambda f:snack(f,True),1),
+            hand_over=(32,lambda f:exchange(f,False),0),take_item=(32,lambda f:exchange(f,True),0),
+            repair_engine=(36,engine,1),cab_up=(34,cab,0),cab_down=(34,lambda f:cab(34-f),0))
+CLIPS.update(SHOP)
+
 # A closed hand has a different support height from a flat palm.
 pads = [{sd:0 for sd,_ in SD} for _ in range(2)]
 def fit_strikes():
@@ -667,7 +742,7 @@ def fit_strikes():
             for sd,_ in SD:
                 pads[closed][sd] -= min(mesh.vertices[i].co.z for i in SOLID if owner[i].endswith(sd) and owner[i].startswith(('Hand','Index','Middle','Ring','Pinky','Thumb')))
 
-LOCK = tuple(FINISH) + ('slam', 'run_start', 'run_stop', 'turn_180', 'repair', 'pick_up', 'put_down', 'dance', 'throw_fish', 'dig', 'jump_run', 'land_hard', 'land_roll', 'slide', 'slide_end', 'balance', 'fall_back', 'fall_front', 'get_up', 'get_up_front')
+LOCK = ('eat','drink_tea','repair_engine','hand_over','take_item') + tuple(FINISH) + ('slam', 'run_start', 'run_stop', 'turn_180', 'repair', 'pick_up', 'put_down', 'dance', 'throw_fish', 'dig', 'jump_run', 'land_hard', 'land_roll', 'slide', 'slide_end', 'balance', 'fall_back', 'fall_front', 'get_up', 'get_up_front')
 def lowest(whole=False):
     """Include the tail and coat when the body rolls or slides over them."""
     m = BODY.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; return min(v.co.z for v in m.vertices) if whole else min(m.vertices[i].co.z for i in SOLID)
@@ -688,6 +763,30 @@ def bake():
         if abs(bottom-.45) < .001: break
         height += .45-bottom
     print('SEAT', size, bottom, 'hips', height)
+    global mouth, bonnet
+    mouth = min((BODY.data.vertices[i].co.copy() for i in SOLID if owner[i]=='Jaw'),key=lambda v:v.y)
+    bonnet = .94
+    for _ in range(3):
+        b,h,*_ = pose(engine(0))
+        for n in ORDER: rig.pose.bones[n].rotation_quaternion = b[n]
+        rig.pose.bones['Hips'].location = h; bpy.context.view_layer.update()
+        m = BODY.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+        bonnet += .94-min(m.vertices[i].co.z for i in SOLID if owner[i].endswith('L') and owner[i].startswith(('Hand','Thumb','Index','Middle','Ring','Pinky')))
+    CLIPS.update(sit_down=(24,lambda f:chair(f,height),0),stand_up=(24,lambda f:chair(24-f,height),0),
+                 sit_salon=(48,lambda f:salon(f,height),1))
+    for clip in DRIVER:
+        truck = clip == 'drive_truck'
+        ride = seated(clip,(0,-.45,-.89) if truck else (.3,-.83,-.47),(0,-.89,.45) if truck else (-.825,-.565,0),
+                      dict(lean=(6,6,4) if truck else (18,16,13) if FEM else (15,13,11),splay=.10 if truck else .035,
+                           tail=(14,10,18,30),taz=(75,94,100,80),wag=2))
+        z = .71
+        for _ in range(5):
+            b,h,*_ = pose(dict(ride(0),hips=(0,0,z-hipz)))
+            for n in ORDER: rig.pose.bones[n].rotation_quaternion = b[n]
+            rig.pose.bones['Hips'].location = h; bpy.context.view_layer.update()
+            m = BODY.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+            z += .625-min(m.vertices[i].co.z for i in seat if abs(m.vertices[i].co.x)<.205 and -.065<m.vertices[i].co.y<.11)
+        CLIPS[clip] = (48,lambda f,ride=ride,z=z:dict(ride(f),hips=(0,0,z-hipz)),1)
     for name, (N, fn, loop) in CLIPS.items():
         if name == 'sit_bench': fn = lambda f: bench(f, height)
         BENT.clear(); act = bpy.data.actions.new(name); act.use_fake_user = True; act.use_cyclic = bool(loop); ad.action = act; prev = {}; low = 9

@@ -132,6 +132,13 @@ SAME = {'drive_car': ('hatchback/Hatchback', 'police_car/PoliceCar')}   # other 
 BAR = dict(drive_bike=.019, drive_auto=.021, drive_car=.014)   # radius of what the hands hold
 TRICKS = ('bike_trick_up', 'bike_trick_side', 'bike_cheer')
 for clip in TRICKS: RIDES[clip] = RIDES['drive_bike']; BAR[clip] = BAR['drive_bike']
+# Neutral driver targets in Blender metres. contact.gd follows the actual steering and peg sockets.
+DRIVER = {'drive_truck': ((.225,-.45,1.035),(.17,-.49,.19),.016),
+          'drive_scooter': ((.270,-.55242,.82912),(.098,-.40,.17),.019)}
+def driver_targets(clip):
+    from mathutils import Vector as V
+    grip, peg, _ = DRIVER[clip]
+    return {'Socket_'+name+'_'+side:V((sign*x,y,z)) for name,(x,y,z) in [('Grip',grip),('Peg',peg)] for side,sign in [('L',1),('R',-1)]}
 def places(vehicle):
     """Named places of a finished vehicle, measured from under its driver's seat, which stands .625 high."""
     import json, struct
