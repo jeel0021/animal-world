@@ -148,8 +148,9 @@ def blocks(origin,radius,roads,houses,kinds,sizes,front,paths,rounds):
     # the houses share walls there is no room to rotate the whole row.
     centres = np.array([[a-d*.5*math.sin(t),b-d*.5*math.cos(t)] for a,b,_,d,t in result])
     dimensions = np.array([[w,d] for _,_,w,d,_ in result])
-    angles = np.array([t for *_,t in result])
+    angles = np.array([t for *_,t in result],float)
     extent = np.linalg.norm(dimensions,axis=1)/2
+    taper_area = 0
     for index in np.argsort(-extent):
         if angles[index]: continue
         centre = centres[index]
@@ -158,9 +159,17 @@ def blocks(origin,radius,roads,houses,kinds,sizes,front,paths,rounds):
         nearest = np.linalg.norm(axes-centre,axis=1).argmin()
         a,b = tangent[nearest]
         direction = (math.atan2(-b,a)+math.pi/4)%(math.pi/2)-math.pi/4
-        w,d = dimensions[index]
-        for angle in (direction, direction*.6):
-            if abs(angle)<.09: break
+        full_w,full_d = dimensions[index]
+        tries = [(direction,full_w,full_d),(direction*.6,full_w,full_d)]
+        if taper_area<540 and 7<min(full_w,full_d)<=15 and max(full_w,full_d)<=20:
+            angle = float(np.clip(direction,-.106,.106))
+            trim_w = math.floor((full_w-full_d*abs(math.sin(angle)))/math.cos(angle))
+            trim_d = math.floor((full_d-full_w*abs(math.sin(angle)))/math.cos(angle))
+            if (min(trim_w,trim_d)>=6 and trim_w<=full_w and trim_d<=full_d
+                    and taper_area + full_w*full_d - trim_w*trim_d <= 540):
+                tries.append((angle,trim_w,trim_d))
+        for angle,w,d in tries:
+            if abs(angle)<.09: continue
             c,t = math.cos(angle),math.sin(angle)
             region = np.hypot(x-centre[0],z-centre[1]) < extent[index]+2
             u,v = ((x[region]-centre[0]),(z[region]-centre[1]))
@@ -177,6 +186,8 @@ def blocks(origin,radius,roads,houses,kinds,sizes,front,paths,rounds):
             if hits.any(): continue
             result[index] = (centre[0]+d*t/2,centre[1]+d*c/2,w,d,angle)
             angles[index] = angle
+            dimensions[index] = (w,d)
+            taper_area += full_w*full_d-w*d
             break
     # A quarter turn changes which wall has the entrance while
     # preserving the footprint and the widths of the adjoining lanes.
@@ -201,6 +212,7 @@ def walkways(houses,kinds,sizes,front):
     """Thread each lane along its reserved strip, skirting doors and plinths."""
     from heapq import heappop, heappush
     paths = []
+    plot_paths = []
     trails = LANES
     hand = authored_footprints(sizes)
     for index,lane in enumerate(trails):
@@ -275,9 +287,33 @@ def walkways(houses,kinds,sizes,front):
         cells = np.rint((bend-lo)*2).astype(int)
         smooth = free[cells[:,1],cells[:,0]]
         points[1:-1][smooth] = bend[smooth]
-        paths.append(np.rint(points*10).astype(int).ravel().tolist())
+        plot_paths.append(np.rint(points*10).astype(int).ravel().tolist())
+        rounded = [points[0]]
+        for a,b,c in zip(points[:-2],points[1:-1],points[2:]):
+            ab,bc = b-a,c-b
+            len_ab,len_bc = np.linalg.norm(ab),np.linalg.norm(bc)
+            u,v = ab/len_ab,bc/len_bc
+            if np.dot(u,v)>.80:
+                rounded.append(b)
+                continue
+            distance = min(2.45,len_ab*.44,len_bc*.44)
+            first,last = b-u*distance,b+v*distance
+            t = np.linspace(0,1,7)[:,None]
+            for arc in (.55,.82,1.08):
+                p,q = first+u*distance*arc,last-v*distance*arc
+                part = (1-t)**3*first+3*(1-t)**2*t*p+3*(1-t)*t*t*q+t**3*last
+                cells = np.rint((part-lo)*2).astype(int)
+                if free[cells[:,1],cells[:,0]].all():
+                    rounded.extend(part[::2])
+                    break
+            else:
+                rounded.append(b)
+        rounded.append(points[-1])
+        points = np.rint(np.array(rounded)*10).astype(int)
+        points = points[np.r_[True,np.any(np.diff(points,axis=0),axis=1)]]
+        paths.append(points.ravel().tolist())
     print('Old City walking lanes',len(paths))
-    return paths
+    return paths,plot_paths
 
 
 

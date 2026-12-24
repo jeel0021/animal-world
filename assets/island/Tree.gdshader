@@ -6,11 +6,11 @@ render_mode cull_disabled, diffuse_lambert, specular_disabled;
 global uniform vec2 monsoon_wind;
 uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
 uniform float reach = 60.0;
-varying float canopy_colour;
+varying vec2 canopy;
 
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
-	canopy_colour = reserve_colour(at.xz) * smoothstep(1.5, 4.0, VERTEX.y);
+	canopy = crown_style(at.xz) * vec2(smoothstep(1.5, 4.0, VERTEX.y),1.0);
 	if (distance(at.xz, CAMERA_POSITION_WORLD.xz) > reach) {
 		VERTEX = vec3(0.0);
 	} else {
@@ -22,5 +22,5 @@ void vertex() {
 void fragment() {
 	vec4 c = texture(paint, UV);
 	if (c.a < 0.45) discard;
-	ALBEDO = shade_crown(c.rgb, canopy_colour);
+	ALBEDO = shade_crown(c.rgb, canopy);
 }

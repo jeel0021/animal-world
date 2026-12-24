@@ -768,6 +768,7 @@ func _power_lines() -> void:
 func _water() -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = load(PATH + "Water.gdshader")
+	paint.set_shader_parameter("field", (Things.paint("field_bits") as StandardMaterial3D).albedo_texture)
 	var surface := preload("res://world/water.gd").new()
 	_show(surface.build(heights,kinds_of_ground,data),paint)
 

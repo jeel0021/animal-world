@@ -47,7 +47,7 @@ COAST = dict(RopeCoil=(.9,.9),AnchorOld=(.87,.72),NetFloats=(1,.92),
     ShellCart=(1.65,1.79),Driftwood=(1.5,.56),SeaRailing=(2,.292),BaggageCone=(.83,.39))
 PLANTS = {*CROPS,'LantanaBush','LotusPads','RootTangle','VegBed'}
 
-def decorate(roads,things,sorts,houses,kinds,sizes,height,grid,field,marsh,water,road_gap,ranges):
+def decorate(roads,things,sorts,houses,kinds,sizes,height,grid,field,marsh,pools,water,road_gap,ranges):
     gx,gz = grid
     counts = Counter()
     slopes = {}
@@ -113,7 +113,8 @@ def decorate(roads,things,sorts,houses,kinds,sizes,height,grid,field,marsh,water
         y = h.mean()
         if max(abs(h-y-u*dx-v*dz))>.003 or math.hypot(dx,dz)>.13: return False
         item=emit(name,x,y,z,yaw,38 if name in FIELD else 48)
-        slopes[item]=[round(float(dx),5),round(float(dz),5)]
+        if name!='LotusPads':
+            slopes[item]=[round(float(dx),5),round(float(dz),5)]
         reserve(x,z,r)
         used[name].append((x,z))
         return True
@@ -136,15 +137,22 @@ def decorate(roads,things,sorts,houses,kinds,sizes,height,grid,field,marsh,water
         for side,name in enumerate(('VegBed','FieldGate','FallenMangoes')):
             u,v = (-6,6,4)[side],(3,5,4)[side]
             place(name,x+math.cos(yaw)*u+math.sin(yaw)*v,z-math.sin(yaw)*u+math.cos(yaw)*v,yaw)
-    for j,i in rng.permutation(np.argwhere(marsh & (road_gap>9))):
+    banks = rng.permutation(np.argwhere(marsh & (road_gap>9)))
+    for j,i in banks:
         x,z = gx[j,i],gz[j,i]
         if not water[j,i]-.75<height(x,z)<water[j,i]+.1: continue
         if counts['FishTrap']<35: place('FishTrap',x,z)
-        # Small rafts at the still margins, leaving the deep channel clear.
-        if counts['LotusPads']<150 and place('LotusPads',x,z):
-            for a,b in ((1.6,.2),(-.6,1.6),(1.2,1.9),(-1.7,-.3)):
-                if counts['LotusPads']<150: place('LotusPads',x+a,z+b,a)
-        if counts['LotusPads']>=150 and counts['FishTrap']>=35: break
+        if counts['FishTrap']>=35: break
+    # Small mats gather where the channels open into quiet pools.
+    # Leave deep runs and the mouths of the side channels open.
+    for j,i in banks[pools[tuple(banks.T)]]:
+        if counts['LotusPads']>=264: break
+        x,z = gx[j,i],gz[j,i]
+        if not water[j,i]-1.35<height(x,z)<water[j,i]-.08: continue
+        if not place('LotusPads',x,z): continue
+        for a,b in ((1.6,.2),(-.6,1.6),(1.2,1.9),(-1.7,-.3),(-2.7,1.0),(.7,3.4)):
+            if counts['LotusPads']<264 and pools[cell(x+a,z+b)]:
+                place('LotusPads',x+a,z+b,a)
     kits = {'Beach':'BeachShower Driftwood ShellCart LifeRing','Port':'AnchorOld RopeCoil NetFloats IceBox',
             'Airport':'BaggageCone','Hills':'PathStones PebblePatch','Jungle':'RootTangle LantanaBush PathStones','Farms':'PebblePatch PathStones'}
     for road in roads:

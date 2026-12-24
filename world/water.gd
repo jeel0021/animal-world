@@ -40,6 +40,7 @@ func build(grid: PackedFloat32Array, types: PackedByteArray, data: Dictionary) -
 	var low := Vector2i(data.lake_bounds[1],data.lake_bounds[0])
 	var high := Vector2i(data.lake_bounds[3],data.lake_bounds[2])
 	var rows := Marshalls.base64_to_raw(data.water_rows)
+	var lily := int(data.surfaces.find("lily"))
 	var cursor := 0
 	for j in range(-1,h+1):
 		var first := points.size()
@@ -54,8 +55,10 @@ func build(grid: PackedFloat32Array, types: PackedByteArray, data: Dictionary) -
 				cursor += 1
 				var depth := sea-grid[j*w+i]
 				var x := start.x+i*step
-				var calm := smoothstep(0.0,90.0,x+780)*smoothstep(0.0,80.0,-300-x)*smoothstep(0.0,90.0,z-180)*smoothstep(0.0,80.0,760-z)
-				_point(Vector3(x,sea,z),depth,calm)
+				var calm := smoothstep(0.0,90.0,x+780)*smoothstep(0.0,80.0,-170-x)*smoothstep(0.0,90.0,z-180)*smoothstep(0.0,80.0,760-z)
+				var pool := 1.0 if (types[j*w+i] & 127) == lily else 0.0
+				_point(Vector3(x,sea,z),depth,calm,0.0,Vector2(pool,0))
+				colors[-1].a = calm
 			cursor += 1
 		_point(Vector3(6000,sea,z),6,0)
 		if first>0:
