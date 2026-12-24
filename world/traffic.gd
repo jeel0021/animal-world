@@ -14,7 +14,17 @@ const FLEET := {
 	"Hills": ["scooter", "van"],
 	"Jungle": ["van", "tempo"]
 }
-const WHEELS := [Vector3(.67,.325,-1.2), Vector3(-.67,.325,-1.2), Vector3(.67,.325,1.2), Vector3(-.67,.325,1.2)]
+const MODELS := {
+	"bus": "CityBus", "truck": "CargoTruck", "van": "MiniVan", "taxi": "TaxiCar",
+	"tempo": "TempoVan", "tanker": "WaterTanker", "scooter": "DeliveryScooter", "tractor": "Tractor"
+}
+
+class Model:
+	var shell: Mesh
+	var distant: Mesh
+	var tyres: Array[Mesh] = []
+	var hubs: Array[Vector3] = []
+	var steering: Array[bool] = []
 
 class Lane:
 	var points := PackedVector3Array()
@@ -35,10 +45,10 @@ class Car extends CharacterBody3D:
 	var spin := 0.0
 	var owner_id := -1
 	var kind: String
-	var wheels: MultiMesh
-	var hubs := PackedVector3Array(WHEELS)
-	var radius := .325
-	var model_key := ""
+	var wheels: Array[MeshInstance3D] = []
+	var model: Model
+	var distant := true
+	var steer := 0.0
 	var body: MeshInstance3D
 
 var pool: Array[Car] = []
@@ -56,48 +66,52 @@ func build(game: Node, nearby: Array[CharacterBody3D]) -> void:
 	_near = nearby
 	read_lanes(game.island.data.lanes)
 	game.island.data.erase("lanes")
-	var scene := (load("res://assets/hatchback/TrafficHatchback.glb") as PackedScene).instantiate()
-	var paint := load("res://assets/hatchback/Hatchback.tres") as Material
-	register_model("Hatchback", scene, paint)
+	var scene := (load("res://assets/traffic/Traffic.glb") as PackedScene).instantiate()
+	var paint := load("res://assets/traffic/Traffic.tres") as Material
+	for key: String in MODELS:
+		register_model(key, scene, paint)
 	scene.free()
 	quality(game.weather_mgr.current_quality)
 	game.weather_mgr.quality_changed.connect(quality)
 
-# Register a body and its matching Wheel_FL, Wheel_FR, ... pivots once
-# at load. Low uses the _Far set at all distances. The fallback stores one
-# shared wheel at the origin and uses the driveable car's socket positions.
+# The scene contains eight sibling vehicles with repeated wheel names.
+# Keep their own meshes and radii, including the tractor and trailer axles.
 func register_model(key: String, scene: Node, paint: Material) -> void:
-	var hubs := PackedVector3Array()
-	var shell: Mesh
-	var tyre: Mesh
-	for part: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
-		var label := str(part.name).trim_suffix("_Far")
-		part.mesh.surface_set_material(0, paint)
-		if label.begins_with("Wheel_"):
-			var p := part.position
-			hubs.append(Vector3(-p.x,p.y,-p.z))
-			if label == "Wheel_FL" or tyre == null:
-				tyre = part.mesh
-		elif label == "Body" or label.to_lower() == key.trim_suffix("_Far"):
-			shell = part.mesh
-	if key == "Hatchback":
-		hubs = PackedVector3Array(WHEELS)
-	assert(shell != null and tyre != null and not hubs.is_empty())
-	_models[key] = [shell, tyre, hubs, tyre.get_aabb().size.y*.5]
+	var label: String = MODELS[key]
+	var root := scene.find_child(label, true, false)
+	var model := Model.new()
+	model.shell = (root.get_node(label + "_Shell") as MeshInstance3D).mesh
+	model.distant = (scene.find_child(label + "_Far", true, false) as MeshInstance3D).mesh
+	for part: MeshInstance3D in root.find_children("Wheel_*", "MeshInstance3D", false, false):
+		model.tyres.append(part.mesh)
+		model.hubs.append(part.position)
+		model.steering.append(str(part.name).begins_with("Wheel_F") and key != "scooter")
+	assert(model.hubs.size() >= 2 and model.hubs.size() <= 6)
+	for mesh: Mesh in model.tyres + [model.shell, model.distant]:
+		mesh.surface_set_material(0, paint)
+	_models[key] = model
 
 func _select_model(car: Car, far: bool) -> void:
-	var key := car.kind + ("_Far" if far else "")
-	if not _models.has(key):
-		key = "Hatchback"
-	if car.model_key == key:
+	var model: Model = _models[car.kind]
+	if car.model == model and car.distant == far:
 		return
-	var parts: Array = _models[key]
-	car.model_key = key
-	car.body.mesh = parts[0]
-	car.wheels.mesh = parts[1]
-	car.hubs = parts[2]
-	car.radius = parts[3]
-	car.wheels.instance_count = car.hubs.size()
+	car.model = model
+	car.distant = far
+	car.body.mesh = model.distant if far else model.shell
+	for i in car.wheels.size():
+		var wheel := car.wheels[i]
+		wheel.visible = not far and i < model.hubs.size()
+		if wheel.visible:
+			wheel.mesh = model.tyres[i]
+			wheel.position = model.hubs[i]
+
+func _roll(car: Car) -> void:
+	if car.distant:
+		return
+	for i in car.model.hubs.size():
+		var hub := car.model.hubs[i]
+		var turn := car.steer if car.model.steering[i] else 0.0
+		car.wheels[i].basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, car.spin / hub.y)
 
 func read_lanes(rows: Array) -> void:
 	for entry: Dictionary in rows:
@@ -139,13 +153,11 @@ func quality(level: int) -> void:
 		car.body.rotation.y = PI
 		car.body.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		car.add_child(car.body)
-		car.wheels = MultiMesh.new()
-		car.wheels.transform_format = MultiMesh.TRANSFORM_3D
-		_select_model(car,true)
-		var wheels := MultiMeshInstance3D.new()
-		wheels.multimesh = car.wheels
-		wheels.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		car.add_child(wheels)
+		for i in 6:
+			var wheel := MeshInstance3D.new()
+			wheel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			car.body.add_child(wheel)
+			car.wheels.append(wheel)
 		add_child(car)
 		pool.append(car)
 
@@ -217,12 +229,8 @@ func _pose(car: Car, dt: float) -> void:
 	car.basis = Basis.looking_at(before.lerp(after,t),Vector3.UP)
 	car.velocity = dir*car.speed
 	car.body.rotation.z = clampf(before.cross(after).y*car.speed*.035,-.07,.07)
-	car.spin = fmod(car.spin+car.speed*dt/car.radius,TAU)
-	for i in car.hubs.size():
-		var spin := Basis(Vector3.RIGHT,-car.spin)
-		if car.hubs[i].x<0:
-			spin = spin*Basis(Vector3.UP,PI)
-		car.wheels.set_instance_transform(i,Transform3D(spin,car.hubs[i]))
+	car.spin += car.speed * dt
+	car.steer = clampf(before.signed_angle_to(after,Vector3.UP),-.45,.45)
 
 func _drive(car: Car, dt: float, obstacles: Array) -> void:
 	var lane := car.lane
@@ -297,7 +305,6 @@ func tick(dt: float, at: Vector3, planes: Array[Plane], obstacles: Array) -> voi
 			_spawn(car,at,planes,obstacles)
 		if not car.visible:
 			continue
-		_select_model(car,pool.size()==4 or car.position.distance_squared_to(at)>45*45)
 		_drive(car,dt,obstacles)
 		var d := car.position.distance_squared_to(at)
 		if d<nearest:
@@ -313,6 +320,10 @@ func tick(dt: float, at: Vector3, planes: Array[Plane], obstacles: Array) -> voi
 	_near.clear()
 	for car in pool:
 		var enabled := car==first or car==second
+		# At most two detailed vehicles. Even eight visible cost at most 5,120 triangles.
+		if car.visible:
+			_select_model(car, pool.size()==4 or not enabled or car.position.distance_squared_to(at)>45*45)
+			_roll(car)
 		var layer := 4 if enabled else 0
 		if car.collision_layer!=layer:
 			car.collision_layer=layer
