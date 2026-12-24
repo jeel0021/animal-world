@@ -400,7 +400,7 @@ func _on_enter_exit() -> void:
 func _angry_near() -> CharacterBody3D:
 	var best: CharacterBody3D = null
 	var reach := FOE_REACH
-	for person: CharacterBody3D in bystanders + people:
+	for person: CharacterBody3D in bystanders + people + crowd.pool:
 		var far := person.global_position.distance_to(player.global_position)
 		if person.mood == BystanderScript.Mood.ANGRY and far < reach:
 			best = person
