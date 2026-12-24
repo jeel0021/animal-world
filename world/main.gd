@@ -131,7 +131,9 @@ func _ready() -> void:
 	cam_rig.set_first(bool(save_mgr.get_value("first_person", false)))
 	missions.build(self)
 	if Engine.has_singleton("JungleCityHost"):
-		add_child(preload("res://host/bridge.gd").new())
+		var bridge := preload("res://host/bridge.gd").new()
+		add_child(bridge)
+		crowd.shops.service.dressed.connect(bridge._screen.bind("creator"))
 	crowd.build(self)
 	_warm_up([ground, player] + bystanders + people + vehicles)
 
