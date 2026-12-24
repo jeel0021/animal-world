@@ -1383,6 +1383,8 @@ func _prepare(tile: Vector2i) -> void:
 			faces.append_array([a, b, c, b, d, c])
 	var groups := {}
 	var foot_entries := []
+	var scatter_nature := []
+	var scatter_field := []
 	for i: int in _things.get(tile, PackedInt32Array()):
 		var sort: String = data.sorts[int(_plants[i * 6])]
 		var at := Vector3(_plants[i * 6 + 1], _plants[i * 6 + 2], _plants[i * 6 + 3])
@@ -1393,7 +1395,7 @@ func _prepare(tile: Vector2i) -> void:
 		var patch := _foot_for_thing(sort, i, at, turn)
 		if not patch.is_empty():
 			foot_entries.append(patch)
-			_dress_foot(groups, sort, i, at, turn)
+			_dress_foot(scatter_nature, scatter_field, sort, i, at, turn)
 	for i: int in _houses.get(tile, PackedInt32Array()):
 		var kind: String = data.kinds[int(_built[i * 5])]
 		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
@@ -1402,14 +1404,14 @@ func _prepare(tile: Vector2i) -> void:
 		var hpatch := _foot_for_house(kind, i, at, yaw)
 		if not hpatch.is_empty():
 			foot_entries.append(hpatch)
-			_dress_house_foot(groups, kind, i, at, yaw)
+			_dress_house_foot(scatter_nature, kind, i, at, yaw)
 	var ground: ConcavePolygonShape3D = null
 	if not faces.is_empty():
 		ground = ConcavePolygonShape3D.new()
 		ground.backface_collision = true
 		ground.set_faces(faces)
 	_lock.lock()
-	_ready_made[tile] = [ground, groups, foot_entries]
+	_ready_made[tile] = [ground, groups, foot_entries, scatter_nature, scatter_field]
 	_lock.unlock()
 
 
@@ -1491,8 +1493,8 @@ func _is_earth_or_grass(at: Vector3) -> bool:
 
 
 ## Adds small grass tufts, fallen leaves and pebbles around feet from existing models.
-## Kept light for cheap phones: leaves only near trees, pebbles near stone/walls, tufts on earth/grass.
-func _dress_foot(groups: Dictionary, sort: String, idx: int, at: Vector3, turn: Basis) -> void:
+## Batched into two per-tile lists (nature: DryLeaves+Grass, field_bits: PebblePatch) -> at most 2 draws per tile.
+func _dress_foot(scatter_nature: Array, scatter_field: Array, sort: String, idx: int, at: Vector3, turn: Basis) -> void:
 	if at.x >= -150.0 and at.x < 150.0 and at.z >= -150.0 and at.z < 150.0:
 		return  # Old City and stunt park have their own paving and running lines
 	var is_tree := TRUNK.has(sort)
@@ -1514,15 +1516,15 @@ func _dress_foot(groups: Dictionary, sort: String, idx: int, at: Vector3, turn: 
 		var sc := 0.42 + fmod(float(idx + k * 3) * 0.17, 0.38)
 		var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc)
 		if is_tree and k == 0:
-			_add(groups, "DryLeaves", p, Transform3D(basis, p))
+			scatter_nature.append(["DryLeaves", Transform3D(basis, p)])
 		elif is_stone and k == 0:
 			var pbasis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * (0.38 + fmod(float(idx) * 0.11, 0.24)))
-			_add(groups, "PebblePatch", p, Transform3D(pbasis, p))
+			scatter_field.append(["PebblePatch", Transform3D(pbasis, p)])
 		elif _is_earth_or_grass(p):
-			_add(groups, "Grass", p, Transform3D(basis, p))
+			scatter_nature.append(["Grass", Transform3D(basis, p)])
 
 
-func _dress_house_foot(groups: Dictionary, kind: String, idx: int, at: Vector3, yaw: float) -> void:
+func _dress_house_foot(scatter_nature: Array, kind: String, idx: int, at: Vector3, yaw: float) -> void:
 	if at.x >= -150.0 and at.x < 150.0 and at.z >= -150.0 and at.z < 150.0:
 		return
 	var room: Array = data.sizes[kind]
@@ -1540,7 +1542,7 @@ func _dress_house_foot(groups: Dictionary, kind: String, idx: int, at: Vector3, 
 			continue
 		var gyaw := fmod(float(idx * 3 + k * 9) * 1.41, TAU)
 		var sc := 0.38 + fmod(float(idx + k) * 0.19, 0.28)
-		_add(groups, "Grass", p, Transform3D(Basis(Vector3.UP, gyaw).scaled(Vector3.ONE * sc), p))
+		scatter_nature.append(["Grass", Transform3D(Basis(Vector3.UP, gyaw).scaled(Vector3.ONE * sc), p)])
 
 
 func _add(groups: Dictionary, what: String, at: Vector3, spot: Transform3D) -> void:
@@ -1579,6 +1581,18 @@ func _finish(tile: Vector2i, background := false) -> void:
 		var foot_batch := Shadows.make_batch(made[2])
 		if foot_batch != null:
 			body.add_child(foot_batch)
+	if made.size() > 3 and not made[3].is_empty():
+		var nat := Things.merge(made[3], "nature")
+		nat.name = "FootScatterNature"
+		nat.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		nat.visibility_range_end = 180.0
+		body.add_child(nat)
+	if made.size() > 4 and not made[4].is_empty():
+		var fld := Things.merge(made[4], "field_bits")
+		fld.name = "FootScatterField"
+		fld.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		fld.visibility_range_end = 180.0
+		body.add_child(fld)
 	for key: Array in made[1]:
 		_steps.append(_place.bind(tile, body.get_instance_id(), key[0], made[1][key]))
 
