@@ -2,18 +2,19 @@ extends RefCounted
 ## Keep the street cast fixed. Only the people outside the camera can take a new part.
 
 const Island := preload("res://world/island.gd")
-const CAST := ["Fox", "Goat", "Buffalo", "Langur", "Wolf", "Fox", "Langur", "Goat", "Buffalo", "Wolf",
-	"Lioness", "Fox", "Goat", "Langur", "Buffalo", "Wolf", "Lion", "Fox", "Goat", "Langur"]
-const HABITS := ["idle", "emote_wave"]
+const Streets := preload("res://world/street_life.gd")
+const CAST := ["Rhino", "Peahen", "Macaque", "Nilgai", "Fox", "Goat", "Buffalo", "Langur", "Wolf",
+	"Fox", "Goat", "Lioness", "Peahen", "Langur", "Buffalo", "Wolf", "Lion", "Fox", "Goat", "Macaque"]
+const HELD := {}  # clip -> PackedScene aligned to Socket_HandR
 # People on Low, chance of starting a pair (two slots), favoured occupations.
 const DISTRICTS := {
-	"Old City": [8, 0.34, ["Fox", "Langur"]],
-	"Market": [8, 0.34, ["Fox", "Langur"]],
+	"Old City": [8, 0.34, ["Peahen", "Macaque", "Fox", "Langur"]],
+	"Market": [8, 0.34, ["Peahen", "Macaque", "Fox", "Langur"]],
 	"Suryanagar": [8, 0.27, ["Fox", "Goat"]],
 	"Stadium": [8, 0.27, ["Langur", "Fox", "Wolf"]],
 	"Industrial area": [5, 0.10, ["Goat", "Wolf"]],
-	"Port Bandar": [6, 0.18, ["Goat", "Wolf"]],
-	"Farmland": [4, 0.14, ["Buffalo"]],
+	"Port Bandar": [6, 0.18, ["Rhino", "Goat"]],
+	"Farmland": [4, 0.14, ["Nilgai", "Buffalo"]],
 	"Pahadi Hills": [2, 0.05, []],
 	"Hill fort": [3, 0.08, []],
 	"Jungle reserve": [2, 0.05, []],
@@ -26,17 +27,74 @@ class Walker extends "res://scripts/bystander.gd":
 	var pace := randf_range(0.85, 1.15)
 	var partner: Walker
 	var direction := 1
+	var rain := false
+	var pause := 0.0
+	var dodge := Vector3.ZERO
+	var props := {}
+	var seat_offset := Vector3.ZERO
+
+	func prepare() -> void:
+		if current_char in ["Fox", "Goat", "Langur", "Buffalo"]:
+			var mesh: MeshInstance3D = char_instance.find_children("*", "MeshInstance3D", true, false)[0]
+			var paint := mesh.get_surface_override_material(0).duplicate() as StandardMaterial3D
+			paint.albedo_texture = load("res://assets/people/colours/%s_%d.webp" % [current_char, randi_range(1, 2)])
+			mesh.set_surface_override_material(0, paint)
+		for clip: String in HELD:
+			if anim_player.has_animation(clip):
+				var hand := BoneAttachment3D.new()
+				char_instance.find_children("*", "Skeleton3D", true, false)[0].add_child(hand)
+				hand.bone_name = "Socket_HandR"
+				hand.add_child(HELD[clip].instantiate())
+				hand.hide()
+				props[clip] = hand
 
 	func free_to_move() -> bool:
 		return mood == Mood.CALM and reactions.rank == Reactions.Rank.FREE
 
 	func move(delta: float, dir: Vector3, speed: float) -> void:
-		super(delta, dir, speed * pace if mood == Mood.CALM else speed)
+		if mood == Mood.CALM:
+			speed *= 1.48 if rain else pace
+		super(delta, dir, speed)
+		visual_root.position = seat_offset if _current_anim == "sit_bench" else Vector3.ZERO
+		for clip: String in props:
+			props[clip].visible = _current_anim == clip
 
 	# Follow each bend without resting at every four-metre road sample.
 	func _stroll(delta: float) -> Vector3:
+		watching = Vector3.ZERO
+		var gap := global_position - player.global_position
+		pause -= delta
+		if gap.length_squared() < 225 and player.in_vehicle == null:
+			if player.reactions.winding_up() or player.reactions.rank == Reactions.Rank.HIT:
+				pause = 1.4
+				dodge = Vector3.ZERO
+			elif pause <= 0 and gap.length_squared() < 16 and player.velocity.length_squared() > 10:
+				var way := player.velocity.normalized()
+				if way.dot(gap.normalized()) > 0.94 and habit != "sit_bench":
+					var side := way.cross(Vector3.UP).normalized()
+					if gap.dot(side) < 0:
+						side = -side
+					var target := global_position + side * 0.85
+					if (not Streets.inside(target) or Streets.allowed(target)) and not test_move(global_transform, side * 0.85):
+						dodge = target
+						pause = 0.48
+		if pause > 0:
+			if dodge != Vector3.ZERO:
+				return dodge
+			watching = -gap.normalized()
+			return global_position
 		if route.is_empty():
-			return super(delta)
+			if global_position.distance_to(home) < 0.15:
+				watching = Vector3.FORWARD.rotated(Vector3.UP, home_yaw)
+				return global_position
+			return home
+		if rain:
+			if direction > 0:
+				_stop = maxi(0, _stop - 1)
+			direction = -1
+			if _stop == 0 and global_position.distance_to(home) < 0.25:
+				return global_position
+			_rest = 0.0
 		_rest -= delta
 		if _rest > 0.0:
 			return global_position
@@ -52,6 +110,7 @@ class Walker extends "res://scripts/bystander.gd":
 		return route[_stop]
 
 
+var streets := Streets.new()
 var pool: Array[Walker] = []
 var _cells := {}
 var _links := {}
@@ -73,10 +132,12 @@ func build(game: Node3D) -> void:
 	_room.shape = shape
 	_room.collision_mask = 1
 	var paths: PackedVector3Array = game.island.footpaths
+	streets.build(game.island, game.get_node("OldCity"))
+	Streets.connect_gates(paths)
 	for i in range(0, paths.size(), 2):
 		var a := paths[i]
 		var b := paths[i + 1]
-		if a.distance_to(b) < 0.4 or absf(a.y - b.y) > a.distance_to(b) * 0.32:
+		if a.distance_to(b) > 10 or a.distance_to(b) < 0.4 or absf(a.y - b.y) > a.distance_to(b) * 0.32:
 			continue
 		if _dry(a) and _dry(b):
 			_link(a, b)
@@ -87,6 +148,7 @@ func build(game: Node3D) -> void:
 		var body := Walker.new()
 		var who: String = CAST[i]
 		game._add_person("Street%d" % i, who, who in ["Lion", "Lioness", "Wolf"], Vector3.DOWN * 100, 0.0, "idle", null, body)
+		body.prepare()
 		pool.append(body)
 		_awake(body, false)
 	for body: CharacterBody3D in game.people + game.bystanders + pool + [game.patrol.officer]:
@@ -95,7 +157,9 @@ func build(game: Node3D) -> void:
 
 
 func _dry(p: Vector3) -> bool:
-	return maxf(absf(p.x), absf(p.z)) > 152.0 and not Island.drowning(p - Vector3.UP * 1.4) and Island.height(p.x, p.z) <= p.y + 0.12
+	if Streets.inside(p):
+		return Streets.allowed(p)
+	return not Island.drowning(p - Vector3.UP * 1.4) and Island.height(p.x, p.z) <= p.y + 0.12
 
 
 func _cell(p: Vector3) -> Vector2i:
@@ -124,7 +188,7 @@ func _awake(body: CharacterBody3D, on: bool) -> void:
 
 
 # Some districts, including the stadium, have their access road outside the landmark.
-func _style(at: Vector3) -> Array:
+func _district(at: Vector3) -> String:
 	var district := Island.place(at)
 	var nearest := 100.0
 	for place: Array in Island.places:
@@ -132,11 +196,16 @@ func _style(at: Vector3) -> Array:
 		if gap < nearest and DISTRICTS.has(place[0]):
 			nearest = gap
 			district = place[0]
-	return DISTRICTS.get(district, DEFAULT)
+	return district
 
 
 ## The street is already busy when the player arrives somewhere.
 func arrive(game: Node3D, ahead: Vector3) -> void:
+	_waiting = null
+	for body in pool:
+		if body.visible and body.free_to_move() and body.global_position.distance_to(game.player.global_position) > 30:
+			_leave(body)
+			_awake(body, false)
 	_arriving = true
 	for i in 12:
 		_last = game.player.global_position - ahead
@@ -152,7 +221,10 @@ func tick(game: Node3D) -> void:
 	_last = at
 	var planes: Array[Plane] = game.cam_rig.camera.get_frustum()
 	var level: int = game.weather_mgr.current_quality
-	var style := _style(at)
+	var style: Array = DISTRICTS.get(_district(at), DEFAULT)
+	var target: int = style[0] + level * 3
+	if game.weather_mgr.current_mood == "night":
+		target = ceili(target * 0.5)
 	var left := 8 + 4 * level
 	var triangles := 24999 if level == 0 else 100000
 	# A reaction must finish even if the player leaves or changes quality.
@@ -182,8 +254,9 @@ func tick(game: Node3D) -> void:
 	var count := 0
 	pool.sort_custom(func(a, b): return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
 	for body in pool:
+		body.rain = game.weather_mgr.current_mood == "monsoon"
 		var far := body.global_position.distance_to(at)
-		if body.visible and body.free_to_move() and (far > 95.0 or (far > 52.0 and _hidden(body.global_position, planes)) or left <= 0 or triangles < _cost[body]):
+		if body.visible and body.free_to_move() and (count >= target or far > 95.0 or (far > 52.0 and _hidden(body.global_position, planes)) or left <= 0 or triangles < _cost[body]):
 			_leave(body)
 			_awake(body, false)
 		if body.visible:
@@ -194,14 +267,14 @@ func tick(game: Node3D) -> void:
 			if body.partner != null and _ticks % 4 == 0 and body.free_to_move() and body.partner.free_to_move():
 				body.habit = "talk" if body.habit == "idle" else "idle"
 				body.rest_clip = body.habit
-			elif body.habit == "emote_wave" and not body.anim_player.is_playing():
+			elif not body.anim_player.is_playing() and body.free_to_move():
 				body.rest_clip = "idle"
 		else:
 			available.append(body)
-	if left <= 0 or count >= style[0] + level * 3:
+	if left <= 0 or count >= target:
 		_waiting = null
 		return
-	_recruit(available, style, triangles, mini(left, style[0] + level * 3 - count), at, forward, planes)
+	_recruit(available, style, triangles, mini(left, target - count), at, forward, planes)
 
 
 func _recruit(available: Array[Walker], style: Array, triangles: int, slots: int, at: Vector3, forward: Vector3, planes: Array[Plane]) -> void:
@@ -232,8 +305,21 @@ func _recruit(available: Array[Walker], style: Array, triangles: int, slots: int
 		_seat = start.move_toward(path[1], 1.45)
 		_waiting = body
 		_place(body, start, _seat, "idle")
-	elif roll >= style[1] and roll < style[1] + 0.16:
-		_place(body, start, start + (path[1] - start).cross(Vector3.UP), HABITS.pick_random())
+	elif body.current_char == "Macaque" or (roll >= style[1] and roll < style[1] + 0.16):
+		var stop := streets.nearby(start)
+		if not stop.is_empty():
+			var clip := Streets.clip(stop[0], body.anim_player)
+			if clip == "talk" and body.current_char == "Macaque" and body.anim_player.has_animation("sell"):
+				clip = "sell"
+			var p: Vector3 = stop[1]
+			if clip != "" and _valid(p, at, planes) and _clear(p) and not _occupied(p):
+				_place(body, p, p + stop[2], clip)
+				body.seat_offset = stop[3]
+				return
+		var habit := Streets.clip(body.current_char if body.current_char == "Macaque" else _district(at), body.anim_player)
+		if habit.is_empty():
+			habit = Streets.clip("Island road", body.anim_player)
+		_place(body, start, start + (path[1] - start).cross(Vector3.UP), habit)
 	else:
 		_place(body, start, path[1], "idle")
 		body.route = path
@@ -268,6 +354,10 @@ func _valid(p: Vector3, at: Vector3, planes: Array[Plane]) -> bool:
 	return (gap >= 30.0 and gap <= 50.0 and _hidden(p, planes)) or (gap >= 74.0 and gap <= 86.0)  # that far away a person is a dot
 
 
+func _occupied(p: Vector3) -> bool:
+	return pool.any(func(other): return other.visible and other.global_position.distance_to(p) < 4.0)
+
+
 func _find(at: Vector3, forward: Vector3, planes: Array[Plane]) -> Vector3:
 	var result := Vector3.INF
 	var best := -INF
@@ -277,7 +367,7 @@ func _find(at: Vector3, forward: Vector3, planes: Array[Plane]) -> Vector3:
 				if not _valid(p, at, planes):
 					continue
 				var score := forward.dot((p - at).normalized()) + randf() * 0.5 - absf(p.distance_to(at) - (22.0 if _arriving else 56.0)) * 0.025
-				if score <= best or pool.any(func(other): return other.visible and other.global_position.distance_to(p) < 4.0):
+				if score <= best or _occupied(p):
 					continue
 				if _clear(p):
 					result = p
@@ -322,6 +412,8 @@ func _leave(body: Walker) -> void:
 
 
 func _place(body: Walker, p: Vector3, facing: Vector3, habit: String) -> void:
+	body.seat_offset = Vector3.ZERO
+	body.visual_root.position = Vector3.ZERO
 	body.home = p
 	body.home_yaw = atan2(p.x - facing.x, p.z - facing.z)
 	body.habit = habit
@@ -331,6 +423,7 @@ func _place(body: Walker, p: Vector3, facing: Vector3, habit: String) -> void:
 	body._stuck = 0.0
 	body._stop = 0
 	body.direction = 1
+	body.pause = 0.0
 	body.reset()
 	body._play_anim(habit, 0.0)
 	body.anim_player.seek(randf() * body.anim_player.current_animation_length, true)
