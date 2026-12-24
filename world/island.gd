@@ -126,6 +126,7 @@ func _ready() -> void:
 	cover.build(_built, data.kinds)
 	add_child(cover)
 	_water()
+	_power_lines()
 	for road: Dictionary in data.roads:
 		_lay(road)
 	_roundabouts()
@@ -530,6 +531,29 @@ func _group(mesh: Mesh, paint: Material, items: Array, colors := true) -> MultiM
 	part.material_override = paint
 	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return part
+
+
+## Each pair in the export is one span. Both conductors attach to the
+## crossarms of the eight-metre poles placed by the road generator.
+func _power_lines() -> void:
+	var wire := StandardMaterial3D.new()
+	wire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wire.albedo_color = Color(.06,.055,.05)
+	for row: Array in data.wires:
+		var lines := PackedVector3Array()
+		for side: float in [-.75,.75]:
+			var a := Vector3(row[0],row[1],row[2]) + Vector3(side,7.75,0).rotated(Vector3.UP,row[3])
+			var b := Vector3(row[4],row[5],row[6]) + Vector3(side,7.75,0).rotated(Vector3.UP,row[7])
+			for segment in 6:
+				for t: float in [segment/6.0,(segment+1)/6.0]:
+					lines.append(a.lerp(b,t)+Vector3.DOWN*3.6*t*(1.0-t))
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = lines
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES,arrays)
+		# Fade the wire before either of its supporting poles is culled.
+		_show(mesh,wire).visibility_range_end = 65.0
 
 
 func _water() -> void:
