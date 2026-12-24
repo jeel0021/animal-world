@@ -6,7 +6,7 @@ The square has a two-lap foot course. The new vehicle loop goes west from the pa
 
 ## Course data
 
-Use a 1.5 m radius. Read each list in order, starting at the first position and finishing at the last. Repeated endpoints are deliberate. Advance only the current checkpoint, because the scaffold steps are closer than two radii. The tables supply data for a race controller. They do not start or time a race.
+Use a 1.5 m radius. Read each list in order, starting at the first position and finishing at the last. Repeated endpoints are deliberate. Advance only the current checkpoint, because the scaffold steps are closer than two radii. The [missions](missions.md) controller uses both tables for replayable races. The ring is optional for a bonus. Vehicle gates use horizontal distance because a fast vehicle may still be airborne over a ramp. The ring and foot checkpoints use all three dimensions.
 
 | Foot course, two laps | Position in metres (X, Y, Z) |
 |---|---|

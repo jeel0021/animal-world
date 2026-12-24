@@ -20,8 +20,7 @@ const ROADS := {
 	"Jungle reserve": "ring", "Lake": "ring", "Fishing village": "ring",
 	"Wetlands": "ring", "Pahadi Hills": "ring", "Stunt square": "park",
 }
-const PARK := [Vector3(-19,0,8), Vector3(-10,0,-2), Vector3(-10,0.9,-8),
-	Vector3(0,0,-11), Vector3(12,0,-10), Vector3(12,0,-5), Vector3(20,0,4)]
+const Park := preload("res://world/stunt_park.gd")
 const JOBS := [
 	["Tiger","Loose ends","Find the missing awning ties before the stalls open.","Market",143,180,[
 		["gift","to open the market",146,30],["talk","Ask the cloth trader",151,30],["collect","Pick up the ties",186,55,"",3],["deliver","Take ties to the stall",214,45,"parcel"]]],
@@ -95,8 +94,8 @@ const JOBS := [
 		["talk","Ask about the belt",86,25],["ride","Call Jeep and enter here",86,45,"jeep"],["deliver","Drive to the tractor crew",9,65,"jeep"]]],
 	["Buffalo","Water rounds","Check every pump on the wetland boundary.","Wetlands",945,320,[
 		["ride","Call Jeep and enter here",945,45,"jeep"],["race","Visit the pumps",1072,105,"jeep",6]]],
-	["Langur","Over the wall","Take the high step and clear the practice wall.","Stunt square",0,200,[
-		["gift","onto the high step",2,30],["race","Cross the wall on foot",6,60,"foot",4]]],
+	["Langur","Over the wall","Clear the rail and race over the wall to the scaffold.","Stunt square",14,200,[
+		["gift","over the rail",15,30],["race","Cross the wall and finish",26,60,"foot",11]]],
 	["Langur","Roof crew","Run the relay for the rooftop repair team.","Old City",220,260,[
 		["race","Run the relay on foot",146,95,"foot",6],["talk","Check in with the crew",134,30]]],
 	["Langur","Up before dawn","Carry a runner's flag up the winding fort road.","Hill fort",154,300,[
@@ -163,15 +162,27 @@ static func build(data: Dictionary) -> Array:
 				points.append(_at(road, roundi(lerpf(start, finish, float(i) / count))))
 			var radius := 8.0 if need in ["auto_rickshaw", "hatchback", "motorcycle", "jeep"] else 2.5
 			job.steps.append({"kind": kind, "text": text, "limit": action[3], "need": need,
-				"radius": 1.2 if road.is_empty() else radius, "points": points})
+				"radius": Park.RADIUS if road.is_empty() else radius, "points": points})
 			start = finish
 		jobs.append(job)
+	var laps := []
+	for i in Park.PARKOUR_LAPS:
+		laps.append_array(Park.PARKOUR.slice(1))
+	jobs.append({"hero": "*", "title": "Park sprint", "id": "park_sprint", "place": "Stunt square",
+		"story": "Two laps on foot.", "points": 120, "repeat": true,
+		"start": Park.PARKOUR[0], "steps": [
+			{"kind": "race", "need": "foot", "points": laps, "text": "Run", "limit": 180, "radius": Park.RADIUS}]})
+	jobs.append({"hero": "*", "title": "Stunt loop", "id": "stunt_loop", "place": "Stunt square",
+		"story": "One lap. Aim for 65 km/h at the ramp for ring and jump bonuses.", "points": 100, "repeat": true,
+		"start": Park.STUNT_LOOP[0], "steps": [
+			{"kind": "ride", "need": "stunt", "points": [Park.STUNT_LOOP[0]], "text": "Enter Bike, Jeep or Auto", "limit": 60, "radius": 7},
+			{"kind": "race", "need": "stunt", "points": Park.STUNT_LOOP.slice(1), "text": "Ride", "limit": 150, "radius": Park.RADIUS}]})
 	return jobs
 
 
 static func _at(road: Dictionary, sample: int) -> Vector3:
 	if road.is_empty():
-		return PARK[sample]
+		return Park.PARKOUR[sample]
 	var line: Array = road.line
 	var i := sample * 5
 	var tangent := Vector3(line[i + 5] - line[i - 5], 0, line[i + 7] - line[i - 3]).normalized()

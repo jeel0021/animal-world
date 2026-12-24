@@ -4,6 +4,12 @@ const List := preload("res://world/mission_list.gd")
 const Island := preload("res://world/island.gd")
 const OUTFITS := {"TigerKurta": "Tiger", "TigressJacket": "Tigress"}
 const CONTACT := ["talk", "fight", "follow"]
+const Park := preload("res://world/stunt_park.gd")
+const MEDALS := [[60, "Gold", 90], [75, "Silver", 60], [90, "Bronze", 30]]
+var air := preload("res://world/air_tricks.gd").new()
+var _elapsed := 0.0
+var _ring := false
+var _long := false
 var game: Node3D
 var jobs: Array
 var menu := {}
@@ -75,9 +81,15 @@ func refresh() -> void:
 			continue
 		if job.hero == who:
 			menu.role = job.role
-		var done: bool = job.id in save.finished
-		menu.list.append({"id": job.id, "title": job.title, "story": job.story, "place": job.place,
-			"done": done, "points": job.points, "x": job.start.x, "z": job.start.z})
+		var done: bool = job.id in save.finished and not job.get("repeat", false)
+		var best := 0.0
+		var story: String = job.story
+		if job.id == "park_sprint":
+			best = save.best_times.get(who, 0.0)
+			for medal: Array in MEDALS:
+				story += " %s %.1fs" % [medal[1], medal[0] / game.player.gifts.run]
+		menu.list.append({"id": job.id, "title": job.title, "story": story, "place": job.place,
+			"best": best, "done": done, "points": job.points, "x": job.start.x, "z": job.start.z})
 		if not done:
 			_starts.append(job)
 	for i in _pins.size():
@@ -97,6 +109,8 @@ func select(id: String) -> void:
 			if game.active_vehicle != null:
 				game._on_enter_exit()
 			var way: Vector3 = job.steps[0].points[0] - job.start
+			if job.id == "stunt_loop":
+				way = Park.STUNT_LOOP[1] - job.start
 			await game._teleport_actor(job.start, atan2(-way.x, -way.z), true)
 			if ticket == _travel and _hero == game.player.current_char:
 				begin(job)
@@ -105,6 +119,9 @@ func select(id: String) -> void:
 
 func begin(job: Dictionary) -> void:
 	active = job
+	_time = 0.0
+	_ring = false
+	_long = false
 	index = 0
 	_blocked = ""
 	refresh()
@@ -114,22 +131,49 @@ func begin(job: Dictionary) -> void:
 func _next() -> void:
 	_release()
 	if index == active.steps.size():
-		var save: Dictionary = game.save_mgr.data
-		if not save.finished.has(active.id):
-			save.finished.append(active.id)
-			save.points += active.points
-			game.save_mgr.save_now()
-		game.commands.say("%s  +%d points" % [active.title, active.points])
+		_finish()
 		end()
 		return
 	step = active.steps[index]
 	index += 1
 	remaining = step.limit
+	_elapsed = 0.0
+	if active.id == "park_sprint":
+		remaining /= game.player.gifts.run
 	point = 0
 	_stood = 0
 	_used = false
 	_ready_before = game.player.special.ready()
 	_mark(step.points[0])
+
+
+func _finish() -> void:
+	var save: Dictionary = game.save_mgr.data
+	var points: int = active.points
+	var title: String = active.title
+	if active.id == "park_sprint":
+		var who: String = OUTFITS.get(_hero, _hero)
+		save.best_times[who] = minf(_elapsed, save.best_times.get(who, INF))
+		title = "%.2f s" % _elapsed
+		for medal: Array in MEDALS:
+			if _elapsed * game.player.gifts.run <= medal[0] + 0.00001:
+				title += " " + medal[1]
+				points += medal[2]
+				break
+	elif active.id == "stunt_loop":
+		if _ring:
+			points += 30
+			title += " · Ring"
+		if _long:
+			points += 40
+			title += " · Long jump"
+	elif active.id in save.finished:
+		return
+	if active.id not in save.finished:
+		save.finished.append(active.id)
+	save.points += points
+	game.save_mgr.save_now()
+	game.commands.say("%s  +%d points" % [title, points])
 
 
 func _mark(at: Vector3) -> void:
@@ -165,8 +209,22 @@ func end(reason := "") -> void:
 
 
 func update(delta: float) -> void:
+	var landed := air.update(game.player, game.active_vehicle, delta)
+	if landed:
+		if active.get("id") == "stunt_loop" and point >= 4 and landed.length >= 10:
+			var at: Vector3 = game.active_vehicle.global_position
+			var lip: Vector3 = Park.STUNT_LOOP[3]
+			if air.launch.distance_to(lip) < 3 and lip.x - at.x >= 10 and absf(at.z - lip.z) <= 3:
+				_long = true
+		if landed.points:
+			game.save_mgr.data.points += landed.points
+			game.save_mgr.save_now()
+			menu.points = game.save_mgr.data.points
+			dirty = true
+			game.commands.say("%s  %.1f m high · %.1f m long  +%d points" % [
+				"Bike trick" if landed.trick else "Big air", landed.height, landed.length, landed.points], 2.5)
 	_time += delta
-	if _time >= 0.1:
+	if _time >= 0.1 or active.get("repeat", false):
 		tick(_time)
 		_time = 0.0
 
@@ -189,6 +247,7 @@ func tick(delta: float) -> void:
 				return
 		return
 	remaining -= delta
+	_elapsed += delta
 	if remaining <= 0 or player.reactions.grit <= 0 or player.reactions.rank == player.Reactions.Rank.DOWN or Island.drowning(at):
 		end("Time up" if remaining <= 0 else "Mission interrupted")
 		return
@@ -213,7 +272,12 @@ func tick(delta: float) -> void:
 			if not reached:
 				return
 		"ride":
-			if vehicle == null or vehicle.vehicle_kind != step.need or not reached:
+			if vehicle == null or not reached:
+				return
+			if step.need == "stunt":
+				if vehicle.vehicle_kind not in ["motorcycle", "jeep", "auto_rickshaw"]:
+					return
+			elif vehicle.vehicle_kind != step.need:
 				return
 			_ride = vehicle
 		"deliver":
@@ -228,7 +292,19 @@ func tick(delta: float) -> void:
 				return
 			_cargo = false
 		"race", "collect":
-			if step.kind == "race" and (("foot" == step.need and vehicle != null) or (step.need != "foot" and (vehicle == null or vehicle.vehicle_kind != step.need))):
+			if step.need == "stunt":
+				if vehicle != _ride:
+					end("Stay in the same vehicle")
+					return
+				var pos := vehicle.global_position
+				# Fast vehicles can clear the ramp marks in the air. Only the hoop has a ceiling.
+				reached = Vector2(pos.x - goal.x, pos.z - goal.z).length() <= step.radius
+				if point == 3:
+					if pos.x > goal.x:
+						return
+					_ring = air.flying and not vehicle.is_on_wall() and pos.distance_to(goal) <= step.radius
+					reached = true
+			elif step.kind == "race" and (("foot" == step.need and vehicle != null) or (step.need != "foot" and (vehicle == null or vehicle.vehicle_kind != step.need))):
 				end("Wrong ride")
 				return
 			if not reached:
@@ -294,7 +370,10 @@ func state() -> Variant:
 	if active.is_empty():
 		return null
 	var line: String = step.text
-	if step.kind in ["race", "collect", "fight"]:
+	if active.id == "park_sprint":
+		var count := Park.PARKOUR.size() - 1
+		line = "Lap %d/%d · %d/%d · %.1f s" % [1 + floori(float(point) / count), Park.PARKOUR_LAPS, point % count + 1, count, _elapsed]
+	elif step.kind in ["race", "collect", "fight"]:
 		line += " %d/%d" % [point + 1, step.points.size()]
 	return {"id": active.id, "text": line, "x": goal.x, "z": goal.z,
 		"metres": roundi(game.player.global_position.distance_to(goal)), "seconds": ceili(remaining)}

@@ -17,7 +17,7 @@ module.exports = function Phone({state:s}) {
           h(View, {style:{flex:1, gap:3, paddingLeft:8}},
             label(j.title + '  ·  ' + j.points + ' points'),
             label(j.story, {fontSize:12}),
-            label(j.place + '  ·  ' + (j.done ? 'Done' : s.mission?.id === j.id ? 'Active' : 'Open'), {fontSize:11, color:color.dim})),
+            label(j.place + '  ·  ' + (j.done ? 'Done' : s.mission?.id === j.id ? 'Active' : 'Open') + (j.best ? ' · Best ' + j.best.toFixed(2) + ' s' : ''), {fontSize:11, color:color.dim})),
           !j.done && !s.mission && pill(s.jobs.retry === j.id ? 'Retry' : 'Start', 'play', () => command('mission', j.id),
             {accessibilityLabel:(s.jobs.retry === j.id ? 'Retry ' : 'Start ') + j.title}))))));
   const item = (name, glyph, action, value, active) =>

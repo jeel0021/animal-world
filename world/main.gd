@@ -255,9 +255,6 @@ func _create_vehicle(kind: String, pos: Vector3, yaw: float) -> CharacterBody3D:
 	v.weather_mgr = weather_mgr
 	v.position = pos
 	v.rotation.y = yaw
-	v.stunt_landed.connect(func(air_t: float, dist: float):
-		commands.say("STUNT! %.1f m  (%.1fs air)" % [dist, air_t], 2.8)
-	)
 	add_child(v)
 	_seen_within(v, VEHICLES_SEEN)
 	vehicles.append(v)
@@ -390,6 +387,7 @@ func _on_enter_exit() -> void:
 	if active_vehicle != null:
 		var exit_pos: Vector3 = active_vehicle.global_position + active_vehicle.global_transform.basis.x * (active_vehicle.half_size.x + 0.7) + Vector3(0.0, 0.2, 0.0)
 		var yaw := active_vehicle.global_rotation.y
+		missions.air.reset(player)
 		active_vehicle.set_driver_active(false)
 		player.dismount_vehicle(self, exit_pos, yaw)
 		active_vehicle = null
@@ -479,6 +477,7 @@ func _teleport_actor(pos: Vector3, yaw: float, mission_start := false) -> void:
 	actor.global_rotation = Vector3(0.0, yaw, 0.0)
 	actor.velocity = Vector3.ZERO
 	if active_vehicle != null:
+		missions.air.reset(player)
 		active_vehicle.stand_still()
 	actor.reset_physics_interpolation()
 	cam_rig.reset_behind_target()

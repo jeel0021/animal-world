@@ -12,6 +12,7 @@ var data: Dictionary = {
 	"quality": 0,
 	"points": 0,
 	"finished": [],
+	"best_times": {},
 }
 
 
