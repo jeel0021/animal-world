@@ -20,6 +20,7 @@ const portraits = {
   SheWolf:require('../../assets/SheWolf.webp'),
   Eagle:require('../../assets/Eagle.webp'),
   Parrot:require('../../assets/Parrot.webp'),
+  Peacock:require('../../assets/Peacock.webp'),
 };
 const women = ['Tigress','SheBear','Doe','Lioness','Peahen','Fox','BuffaloCow','SheGoat','LangurNurse','SheWolf','Parrot'];
 const clothes = {Tiger:[['Jacket','Tiger'],['Kurta','TigerKurta']], Tigress:[['Coat','Tigress'],['Zip jacket','TigressJacket']]};

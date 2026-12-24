@@ -33,6 +33,7 @@ const PEOPLE := {
 	"SheWolf": "Female",
 	"Eagle": "Male",
 	"Parrot": "Female",
+	"Peacock": "Male",
 }
 const COLOURS := {
 	"Fox_1": "Fox", "Fox_2": "Fox",
@@ -124,7 +125,7 @@ static func _fold_clothing(clip: StringName, mesh: MeshInstance3D) -> void:
 	if clip == &"bike_cheer":
 		clip = &"drive_bike"
 	for index in mesh.get_blend_shape_count():
-		if mesh.mesh.get_blend_shape_name(index) in [&"Wings", &"Fan"]:
+		if mesh.mesh.get_blend_shape_name(index) in [&"Wings", &"Fan", &"TrainTuck"]:
 			continue
 		mesh.set_blend_shape_value(index, 1.0 if mesh.mesh.get_blend_shape_name(index) == clip else 0.0)
 

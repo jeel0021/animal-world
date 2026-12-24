@@ -16,6 +16,7 @@ import rig as Rig
 # All numbers are picture pixels. arm: shoulder and wrist of the arm on the right of the picture. hem: rows where the cloth ends.
 # head: centre x, row where it meets the neck at the side, chin row, neck half width. muzzle: row, half width, half height, length in metres. eye: distance from centre, row
 PEOPLE = dict(
+ Peacock=dict(shoe='talon',grid=10,leg_grid=30,pic='peacock', size='Male', cx=421, back=1248, arm=((493,247),(630,446)), aw=27, hem=[602], legs=(43,60,58), thick=.69, head=(422,204,224,26), muzzle=(101,12,14,.068), eye=(15,87), nose=(112,7)),
  Eagle=dict(shoe='talon',wings=True,grid=10,pic='eagle', size='Male', cx=395, back=1260, arm=((476,185),(614,380)), aw=36, hem=[427], legs=(50,75,86), thick=.70, head=(396,120,149,41), muzzle=(58,13,20,.094), eye=(21,44), nose=(54,8)),
  Parrot=dict(shoe='talon',wings=True,pic='parrot', size='Female', cx=398, back=1260, arm=((476,189),(615,387)), aw=27, hem=[382], legs=(51,73,84), thick=.70, head=(398,118,133,31), muzzle=(78,19,22,.091), eye=(30,56), nose=(78,14)),
  BuffaloCow=dict(shoe='cloven',grid=12,pic='buffalo_cow', size='SheBear', cx=394, back=1269, arm=((478,214),(605,395)), aw=40, hem=[412], legs=(58,78,97), thick=.79, chest=2.45, head=(394,146,161,41), muzzle=(113,31,27,.116), eye=(28,82), nose=(111,18)),
@@ -161,6 +162,21 @@ def person(name):
         W, H_ = (int(q*k) for q in size[kind]); X = x0+(np.arange(W+4)-2+.5)/k-.5; Y = y0+(np.arange(H_+4)-2+.5)/k-.5; X = np.clip(X, 0, w-1.01); Y = np.clip(Y, 0, h-1.01)
         a, b = X.astype(int), Y.astype(int); u, v = (X-a)[None, :, None], (Y-b)[:, None, None]; g = lambda i, j: paint[np.ix_(b+j, a+i)]
         out = np.s_[ay-2:ay+H_+2, ax-2:ax+W+2]; atlas[out] = (g(0, 0)*(1-u)+g(1, 0)*u)*(1-v)+(g(0, 1)*(1-u)+g(1, 1)*u)*v; ground[out] = ~near[np.ix_(Y.round().astype(int), X.round().astype(int))]
+        if name == 'Peacock' and kind == 'body' and not f:
+            # The folded train is a separate mesh. Restore the cloth under
+            # it using paint from the matching front kurta and trousers.
+            dx = X[None,:]-cb
+            row = Y[:,None]
+            edge = np.interp(Y,[423,446,545,626,717,800,814],[21,52,58,56,42,14,0])[:,None]
+            covered = (row >= 428) & (row < 814) & (abs(dx)<edge)
+            trouser = cf + np.where(dx>=0,1,-1)*(48+abs(dx)*.24)
+            replacement = np.where(row < 602,cf-dx,trouser)
+            sx = np.rint(replacement).astype(int)
+            sy = np.rint(row).astype(int)
+            patch = paint[sy,sx]
+            blend_edge = np.clip((edge-abs(dx))/8,0,1)*covered
+            atlas[out] = atlas[out]*(1-blend_edge[...,None])+patch*blend_edge[...,None]
+            ground[out] &= ~(covered & near[sy,sx])
     def at(kind, f, x, y):
         """Atlas place of a front-picture point, seen from the front or from the back."""
         ax, ay, k, x0, y0 = REC[kind, f]; W, H_ = size[kind]; x = x if f else cb+cf-x
@@ -170,7 +186,7 @@ def person(name):
             if len(q): o = np.array((min(int(Y), 14), min(int(X), 14))); n = q[((q-o)**2).sum(1).argmin()]-o; X, Y = X+n[1], Y+n[0]
         return ((ax+min(max(X-x0, 0), W)*k)/A, 1-(ay+min(max(Y-y0, 0), H_)*k)/A)
     # ---- one blown-up piece
-    def piece(m, kind, place, weight, grid, up=False, down=False, tol=1.3, longest=30, row_of=lambda y: y, spread=.42, end=None):
+    def piece(m, kind, place, weight, grid, up=False, down=False, tol=1.3, longest=30, row_of=lambda y: y, spread=.42, end=None, map_point=None):
         m = soft(m, 1) & m; rows = np.flatnonzero(m.any(1)); lo, hi = rows[0], end or rows[-1]+1; row_ = np.flatnonzero(m[hi-2]); cols = (row_[0]-4, row_[-1]+4) if down else (0, 1)
         if down: mid_ = np.split(row_, np.flatnonzero(np.diff(row_) > 40)+1); mid_ = min(mid_, key=lambda q: abs(q.mean()-cf)) if end and len(mid_) > 2 else row_; cols = (mid_[0]-4, mid_[-1]+4)
         hgt = bulge(m, up, down, hi, cols); d = depth_in(m, up, down, hi, cols); low = lambda x, y: down and hi-3 < y < hi+3 and cols[0] <= x <= cols[1]
@@ -208,7 +224,10 @@ def person(name):
                 if rim and not f: ids[0].append(ids[1][-1])
                 else:
                     pos = place(x, y, hh, f); verts.append(pos); wts.append(weight(x, y, pos, f, rim)); ids[f].append(len(verts)-1)
-                uv[f].append(at(kind, f, e[0], row_of(e[1])))
+                uv_x, uv_y = e[0], row_of(e[1])
+                if map_point:
+                    uv_x, uv_y = map_point(uv_x,uv_y)
+                uv[f].append(at(kind, f, uv_x, uv_y))
         for t in cfs:
             for f in (1, 0):
                 o = [ids[f][i] for i in t]
@@ -220,10 +239,14 @@ def person(name):
     def add_head():
         def expression(x, y, p, front, rim):
             base = mix('Head', 'Neck', (y-hside+12)/90)
+            if name == 'Peacock':
+                base = mix('Head','Neck',ease(119,hside-6,y))
             if not front or rim: return base
             side = 'L' if x > hcx else 'R'
             dx = abs(x-hcx)
             jaw = ease(mz+mb*.22, chin, y)*(1-ease(ma*.75, ma*1.5, dx))
+            if name == 'Peacock':
+                jaw *= 1-ease(mz+18,mz+42,y)
             if jaw: return blend(base, {'Jaw':1}, jaw)
             eye = math.exp(-((dx-ed)/11)**2-((y-ey)/8)**2)
             return blend(base, mix('Eye'+side, 'Lid'+side, (ey+3-y)/6), .32*eye)
@@ -304,6 +327,9 @@ def person(name):
     def weight_body(x, y, p, f, rim):
         z_ = (sole-y)*s; b = spine(z_); sg = 'L' if x > cf else 'R'
         if z_ < coat: q = .8*min(1, 1.5*(coat-z_)/.42); l = ease(-.05, .05, (x-cf)*s); fr = .5 if rim else 1 if f else 0; b = blend(b, {'CoatFL': fr*l, 'CoatFR': fr*(1-l), 'CoatBL': (1-fr)*l, 'CoatBR': (1-fr)*(1-l)}, q)
+        if name == 'Peacock':
+            collar = (1-ease(hside-2,hside+50,y))*(1-ease(neckw,neckw*1.7,abs(x-hcx)))
+            b = blend(b, {'Neck':1}, collar)
         a = armness(x, y)
         if a == 0: return b
         t, u = armx(x, y); t /= al; sh, up, low, tw, hd = (n+sg for n in ('Shoulder', 'UpperArm', 'LowerArm', 'LowerArmTwist', 'Hand'))
@@ -315,7 +341,19 @@ def person(name):
         if u > 21 and 8 < g < 62: v = mix('Thumb'+sg, 'Thumb2'+sg, (g-24)/16) if g > 16 else mix(hd, 'Thumb'+sg, (g-6)/10)
         elif g > 34: v = mix(hd, 'Middle'+sg, (g-34)/9) if g < 45 else mix('Middle'+sg, 'Middle2'+sg, (g-46)/10) if g < 58 else mix('Middle2'+sg, 'Middle3'+sg, (g-58)/10)
         return blend(b, v, a)
+    if name == 'Peacock':
+        original_body = place_body
+        def place_body(x, y, d, f):
+            p = original_body(x,y,d,f)
+            if not f and abs(x-cf)<114:
+                edge = ease(hem-56,hem,y)
+                roundness = ease(22,112,abs(x-cf))
+                p.y -= edge*(.018+.050*roundness)
+                p.z += edge*.027*roundness
+            return p
+    coat_first = len(faces)
     piece(bm, 'body', place_body, weight_body, 27 if worn else 20, up=worn, down=True, tol=1.4, longest=34, end=hem)
+    coat_last = len(faces)
     # ---- legs, and a wrapped cloth over them when there is one
     kz, az = bone('LowerLegL').z, bone('FootL').z
     def lower(top_row, end_row, wrap, slim):
@@ -324,14 +362,27 @@ def person(name):
             mid = 0 if y < 560 or wrap else (1 if x > cf else -1)*C['legs'][1]*1.05; yc = bone('LowerLegL').y+(bone('FootL').y-bone('LowerLegL').y)*max(0, min(1, (kz-z_)/(kz-az)))
             if not worn and not wrap:
                 # Align the trouser cuffs with the shared ankle, keeping the painted leg width.
-                x += (1 if x > cf else -1)*(bone('FootL').x/s-C['legs'][2])*ease(kz,az,z_)
-            d = limit(d*k, aw*chest*(.90+.12*ease(top_row, top_row+60, y)))*q*waist(y, f, 1); return V(((mid+(x-cf-mid)*q)*s, yc-d*s*(1 if f else -1), z_))
+                ankle_shift = (bone('FootL').x/s-C['legs'][2])*ease(kz,az,z_)
+                x += (1 if x > cf else -1)*ankle_shift*(.32 if name=='Peacock' else 1)
+            d = limit(d*k, aw*chest*(.90+.12*ease(top_row, top_row+60, y)))*q*waist(y, f, 1)
+            if name == 'Peacock':
+                # Seat the waistband inside the tunic while moving and let
+                # the trouser volume return below the embroidered edge.
+                tuck = 1-ease(top_row+6,top_row+41,y)
+                x = cf+(x-cf)*(1-.11*tuck)
+                d *= 1-.68*tuck
+            return V(((mid+(x-cf-mid)*q)*s, yc-d*s*(1 if f else -1), z_))
         def weight(x, y, p, f, rim):
             z_ = (sole-y)*s; l = ease(-.11, .11, p.x) if wrap else ease(-C.get('join', .045), C.get('join', .045), p.x); o = {}
             for sd, v in (('L', l), ('R', 1-l)):
                 if v > 0:
                     q = mix('Hips', 'UpperLeg'+sd, (hipz+.05-z_)/.13) if z_ > kz+.10 else mix('UpperLeg'+sd, 'LowerLeg'+sd, (kz+.075-z_)/.15*(.75 if wrap else 1)) if z_ > az+.05 else mix('LowerLeg'+sd, 'Foot'+sd, (az+.05-z_)/.06)
                     for n, e in q.items(): o[n] = o.get(n, 0)+e*v
+            if name == 'Peacock':
+                # Share the hem's deformation in the concealed overlap.
+                # Otherwise the raised thigh can cut through the border.
+                overlap = 1-ease(top_row+5,top_row+53,y)
+                o = blend(o,weight_body(x,y,p,f,rim),overlap)
             return o
         start = top_row-(6 if C.get('tucked') else C.get('under', 34)); m = front & (Y >= start) & (Y < end_row) & (np.abs(X-cf) < 165)
         for y in range(start, top_row+3):       # above the hem the cloth is hidden: keep only what lies under it
@@ -339,9 +390,22 @@ def person(name):
         if wrap:      # grey checks look like the grey background, so close the bites they leave in the outline
             for y in range(start, end_row): q = np.flatnonzero(m[max(start, y-14):min(end_row, y+15)].any(0)); m[y, q[0]:q[-1]+1] = True
         on = np.flatnonzero(m[end_row-1]); split = slim and np.diff(on).max() > 5 and not m[start:start+40, int(cf)].any()
-        for part in ([m & (X < cf), m & (X >= cf)] if split else [m]): piece(part, 'body', place, weight, C.get('leg_grid', 26), up=True, down=True, tol=1.5, longest=36, row_of=lambda y: y if y > top_row+4 else 2*(top_row+4)-y)
+        def trouser_paint(x,y):
+            # The front kurta covers the trousers in the drawing. Sample
+            # actual green below it, away from the gap between the legs.
+            if y < 650:
+                dx = abs(x-cf)
+                x = cf + math.copysign(dx+23*(1-ease(0,50,dx)),x-cf)
+                y = 628 + (y-606)*.5
+            return x,y
+        for part in ([m & (X < cf), m & (X >= cf)] if split else [m]):
+            piece(part, 'body', place, weight, C.get('leg_grid', 26), up=True, down=True,
+                  tol=1.5, longest=36, row_of=lambda y: y if y > top_row+4 else 2*(top_row+4)-y,
+                  map_point=trouser_paint if name=='Peacock' else None)
+    trouser_first, trouser_face_first = len(verts), len(faces)
     ends = [*C['hem'][1:], C.get('end', sole-92 if C.get('shoe') else sole-ANKLE+20)]
     for i, (a, b) in enumerate(zip(C['hem'], ends)): lower(a, b, bool(C.get('lungi')) and i == 0, i > 0)
+    trouser_last, trouser_face_last = len(verts), len(faces)
     if worn: return dress(name, C, arm, verts, wts, faces, uvs, atlas, ground)
     # The shared fingers and soles carry the exact weights used to solve each ride.
     # Project this person's palm and shoe paint onto the matching atlas islands.
@@ -387,10 +451,70 @@ def person(name):
     from silhouette import profile, fit_depth
     side = profile(C['pic'],sole,np.flatnonzero(front.sum(1)>3)[0])
     if side is not None: fit_depth(verts,wts,faces,side,sole,s,hside,front,cf)
+    if name == 'Peacock':
+        # Fold the cut edge of the cuff inward toward the bare ankle.
+        # Blend over the adjacent ring so the side profile stays continuous.
+        for vertex in verts[trouser_first:trouser_last]:
+            h = vertex.z/s
+            row = sole-h
+            # The final profile fit measures the composite silhouette. Keep
+            # the hidden front of the trousers back under the moving hem.
+            if vertex.y < -.084:
+                underlap = 1-ease(hem+16,hem+62,row)
+                vertex.y += (-.084-vertex.y)*underlap
+            cuff = 1-ease(92,118,h)
+            ankle = bone('FootL' if vertex.x>0 else 'FootR')
+            if vertex.y>ankle.y:
+                vertex.y -= cuff*min(.014,(vertex.y-ankle.y)*.20)
+        # Give the side panel its own projection so it cannot stretch the
+        # dark outline of the front/back paintings around the seam.
+        patch_x, patch_y = 282, 590
+        width, height = 162, 170
+        v_rows = np.linspace(465,hem,height)
+        u_cols = np.linspace(cf-42,cf+42,width)
+        pixels = paint[np.ix_(np.rint(v_rows).astype(int),np.rint(u_cols).astype(int))]
+        atlas[patch_y-4:patch_y+height+4,patch_x-4:patch_x+width+4] = np.pad(
+            pixels,((4,4),(4,4),(0,0)),mode='edge')
+        ground[patch_y-4:patch_y+height+4,patch_x-4:patch_x+width+4] = False
+        for index in range(coat_first,coat_last):
+            a,b,c = (verts[v] for v in faces[index])
+            normal = (b-a).cross(c-a).normalized()
+            points = [verts[v] for v in faces[index]]
+            rows = [sole-v.z/s for v in points]
+            if abs(normal.x)<.53 or min(rows)<465 or max(rows)>hem+8:
+                continue
+            side_sign = 1 if normal.x>0 else -1
+            uvs[index] = [
+                ((patch_x+(width-1)*min(1,max(0,.5+v.y*side_sign/.38)))/A,
+                 1-(patch_y+(height-1)*min(1,max(0,(row-465)/(hem-465))))/A)
+                for v,row in zip(points,rows)
+            ]
+        # Project the hidden upper trouser panels by their surface direction.
+        # This avoids pinching a front UV row into the depth of the waistband.
+        trouser_x, trouser_y = 290, 788
+        swatch_x = np.rint(np.linspace(cf+39,cf+65,124)).astype(int)
+        swatch_y = np.rint(np.linspace(623,sole-92,200)).astype(int)
+        atlas[trouser_y-4:trouser_y+204,trouser_x-4:trouser_x+128] = np.pad(
+            paint[np.ix_(swatch_y,swatch_x)],((4,4),(4,4),(0,0)),mode='edge')
+        ground[trouser_y-4:trouser_y+204,trouser_x-4:trouser_x+128] = False
+        for index in range(trouser_face_first,trouser_face_last):
+            points = [verts[v] for v in faces[index]]
+            a,b,c = points
+            normal = (b-a).cross(c-a).normalized()
+            axis = max(range(3),key=lambda k:abs(normal[k]))
+            if axis==1 and max(sole-v.z/s for v in points)>662:
+                continue
+            uv_axes = ((1,2),(0,2),(0,1))[axis]
+            def cloth_uv(v):
+                u = .5+v[uv_axes[0]]/.46
+                t = (sole-v.z/s-576)/(sole-92-576) if axis!=2 else .5+v.y/.46
+                return ((trouser_x+123*min(1,max(0,u)))/A,
+                        1-(trouser_y+199*min(1,max(0,t)))/A)
+            uvs[index] = [cloth_uv(v) for v in points]
     if C.get('shoe'):
         from footwear import footwear, paint_profile
         profile_uv = paint_profile(C['pic'],atlas,ground,side,sole,np.flatnonzero(front.sum(1)>3)[0],grow)
-        footwear(C['shoe'],verts,wts,faces,uvs,at,cf,sole,s,bone,profile_uv,front,side)
+        footwear(C['shoe'],verts,wts,faces,uvs,at,cf,sole,s,bone,profile_uv,front,side,peacock=name=="Peacock")
     # ---- masks: R roughness, G metal, B occlusion
     rma = np.zeros((A, A, 3), np.float32); rma[...] = (.88, 0, 1); yy, xx = np.mgrid[:A, :A]
     def spot(kind, x, y, rx, ry, v): ax, ay, k, x0, y0 = REC[kind, 1]; t = ((xx-ax-(x-x0)*k)/(rx*k))**2+((yy-ay-(y-y0)*k)/(ry*k))**2 < 1; rma[t] = v
@@ -476,17 +600,17 @@ def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='peopl
         # Use the same skin and atlas on the street. Collapse in rest pose.
         arm.data.pose_position = 'REST'
         dec = ob.modifiers.new('Street', 'DECIMATE')
-        dec.ratio = min(1, (2970 if C.get("wings") else 3160)/len(me.loop_triangles))
+        dec.ratio = min(1, (2970 if C.get("wings") else 3045 if name == "Peacock" else 3160)/len(me.loop_triangles))
         if C.get('shoe'):
             # Keep the flat contact patch and the silhouette of the sole bevel.
             flexible = ob.vertex_groups.new(name='AboveSole')
-            flexible.add([v.index for v in me.vertices if v.co.z>(.225 if C.get("wings") or name in ("Buffalo","Wolf") else .018)],1,'REPLACE')
+            flexible.add([v.index for v in me.vertices if v.co.z>(.225 if C.get("wings") or name in ("Buffalo","Wolf","Peacock") else .018)],1,'REPLACE')
             dec.vertex_group = flexible.name
             dec.vertex_group_factor = 8
         bpy.ops.object.modifier_move_to_index(modifier=dec.name,index=0)
         bpy.ops.object.modifier_apply(modifier=dec.name)
         if C.get('shoe'): ob.vertex_groups.remove(ob.vertex_groups['AboveSole'])
-        if profile is not None and (C.get('wings') or name in ('Buffalo','Wolf')):
+        if profile is not None and (C.get('wings') or name in ('Buffalo','Wolf','Peacock')):
             finish_profile(ob, profile, sole, scale, C['head'][1])
         if C.get('wings'): feather_sections()
         label = name+'Street'

@@ -23,6 +23,7 @@ var _landing := false
 var _mesh: MeshInstance3D
 var _wings := -1
 var _fan := -1
+var _train_tuck := -1
 var _open := 0.0
 var _ground := PhysicsRayQueryParameters3D.new()
 
@@ -32,6 +33,7 @@ func bind_body(actor: CharacterBody3D) -> void:
 	_mesh = body.char_instance.find_children("*", "MeshInstance3D", true, false)[0]
 	_wings = _mesh.find_blend_shape_by_name("Wings")
 	_fan = _mesh.find_blend_shape_by_name("Fan")
+	_train_tuck = _mesh.find_blend_shape_by_name("TrainTuck")
 	_ground.collision_mask = 1
 	_open = 0.0
 
@@ -80,8 +82,7 @@ func _finish_landing() -> void:
 
 func stop() -> void:
 	_finish_landing()
-	if _fan >= 0:
-		_mesh.set_blend_shape_value(_fan, 0.0)
+	_display_fan(0.0)
 	if not active:
 		return
 	active = false
@@ -122,7 +123,14 @@ func _feathers(delta: float) -> void:
 		var fan := 0.0
 		if player.current_animation == "fan_show":
 			fan = smoothstep(0.0, 18.0, frame) * (1.0 - smoothstep(53.0, 72.0, frame))
-		_mesh.set_blend_shape_value(_fan, fan)
+		_display_fan(fan)
+
+
+func _display_fan(amount: float) -> void:
+	if _fan >= 0:
+		_mesh.set_blend_shape_value(_fan, amount)
+	if _train_tuck >= 0:
+		_mesh.set_blend_shape_value(_train_tuck, smoothstep(0.0, 0.4, amount))
 
 
 ## Start the turn more than a full dive turn radius before the edge.
