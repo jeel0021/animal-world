@@ -50,6 +50,40 @@ def block(root, looks, sets, sizes, share, reach):
                 if axis=='x': put(k,pos,-20+side*7)
                 else: put(k,40+side*(7-2*np.clip((abs(pos)-126)/18,0,1) if k=="Bollard" else 6.65),pos)
     for i in range(9): put('Palm',20,-34-i*9.5)
+    park = (root/'world/stunt_park.gd').read_text()
+    def rows(key):
+        return json.loads(park.split('const '+key+' := ')[1].split('\n]')[0]+']')
+    dressing_cell = float(re.search(r'const DRESSING_CELL := ([\d.]+)', park)[1])
+    dressing_sizes = {
+        tree: float(re.search(r'const DRESSING_'+('TREE_' if tree else '')+r'REACH := ([\d.]+)', park)[1])
+        for tree in (False, True)
+    }
+    dressing = defaultdict(list)
+    def dress(kind, x, z, yaw, _elevation=0, scale=1):
+        tree = kind in ('Neem', 'Banyan')
+        rotation = np.deg2rad(yaw)
+        c, s = np.cos(rotation)*scale, np.sin(rotation)*scale
+        turn = np.array([[c,s],[-s,c]])
+        cost, _, lo, hi = looks[kind]
+        centre = (turn @ ((lo+hi)/2)) + [x,z]
+        extent = abs(turn) @ ((hi-lo)/2)
+        key = sets[kind], x//dressing_cell, z//dressing_cell, tree
+        dressing[key].append((centre-extent, centre+extent, cost))
+
+    for row in rows('DRESSING'):
+        dress(*row)
+    stones = int(re.search(r'const RING_STONES := (\d+)', park)[1])
+    for x, z, radius, yaw in rows('TREE_RINGS'):
+        for i in range(stones):
+            angle = yaw + 2 * np.pi * i / stones
+            dress('PathStones', x + np.sin(angle) * radius, z + np.cos(angle) * radius, np.rad2deg(angle), 0, radius*.75)
+    # Godot measures visibility from the centre of the merged group's AABB.
+    for (atlas, _, _, tree), props in dressing.items():
+        low = np.min([lo for lo, _, _ in props], axis=0)
+        high = np.max([hi for _, hi, _ in props], axis=0)
+        x, z = (low+high)/2
+        yield 'park '+atlas,x,z,dressing_sizes[tree],sum(cost for _, _, cost in props),1,False
+
     for (atlas,i,j,distance),items in groups.items():
         # Mesh centre can lie anywhere within the cell plus an overhang.
         yield atlas,(i+.5)*cell,(j+.5)*cell,distance+cell/2+cell/np.sqrt(2)+6,sum(looks[k][0] for k,_,_ in items),1,False
@@ -62,9 +96,6 @@ def block(root, looks, sets, sizes, share, reach):
     yield 'camera wall',0,0,10000,12,1,False
     # Park batches include ground arrows. Charge every batch at once, irrespective of culling.
     from budget import visuals
-    park = (root/'world/stunt_park.gd').read_text()
-    def rows(key):
-        return json.loads(park.split('const '+key+' := ')[1].split('\n]')[0]+']')
     parts = dict(visuals(root/'assets/stunt_park/StuntPark.glb'))
     items = rows('ITEMS')
     total = sum(parts[row[0]][0] for row in items) + 3*len(rows('ARROWS'))

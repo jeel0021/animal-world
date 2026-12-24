@@ -1,12 +1,13 @@
 """blender -b --factory-startup -P scripts/models/stunt_park.py
 Orthographic sheets in concept/stunt_park at 470 pixels per longest dimension.
-Use the corresponding full-resolution painted details for the shared atlas.
+Reuse the original profiles and painted details from the Old City asset sets.
 """
 import sys
 from pathlib import Path
 from math import pi, sin, cos, atan2
 sys.path.insert(0, str(Path.cwd()/'scripts/models'))
-from kit import Atlas, Mesh, V, bpy, material, pivot, save, start
+from kit import Atlas, Mesh, V, bpy, material, pivot, save, shrink, start
+import numpy as np
 
 start()
 crops = {}
@@ -14,28 +15,70 @@ def sample(key, sheet, *rects):
     for i, rect in enumerate(rects):
         crops[key+str(i)] = (f'stunt_park/source{sheet}.webp', *rect, 1)
 
-sample('vault',0,(139,63,307,199),(482,66,598,196),(767,65,929,198),(1096,65,1214,198))
-sample('low',0,(53,290,396,372),(506,292,558,371),(669,292,1015,372),(1124,293,1176,371))
-sample('high',0,(92,441,359,611),(515,441,554,610),(708,442,976,611),(1136,443,1166,612))
-sample('roof',0,(85,739,321,862),(400,740,611,858),(691,740,915,862),(995,739,1205,860))
-sample('gap',2,(17,109,136,236),(436,103,533,244),(578,109,693,237),(1003,102,1092,242))
-sample('step',1,(254,454,327,584),(438,455,502,581),(611,453,680,581),(949,454,1017,581))
-sample('mat',2,(30,399,373,450),(426,393,544,447),(592,396,937,448),(985,394,1107,447),(1160,315,1432,454),(1490,316,1753,453))
-sample('cap',0,(1254,301,1486,334))
+def painted_asset(path, region=None):
+    image = bpy.data.images.load(str(Path.cwd()/'assets'/path), check_existing=True)
+    w,h = image.size
+    rgba = np.empty(w*h*4, dtype=np.float32)
+    image.pixels.foreach_get(rgba)
+    rgb = rgba.reshape(h,w,4)[::-1,:,:3]
+    if region:
+        l,t,r,b = region
+        rgb = rgb[t:b,l:r]
+    return rgb.copy()
+
+def tile(name, rgb, detail=1):
+    h,w = rgb.shape[:2]
+    crops[name] = (rgb,0,0,w,h,detail)
+
+def tint(rgb, colour, amount):
+    gray = rgb @ np.array([.22,.70,.08])
+    return rgb*(1-amount) + gray[:,:,None]*np.array(colour)*amount
+
+brick = shrink(painted_asset('surfaces/Brick.webp'), .23)
+plaster = painted_asset('tile_house_a/TileHouseA.webp',(20,121,289,380))
+plaster = shrink(plaster,.88)
+# Irregular plaster remnants reveal the existing brick in a band near the foot.
+size = min(plaster.shape[0],brick.shape[0])
+brick = brick[:size,:size]
+plaster = plaster[:size,:size]
+v,u = np.mgrid[0:size,0:size]/size
+edge = .68 + .10*np.sin(12*u) + .08*np.sin(23*u+1.5) + .045*np.cos(67*u)
+mask = np.clip((v-edge)*28+.5,0,1)[:,:,None]
+tile('wall0',plaster*(1-mask) + brick*mask)
+tile('brick0',brick)
+tile('roof0',painted_asset('tile_house_a/TileHouseA.webp',(10,586,333,781)))
+tile('roof2',painted_asset('tile_house_a/TileHouseA.webp',(351,591,675,781)))
+tile('roof1',plaster)
+tile('roof3',plaster[:,::-1])
+tile('tile0',painted_asset('tile_house_a/TileHouseA.webp',(652,10,991,368)))
+tile('carved0',painted_asset('wall_old/WallOld.webp',(458,553,568,604)))
+tile('garland0',painted_asset('wall_old/WallOld.webp',(423,338,578,393)))
 sample('wood',0,(1336,51,1477,196))
 sample('stone',0,(1272,671,1390,851))
 sample('steel',0,(1617,74,1709,175))
 sample('tank',0,(261,668,307,699))
 sample('cane',1,(1241,656,1258,735))
-sample('beam',1,(26,282,364,298),(1091,305,1385,342))
-sample('stripe',1,(76,69,305,79))
-sample('tyre',2,(120,517,282,563),(688,516,845,563))
-sample('drum',2,(54,726,143,869),(440,725,523,871),(627,726,718,869),(1012,725,1092,870),(1163,763,1224,828))
-sample('road',3,(1178,328,1443,416),(1176,51,1443,212),(1148,757,1424,854))
-sample('ring',4,(455,326,481,492),(1019,327,1045,492))
-sample('arrow',4,(60,671,240,756),(708,671,889,753))
-atlas = Atlas(crops,1024,keep=crops)
-print("Arrow UV",atlas.uv("cap0",1410,318))
+sample('beam',1,(1091,305,1385,342))
+sample('tyre',2,(680,516,841,560))
+earth = shrink(painted_asset('surfaces/Dirt.webp'),.15)
+tile('sand0',earth)
+tile('sack0',tint(earth,(1.30,1.08,.67),.9))
+stone = shrink(painted_asset('surfaces/Paving.webp'),.29)
+stone = tint(stone,(1.08,1.01,.89),.63)
+h,w = stone.shape[:2]
+# Paint the kerb and its faded guide into the atlas. The running surface
+# remains one uninterrupted mesh and the edge adds no wheel obstacle.
+across = np.minimum(np.arange(w),np.arange(w)[::-1])/w
+kerb = across < .047
+guide = (across >= .047) & (across < .067)
+road = stone.copy()
+road[:,kerb] = tint(stone[:,kerb],(1.42,1.34,1.17),.91)
+road[:,guide] = tint(stone[:,guide],(1.54,1.04,.44),.87)
+tile('road0',road)
+tile('ochre0',tint(stone[28:65,28:66],(1.61,1.1,.48),.94))
+masks = {name: np.ones(rgb.shape[:2],bool) for name,(rgb,*_) in crops.items() if isinstance(rgb,np.ndarray)}
+atlas = Atlas(crops,1024,keep=crops,masks=masks)
+print("Arrow UV",atlas.at["ochre0"],atlas.uv("ochre0",19,19))
 mat = material('StuntPark',atlas,metal=.28)
 bpy.data.images['StuntPark_RMA'].scale(512,512)
 root = pivot('StuntPark',(0,0,0))
@@ -53,12 +96,6 @@ def paint(key,cap='steel',bounds=None):
             k = (cap if axis==2 else key)+'0'
         if bounds:
             x,y,z,w,d,h = bounds
-            if key=='drum' and axis!=2:
-                k = 'drum0'
-            if key=='beam' and side==4:
-                k = 'beam1'
-            if key=='arrow' and side==2:
-                k = 'arrow1'
             # Trim the crop for a narrow edge instead of squeezing the entire view into it.
             *_,l,t,r,b = atlas.at[k]
             ratio = ((w if axis else d)/(d if axis==2 else h))*(b-t)/(r-l)
@@ -99,69 +136,76 @@ def box(x,y,z,w,d,h,key,cap='steel',bevel=0):
 
 def block(x,w,d,h,key):
     box(x,0,0,w,d,h-.1,key,'stone',.012)
-    box(x,0,h-.1,w,d,.1,'cap','wood' if key=='vault' else 'stone',.012)
+    box(x,0,h-.1,w,d,.1,'tile' if key=='roof' else 'wood' if key=='wood' else 'stone',
+        'tile' if key=='roof' else 'wood' if key=='wood' else 'stone',.012)
 
 for name,w,d,h,key in [('VaultBox',1.12,.56,1,'vault'),('LowWall',3,.35,1,'low'),
                        ('HighWall',3,.5,2.2,'high'),('RoofBlock',3,3,2.2,'roof')]:
     begin()
-    block(0,w,d,h,key)
+    block(0,w,d,h,{'vault':'wood','low':'wall','high':'wall'}.get(key,key))
     if key=='roof':
         mesh.lathe((.9,.9,2.2),(0,0,1),[(0,.395),(.055,.4),(.072,.39),(.72,.39),(.74,.4),(.8,.39)],16,paint('tank'),True)
     finish(name)
 begin()
 for x in [-2.5,2.5]:
-    block(x,2,2,2.2,'gap')
+    block(x,2,2,2.2,'wood')
 finish('GapBridge')
 begin()
 for j,h in enumerate([.6,1,1.4]):
-    block(2.8*(j-1),.8,.8,h,'step')
+    block(2.8*(j-1),.8,.8,h,'carved')
 finish('StepPillars')
 begin()
 for j,h in enumerate([1,2,2.9,3.8]):
     x = j-1.5
     for dx in [-.4,.4]:
         for y in [-.85,.85]:
-            mesh.tube([(x+dx,y,0),(x+dx,y,h-.24)],.05,5,paint('wood'))
+            mesh.tube([(x+dx,y,0),(x+dx,y,h-.24)],.05,5,paint('cane'))
     if j:
         box(x-.35,0,h-.69,.12,1.6,.14,'cane','wood')
-    box(x,0,h-.24,1,2,.24,'cap','wood')
+    box(x,0,h-.24,1,2,.24,'wood','wood')
 finish('Scaffold')
 begin()
 for x in [-1.1,1.1]:
     box(x,0,0,.3,.3,.05,'steel')
     mesh.tube([(x,0,.05),(x,0,.88)],.06,10)
-mesh.tube([(-1.25,0,.94),(1.25,0,.94)],.06,12,paint('stripe','stripe'))
+mesh.tube([(-1.25,0,.94),(1.25,0,.94)],.06,12,paint('steel','steel'))
 finish('RailBar')
 begin()
 for x in [-1.8,1.8]:
     for y in [-.32,.32]:
-        box(x,y,0,.12,.12,.75,'steel')
-    box(x,0,.75,.16,.8,.08,'steel')
+        box(x,y,0,.12,.12,.75,'brick')
+    box(x,0,.75,.16,.8,.08,'wood')
 box(0,0,.83,5,.4,.17,'beam','wood')
 finish('BeamPlank')
 begin()
 for z,h in [(0,.02),(.02,.28),(.3,.02)]:
-    box(0,0,z,2.4,1.4,h,'mat','mat',.018)
+    box(0,0,z,2.4,1.4,h,'sack','sack',.018)
 finish('CrashMat')
 begin()
 for x in [-.76,0,.76]:
-    mesh.lathe((x,0,0),(0,0,1),[(0,.34),(.03,.33),(.92,.33),(.95,.34)],14,paint('drum','steel',(x,0,0,.68,.68,.95)),True)
+    mesh.lathe((x,0,0),(0,0,1),[(0,.34),(.03,.33),(.92,.33),(.95,.34)],14,paint('sand','sack',(x,0,0,.68,.68,.95)),True)
 finish('BarrelRow')
 begin()
 for j in range(3):
     mesh.lathe((0,0,j*.26),(0,0,1),[(0,.45),(.26,.45),(.26,.233),(0,.233),(0,.45)],16,paint('tyre'))
 finish('TyreStack')
 begin()
-mesh.lathe((0,0,3.2),(0,1,0),[(-.15,2.5),(.15,2.5),(.15,2.25),(-.15,2.25),(-.15,2.5)],36,paint('ring','ring'))
+def arch_paint(points,n):
+    mid = sum(points,V())/len(points)
+    segment = round(atan2(mid.x,mid.z-3.2)*18/pi)
+    if abs(n.y) > .5 and mid.z > 3.5 and segment % 7 in (0,1,2):
+        return paint('garland','garland')(points,n)
+    return paint('carved','stone')(points,n)
+mesh.lathe((0,0,3.2),(0,1,0),[(-.15,2.5),(.15,2.5),(.15,2.25),(-.15,2.25),(-.15,2.5)],36,arch_paint)
 for x in [-1.7,1.7]:
-    box(x,0,0,.6,.8,1.65,'gap','steel')
+    box(x,0,0,.6,.8,1.65,'wall','stone')
 finish('HoopFire')
 begin()
 for x in [-.67,.4]:
     box(x,0,0,.34,.4,.1,'stone','stone')
     mesh.tube([(x,0,.1),(x,0,.9)],.05,8,paint('cane'))
-box(-.32,0,.9,1.36,.14,.6,'arrow')
-mesh.loft([[(.36,y,.7),(1,y,1.2),(.36,y,1.7)] for y in [-.07,.07]],paint('cap'))
+box(-.32,0,.9,1.36,.14,.6,'wood')
+mesh.loft([[(.36,y,.7),(1,y,1.2),(.36,y,1.7)] for y in [-.07,.07]],paint('ochre'))
 finish('RampSign')
 
 def fold(t):
@@ -176,15 +220,15 @@ for name,w,d,h in [('KickRamp',3,5,1.2),('LongRamp',4,12,2.5),('LandingRamp',4,1
         if n.z>0:
             def road(p):
                 if h==3:
-                    return uv('road1',p.x/w+.5,fold(atan2(p.y+1.5,3-p.z)*4/pi))
-                return uv('road1',fold((p.y/d+.5)*(2 if d>5 else 1)),p.x/w+.5)
+                    return uv('road0',p.x/w+.5,fold(atan2(p.y+1.5,3-p.z)*4/pi))
+                return uv('road0',p.x/w+.5,fold((p.y/d+.5)*(4 if d>5 else 2)))
             return [road(p) for p in ps]
         if abs(n.x)>.99:
             start=min(p.y for p in ps)
             length=max(p.y for p in ps)-start
             reverse=round((start+d/2)/length)%2
-            return [uv('high2',abs(reverse-(p.y-start)/length),1-p.z/h) for p in ps]
-        return paint('high','stone',(0,0,0,w,d,h))(ps,n)
+            return [uv('wall0',abs(reverse-(p.y-start)/length),1-p.z/h) for p in ps]
+        return paint('wall','stone',(0,0,0,w,d,h))(ps,n)
     profile = []
     for j in range(33):
         t = j/32
@@ -211,9 +255,9 @@ for name,w,d,h in [('KickRamp',3,5,1.2),('LongRamp',4,12,2.5),('LandingRamp',4,1
     finish(name)
 begin()
 def bank(ps,n):
-    if n.z>.5:
+    if n.z>0:
         return [uv('road0',((p.x+6.5)**2+(p.y+6.5)**2)**.5/6-7/6,fold(atan2(p.y+6.5,p.x+6.5)*20/pi)) for p in ps]
-    return paint('gap','stone')(ps,n)
+    return paint('wall','stone')(ps,n)
 rings = []
 for j in range(41):
     a = j*pi/80
