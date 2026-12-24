@@ -59,4 +59,16 @@ def block(root, looks, sets, sizes, share, reach):
     # All random trials, even those rejected by the surface test.
     cost = 48*sum(looks[k][0] for k in ('Grass','Grass','Fern','Grass','Rocks'))
     yield 'ground cover',0,-27,small+cell/2+136,cost,32,False
-    yield 'steps and ramp',0,0,10000,8*12,8,False
+    yield 'camera wall and launch ramp',0,0,10000,24,2,False
+    # Park batches include ground arrows. Charge every batch at once, irrespective of culling.
+    from budget import visuals
+    park = (root/'world/stunt_park.gd').read_text()
+    def rows(key):
+        return json.loads(park.split('const '+key+' := ')[1].split('\n]')[0]+']')
+    parts = dict(visuals(root/'assets/stunt_park/StuntPark.glb'))
+    items = rows('ITEMS')
+    total = sum(parts[row[0]][0] for row in items) + 3*len(rows('ARROWS'))
+    count = len({row[4] for row in items})
+    print('Stunt park',total,'triangles in',count,'groups')
+    assert total < 7000 and count <= 6
+    yield 'stunt park',0,0,10000,total,count,False

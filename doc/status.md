@@ -1,14 +1,18 @@
 # Status
 
-Updated 2026-12-23. Progress on the 47 pictures is in the [asset checklist](assets.md).
+Updated 2026-12-24. Progress on the 47 pictures is in the [asset checklist](assets.md).
 
 ## Working now
 
+- [Shop counters](../world/shops.gd) borrow keepers and customers from the street crowd. The nearest counter has a two-person line. Food and drinks restore health, Dress opens the hero picker, Repair cools the vehicle and improves grip for 20 seconds, Fuel boosts speed for 10 seconds and Heal restores full health. Only the dhaba, petrol pump and medical store stay open at night. New models need keeper and customer markers. The five existing shop types use local offsets.
+
+- [Missions](missions.md) has the list of 51 role jobs, four island jobs and two replayable park events. Each role uses its animal move. Start at a marigold column or from Phone → Missions. Points and completed jobs are saved.
+
 - Tiger and Tigress on HeroRig, one mesh and one material each, 77 bones, 32 shared clips. See [hero](hero.md).
 - Bear, SheBear, Stag and Doe are built, animated and added to the hero picker. All six heroes can be picked, stand at the start point and ride the rickshaw in the app.
-- The game opens in one Old City block (`world/old_city.gd`) with houses, shops, trees and street things, a launch ramp and a small wall. Weather, three quality levels and saving work there.
+- The game opens in one Old City block (`world/old_city.gd`) with houses, shops, trees and street things, the original road launch and a [parkour and stunt park](stunt_park.md). Park sprint saves times by animal. The stunt loop awards points for the ring and long jump. Wheel landings and bike tricks earn points across the island. Riding and running both courses on a phone remain untested. Weather, three quality levels and saving work there.
 - Motorcycle, rickshaw, car and jeep from the pictures, with rocket and monster tyres. Three pedals: brake, backward, forward.
-- The original ten townspeople stay in the Old City block. On the island, 12, 16 or 20 more load with the game. The crowd crosses the Old City gates, visits stalls, waits at stops and sits on benches. Walkers watch fights, step aside for runners and hurry home in rain. Half as many come out at night. Low allows eight awake people and fewer than 25,000 triangles, including practice and patrol.
+- The original ten townspeople stay in the Old City block. On the island, 12, 16 or 20 more load with the game. Farm and dock workers, airport passengers, beach walkers and temple visitors change activities at night. Walkers join marked crossings while traffic has red. The crowd crosses the Old City gates, visits stalls, waits at stops and sits on benches. Walkers watch fights, step aside for runners and hurry home in rain. Half as many come out at night. Low allows eight awake people and fewer than 25,000 triangles, including practice and patrol.
 - A police car patrols the cross road and the main road (`scripts/patrol.gd`). It stops for people and vehicles. Take it, or call it from the phone, and the officer steps out and comes after you on foot. He does not go back on patrol until the game restarts.
 - Hands, feet and wheels really touch: fists close round the bar and follow it, feet stand on the pegs, wheels follow the ground, and everything has a soft ground shadow at every quality level. See Contact in [workflow](workflow.md).
 - A slim status strip shows health, place, speed and the health of a rival.

@@ -45,7 +45,7 @@ def expect(name, wait=4, **want):
         time.sleep(.2)
 
 def box(name):
-    for _ in range(6):   # a new screen may still be opening
+    for _ in range(16):   # a new screen may still be opening
         out = run(DEVICE, "get", "attrs", f'label="{name}"', "--json").stdout
         found = re.search(r'"rect":\s*(\{[^}]*\})', out)
         if found:
@@ -88,7 +88,12 @@ def shot(name):
 
 def launch(name, **want):
     run(DEVICE, "close", "com.multicodegenius.junglecity")
-    run(*ADB, "logcat", "-c")   # the app is closed, so nothing old can be read as new
+    run(*ADB, "shell", "am", "force-stop", "com.multicodegenius.junglecity")   # close alone may leave it talking
+    for _ in range(20):
+        if not run(*ADB, "shell", "pidof", "com.multicodegenius.junglecity").stdout.strip():
+            break
+        time.sleep(.5)
+    time.sleep(.5); run(*ADB, "logcat", "-c")   # the app is gone, so nothing old can be read as new
     start = time.time()
     run(DEVICE, "open", "com.multicodegenius.junglecity", "--relaunch", "--no-snapshot",
         "--launch-args", "--ez", "--launch-args", "jc_probe", "--launch-args", "true")
@@ -139,11 +144,11 @@ def fight():
         check(name, set(want) <= found, str(sorted(found)))
     practice()
     seen = during("tap", *fists, *free, "--count", "8", "--hold-ms", "60", "--pause-ms", "300")
-    saw("combo of three punches", clips(seen), "punch", "punch_2", "hook"); check("a kick or an uppercut ends it", bool(clips(seen) & {"kick", "uppercut"}), str(clips(seen)))
+    saw("combo of three punches", clips(seen), "punch", "punch_2", "hook"); check("an animal finisher ends it", bool(clips(seen) & {"headbutt", "claw_left", "claw_right", "back_kick", "tail_sweep", "wing_slap", "spin_kick"}), str(clips(seen)))
     saw("bear is hit from the front and falls", clips(seen, 0), "hit_front", "fall_back")
     check("the bear's health is shown", any(q["rival"] and q["rival"][0] == "Bear" for q in seen), str(seen[-1]))
     seen = watch(lambda: shot("fight"), 4); saw("bear gets up", clips(seen, 0), "get_up")
-    seen = watch(lambda: None, 7); saw("bear strikes back", clips(seen, 0), "punch"); check("his blow counts", bool(clips(seen) & {"hit_front", "fall_back"}), str(clips(seen))); shot("hit_back")
+    seen = watch(lambda: None, 7); check("bear strikes back", bool(clips(seen, 0) & {"punch", "punch_2", "hook", "claw_left", "claw_right"}), str(clips(seen, 0))); check("his blow counts", bool(clips(seen) & {"hit_front", "fall_back"}), str(clips(seen))); shot("hit_back")
     practice(); guard = spot("Guard")
     seen = during("tap", *guard, *free, "--hold-ms", "1200"); saw("guard while held", clips(seen), "block"); expect("guard ends", clip="idle")
     seen = watch(lambda: tap("Guard"), .3); saw("tap on guard dodges", clips(seen), "dodge")
@@ -199,7 +204,7 @@ def heroes():
         tap("Enter"); expect(f"{name} rides", driving=True); shot(f"ride_{name}"); touching(name, during("tap", *spot("Left"), *free, "--hold-ms", "1200")); tap("Exit"); expect(f"{name} gets off", driving=False)
 
 def powers():
-    for name, title, *clip in (("Bear", "Slam", "heavy"), ("Tigress", "Pounce", "leap_air"), ("Doe", "Leap", "jump_run"), ("Stag", "Charge", "sprint")):   # every animal has its own special move
+    for name, title, *clip in (("Bear", "Slam", "slam"), ("Tigress", "Pounce", "pounce"), ("Doe", "Leap", "leap_high"), ("Stag", "Charge", "charge")):   # every animal has its own special move
         tap("Phone"); tap("Hero"); tap(name); tap(f"Play as {name}"); tap("Phone"); tap("Practice"); tap("Close"); expect("practice", screen="play", foe=True)
         before = state()["at"]; seen = watch(lambda: tap(title), 2.5); check(f"{name} can {title}", clip[0] in clips(seen), str(sorted(clips(seen)))); shot(title)
         if title in ("Slam", "Pounce", "Charge"):
@@ -273,7 +278,7 @@ def rate():
 def closing():
     """After a crash the next start says so, and Report opens the share sheet with the reason."""
     run(*ADB, "shell", "am", "crash", "com.multicodegenius.junglecity"); time.sleep(1)
-    launch("opens after a crash"); check("says that it closed", "closed last time" in log("JungleCity")); shot("closed")
+    launch("opens after a crash"); time.sleep(1); check("says that it closed", "closed last time" in log("JungleCity")); shot("closed")
     note = run(*ADB, "shell", "dumpsys", "activity", "exit-info", "com.multicodegenius.junglecity").stdout
     check("notes what the game was doing", "state=empty" not in note.split("ApplicationExitInfo #1")[0], note[:600])
     tap("Phone"); tap("Report"); time.sleep(1.5); shot("report"); run(DEVICE, "back"); time.sleep(.5); expect("back from the share sheet", screen="phone"); tap("Close")
@@ -306,11 +311,17 @@ def soak():
     check("memory stays level", used[-1]["TOTAL PSS"] < used[4]["TOTAL PSS"] * 1.1, str(used))
 
 parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, police=police, soak=soak)
+for _ in range(60):   # right after a start the device tool may still see an old screen
+    if '"Change view"' in run(DEVICE, "snapshot").stdout:
+        break
+    time.sleep(1)
+else:
+    sys.exit("STOP: the play buttons never showed, nothing was tested")
 for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
     print("--", part)
     parts[part]()
 bad = [l for l in log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E", "libc:F").splitlines()
-       if re.search(r"ERROR|FATAL|Exception|Fatal signal", l)]
+       if re.search(r"ERROR|FATAL|Exception|Fatal signal", l) and "shell-induced" not in l]
 check("no errors in log", not bad, "\n".join(bad[:5]))
 print("ALL PASS" if not failed else f"{len(failed)} FAILED: {failed}")
 sys.exit(bool(failed))

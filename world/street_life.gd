@@ -24,27 +24,46 @@ const STREETS := [
 ]
 
 var stops := {}
+var districts := preload("res://world/district_life.gd").new()
 
 
-func build(island: Node3D, ground: Node3D) -> void:
+func build(island: Node3D, ground: Node3D, shops: RefCounted) -> void:
+	districts.build(island.data.roads)
 	var plants: PackedFloat32Array = island._plants
 	for i in int(island.data.things):
 		var kind: String = island.data.sorts[int(plants[i * 6])]
-		if HABITS.has(kind):
+		if HABITS.has(kind) or shops.DATA.has(kind) or districts.kinds.has(kind):
 			var at := Vector3(plants[i * 6 + 1], plants[i * 6 + 2], plants[i * 6 + 3])
-			_stop(kind, Transform3D(island._plant_basis(i, kind, at), at))
+			var spot := Transform3D(island._plant_basis(i, kind, at), at)
+			if districts.kinds.has(kind):
+				districts.add(kind, spot)
+			elif shops.DATA.has(kind):
+				shops.add(kind, spot)
+			else:
+				_stop(kind, spot)
 	for group: Array in ground._cells.values():
 		for item: Array in group:
-			if HABITS.has(item[0]):
+			if shops.DATA.has(item[0]):
+				shops.add(item[0], item[1])
+			elif HABITS.has(item[0]):
 				_stop(item[0], item[1])
 	for house: Array in ground.houses:
-		if house[0] in ["chai_tapri", "shop_house", "sweet_shop"]:
+		if shops.DATA.has(house[0]):
+			shops.add(house[0], house[1])
+		elif house[0] == "shop_house":
 			_stop("Shop", house[1])
 	for i in int(island.data.houses):
 		var k := i * 5
 		var built: PackedFloat32Array = island._built
-		if island.data.kinds[int(built[k])] in ["shop_house", "sweet_shop", "city_shops"]:
-			_stop("Shop", Transform3D(Basis(Vector3.UP, built[k + 4]), Vector3(built[k + 1], built[k + 2], built[k + 3])))
+		var kind: String = island.data.kinds[int(built[k])]
+		if kind == "shop_house" or shops.DATA.has(kind) or districts.kinds.has(kind):
+			var spot := Transform3D(Basis(Vector3.UP, built[k + 4]), Vector3(built[k + 1], built[k + 2], built[k + 3]))
+			if districts.kinds.has(kind):
+				districts.add(kind, spot)
+			elif kind == "shop_house":
+				_stop("Shop", spot)
+			else:
+				shops.add(kind, spot)
 
 
 func _stop(kind: String, spot: Transform3D) -> void:

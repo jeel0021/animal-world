@@ -9,16 +9,16 @@ STALLS = {
     'City': 'BusStop NewsStand Billboard FoodTruck Planter',
     'Port': 'PalletStack MeshFence FishCrates Drum Container',
     'Industry': 'TransformerBox Drum FuelPump GasCage MeshFence',
-    'Airport': 'BusStop WaitSeats LuggageTrolley RoadSign',
+    'Airport': 'BusStop WaitSeats LuggageTrolley QueuePost',
     'Beach': 'CoconutStall StrawUmbrella DeckChair FishCrates',
     'Farms': 'Haystack StickFence StoneWell BullockCart',
     'Jungle': 'MossyLog Fern Bracken Banana',
     'Hills': 'StoneWall Milestone ViewBench RuinedPillar',
-    'Coast': 'RoadSign Milestone CrashBarrier CoconutStall',
+    'Coast': 'FishRack Milestone CrashBarrier CoconutStall',
 }
 DETAIL = {
     'Old City': 'PostBox PaanStall VegMat Bicycle CycleRickshaw Scooter BarberCorner ShoeRepair NoticeWall BrickPile',
-    'City': 'FootRail Bollard TreeGuard TwinBins CashBooth CableBox Hydrant',
+    'City': 'FootRail Bollard TreeGuard TwinBins HelpBooth CableBox Hydrant',
     'Industry': 'SandHeap PipeStack CementMixer CableBox Hydrant',
     'Port': 'PipeStack Bicycle BrickPile SandHeap',
     'Farms': 'BambooStack FirewoodPile Scarecrow CattleTrough DungCakes MudWall',
@@ -30,7 +30,7 @@ DETAIL = {
 # Small companions share the same patch of pavement as the main activity.
 GROUPS = {
     'Old City': ['PaanStall Bench Bicycle','BarberCorner Stool PostBox','VegMat Bucket Scooter','MudWall ShoeRepair','FruitStand BushPot'],
-    'City': ['BusStop Bench TwinBins','CashBooth Bicycle','NewsStand Planter','FootRail Scooter','TreeGuard Hydrant CableBox'],
+    'City': ['BusStop Bench TwinBins','HelpBooth Bicycle','NewsStand Planter','FootRail Scooter','TreeGuard Hydrant CableBox'],
     'Port': ['FishCrates LobsterBasket','MeshFence PipeStack','Bicycle WoodCrate','NoticeWall Bench','BrickPile SandHeap'],
     'Industry': ['BrickPile SandHeap CementMixer','MeshFence PipeStack','GasCage CableBox','TransformerBox Hydrant','Bicycle WoodCrate'],
     'Airport': ['QueuePost LuggageTrolley','WaitSeats TwinBins','FootRail Bicycle','BusStop Bench','Planter RoadSign'],
@@ -38,12 +38,12 @@ GROUPS = {
     'Jungle': ['ForestSign TreeStump','StoneCairn MossyLog','TermiteMound Banana'],
     'Farms': ['StickFence WoodenPlough','Scarecrow Haystack','BambooStack FirewoodPile','MudWall CattleTrough'],
     'Beach': ['StrawUmbrella DeckChair','Surfboard Bicycle','FishCrates LobsterBasket','CoconutStall Stool'],
-    'Coast': ['RoadSign Milestone','FishRack LobsterBasket','Bicycle MudWall','Bench StoneCairn'],
+    'Coast': ['Bench Milestone','FishRack LobsterBasket','Bicycle MudWall','Bench StoneCairn'],
 }
 TOWNS = ('City','Old City','Port','Industry','Airport')
 RANGES = dict(HighwayLamp=90,StreetLamp=90,PowerPole=90,TrafficLight=90,Billboard=150,
               Grass=35,Fern=35,Bracken=40,DryLeaves=30,WaterPot=40,WoodCrate=45)
-RADII = dict(CashBooth=1.6,CycleRickshaw=1.5,VegMat=1.5,PaanStall=1.3,CementMixer=1.4,
+RADII = dict(HelpBooth=1.6,CycleRickshaw=1.5,VegMat=1.5,PaanStall=1.3,CementMixer=1.4,
              Hydrant=.4,Bollard=.24,PostBox=.45,TreeStump=.55,StoneCairn=.5,Billboard=3.6,BusStop=2.25,Container=3.4,FoodTruck=3,Forklift=1.9,
              RoadSign=2.5,MeshFence=1.6,CrashBarrier=1.6,MossyLog=1.6,BullockCart=1.9,
              HighwayLamp=.35,StreetLamp=.4,Grass=.32,Fern=.42,Milestone=.35,
@@ -115,12 +115,7 @@ def dress(roads, rounds, arrivals, houses, kinds, sizes, front, things, sorts,
         if name in ('FoodTruck','BusStop','Container','Forklift','Billboard','HandCart','NewsStand'):
             if max(abs(height(x+a*r,z+b*r)-y) for a,b in ((1,0),(-1,0),(0,1),(0,-1)))>.28: return False
         if name not in sorts: sorts.append(name)
-        # Model origins are centred on the arm. Keep the actual post at
-        # the tested ground point and aim the projecting arm over the walk.
-        offset = 1.165 if name=='HighwayLamp' else .79 if name=='StreetLamp' else 0
-        px,pz = x+math.sin(yaw)*offset,z+math.cos(yaw)*offset
-        if name=='HighwayLamp': yaw -= math.pi/2
-        things.append((sorts.index(name),px,y,pz,yaw,1.))
+        things.append((sorts.index(name),x,y,z,yaw,1.))
         index(occupied,x,z,r+4,(x,z,r))
         if name not in repeatable: repeated[name].append((x,z))
         stats[region]+=1
@@ -157,10 +152,7 @@ def dress(roads, rounds, arrivals, houses, kinds, sizes, front, things, sorts,
                         r = RADII.get(item,1.2)
                         for offset in (3.05+r,6.5+r,9+r):
                             if put(item,offset,along): break
-                if phase in (0,8):
-                    if junction and town: put('TrafficLight',4)
-                    elif town or name=='ring': put('StreetLamp' if region=='Old City' else 'HighwayLamp',4.1)
-                    elif region=='Hills': put('Milestone',3.8)
+                if phase in (0,8) and region=='Hills': put('Milestone',3.8)
                 if phase in (1,9) and region in DETAIL and not junction:
                     choices = DETAIL[region].split()
                     item = choices[(i//8 + side + len(name))%len(choices)]

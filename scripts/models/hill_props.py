@@ -34,7 +34,7 @@ def bench(d):
 
 
 def telescope(d):
-    # Coin mechanism and revolving column share the same bearing centre.
+    # Control housing and revolving column share the same bearing centre.
     bronze = d.strip('R',.018,.024,.045,.141)
     d.box(5,94,93,182,0,20,bevel=4)
     for x in (17,82):

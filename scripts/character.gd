@@ -6,6 +6,7 @@ const Abilities := preload("res://scripts/abilities.gd")
 const Heroes := preload("res://scripts/heroes.gd")
 const Reactions := preload("res://scripts/reactions.gd")
 const UpperBody := preload("res://scripts/upper_body.gd")
+const ArmClearance := preload("res://scripts/arm_clearance.gd")
 const Contact := preload("res://scripts/contact.gd")
 const WALK_SPEED := 1.6
 const RUN_SPEED := 4.2
@@ -31,6 +32,7 @@ var rest_clip := "idle"  ## what the body does while it stands
 var fleeing := false
 var might := 1.0  ## share of its strength it uses
 var gifts := Abilities.COMMON  ## what this animal is good at
+var gait := ""  ## a clip for running or flying that takes the place of the common one
 var sink := INF  ## fastest fall, less than the common one with wings open
 var agility := 1.0  ## how fast this body picks up speed, stops and turns
 var watching := Vector3.ZERO  ## flat way to face while moving another way, or zero
@@ -62,18 +64,30 @@ func _ready() -> void:
 	set_character(current_char)
 
 
+func _street_model() -> bool:
+	return false
+
+
 func set_character(hero: String) -> void:
 	current_char = hero if Heroes.size_of(hero) != "" else "Tiger"
 	if char_instance != null:
 		visual_root.remove_child(char_instance)
 		char_instance.queue_free()
-	char_instance = Heroes.create(current_char)
+	char_instance = Heroes.create(current_char, _street_model())
 	visual_root.add_child(char_instance)
 	anim_player = char_instance.get_node("Motion")
 	upper = UpperBody.new()
 	contact = Contact.new()
 	var skeleton := char_instance.find_children("*", "Skeleton3D", true, false)[0]
 	skeleton.add_child(upper)
+	var gaze := preload("res://scripts/look_at.gd").new()
+	gaze.body = self
+	skeleton.add_child(gaze)
+	if ArmClearance.TURNS.has(current_char):
+		var clearance := ArmClearance.new()
+		clearance.who = current_char
+		clearance.motion = anim_player
+		skeleton.add_child(clearance)
 	skeleton.add_child(contact)
 	if in_vehicle != null:
 		contact.hold(in_vehicle.model, in_vehicle.turner_rest)
@@ -145,6 +159,13 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 		if watching == Vector3.ZERO:
 			lean = clampf(-turn / delta * _walk.length() * 0.012, -0.16, 0.16)  # into the curve
 	visual_root.rotation.z = lerpf(visual_root.rotation.z, lean, minf(1.0, delta * 8.0))
+	# Sample intent before acceleration, then dress the result after move_and_slide.
+	var transition := ""
+	if speed > 2.6 and is_on_floor() and not fleeing and watching == Vector3.ZERO and gait == "":
+		if _walk.length() < 0.3 and _current_anim == rest_clip:
+			transition = "run_start"
+		elif _walk.length() > 2.6 and _walk.normalized().dot(dir) < -0.8:
+			transition = "turn_180"
 	_walk = _walk.move_toward(dir * speed, delta * agility * (PICK_UP if speed > _walk.length() else SLOW_DOWN))
 	var push := reactions.shove()
 	velocity.x = _walk.x + push.x
@@ -160,7 +181,7 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 	if is_on_floor():
 		set_meta("ground", Plane(get_floor_normal(), global_position))
 	if reactions.rank == Reactions.Rank.FREE:
-		_play_movement()
+		_play_movement(transition, speed)
 
 
 func _land(falling: float, speed: float) -> void:
@@ -180,11 +201,19 @@ func landed_from_climb(speed: Vector3) -> void:
 	set_meta("ground", Plane(Vector3.UP, global_position))
 
 
-func _play_movement() -> void:
+func _play_movement(transition: String, requested: float) -> void:
 	var speed := _walk.length()
-	if not is_on_floor():
+	if gait != "":
+		_play_anim(gait)
+	elif not is_on_floor():
 		if velocity.y < -0.5:
 			_play_anim("leap_air" if _walk.length() > 3.0 else "jump_air")
+	elif requested > 2.6 and watching == Vector3.ZERO and not fleeing and (transition != "" or
+			(_current_anim in ["run_start", "turn_180"] and anim_player.is_playing())):
+		if transition != "":
+			_play_anim(transition, 0.05)
+		anim_player.speed_scale = 1.6
+		return
 	elif watching != Vector3.ZERO and speed > 0.3 and speed < 2.6:
 		_play_anim(_guarded_step())
 	elif speed > 5.6:
@@ -196,7 +225,7 @@ func _play_movement() -> void:
 	else:
 		_play_anim(rest_clip, 0.16)
 	var stride := Heroes.stride(current_char, _current_anim)
-	anim_player.speed_scale = speed / stride if stride > 0.0 else 1.0
+	anim_player.speed_scale = minf(speed / stride, 2.2) if stride > 0.0 else 1.0
 
 
 ## The step that fits moving one way while looking another.

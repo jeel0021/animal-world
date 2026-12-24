@@ -66,8 +66,8 @@ def visuals(path):
 
 
 def inventory(data, uses, audit):
-    models = re.search(r'const MODELS := (\[.*?\])', (ROOT/'world/island.gd').read_text(), re.S)
-    made = {'chai_tapri'} | set(re.findall(r'"(\w+)"', models[1]))
+    models = re.search(r'const MODELS := .*?(\[.*?\])', (ROOT/'world/island.gd').read_text(), re.S)
+    made = set(data["kinds"]) | {'chai_tapri'} | set(re.findall(r'"(\w+)"', models[1]))
     looks, far, rows = {}, {}, []
     for path in sorted(ASSETS.rglob('*.glb')):
         folder = path.parent.name
@@ -102,6 +102,10 @@ def inventory(data, uses, audit):
             if surfaces > 1:
                 flags.append('multiple')
             print(*row, ','.join(flags) or '-')
+    from markets import COST
+    for name,cost in COST.items():
+        w,d,_ = data['sizes'][name]
+        looks.setdefault(name,(cost,1,np.array([-w/2,-d]),np.array([w/2,0])))
     return looks, far
 
 
@@ -127,7 +131,7 @@ def scan(data, plants, houses, looks, far):
                 distant.add(('wild' if name in ('JungleTree','Coconut','Mangrove','Pine') else 'nature',
                              a//500, b//500))
             if rows is houses and name not in NO_FAR:
-                skyline['houses'] += far.get(name, (12,))[0]
+                skyline['houses'] += 14 if name == 'stadium' else far.get(name, (12,))[0]
                 distant.add(('houses', a//500, b//500))
             if name == 'fort_wall':
                 w, d, _ = data['sizes'][name]

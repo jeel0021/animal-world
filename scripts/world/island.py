@@ -6,6 +6,9 @@ import json, math, subprocess, zlib
 import numpy as np
 from pathlib import Path
 from lanes import lanes
+import markets
+from wayfinding import fixtures
+from airfield import furnish
 from details import decorate, walks, PLANTS
 from roadside import dress, markings, RANGES, district, TOWNS
 from layout import METRES_PER_PIXEL, world, pixels
@@ -378,7 +381,7 @@ for width, points in SEA_RIVERS:
 for (w, p), profile in zip(STREAMS, (cascade, brook, outflow), strict=True):
     q, y = carve(p, w*2, 1.4, profile=profile)
     if profile is not cascade:
-        rivers.append(dict(wide=w*2+5, p=q, y=y-.45))
+        rivers.append(dict(wide=w*2+5, p=q, y=y-.45, spill=profile is outflow))
         continue
     # Share endpoints of adjacent water strips. The pool widens only
     # below its drop, so there are no overlapping water surfaces.
@@ -442,7 +445,7 @@ kinds, houses, taken = [], [], np.zeros((NZ*2, NX*2), bool)
 FRONT = {'red_temple': 12.765, 'round_dome': 11}
 SIZE = dict(dome_hall=(26, 27, 20), red_temple=(26, 20.44, 32), round_dome=(22, 22, 16),
     shop_house=(5.4, 5.3, 8.2), haveli=(9.4, 7, 12), apartment=(9, 8, 14), sweet_shop=(7.2, 5.4, 4.2), garage=(8.8, 7, 5.6), village_house=(9.3, 5.7, 5.2), village_hut=(6.5, 4.2, 4.6), farm_barn=(11, 4.9, 6.4), lake_house=(9.4, 6.6, 7.4), beach_house=(10.1, 5.8, 8.6), beach_cafe=(9, 4.4, 5.5), hill_lodge=(10, 5.4, 8.2), watch_hut=(6.1, 3, 8.5), hideout=(9, 5, 6),
-    tower_glass=(36, 22.5, 66), tower_round=(31.3, 19, 54), tower_flats=(23.5, 11.8, 39), office=(22.3, 9.3, 17), mall=(23, 9.3, 13), city_shops=(13, 5.6, 11), stadium=(20, 15.5, 17), factory=(24.2, 19, 11), blue_shed=(20, 9.3, 7.5), storage_tank=(9.3, 9.2, 10.8), chimney=(10, 10, 44), warehouse=(19.6, 8.9, 9), port_crane=(11.1, 13.7, 30), cargo_ship=(17.4, 80, 32.7), containers=(6, 5, 5),
+    tower_glass=(36, 22.5, 66), tower_round=(31.3, 19, 54), tower_flats=(23.5, 11.8, 39), office=(22.3, 9.3, 17), mall=markets.MALL, city_shops=(13, 5.6, 11), stadium=(20, 15.5, 17), factory=(24.2, 19, 11), blue_shed=(20, 9.3, 7.5), storage_tank=(9.3, 9.2, 10.8), chimney=(10, 10, 44), warehouse=(19.6, 8.9, 9), port_crane=(11.1, 13.7, 30), cargo_ship=(17.4, 80, 32.7), containers=(6, 5, 5),
     terminal=(26.7, 12.7, 14.5), hangar=(25.5, 21.7, 13), control_tower=(11.3, 10.9, 30), airliner=(23, 36, 11.6), small_plane=(9.1, 8, 3.7), fort_gate=(23.3, 13, 24), fort_tower=(10, 10, 17), fort_wall=(12, 2.6, 7), city_gate=(21, 12, 24), mahal=(18, 12, 24), step_tower=(11.3, 10.8, 27), dam=(24, 10.5, 22), lighthouse=(8, 8.5, 25), tile_house_a=(6, 6, 8), tile_house_b=(9, 8, 9), tile_house_low=(8, 6, 5), keeper_house=(9, 5.1, 5), plant_tower=(7.1, 7.4, 32),
     tower_spire=(28.1, 25.7, 95), tower_slant=(22, 17.1, 68), tower_fins=(20, 20, 55), tower_slab=(29.6, 17.6, 48), office_wing=(36.5, 15.5, 30), office_small=(12.7, 12.4, 15), civic_hall=(43.5, 24.1, 11), jet_bridge=(3.2, 15.2, 6), air_service=(15.2, 8.8, 8), air_cargo=(44.5, 17.2, 11), fort_wall_broken=(12, 2.7, 7), fort_ruin=(18, 5.9, 9),
     cricket_ground=(174, 174, .8), sea_wall=(6, .5, 1.2), city_wall=(12, 4.2, 8), city_wall_tower=(9, 9, 11), temple_tower=(24, 24, 34), tile_house_c=(10, 8.5, 12), plant_block=(36.4, 13.4, 28), pipe_yard=(12.4, 6.5, 6), grey_hall=(26.1, 11.1, 10), tug_boat=(4.9, 14, 10), fish_pier=(4.6, 16, 8))   # metres wide, deep and high, as built by scripts/models
@@ -805,7 +808,15 @@ def blend_plots():
         average = sum(np.roll(h,n,axis) for n in (-1,1) for axis in (0,1))/4
         h[:] += edge*(average-h)
 
+f = lambda a, n=2: [round(float(v), n) for v in np.ravel(a)]
+def on_road(x, y): x, z = W(x, y); p = np.concatenate([p for p, _ in laid]); return p[np.hypot(p[:, 0]-x, p[:, 1]-z).argmin()]
+PLACES = [[n, *f(W(*c)), r*METRES_PER_PIXEL, *f(on_road(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (516, 116)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (800, 480)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
+    ('Suryanagar', (735, 660), 120, (720, 675)), ('Stadium', (748, 742), 50, (735, 812)), ('Beach island', (957, 640), 80, (957, 640)), ('Beach island', (957, 780), 80, (957, 740)), ('Industrial area', (770, 940), 100, (739, 960)), ('Airport', (485, 985), 130, (480, 915)), ('Runway', (488, 1039), 30, (330, 1039)), ('Wetlands', (210, 930), 130, (90, 895)), ('Fishing village', (822, 330), 45, (856, 330)), ('Southern islands', (460, 1265), 70, (447, 1275)), ('Southern islands', (600, 1335), 90, (562, 1325)), ('Lighthouse', (850, 1395), 70, (815, 1398)))]
+FRONT.update(markets.FRONTS)
+markets.place(roads,junctions,houses,kinds,SIZE,(gx,gz),h,np.where(lake,LAKE,SEA),PLACES)
 blend_plots()
+# Keep the service stands level between the individual aircraft pads.
+h[apron & (near>9) & (gx>-70) & (gx<109)] = 1.
 # Complete the ring around the pitch, leaving the south entrance open.
 pitch_x, pitch_z = W(748,742)
 houses[stadium_start:stadium_end] = [
@@ -946,10 +957,6 @@ for index in sites[np.argsort(score.flat[sites])]:
         things.append(obj)
         added += 1
 print('Road and slope planting', moved, 'moved,', added, 'added')
-f = lambda a, n=2: [round(float(v), n) for v in np.ravel(a)]
-def on_road(x, y): x, z = W(x, y); p = np.concatenate([p for p, _ in laid]); return p[np.hypot(p[:, 0]-x, p[:, 1]-z).argmin()]
-PLACES = [[n, *f(W(*c)), r*METRES_PER_PIXEL, *f(on_road(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (516, 116)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (800, 480)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
-    ('Suryanagar', (735, 660), 120, (720, 675)), ('Stadium', (748, 742), 50, (735, 812)), ('Beach island', (957, 640), 80, (957, 640)), ('Beach island', (957, 780), 80, (957, 740)), ('Industrial area', (770, 940), 100, (739, 960)), ('Airport', (485, 985), 130, (480, 915)), ('Runway', (488, 1039), 30, (330, 1039)), ('Wetlands', (210, 930), 130, (90, 895)), ('Fishing village', (822, 330), 45, (856, 330)), ('Southern islands', (460, 1265), 70, (447, 1275)), ('Southern islands', (600, 1335), 90, (562, 1325)), ('Lighthouse', (850, 1395), 70, (815, 1398)))]
 # Keep the taller jungle crowns along the roads and thin the interior.
 things = [item for i,item in enumerate(things) if not (i%5==0 and item[0]<8 and
           reserve[round((item[3]-Z0)/STEP),round((item[1]-X0)/STEP)])]
@@ -984,7 +991,84 @@ for node in junctions:
         else:
             road['edges'][i] &= ~32
 paths = walks(roads,things,sorts,slopes,RANGES)
-pitch = markings(roads,junctions,[p[-2:] for p in PLACES],things,sorts)
+road_pitch = markings(roads,junctions,[p[-2:] for p in PLACES],things,sorts)
+furnish(things,sorts,RANGES,roads,houses,kinds,SIZE,height)
+# Carry changes in soil and vegetation across the long views. Use the
+# original colour samples to break the hard outlines of district masks.
+open_ground = (any_road>3)&~block&~gardens&(h>SEA+.1)&~lake
+grassland = open_ground & np.isin(s,[S['grass'],S['moss'],S['jungle']])
+# Preserve the flagstone paths while breaking up bare hilltops.
+s[open_ground & (fort<83) & (s==S['rock']) & (ripple<.35)] = S['moss']
+s[grassland & (fort<78) & (r>g-8)] = S['stone']
+s[open_ground & (PZ<280) & (s==S['rock']) & (slope<.32) & (ripple<.42)] = S['moss']
+s[open_ground & (PZ>1090) & (s==S['rock']) & (slope<.36) & (d>28)] = S['grass']
+s[open_ground & (PZ>1090) & (s==S['sand']) & (d>14) & (stony>.08)] = S['moss']
+s[grassland & (PZ<265) & (slope>.39) & (stony>.14)] = S['rock']
+s[grassland & (falls<55) & (slope<.45)] = S['moss']
+s[grassland & (to_lake<60) & (slope<.4) & (r>g-15)] = S['gravel']
+s[grassland & (below_dam<32) & (dam_axis>0)] = S['stone']
+s[grassland & area['jungle'] & (stream<25)] = S['moss']
+s[grassland & area['jungle'] & (canopy>.63) & (stream>25)] = S['jungle']
+s[grassland & area['tea'] & (slope<.4)] = S['tea']
+s[open_ground & field & (bund>.54)] = S['soil']
+s[open_ground & field & (bund<.4) & (course%3<1) & (s==S['green'])] = S['tea']
+s[open_ground & old & (s==S['paving']) & (ripple<-.35)] = S['stone']
+s[open_ground & city & (pitch>110) & (s==S['concrete']) & (g>r+8)] = S['grass']
+s[open_ground & (pitch<85)] = S['green']
+s[open_ground & area['port'] & (s==S['concrete']) & (d<24)] = S['stone']
+s[open_ground & area['industry'] & (s==S['concrete']) & (ripple>.26)] = S['gravel']
+s[grassland & wet & (h<-.85)] = S['mud']
+s[grassland & wet & (h>=-.85)] = S['moss']
+s[grassland & (PZ>1130) & (d<24) & (stony>.18)] = S['rock']
+s[grassland & (PZ>1190) & (d<21) & (stony<.1)] = S['sand']
+s[open_ground & sandbar & (d<21+4*ripple)] = S['sand']
+s[open_ground & sandbar & (d>27) & (dark>.36)] = S['jungle']
+# Keep the grass strips between taxiways, including the narrow infield.
+s[area['airport'] & (PZ>1006) & (PZ<1026) & (any_road>3)] = S['grass']
+s[area['airport'] & (PZ>1053) & (any_road>3)] = S['grass']
+
+# Shape existing crowns rather than adding more objects to a busy cell.
+for index,(k,x,y,z,yaw,scale) in enumerate(things):
+    if k>=19 or (abs(x)<=150 and abs(z)<=150): continue
+    j,i = round((z-Z0)/STEP),round((x-X0)/STEP)
+    u,v = pixels(x,z)
+    if any_road[j,i]<7: continue
+    # Thicken the wooded skylines from existing low planting. Keep
+    # approaches open, leave cliffs bare and stay off the level pads.
+    if k>=8:
+        if k not in leaves or slope[j,i]>.5 or any_road[j,i]<13: continue
+        if taken[j-1:j+2,i-1:i+2].any() or not free[j,i]: continue
+        if v>1130 and d[j,i]>14:
+            k = N['Coconut']
+        elif v<260 and fort[j,i]>85 and falls[j,i]>19 and dark[j,i]>.28:
+            k = N['Pine'] if h[j,i]>58 else N['Neem']
+        elif wet[j,i] and index%3==0:
+            k = N['Mangrove']
+        elif to_lake[j,i]<80 and index%3==0:
+            k = N['Neem']
+        else: continue
+        scale = .9
+    if area['jungle'][j,i]:
+        scale *= 1.19 if canopy[j,i]>.66 else .97
+    elif sandbar[j,i]:
+        k = N['Coconut'] if v<690 else N['Palm']
+        scale *= 1.12 if d[j,i]>24 else .85
+    elif wet[j,i] and h[j,i]<.55:
+        k = N['Mangrove']
+        scale *= .89
+    elif v>1190:
+        k = N['Coconut'] if u<520 else N['Palm'] if u<750 else N['Neem']
+        scale *= .82 if u>750 else 1.09
+    elif to_lake[j,i]<65:
+        k = N['Coconut'] if u>790 else N['Neem']
+        scale *= .89
+    elif v<260:
+        scale *= .75 if fort[j,i]<92 or stony[j,i]>.32 else 1.12
+    elif area['farms'][j,i] or area['industry'][j,i] or area['port'][j,i]:
+        scale *= .84
+    things[index]=(k,x,y,z,yaw,scale)
+
+markets.clear(roads,things,houses,kinds)
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = np.where((np.abs(gx) < BLOCK) & (np.abs(gz) < BLOCK), h-3, h).astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
 # The land that hides things behind it (world/cover.gd): a point every 25 m, never above the ground the game shows, near (5 m) or far (50 m)
@@ -1004,10 +1088,9 @@ def centre_first(items):
         yield from group
 order = list(centre_first(order))
 houses = list(centre_first(houses))
-T = np.array(order, np.float32); H = np.array(houses, np.float32); (OUT/'things.bin').write_bytes(T.astype('<f4').tobytes()+H.astype('<f4').tobytes())
 def skirt(q):   # how deep the bank of a road must reach on both sides
     t = np.gradient(q['p'], axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; o = q['wide']/2+2.6; return [np.minimum(height(q['p'][:, 0]+n*t[:, 1]*o, q['p'][:, 1]-n*t[:, 0]*o)-.25, q['y']-.5) for n in (1, -1)]
-def pack(q): a, c = skirt(q); return dict(name=q['name'],steps=q.get('steps',[]),cuts=q['cuts'],marks=q['marks'], edges=q['edges'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c]),3), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
+def pack(q): a, c = skirt(q); return dict(name=q['name'],markets=q.get('markets',[]),steps=q.get('steps',[]),cuts=q['cuts'],marks=q['marks'], edges=q['edges'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c]),3), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
 lv = lambda x, y: min((np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).min(), float(v[np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).argmin()])) for p, v in laid)[1]
 # Face down the carriageway towards the district. At a dead end look
 # back along the route, except for the fort courtyard and lighthouse.
@@ -1019,7 +1102,39 @@ def arrival_yaw(place):
     direction = line[min(i+2,len(line)-1)]-line[max(i-2,0)]
     if i>=len(line)-3 or (i>2 and direction@[x-a,z-b]<0): direction = -direction
     return round(math.atan2(*(-direction)),6)
-data = dict(lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:pitch[t] for i,t in enumerate(order) if t in pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
+# Encode the columns needed by each water row. Keep both triangles of
+# every shoreline cell, sample the light shelf every 20 m and span the
+# rest with long triangles. Include the map boundary and the centre so
+# even the longest gap fits in a byte. A zero terminates each row.
+def water_rows():
+    import base64
+    wet = h<SEA
+    crossing = (wet[:-1,:-1]!=wet[:-1,1:]) | (wet[:-1,:-1]!=wet[1:,:-1]) | (wet[:-1,:-1]!=wet[1:,1:])
+    # The same shelf samples must occur on adjacent rows. Keep one
+    # deep sample past both ends so a long triangle never fades across
+    # the open sea all the way to the map boundary.
+    shelf = wet & (h>SEA-5.3)
+    band = np.lib.stride_tricks.sliding_window_view(np.pad(shelf,((1,1),(4,4))), (3,9)).any((2,3))
+    use = (band & (I%4==0)) | (wet & (h>SEA-.38))
+    for i in (0,1):
+        for j in (0,1):
+            use[j:j+NZ-1,i:i+NX-1] |= crossing
+    use[:,::225] = True
+    use[:,-1] = True
+    rows = bytearray()
+    for row in use:
+        offsets = np.diff(np.flatnonzero(row),prepend=-1)
+        assert offsets.max()<=255
+        rows.extend(offsets.astype('u1').tobytes())
+        rows.append(0)
+    return base64.b64encode(rows).decode()
+bounds = np.argwhere(blur(lake.astype(float),14)>.06)
+street_data = dict(roads=[pack(q) for q in roads],places=PLACES,junctions=junctions,
+                   kinds=kinds,sizes=SIZE,sorts=sorts)
+fixtures(street_data,order,height,houses)
+order = list(centre_first(order))
+T = np.array(order, np.float32); H = np.array(houses, np.float32); (OUT/'things.bin').write_bytes(T.astype('<f4').tobytes()+H.astype('<f4').tobytes())
+data = dict(wires=street_data['wires'],boards=street_data['boards'],water_rows=water_rows(),lake_bounds=[*bounds.min(0).tolist(),*bounds.max(0).tolist()],lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:road_pitch[t] for i,t in enumerate(order) if t in road_pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=street_data['roads'], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], spill=q.get('spill',False), line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps(dict(metresPerPixel=METRES_PER_PIXEL, places=[[p[0], *map(round, pixels(p[4], p[5]))] for p in PLACES])))   # for the map in the app, in picture pixels
 (OUT/'island.json').write_text(json.dumps(data, separators=(',', ':')))
 COLOR = np.array([(88, 128, 48), (214, 178, 114), (38, 91, 39), (84, 56, 34), (104, 98, 92), (96, 104, 60), (120, 106, 92), (118, 74, 46), (48, 48, 52), (158, 150, 136), (160, 92, 68), (112, 104, 92), (170, 146, 44), (66, 96, 60), (92, 138, 44), (40, 84, 72)], float)

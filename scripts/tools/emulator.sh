@@ -3,7 +3,7 @@
 # A plain budget phone in a normal window, like the author's own: Android 11, 720 x 1600, 60 Hz, 2 GB, 4 processor cores.
 # RAM=1536 in front makes it smaller. BIG=1 is a new large phone: Android 17, 1344 x 2992, 120 Hz, 4 GB. Without "-gpu host" it draws on the CPU, and the game needs minutes to load.
 cd "$(dirname "$0")/../.." || exit 1
-sh scripts/tools/disk_check.sh || exit 1
+sh scripts/tools/mac_check.sh || exit 1
 SDK="${ANDROID_HOME:-$HOME/Library/Android/sdk}"; ADB="$SDK/platform-tools/adb -s emulator-5554"
 export ADB
 case "$ADB" in *" "*" "*" "*) echo "SDK path must not contain spaces"; exit 1;; esac

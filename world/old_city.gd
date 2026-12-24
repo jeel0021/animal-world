@@ -3,6 +3,7 @@ extends Node3D
 ## Everything stands on a table of places. Things that never move are merged per 32 m cell, so a street costs few draws.
 ## North is -Z. A house stands at the middle of its front wall and looks along its yaw (0 is south, PI / 2 is east).
 
+const StuntPark := preload("res://world/stunt_park.gd")
 const Things := preload("res://scripts/things.gd")
 const Shadows := preload("res://scripts/ground_shadows.gd")
 
@@ -45,8 +46,9 @@ const SURFACES := {"Asphalt": 7.0, "Paving": 4.0, "Dirt": 6.0, "Grass": 5.0}  ##
 const SOLID := ["CoconutStall", "Planter", "NewsStand", "Barrier", "Bench", "FruitStand", "HandCart", "WaterPot", "OilDrum", "TyreStack", "FoldingTable", "Transformer", "Charpoy", "Bin", "Drum", "AirCooler", "HandPump", "TulsiPot", "LeafPot", "BushPot", "Rocks", "Sacks", "VegCrate"]
 const POLES := {"PowerPole": 0.35, "StreetLamp": 0.3, "Palm": 0.5, "Neem": 0.6, "Gulmohar": 0.6, "Banyan": 1.7}
 
-var lamps: Array[OmniLight3D] = []
+var lamps := PackedVector3Array()
 
+var _boxes := {}
 var _body := StaticBody3D.new()
 var _cells := {}
 var houses := []  ## kind, place and look of every building, for the skyline and for hiding what stands behind them
@@ -62,6 +64,7 @@ func _ready() -> void:
 	_patches.begin(Mesh.PRIMITIVE_TRIANGLES)
 	_ground()
 	_square()
+	StuntPark.new().build(self, _body, _patches)
 	_bazaar()
 	_main_road()
 	_green()
@@ -78,6 +81,8 @@ static func surface_at(x: float, z: float) -> String:
 	if x >= 34.0 and x < 46.0 or z >= -24.0 and z < -16.0:
 		return "Asphalt"
 	if absf(x) < 22.0 and z >= -16.0 and z < 30.0 or absf(x) < 6.0 and z < -24.0 and z >= -118.0:
+		return "Paving"
+	if x >= -70.0 and x < 22.0 and z >= 42.0 and z < 70.0 or x >= -70.0 and x < -34.0 and z >= 0.0 and z < 42.0:
 		return "Paving"
 	if x > 6.0 and x < 34.0 and z < -24.0 and z > -120.0 or x < -6.0 and x > -16.0 and z < -24.0 and z > -120.0 or absf(x) < 32.0 and z >= -30.0 and z < 40.0 or x >= 46.0 and x < 58.0:
 		return "Dirt"
@@ -140,10 +145,7 @@ func _strip(tool: SurfaceTool, x0: float, x1: float, z: float, size: float) -> v
 # ---------- places
 
 func _square() -> void:
-	# steps to climb, a wall for the camera and the launch ramp on the main road
-	for i in 5:
-		_block(Vector3(-10.0, 0.09 + i * 0.09, -4.0 - i * 0.4), Vector3(4.0, 0.18 + i * 0.18, 0.4), "Paving")
-	_block(Vector3(-10.0, 0.45, -8.0), Vector3(4.0, 0.9, 4.0), "Paving")
+	# Original camera wall and main-road launch.
 	_block(Vector3(12.0, 1.25, -8.0), Vector3(8.0, 2.5, 0.4), "Brick")
 	_block(Vector3(40.0, 1.0, 10.0), Vector3(6.0, 0.4, 12.0), "Tin", deg_to_rad(15.0))
 	_row(Vector3(-24.0, 0.0, 28.0), Vector3.FORWARD, EAST, ["haveli/Haveli", "sweet_shop/SweetShop", "shop_house/ShopHouse", "apartment/Apartment"])
@@ -151,10 +153,10 @@ func _square() -> void:
 	_row(Vector3(25.0, 0.0, 28.0), Vector3.FORWARD, WEST, ["garage/Garage", "shop_house/ShopHouse", "haveli/Haveli"])
 	_house("chai_tapri/ChaiTapri", Vector3(16.0, 0.0, -2.0), SOUTH)
 	for spot in [["Bench", 13.0, 1.2, 0.0], ["Bench", 18.6, 1.4, 0.4], ["PlasticChair", 12.0, -1.0, 1.4], ["Stool", 14.0, 0.0, 0.0], ["GlassTray", 13.0, 1.2, 0.0, 0.5],
-			["Bin", 19.4, -2.5, 0.0], ["WaterPot", 18.6, -2.8, 0.2], ["Banyan", -17.0, -9.0, 0.6], ["Charpoy", -14.0, -7.0, 0.9], ["PlasticChair", -13.0, -10.0, 2.2],
+			["Bin", 19.4, -2.5, 0.0], ["WaterPot", 18.6, -2.8, 0.2], ["Banyan", -19.0, -6.0, 0.6],
 			["StreetLamp", -7.0, 2.0, EAST], ["StreetLamp", 7.0, 2.0, WEST], ["StreetLamp", -7.0, 20.0, EAST], ["StreetLamp", 7.0, 20.0, WEST],
 			["LeafPot", -8.0, -14.5, 0.0], ["BushPot", 8.0, -14.5, 0.0], ["LeafPot", -20.0, 29.0, 0.0], ["BushPot", 20.6, 29.0, 0.0], ["MarigoldPot", 9.0, 29.3, 0.0], ["TulsiPot", -10.6, 29.4, 0.0],
-			["Manhole", 3.0, -10.0, 0.3], ["Puddle", -4.0, 13.0, 0.7], ["DryLeaves", -14.0, -4.0, 0.4], ["DryLeaves", -19.0, -12.0, 2.0], ["Slab", 9.0, 9.0, 0.2], ["Crack", 1.0, 24.0, 1.0],
+			["Puddle", -4.0, 13.0, 0.7], ["DryLeaves", -19.0, -12.0, 2.0], ["Slab", 9.0, 9.0, 0.2], ["Crack", 1.0, 24.0, 1.0],
 			["HandCart", 18.5, 12.0, -0.5], ["TyreStack", 23.4, 19.0, 0.0], ["TyreStack", 23.3, 20.0, 0.4], ["OilDrum", 23.6, 17.7, 0.0], ["ToolBox", 23.2, 25.4, WEST], ["Jack", 22.6, 21.6, 0.7], ["JerryCan", 23.4, 26.2, WEST]]:
 		_put(spot)
 
@@ -269,15 +271,12 @@ func _house(house: String, at: Vector3, yaw: float) -> void:
 	add_child(part)
 	houses.append([house.get_slice("/", 0), place, part])
 	for solid: CollisionShape3D in scene.find_children("*", "CollisionShape3D", true, false):
-		var shape := CollisionShape3D.new()
-		shape.shape = solid.shape
 		var spot := Transform3D.IDENTITY
 		var up: Node = solid
 		while up != scene:
 			spot = (up as Node3D).transform * spot
 			up = up.get_parent()
-		shape.transform = place * spot
-		_body.add_child(shape)
+		_solid(solid.shape, place * spot)
 	scene.free()
 
 
@@ -309,7 +308,7 @@ func _put(spot: Array) -> void:
 		var foot := place * (Vector3(0.0, 0.0, -0.79 if thing == "StreetLamp" else 0.0) if POLES.has(thing) else bounds.get_center())
 		Shadows.patch(_patches, Vector3(foot.x, 0.0, foot.z), wide * 1.4, spot[3], 0.55)
 	if thing == "StreetLamp":
-		_light(place * Vector3(0.0, 5.7, 0.75))
+		lamps.append(place * Vector3(0.0, 5.49, 0.72))
 
 
 func _pole(at: Vector3, yaw: float) -> void:
@@ -318,25 +317,18 @@ func _pole(at: Vector3, yaw: float) -> void:
 		_wires.append(at + Vector3(arm, 7.75, 0.0))
 
 
-func _light(at: Vector3) -> void:
-	var light := OmniLight3D.new()
-	light.position = at
-	light.light_color = Color(1.0, 0.80, 0.44)
-	light.light_energy = 1.6
-	light.omni_range = 16.0
-	light.visible = false
-	add_child(light)
-	lamps.append(light)
-
-
 func _wall(at: Vector3, size: Vector3, yaw := 0.0, pitch := 0.0) -> void:
-	var box := BoxShape3D.new()
-	box.size = size
-	var shape := CollisionShape3D.new()
-	shape.shape = box
-	shape.position = at
-	shape.rotation = Vector3(pitch, yaw, 0.0)
-	_body.add_child(shape)
+	if not _boxes.has(size):
+		var box := BoxShape3D.new()
+		box.size = size
+		_boxes[size] = box
+	_solid(_boxes[size], Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), at))
+
+
+func _solid(shape: Shape3D, pose: Transform3D) -> void:
+	var owner := _body.create_shape_owner(_body)
+	_body.shape_owner_set_transform(owner, pose)
+	_body.shape_owner_add_shape(owner, shape)
 
 
 func _block(at: Vector3, size: Vector3, surface: String, pitch := 0.0) -> void:
@@ -421,8 +413,3 @@ func _commit() -> void:
 	wires.material_override = black
 	wires.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(wires)
-
-
-## The nearest lamps come first, because a phone lights only a few at once.
-func near_first(at: Vector3) -> void:
-	lamps.sort_custom(func(a: OmniLight3D, b: OmniLight3D) -> bool: return a.position.distance_squared_to(at) < b.position.distance_squared_to(at))

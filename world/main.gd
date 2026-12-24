@@ -1,6 +1,8 @@
 extends Node3D
 ## Wires the save, audio, weather, camera, player, vehicles and app commands together on the current ground.
 
+signal witnessed_red_light(position: Vector3)
+
 const SaveMgrScript := preload("res://scripts/save_manager.gd")
 const AudioMgrScript := preload("res://scripts/audio_manager.gd")
 const WeatherMgrScript := preload("res://scripts/weather_manager.gd")
@@ -34,12 +36,18 @@ var pacing := preload("res://host/frame_pacing.gd").new()
 
 var vehicles: Array[CharacterBody3D] = []
 var active_vehicle: CharacterBody3D = null
+var _borrowed: CharacterBody3D
 var _enter_until := 0  ## Enter was pressed while hurt or striking: get in once free, up to this time
 var bystanders: Array[CharacterBody3D] = []  ## the two practice partners
 var people: Array[CharacterBody3D] = []  ## everyone else in the street
+var _observed_car: CharacterBody3D
+var _last_front := Vector3.ZERO
+var police := preload("res://world/police.gd").new()
 var patrol: Node  ## the officer driving the police car, until somebody takes it
 
+var street_lights := preload("res://world/street_lights.gd").new()
 var traffic := preload("res://world/traffic.gd").new()
+var missions := preload("res://world/missions.gd").new()
 var crowd := preload("res://world/crowd.gd").new()
 var life := preload("res://world/small_life.gd").new()
 var island: Node3D
@@ -97,14 +105,15 @@ func _ready() -> void:
 	island.join_far(houses)
 	for house: Array in houses:
 		island.near_house(house[2], house[0])
-	weather_mgr.night_lights = ground.lamps
+	add_child(street_lights)
+	street_lights.build(island,ground.lamps)
 	weather_mgr.apply_weather(weather_mgr.current_mood)
 	var clock := Timer.new()
 	clock.timeout.connect(func() -> void:
-		ground.near_first(player.global_position)
-		weather_mgr.refresh_lights()
 		if loading == 1.0:
 			crowd.tick(self)
+		if _borrowed != null and active_vehicle != _borrowed and _borrowed.global_position.distance_to(player.global_position)>SLEEP_REACH:
+			_return_vehicle()
 		for v in vehicles:
 			if v != active_vehicle:
 				v.process_mode = PROCESS_MODE_INHERIT if v.global_position.distance_to(player.global_position) < SLEEP_REACH else PROCESS_MODE_DISABLED
@@ -119,6 +128,7 @@ func _ready() -> void:
 	cam_rig.set_target(player, 4.8, 1.45, false)
 	cam_rig.reset_behind_target()
 	cam_rig.set_first(bool(save_mgr.get_value("first_person", false)))
+	missions.build(self)
 	if Engine.has_singleton("JungleCityHost"):
 		add_child(preload("res://host/bridge.gd").new())
 	crowd.build(self)
@@ -145,7 +155,27 @@ func _warm_up(parts: Array) -> void:
 	print("JC playable")
 
 
+func _watch_driver() -> void:
+	if active_vehicle == null:
+		_observed_car = null
+		return
+	var front: Vector3 = active_vehicle.global_position - active_vehicle.global_basis.z * active_vehicle.half_size.z
+	var previous := _last_front
+	_last_front = front
+	if _observed_car != active_vehicle:
+		_observed_car = active_vehicle
+		return
+	if island.signals.ran_red(previous,front) and police.sees(front):
+		witnessed_red_light.emit(front)
+
+
 func _physics_process(delta: float) -> void:
+	if loading == 1.0:
+		crowd.shops.clock += delta
+		missions.update(delta)
+		_watch_driver()
+		police.tick(delta)
+		street_lights.follow(player.global_position,weather_mgr.current_mood)
 	island.follow(player.global_position)
 	player.foe = _angry_near() if active_vehicle == null else null
 	cam_rig.fight = player.foe != null
@@ -209,6 +239,7 @@ func _build_bystanders() -> void:
 	patrol = PatrolScript.new()
 	patrol.vehicle = vehicles.back()
 	patrol.officer = _add_person("Officer", "Lion", true, Ground.PATROL[0], 0.0)
+	patrol.signals = island.signals
 	patrol.route = Ground.PATROL
 	patrol.vehicles = vehicles
 	patrol.listener = player
@@ -218,6 +249,7 @@ func _build_bystanders() -> void:
 	add_child(traffic)
 	traffic.build(self, bumps.traffic)
 	add_child(bumps)
+	police.build(self,bumps)
 
 
 func _add_person(title: String, who: String, brave: bool, at: Vector3, yaw: float, habit := "idle", walk_to: Variant = null, person: CharacterBody3D = BystanderScript.new()) -> CharacterBody3D:
@@ -251,12 +283,10 @@ func _create_vehicle(kind: String, pos: Vector3, yaw: float) -> CharacterBody3D:
 	v.weather_mgr = weather_mgr
 	v.position = pos
 	v.rotation.y = yaw
-	v.stunt_landed.connect(func(air_t: float, dist: float):
-		commands.say("STUNT! %.1f m  (%.1fs air)" % [dist, air_t], 2.8)
-	)
 	add_child(v)
 	_seen_within(v, VEHICLES_SEEN)
 	vehicles.append(v)
+	v.vehicle_hit.connect(police.incident)
 	return v
 
 
@@ -306,9 +336,11 @@ func _connect_commands() -> void:
 		commands.say("Quality: %s" % ["Low", "Medium", "High"][lvl])
 	)
 	commands.character_selected.connect(func(cname: String):
+		missions.end()
 		player.set_character(cname)
+		missions.refresh()
 		save_mgr.set_value("character", cname)
-		commands.say("New clothes" if Heroes.OUTFITS.has(cname) else "Hero: %s" % cname)
+		commands.say("New clothes" if Heroes.OUTFITS.has(cname) or Heroes.COLOURS.has(cname) else "Hero: %s" % cname)
 	)
 
 
@@ -325,7 +357,15 @@ func _on_spawn_vehicle(kind: String) -> void:
 	var spawn_at := _free_place(ref_node.global_position + fwd * ahead, ref_node.global_rotation.y, box, target_veh)
 	spawn_at.y = _ground_at(spawn_at, ref_node.global_position.y) + 0.25
 	if target_veh == null:
-		target_veh = _create_vehicle(kind, spawn_at, ref_node.global_rotation.y)
+		var yaw := ref_node.global_rotation.y
+		var shared: bool = Vehicles.VEHICLES[kind].has("part")
+		if shared and _borrowed != null:
+			if active_vehicle == _borrowed:
+				_on_enter_exit()
+			_return_vehicle()
+		target_veh = _create_vehicle(kind, spawn_at, yaw)
+		if shared:
+			_borrowed = target_veh
 	else:
 		if active_vehicle == target_veh:
 			_on_enter_exit()
@@ -340,9 +380,7 @@ func _on_spawn_vehicle(kind: String) -> void:
 
 func _take_from_police(v: CharacterBody3D) -> void:
 	if v.patrolled:
-		people.append(patrol.officer)
-		patrol.give_up(self)
-		patrol = null
+		police.taken(v)
 
 
 func _on_toggle_booster() -> void:
@@ -380,10 +418,37 @@ func _nearest_vehicle(max_dist: float) -> CharacterBody3D:
 	return best
 
 
+func _return_vehicle() -> void:
+	vehicles.erase(_borrowed)
+	_borrowed.free()
+	_borrowed = null
+
+
+func _nearby_ride() -> CharacterBody3D:
+	var near := _nearest_vehicle(ENTER_REACH)
+	var reach := ENTER_REACH
+	if near != null:
+		reach = player.global_position.distance_to(near.global_position)
+	var stopped := traffic.stopped_near(player.global_position,reach)
+	if stopped == null:
+		return near
+	if _borrowed != null:
+		_return_vehicle()
+	var pose := stopped.global_transform
+	traffic.release(stopped)
+	_borrowed = _create_vehicle(stopped.kind,pose.origin,pose.basis.get_euler().y)
+	_borrowed.reset_physics_interpolation()
+	return _borrowed
+
+
 func _on_enter_exit() -> void:
 	if active_vehicle != null:
 		var exit_pos: Vector3 = active_vehicle.global_position + active_vehicle.global_transform.basis.x * (active_vehicle.half_size.x + 0.7) + Vector3(0.0, 0.2, 0.0)
+		var door := active_vehicle.model.get_node_or_null("Socket_Door") as Node3D
+		if door != null:
+			exit_pos = door.global_position + active_vehicle.global_basis.x*.8 + Vector3.UP*.2
 		var yaw := active_vehicle.global_rotation.y
+		missions.air.reset(player)
 		active_vehicle.set_driver_active(false)
 		player.dismount_vehicle(self, exit_pos, yaw)
 		active_vehicle = null
@@ -393,7 +458,7 @@ func _on_enter_exit() -> void:
 		_enter_until = Time.get_ticks_msec() + 2500
 		return
 	_enter_until = 0
-	var near := _nearest_vehicle(ENTER_REACH)
+	var near := _nearby_ride()
 	if near == null:
 		commands.say("No vehicle nearby")
 		return
@@ -458,7 +523,9 @@ func _ground_at(at: Vector3, from: float) -> float:
 	return hit.position.y if hit else Island.height(at.x, at.z)
 
 
-func _teleport_actor(pos: Vector3, yaw: float) -> void:
+func _teleport_actor(pos: Vector3, yaw: float, mission_start := false) -> void:
+	if not mission_start:
+		missions.end()
 	island.follow(pos, true)
 	await get_tree().physics_frame  # the new ground is solid from the next step
 	player.climb.cancel()
@@ -471,6 +538,7 @@ func _teleport_actor(pos: Vector3, yaw: float) -> void:
 	actor.global_rotation = Vector3(0.0, yaw, 0.0)
 	actor.velocity = Vector3.ZERO
 	if active_vehicle != null:
+		missions.air.reset(player)
 		active_vehicle.stand_still()
 	actor.reset_physics_interpolation()
 	cam_rig.reset_behind_target()
@@ -503,5 +571,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif k == KEY_T:
 			_on_toggle_monster()
 		elif k == KEY_C:
-			var heroes: Array = Heroes.HEROES.keys()
-			commands.character_selected.emit(heroes[(heroes.find(player.current_char) + 1) % heroes.size()])
+			var heroes: Array = Heroes.HEROES.keys() + Heroes.PEOPLE.keys()
+			commands.character_selected.emit(heroes[(heroes.find(Heroes.COLOURS.get(player.current_char, player.current_char)) + 1) % heroes.size()])

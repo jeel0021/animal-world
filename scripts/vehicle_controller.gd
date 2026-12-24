@@ -1,6 +1,7 @@
 extends CharacterBody3D
 ## Arcade driving for every vehicle in scripts/vehicles.gd.
 
+signal vehicle_hit(at: Vector3)
 signal stunt_landed(air_time: float, distance: float)
 
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -19,6 +20,8 @@ var upgrades := Upgrades.new()
 var half_size := Vector3.ONE
 var has_driver := false
 var is_boosting := false
+var fuel_left := 0.0
+var service_left := 0.0
 
 var throttle_input := 0.0
 var steer_input := 0.0
@@ -43,6 +46,8 @@ var _slope := 0.0
 var _sink := 0.0
 var _settling := 0.5  # seconds until a dropped vehicle has come to rest
 var _beacons: Array[Node] = []  # red and blue glass on a police car
+var pursuit := false
+var _contact_id := 0
 var _beat := 0.0
 
 
@@ -122,6 +127,12 @@ func _physics_process(delta: float) -> void:
 	var wet: bool = weather_mgr.current_mood == "monsoon"
 	var grip := 0.72 if wet else 1.0
 	var top: float = data.top * (1.18 if upgrades.monster else 1.0)
+	if fuel_left > 0:
+		fuel_left -= delta
+		top *= 1.2
+	if service_left > 0:
+		service_left -= delta
+		grip *= 1.25
 	is_boosting = upgrades.boost(delta, boost_held and has_driver)
 	if is_boosting:
 		top *= 1.62
@@ -131,7 +142,7 @@ func _physics_process(delta: float) -> void:
 	var grounded := is_on_floor()
 	if grounded:
 		if brake:
-			_speed = move_toward(_speed, 0.0, delta * 26.0 * grip)
+			_speed = move_toward(_speed, 0.0, delta * float(data.get("brake",26.0)) * grip)
 		elif not is_boosting:
 			var wanted := gas * (top if gas > 0.0 else REVERSE)
 			_speed = move_toward(_speed, wanted, delta * (data.accel * grip if absf(gas) > 0.01 else 8.5))
@@ -152,10 +163,21 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if grounded and not is_on_floor():
 		apply_floor_snap()  # climb the ramp, do not bounce off it. Past its end there is nothing to hold on to
+	if has_driver:
+		var contact_id := 0
+		for i in get_slide_collision_count():
+			var hit := get_slide_collision(i)
+			var other := hit.get_collider() as CharacterBody3D
+			if other != null and other.get("half_size") != null:
+				contact_id = other.get_instance_id()
+				if contact_id != _contact_id and -forward.dot(hit.get_normal())*_speed > 1.5:
+					vehicle_hit.emit(hit.get_position())
+				break
+		_contact_id = contact_id
 	_push_loose_things(forward)
 	_move_parts(delta, turn)
 	_sit_on_ground(delta)
-	_flash(delta if driven else 0.0)
+	_flash(delta if has_driver or pursuit else 0.0)
 	_dust.emitting = is_on_floor() and absf(_speed) > 4.5
 	if has_driver:
 		var skid := is_on_floor() and absf(_speed) > 6.5 and (brake or (wet and absf(turn) > 0.5))
@@ -189,7 +211,7 @@ func _move_parts(delta: float, turn: float) -> void:
 		_hand_wheel.basis = Basis(COLUMN, _steer * HAND_TURN) * _hand_basis
 	model.rotation.z = -_steer * data.lean * clampf(absf(_speed) / 14.0, 0.0, 1.0)
 	for wheel: Node3D in _wheels:
-		wheel.rotate_object_local(Vector3.RIGHT, _speed / (data.wheel * (Upgrades.GROW if upgrades.monster else 1.0)) * delta)
+		wheel.rotate_object_local(Vector3.RIGHT, _speed / (float(wheel.get_meta("radius",data.wheel)) * (Upgrades.GROW if upgrades.monster else 1.0)) * delta)
 
 
 ## Lays the model on what is under its front and rear wheels, so no wheel hangs in the air on a ramp or a step.
@@ -223,7 +245,7 @@ func wheel_gap() -> float:
 		var from := hub + Vector3.UP * 0.4
 		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 3.0, 1))
 		if hit:
-			worst = maxf(worst, absf(hub.y - data.wheel * (Upgrades.GROW if upgrades.monster else 1.0) - hit.position.y))
+			worst = maxf(worst, absf(hub.y - float(wheel.get_meta("radius",data.wheel)) * (Upgrades.GROW if upgrades.monster else 1.0) - hit.position.y))
 	return worst
 
 
@@ -239,7 +261,7 @@ func _flash(delta: float) -> void:
 		return
 	_beat = fmod(_beat + delta, 0.8)
 	for i in 2:
-		_beacons[i].material_override = GLOW[_beacons[i].name] if (_beat < 0.4) == (i == 0) else null
+		_beacons[i].material_override = GLOW[_beacons[i].name] if delta > 0 and (_beat < 0.4) == (i == 0) else null
 
 
 static func _glow(color: Color) -> StandardMaterial3D:

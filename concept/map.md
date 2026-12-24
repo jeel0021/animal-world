@@ -100,3 +100,51 @@ The island generator exports 120 directed left lanes between junctions. Each lan
 `world/traffic.gd` selects vehicle kinds by district in `FLEET`. Low, Medium and High keep 4, 6 and 8 vehicles respectively. Only the nearest two use collision sweeps. Until the district vehicles arrive, each uses the simplified hatchback with one body and four instances of a 24-sided wheel. The four Low vehicles total 5,780 triangles and eight draws. Register matching body and wheel sets with the kind name and its `_Far` suffix at load. Check dimensions and braking gaps against the new vehicles before enabling them.
 
 WallCity uses the same fixture placement rules as WallOld. Each façade has measured mounting points. Identical fixtures must be at least 25 m apart. The canopies use the central doors of city shops and offices.
+
+## Airport, shore and skyline
+
+The 720 m runway uses procedural threshold stripes, 09 and 27 in painted segments, centre dashes and paired touchdown marks. The six taxiways use yellow paint. The terminal forecourt and service gates stay open between mesh fence runs. The apron has ten parked small planes, a tug, stairs, luggage, fuel equipment and two windsocks. Run `scripts/world/road_check.py` to check the approaches and the shoreline.
+
+The sea, lake and streams share one opaque surface. In `water_rows` each base64-decoded byte advances the X column from −1, with zero ending each row. The mesh keeps every corner of a 5 m shoreline cell, samples the shelf every 20 m and joins long spans beyond it. `lake_bounds` holds the first and last grid row and column. Water vertex colours store depth, inland calm, foam and falling water in RGBA order. A stream marked `spill` starts with white water. The stadium skyline uses 31 radial sections of 14 triangles each and leaves the south gate open.
+
+### Comparison with island_map.webp
+
+Read in travel order. The reference exaggerates vertical scale and landmark size. The comparison uses a north-up view from the south, with each metre of height moving the roof half a metre north on the map. The offline render uses exported terrain, road ribbons, building and plant meshes and a still approximation of water. It cannot test motion, mobile lighting or streaming.
+
+| Place | Changes to match the picture | Still different |
+|---|---|---|
+| Hill fort | Moss between flagstones, lower crowns by the walls, cooler exposed stone | The wall is rounder and the court more open. |
+| Pahadi Hills | Greener saddles, pines on wooded slopes, grey outcrops on steep faces | Smooth ridges between crags |
+| Waterfall | Streaks down the drops, foam in each pool, moss on the banks | Less spray at the foot |
+| Lake | Deep blue centre, shallow shelves, lower trees around the water | Fewer small coves |
+| Dam | Pale stone on the cut, white spill at the outlet, quieter flow downstream | Broader outlet |
+| Jungle reserve | Darker forest floor, taller crown clusters, moss beside the stream | More continuous canopy |
+| Port Bandar | Cool concrete, stone quay edge, smaller yard trees | Fewer container rows and a straight quay |
+| Farmland | Gold plots, darker bunds, alternating green crops | Larger plots |
+| Old City | Warmer paving, stone patches, brighter planted courts outside the authored square | Fewer roofs and wider gaps |
+| Suryanagar | Cooler slabs, greener frontages, stronger lawn colour | Wider tower spacing |
+| Stadium | Radial roof, sloping seats, green centre at distance | Cricket oval with an open gate as designed |
+| Beach island north | Wider pale sand, coconut spine, turquoise surf | Fewer beachfront premises |
+| Beach island south | Lower edge palms, taller inland palms, changing beach width | The wooded strip is narrower |
+| Industrial area | Grey yards, gravel patches, shorter verge trees | Less equipment between sheds |
+| Airport | Gate openings, fuel and baggage stands, grass between decks | Terminal roof is modular |
+| Runway | Thresholds and designators, centre and touchdown marks, yellow taxi lines | Shorter than a full airport runway |
+| Wetlands | Calmer water, mangroves on low banks, mud and moss by height | Channels are broader |
+| Fishing village | Coconut trees by the lake, gravel shore, foam at the sea edge | Fewer boats |
+| Southern islands west | Paler beach, coconut canopy, grassy inland slopes | Sparse village |
+| Southern islands east | Palm clusters, smaller rocky rim, shallow water around islets | Smaller houses in the long view |
+| Lighthouse | Lower crowns, exposed cool rock, foaming outer ledges | The lighthouse occupies less of the headland |
+
+## Roadside controls and signs
+
+Each arm of a public junction has a control on the incoming driver's left. Small farm lanes use stop signs, roundabouts use give-way signs and the other approaches use lights. The generator emits a normal traffic light at each future SignalArm foot. Replace that light when the long arm is installed.
+
+In `island.json`, `boards` contains [kind, X, Y, Z, yaw, rows] with an optional seventh value for gantry span in metres. The front faces local +Z. Each destination row is [place, arrow, whole km]. One signed kilometre represents 100 m along the road graph. Directions use the outgoing arm at the junction. Speed limits store the number in the first column. Place names use the public approach to the arrival. A gantry requires room for both supports at nearly the same height. Bridge decks and the hand-built square are excluded. The board data awaits the HighwayBits meshes. No school is marked on this island.
+
+Run `scripts/world/road_check.py` to measure the gaps between actual lamp posts and roadside objects by projecting them onto the road centre lines. The test covers public road runs including bridges, excluding junction interiors, the hand-built block and airfield decks. It checks the control type, position and facing on each approach.
+
+## Shops and road access
+
+The ring has 19 stops spaced 279–395 m apart, measured along the centre line including the closing interval. Each entry in a road's `markets` list gives the centre sample, bank sign and shop names. On the ring the bank opens over eight metres at both ends of a 24 m apron. Three marked parallel bays leave 3.45 m clear to drive through. The road mesh supplies the collision. The promenade railings and walking routes break at the openings.
+
+Four shop plots opposite the mall carry seven businesses. Shorter groups occupy both Old City loops and its northern approach, the farm and fort roads, the two sides of the beach district and the stadium road. The shop origin is the front wall with +Z facing the road. The generator reads installed GLB bounds and counter markers. Missing meshes use reserved sizes in `scripts/world/markets.py`. The budget reserves 900 triangles for a small shop and 1,600 for a large one while its model is absent.

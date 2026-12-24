@@ -13,7 +13,6 @@ var world_env: WorldEnvironment
 var sun: DirectionalLight3D
 var rain_particles: CPUParticles3D
 var splash_particles: CPUParticles3D
-var night_lights: Array[OmniLight3D] = []
 var grass_batches: Array[MultiMeshInstance3D] = []
 var camera_ref: Camera3D
 
@@ -130,7 +129,6 @@ func apply_weather(mood: String) -> void:
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 0.0)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 0.0)
 			_set_rain(false)
-			_set_night_lights(false)
 		"monsoon":
 			_sky_mat.sky_top_color = Color(0.24, 0.30, 0.37)
 			_sky_mat.sky_horizon_color = Color(0.56, 0.62, 0.66)
@@ -145,7 +143,6 @@ func apply_weather(mood: String) -> void:
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 1.0)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 0.2)
 			_set_rain(true)
-			_set_night_lights(false)
 		"night":
 			_sky_mat.sky_top_color = Color(0.03, 0.05, 0.13)
 			_sky_mat.sky_horizon_color = Color(0.10, 0.15, 0.26)
@@ -160,7 +157,6 @@ func apply_weather(mood: String) -> void:
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 0.25)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 1.0)
 			_set_rain(false)
-			_set_night_lights(true)
 
 	_set_haze()
 	weather_changed.emit(mood)
@@ -184,18 +180,6 @@ func _set_rain(enabled: bool) -> void:
 		splash_particles.visible = sp_on
 
 
-func refresh_lights() -> void:
-	_set_night_lights(current_mood == "night")
-
-
-func _set_night_lights(enabled: bool) -> void:
-	var max_lights := 3 if current_quality == 0 else (5 if current_quality == 1 else 6)
-	for i in range(night_lights.size()):
-		var l := night_lights[i]
-		if is_instance_valid(l):
-			l.visible = enabled and (i < max_lights)
-
-
 func apply_quality(level: int) -> void:
 	current_quality = level if level in [0, 1, 2] else 0
 	if sun != null:
@@ -216,6 +200,5 @@ func apply_quality(level: int) -> void:
 		if is_instance_valid(g) and g.multimesh != null:
 			g.multimesh.visible_instance_count = -1
 			g.visibility_range_end = 16.0 if current_quality == 0 else (34.0 if current_quality == 1 else 64.0)
-	_set_night_lights(current_mood == "night")
 	_set_haze()
 	quality_changed.emit(current_quality)
