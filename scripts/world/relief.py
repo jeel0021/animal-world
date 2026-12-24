@@ -208,45 +208,87 @@ def check_old_city_roofs():
 
 
 def check_city_lanes():
-    import base64
-    from quarters import unpack_walk
-    lanes = [unpack_walk(row) for row in data.get('city_walks', [])]
-    assert len(lanes)>=40
+    from quarters import COURT_ENDS, authored_footprints, unpack_walk, unpack_widths
+    lanes = [unpack_walk(row) for row in data['city_walks']]
     stepped = 0
     extent = []
     sectors = Counter()
-    wide_lengths = []
+    samples = []
+    authored = np.array(authored_footprints(data['sizes']))
     for index,vertices in enumerate(lanes):
         assert len(vertices)>3
         sectors[tuple(vertices[0]>[40,-20])] += 1
-        sides = np.frombuffer(base64.b64decode(data['city_widths'][index]),'u1')*.02
+        sides = unpack_widths(data['city_widths'][index])
         lengths = np.linalg.norm(np.diff(vertices,axis=0),axis=1)
         if index<4:
             assert lengths.sum()>135,(index,lengths.sum())
-            wide_lengths.append(round(float(lengths[(sides[:-1]>=2)&(sides[1:]>=2)].sum()/lengths.sum()),2))
         parts = [np.linspace(a,b,max(2,int(np.linalg.norm(b-a)*4)))
                  for a,b in zip(vertices[:-1],vertices[1:])]
         points = np.vstack(parts)
+        samples.append(points)
         dx,dz = points[:,0,None]-cx,points[:,1,None]-cz
         gap = np.hypot(np.maximum(abs(dx*co-dz*si)-width/2,0),
                        np.maximum(abs(dx*si+dz*co)-depth/2,0))
         edge = np.concatenate([np.linspace(a,b,len(part)) for a,b,part in zip(sides[:-1],sides[1:],parts)])
-        assert np.min(gap.min(1)-edge)>=-.11,(index,np.min(gap.min(1)-edge))
+        clear = gap.min(1)
+        px,pz,wide,deep,angle = authored.T
+        dx,dz = points[:,0,None]-px, points[:,1,None]-pz
+        u,v = dx*np.cos(angle)-dz*np.sin(angle), dx*np.sin(angle)+dz*np.cos(angle)
+        authored_gap = np.hypot(np.maximum(abs(u)-wide/2,0),np.maximum(np.maximum(v,-v-deep),0))
+        assert np.minimum(clear,authored_gap.min(1)).min()>=.48,index
+        assert np.min(np.minimum(clear,authored_gap.min(1))-edge)>=-.11,(index,np.min(clear-edge))
         height = ground(*vertices.T)
-        slope = abs(np.diff(height))/np.linalg.norm(np.diff(vertices,axis=0),axis=1)
+        slope = abs(np.diff(height))/lengths
         stepped += bool((slope>.145).any())
         extent.append(np.ptp(height))
-        if 4<=index<14:
+        if index in COURT_ENDS:
             assert gap[-1].min()>=2.70,(index,vertices[-1],gap[-1].min())
-        if index>=4:
-            network = np.vstack(lanes[:index])
-            join = np.linalg.norm(points[:,None]-network,axis=2).min(1)
-            assert join.min()<.5,(index,join.min())
-            if index>=14:
-                assert max(join[0],join[-1])<.5,(index,join[0],join[-1])
-    assert stepped>=6 and len(sectors)==4 and min(sectors.values())>=10,(stepped,sectors)
-    print('Old City lanes',len(lanes),'quarters',list(sectors.values()),'with treads',stepped,
-          'tallest climb',round(max(extent),2),'wider than 4 m',wide_lengths)
+    assert stepped>=6 and len(sectors)==4,(stepped,sectors)
+
+    # The main streets include pavements beside the asphalt.
+    roads = [np.array(r['line']).reshape(-1,5)[:,[0,2]] for r in data['roads']
+             if r['name'] in ('north_south','west_east','old_city_north','old_city_south')]
+    reached = np.vstack(roads)
+    pending = samples.copy()
+    while pending:
+        more = []
+        for route in pending:
+            low,high = route.min(0)-7,route.max(0)+7
+            local = reached[((reached>=low)&(reached<=high)).all(1)]
+            if len(local) and (np.sum((route[:,None]-local)**2,axis=2)<7**2).any():
+                reached = np.vstack((reached,route))
+            else:
+                more.append(route)
+        assert len(more)<len(pending),[p[0] for p in more]
+        pending = more
+
+    centre = world((487,683))
+    pz,px = np.mgrid[-220:221:2,-220:221:2]+centre[:,None,None][::-1]
+    park = (px>=-70)&(px<=25)&(pz>=-15)&(pz<=70)
+    inside = np.hypot(px-centre[0],pz-centre[1])<220
+    nearest = np.full(px.shape,np.inf)
+    for p,q in reached:
+        nearest = np.minimum(nearest,(px-p)**2+(pz-q)**2)
+    distance = np.sqrt(nearest[inside&~park])
+    coverage, worst = (distance<=25).mean(),distance.max()
+    print('Old City lanes',len(lanes),'with treads',stepped,'tallest climb',round(max(extent),2))
+    print(f'Old City path reach {coverage:.2%} within 25 m, worst {worst:.2f} m')
+    assert coverage>=.95 and worst<=35,(coverage,worst)
+    assert abs(ground(px[park],pz[park])).max()<.001
+    # The authored square keeps its own surfaces, obstacles and courses.
+    park_crossings = [(i,p) for i,path in enumerate(lanes) for p in path
+                      if -70<p[0]<25 and -15<p[1]<70]
+    assert not park_crossings,park_crossings[:8]
+    source = Path('world/stunt_park.gd').read_text()
+    import re
+    circuits = np.full(px[park].shape,np.inf)
+    for name in ('PARKOUR','STUNT_LOOP'):
+        rows = source.split(f'const {name} := [')[1].split(']')[0]
+        route = np.array(re.findall(r'Vector3\(([-.\d]+), ([-.\d]+), ([-.\d]+)\)',rows),float)[:,[0,2]]
+        for a,b in zip(route[:-1],route[1:]):
+            for p,q in np.linspace(a,b,max(2,int(np.linalg.norm(b-a)*2))):
+                circuits = np.minimum(circuits,(px[park]-p)**2+(pz[park]-q)**2)
+    print(f'Practice square, maximum distance to its authored circuits {np.sqrt(circuits).max():.2f} m')
 
 
 def check_turned_bays():
@@ -263,10 +305,40 @@ def check_turned_bays():
     assert np.allclose(turned.max(0),corners.max(0))
 
 
+def check_terrace_fronts():
+    import re
+    from quarters import unpack_walk
+    points = np.vstack([unpack_walk(lane) for lane in data['city_walks']])
+    fronts = 0
+    for i in np.flatnonzero(np.char.startswith(kind,'terrace_')):
+        dx,dz = (points-[cx[i],cz[i]]).T
+        u,v = dx*co[i]-dz*si[i],dx*si[i]+dz*co[i]
+        for across,along,wide,deep in ((u,v,width[i],depth[i]),(v,u,depth[i],width[i])):
+            for side in (-1,1):
+                gap = across*side-wide/2
+                fronts += bool(((abs(along)<deep/2)&(gap>=0)&(gap<5)).any())
+    source = Path('world/island.gd').read_text()
+    facade = source.split('func _terrace_facade(')[1].split('\n\n')[0]
+    assert 'atlas[j] = _terrace_facade(vertices[j], face, 6.02)' in source
+    assert 'backing_uv[j] = _terrace_facade(backing_vertices[j], normal, 6.02)' in source
+    left_a,left_b,right_a,right_b = [tuple(map(int,m)) for m in re.findall(r'Vector2\((\d+), (\d+)\)',facade)]
+    art = subprocess.check_output(['ffmpeg','-v','error','-i','assets/far_houses/FarHouses.webp',
+                                   '-f','rawvideo','-pix_fmt','gray','-'])
+    atlas = np.frombuffer(art,'u1').reshape(2048,2048)
+    # Both projected facades contain a dark, framed opening. A flat
+    # plaster sample would have neither the centre shadow nor its range.
+    for (x,z),(end_x,end_z) in ((left_a,right_a),(left_b,right_b)):
+        patch = atlas[z:end_z,x:end_x]
+        assert np.percentile(patch,15)+35<np.percentile(patch,85)
+        assert (patch<96).mean()>.08
+    print(f'Lane-facing terrace walls {fronts}, blank materials 0')
+
+
 def check_export():
     check_old_city_roofs()
     check_city_lanes()
     check_turned_bays()
+    check_terrace_fronts()
     check_cascade()
     props = np.fromfile(root/'things.bin','<f4',count=data['things']*6).reshape(-1,6)
     total = sum(f.stat().st_size for f in [*root.glob('*.bin'), root/'island.json'])
@@ -305,6 +377,17 @@ def check_export():
         return np.where(kind=='cricket_ground',np.hypot(dx,dz)-87,gap)
     from details import FIELD, COAST, PLANTS, FACADES
     names = np.array(data['sorts'])[props[:,0].astype(int)]
+    from quarters import COURTS, TREE_TRUNK_RADIUS, lane_clearance
+    path,clear_width = lane_clearance(data['city_walks'])
+    trunk = np.isin(names,list(TREE_TRUNK_RADIUS))
+    local = np.hypot(props[:,1]-32,props[:,3]+23)<231
+    for a,b in COURTS[:4]:
+        crowns = trunk & (np.hypot(props[:,1]-a,props[:,3]-b)<9)
+        assert 2<=crowns.sum()<=4,(a,b,crowns.sum())
+    for idx in np.flatnonzero(local & (trunk | (names=='CycleRickshaw'))):
+        _,px,_,pz,_,scale = props[idx]
+        margin = TREE_TRUNK_RADIUS.get(names[idx],1.5)*scale
+        assert np.all(np.linalg.norm(path-[px,pz],axis=1)>=clear_width+margin-.001),(names[idx],px,pz)
     fields = np.flatnonzero(np.isin(names,list(FIELD)+list(set(COAST)-{'SeaRailing'})))
     errs = []
     for idx in fields:

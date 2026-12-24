@@ -33,6 +33,7 @@ def low(key):
 
 TILE, CELL = int(low('TILE')), low('CELL')
 TREE, SHARE, SHORT = low('REACH'), low('HOUSE_SHARE'), low('HOUSE_REACH')
+CITY_HOUSE = low('CITY_HOUSE_REACH')
 TALL = number(r'return HOUSE_REACH .* else ([\d.]+)')
 THRESHOLD = number(r'return HOUSE_REACH .* < ([\d.]+)')
 PAD = number(r'get_aabb\(\)\.size\.length\(\) / 2\.0 \+ ([\d.]+)')
@@ -151,7 +152,7 @@ def scan(data, plants, houses, looks, far):
     from block_budget import block
     sets = {k:p.stem for p in ASSETS.rglob('*.glb') if p.parent.name in SETS for k,_ in visuals(p)}
     hand = {}
-    for name,a,b,reach,cost,count,building in block(ROOT,looks,sets,data['sizes'],SHARE,SHORT):
+    for name,a,b,reach,cost,count,building in block(ROOT,looks,sets,data['sizes'],SHARE,SHORT,CITY_HOUSE):
         reach += GRID/np.sqrt(2)
         ix = slice(*x.searchsorted([a-reach, a+reach]))
         iz = slice(*z.searchsorted([b-reach, b+reach]))
@@ -175,7 +176,7 @@ def scan(data, plants, houses, looks, far):
                 reach = TREE
             if building:
                 high = data['sizes'][name][2]
-                reach = (SHORT if high < THRESHOLD else TALL)*SHARE
+                reach = (CITY_HOUSE if name in ('haveli','apartment') else SHORT if high < THRESHOLD else TALL)*SHARE
             if name=="port_crane": reach = low("CRANE_REACH")*SHARE
             scale = rows[:, 5] if rows.shape[1] == 6 else 1
             c, s = np.cos(rows[:, 4])*scale, np.sin(rows[:, 4])*scale
