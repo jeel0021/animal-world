@@ -145,12 +145,16 @@ func _dispatch(at: Vector3) -> Node:
 func _release() -> void:
 	if _backup == null:
 		return
-	_game.vehicles.erase(_backup.vehicle)
-	_game.crowd._cost.erase(_backup.officer)
-	_backup.officer.queue_free()
-	_backup.vehicle.queue_free()
-	_backup.queue_free()
+	var unit := _backup
 	_backup = null
+	unit.set_physics_process(false)
+	_game._forget_vehicle(unit.vehicle)
+	if _game.player.foe == unit.officer:
+		_game.player.foe = null
+	_game.crowd._cost.erase(unit.officer)
+	unit.officer.queue_free()
+	unit.vehicle.queue_free()
+	unit.queue_free()
 
 func _follow(unit: Node, at: Vector3, walking: bool) -> void:
 	var car: CharacterBody3D = unit.vehicle

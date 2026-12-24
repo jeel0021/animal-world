@@ -7,6 +7,7 @@ class TrialSave extends "res://scripts/save_manager.gd":
 		pass
 
 var ticket := ""
+var _visit_id := 0
 var marker := Vector3.INF
 var original: Node
 var witnessed := 0
@@ -14,6 +15,8 @@ var light: RefCounted
 
 
 func visit(world: Node, request: String) -> void:
+	_visit_id += 1
+	var visit_id := _visit_id
 	var stop := request.get_slice(":", 2)
 	var jobs = world.missions
 	marker = Vector3.INF
@@ -48,16 +51,17 @@ func visit(world: Node, request: String) -> void:
 		var distance := 4.5 if stop == "approach" else 1.45
 		await world._teleport_actor(to - way * distance, atan2(-way.x, -way.z), true)
 	elif stop.begins_with("shop_"):
-		await _counter(world, stop.trim_prefix("shop_"))
+		await _counter(world, stop.trim_prefix("shop_"), visit_id)
 	elif stop == "light":
-		await _approach(world)
+		await _approach(world, visit_id)
 	elif stop == "climb":
 		# Start of the parkour course, facing the vault box.
 		await world._teleport_actor(Vector3(-14, 0.1, 11), 0.0, true)
-	ticket = request
+	if visit_id == _visit_id:
+		ticket = request
 
 
-func _counter(world: Node, kind: String) -> void:
+func _counter(world: Node, kind: String, visit_id: int) -> void:
 	var shops = world.crowd.shops
 	for front: Vector3 in shops._sites:
 		var site: Array = shops._sites[front]
@@ -66,6 +70,8 @@ func _counter(world: Node, kind: String) -> void:
 		marker = front
 		var out: Vector3 = (front - site[1]).slide(Vector3.UP).normalized()
 		await world._teleport_actor(front + out * 0.55, atan2(-out.x, -out.z))
+		if not _arrived(world, visit_id):
+			return
 		if shops.DATA[kind][2] in ["Drink", "Eat", "Heal"]:
 			var health = world.player.reactions
 			health.grit = health.tough * 0.4
@@ -73,15 +79,20 @@ func _counter(world: Node, kind: String) -> void:
 		return
 
 
+func _arrived(world: Variant, visit_id: int) -> bool:
+	return visit_id == _visit_id and is_instance_valid(world) and world.is_inside_tree() and not world.is_queued_for_deletion()
+
+
 func _crossed(_at: Vector3) -> void:
 	witnessed += 1
 
 
-func _approach(world: Node) -> void:
+func _approach(world: Node, visit_id: int) -> void:
 	var lights = world.island.signals
 	light = null
 	if world.active_vehicle == null or world.patrol == null:
 		return
+	var patrol_id: int = world.patrol.get_instance_id()
 	if not world.witnessed_red_light.is_connected(_crossed):
 		world.witnessed_red_light.connect(_crossed)
 	for arms: Array in lights.junctions.values():
@@ -95,6 +106,8 @@ func _approach(world: Node) -> void:
 			var yaw := atan2(arm.outward.x, arm.outward.z)
 			var lane: Vector3 = arm.line + arm.outward.cross(Vector3.UP) * (arm.width * 0.45)
 			await world._teleport_actor(lane + arm.outward * 7.0, yaw)
+			if not _arrived(world, visit_id) or world.patrol == null or world.patrol.get_instance_id() != patrol_id:
+				return
 			# Put the real patrol in the queue behind the driver.
 			var car: CharacterBody3D = world.patrol.vehicle
 			var at: Vector3 = lane + arm.outward * 17.0

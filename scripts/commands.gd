@@ -67,6 +67,11 @@ func build_turntable(parent: Node) -> void:
 	_shown = null
 
 
+func close_turntable() -> void:
+	_holder = null
+	_shown = null
+
+
 func preview_hero(hero: String) -> void:
 	if _shown != null:
 		_shown.queue_free()

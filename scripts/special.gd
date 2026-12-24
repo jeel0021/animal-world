@@ -12,7 +12,7 @@ var _wish := 0.0  # seconds a press stays wanted, like a blow in reactions.gd
 var _blast_in := -1.0  # until the blow of a slam
 var _pounce := false  # the blow comes with the landing
 var _air := 0.0
-var _hit := []
+var _hit: Array[int] = []
 
 
 ## 1 when the move can be used, less while it comes back. For a flier the strength left in the wings.
@@ -102,8 +102,9 @@ func step(delta: float) -> Vector3:
 	if not body.reactions.can_move() or (body.is_on_wall() and charge_left < 0.7):
 		charge_left = 0.0
 	for other: CharacterBody3D in body.reactions._targets(1.5, 0.2):
-		if other not in _hit:
-			_hit.append(other)
+		var id := other.get_instance_id()
+		if id not in _hit:
+			_hit.append(id)
 			other.reactions.knock_down(-body.global_basis.z, 3.0 * body.gifts.power)
 			other.reactions.struck.emit(body.global_position)
 			body.reactions.jolt.emit(2.5)

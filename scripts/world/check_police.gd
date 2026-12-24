@@ -30,11 +30,15 @@ class Street extends Node3D:
 	func _teleport_actor(at: Vector3, _yaw: float) -> void:
 		player.position = at
 
+	func _forget_vehicle(car: CharacterBody3D) -> void:
+		vehicles.erase(car)
+
 	var patrol: Node
 	var active_vehicle: CharacterBody3D
 	var player := Officer.new()
 
 class Officer extends CharacterBody3D:
+	var foe: CharacterBody3D
 	var in_vehicle: CharacterBody3D
 	var home: Vector3
 	var reactions := preload("res://scripts/reactions.gd").new()

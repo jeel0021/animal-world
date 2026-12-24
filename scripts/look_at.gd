@@ -2,7 +2,7 @@ extends SkeletonModifier3D
 ## Attach one per character. The player assigns four nearby modifiers at 5 Hz.
 const FREE := ["idle", "walk", "run", "sprint", "run_scared", "fight_idle", "fight_left", "fight_right", "fight_forward", "fight_back"]
 var body: CharacterBody3D
-var _target: Node3D
+var _target_id := 0
 var _clock := 0.0
 var _blink := 0.0
 var _scan_in := 0.0
@@ -54,7 +54,7 @@ func _process(delta: float) -> void:
 			layer._choose(people)
 
 func _choose(people: Array[Node]) -> void:
-	_target = null
+	_target_id = 0
 	var best := 100.0
 	for person in people:
 		if not person is Node3D or person == body or not person.is_visible_in_tree():
@@ -67,7 +67,7 @@ func _choose(people: Array[Node]) -> void:
 			score *= 0.15
 		if score < best:
 			best = score
-			_target = person
+			_target_id = person.get_instance_id()
 
 func _rotate(s: Skeleton3D, bone: String, q: Quaternion) -> void:
 	var i: int = _bones[bone]
@@ -86,8 +86,9 @@ func _process_modification_with_delta(delta: float) -> void:
 	var s := get_skeleton()
 	_clock += delta
 	var wanted := Vector2.ZERO
-	if is_instance_valid(_target) and _target.is_inside_tree():
-		var d := body.to_local(_target.global_position)
+	var target := instance_from_id(_target_id) as Node3D if _target_id != 0 else null
+	if target != null and target.is_inside_tree():
+		var d := body.to_local(target.global_position)
 		wanted = Vector2(atan2(-d.x, -d.z), atan2(d.y, Vector2(d.x,d.z).length())).limit_length(PI/3)
 	var weight := 1.0 - exp(-8.0 * delta)
 	_yaw = lerpf(_yaw, wanted.x, weight)

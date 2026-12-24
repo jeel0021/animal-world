@@ -43,6 +43,9 @@ func let_go() -> void:
 	rail = null
 	rail_frame = 0
 	active = false
+	_turner = null
+	_grips.clear()
+	_pegs.clear()
 
 
 func _process_modification_with_delta(_delta: float) -> void:
@@ -59,6 +62,8 @@ func _process_modification_with_delta(_delta: float) -> void:
 			var top := rail.get_node("../Cab_Top") as Node3D
 			target.y = clampf(fist.y,target.y+.94,(here*top.global_position).y-.025)
 			_reach("UpperArmL","LowerArmL","HandL",hand.origin+(target-fist)*weight,hand.basis)
+		return
+	if _turner == null:
 		return
 	_place_tail(skeleton)
 	var column := (here * (_turner.get_parent() as Node3D).global_transform).basis.orthonormalized()

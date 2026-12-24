@@ -1165,12 +1165,19 @@ func _finish(tile: Vector2i, background := false) -> void:
 	if made[0] != null:
 		body.shape_owner_add_shape(body.create_shape_owner(body), made[0])
 	for key: Array in made[1]:
-		_steps.append(_place.bind(tile, body, key[0], made[1][key]))
+		_steps.append(_place.bind(tile, body.get_instance_id(), key[0], made[1][key]))
+
+
+## A coordinate can be reused before an old placement reaches the front of the queue.
+func tile_body(tile: Vector2i, id: int) -> StaticBody3D:
+	var body: StaticBody3D = _tiles.get(tile)
+	return body if body != null and body.get_instance_id() == id else null
 
 
 ## One group of the same thing, with its solid parts. False when its model is not here yet.
-func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
-	if not is_instance_valid(body) or _tiles.get(tile) != body:
+func _place(tile: Vector2i, id: int, what: String, spots: Array) -> bool:
+	var body := tile_body(tile, id)
+	if body == null:
 		return true
 	if not _used.has(tile):
 		_used[tile] = {}

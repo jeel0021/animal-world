@@ -125,8 +125,8 @@ func mark(game: Node3D, job: Dictionary, index: int, at: Vector3, previous: Vect
 		_part.visibility_range_end = 100
 		_place.add_child(_part)
 		_place.add_to_group("grounded")
-		_place.tree_entered.connect(Users.changed)
-		_place.tree_exited.connect(Users.changed)
+		_place.tree_entered.connect(func(): Users.changed())
+		_place.tree_exited.connect(func(): Users.changed())
 		game.add_child(_place)
 	if item != _object:
 		_load(item)
