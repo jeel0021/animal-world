@@ -115,13 +115,13 @@ Read in travel order. The reference exaggerates vertical scale and landmark size
 |---|---|---|
 | Hill fort | Moss between flagstones, lower crowns by the walls, cooler exposed stone | The wall is rounder and the court more open. |
 | Pahadi Hills | Greener saddles, pines on wooded slopes, grey outcrops on steep faces | Smooth ridges between crags |
-| Waterfall | Streaks down the drops, foam in each pool, moss on the banks | Less spray at the foot |
+| Waterfall | Three narrow drops, rock lips, rounded pools and foam | Less spray at the foot |
 | Lake | Deep blue centre, shallow shelves, lower trees around the water | Fewer small coves |
 | Dam | Pale stone on the cut, white spill at the outlet, quieter flow downstream | Broader outlet |
-| Jungle reserve | Darker forest floor, taller crown clusters, moss beside the stream | More continuous canopy |
+| Jungle reserve | Mixed crowns, open saddles and moss beside the stream | Larger clearings |
 | Port Bandar | Cool concrete, stone quay edge, smaller yard trees | Fewer container rows and a straight quay |
 | Farmland | Gold plots, darker bunds, alternating green crops | Larger plots |
-| Old City | Warmer paving, stone patches, brighter planted courts outside the authored square | Fewer roofs and wider gaps |
+| Old City | Terraces along stone lanes and a round wall with a temple entrance | Wider gaps in the centre |
 | Suryanagar | Cooler slabs, greener frontages, stronger lawn colour | Wider tower spacing |
 | Stadium | Radial roof, sloping seats, green centre at distance | Cricket oval with an open gate as designed |
 | Beach island north | Wider pale sand, coconut spine, turquoise surf | Fewer beachfront premises |
@@ -129,8 +129,8 @@ Read in travel order. The reference exaggerates vertical scale and landmark size
 | Industrial area | Grey yards, gravel patches, shorter verge trees | Less equipment between sheds |
 | Airport | Gate openings, fuel and baggage stands, grass between decks | Terminal roof is modular |
 | Runway | Thresholds and designators, centre and touchdown marks, yellow taxi lines | Shorter than a full airport runway |
-| Wetlands | Calmer water, mangroves on low banks, mud and moss by height | Channels are broader |
-| Fishing village | Coconut trees by the lake, gravel shore, foam at the sea edge | Fewer boats |
+| Wetlands | Three winding channels, lily ponds and groups of mangroves | Less dense bank planting |
+| Fishing village | Shore jetty, fishing boat, canoe and nets | Fewer boats |
 | Southern islands west | Paler beach, coconut canopy, grassy inland slopes | Sparse village |
 | Southern islands east | Palm clusters, smaller rocky rim, shallow water around islets | Smaller houses in the long view |
 | Lighthouse | Lower crowns, exposed cool rock, foaming outer ledges | The lighthouse occupies less of the headland |

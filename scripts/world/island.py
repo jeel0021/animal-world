@@ -82,7 +82,7 @@ ROADS += [
     ('taxiway_service', 14, [(603,1002), (603,977)])]
 ROUND = [((495, 273), 15), ((836, 667), 18), ((471, 1115), 17), ((136, 673), 17), ((351, 684), 15), ((618, 681), 15), ((484, 812), 13), ((480, 926), 15), ((962, 665), 12)]
 SEA_RIVERS = [(9, [(118, 790), (145, 820), (180, 835), (180, 852), (155, 880), (200, 905), (222, 930), (215, 947), (175, 970), (185, 995), (152, 1025), (137, 1080), (134, 1095)]), (9, [(365, 812), (335, 825), (300, 840), (260, 870), (275, 910), (245, 937), (215, 947)]), (7, [(400, 870), (370, 890), (355, 920), (310, 940), (310, 985), (300, 1005), (275, 1050), (272, 1073), (299, 1087), (326, 1091)])]
-STREAMS = [(7, [(622, 92), (636, 105), (640, 135), (645, 160), (637, 195), (632, 215), (621, 240), (627, 270), (632, 292)]), (6, [(240, 357), (247, 376), (281, 389), (278, 396), (251, 406), (255, 416), (283, 421), (308, 427), (343, 422), (364, 428), (378, 445), (353, 466), (351, 479), (379, 489)]), (12, [(688, 445), (682, 467), (671, 486), (656, 492), (650, 503), (621, 521), (617, 535), (615, 547), (607, 551), (602, 565), (594, 571)])]
+STREAMS = [(7, [(622, 92), (636, 105), (640, 135), (644, 151), (644, 164), (634, 182), (637, 198), (632, 215), (624, 226), (621, 240), (627, 270), (632, 292)]), (6, [(240, 357), (247, 376), (281, 389), (278, 396), (251, 406), (255, 416), (283, 421), (308, 427), (343, 422), (364, 428), (378, 445), (353, 466), (351, 479), (379, 489)]), (12, [(688, 445), (682, 467), (671, 486), (656, 492), (650, 503), (621, 521), (617, 535), (615, 547), (607, 551), (602, 565), (594, 571)])]
 TALL = ([0, .13, .22, .31, .40, .50, .60, .72, .83, 1], [-.5, 0, 3, 8, 16, 29, 46, 76, 114, 170])   # grey of the height picture and its metres
 GROUND = 13.0*SCALE   # height of the cricket ground
 LILIES = [(120, 850, 40, 17), (142, 915, 27, 14), (240, 975, 48, 19), (245, 1033, 30, 12), (355, 822, 24, 11), (350, 855, 24, 9), (285, 890, 20, 12), (160, 965, 14, 11), (300, 945, 20, 9)]
@@ -129,7 +129,7 @@ spurs = (30*hill(375, 98, 19, 54, .52)+37*hill(399, 138, 39, 16, .6)
 h += crags*(spurs+9*ridge(21, 90)+4*ridge(10, 91)+15*stony)
 falls = channel(STREAMS[0][1])
 def cascade(z):
-    return LAKE+SCALE*(.04*np.maximum(286-z, 0)+35*step(150, 139, z)+29*step(213, 204, z)+13*step(280, 274, z))
+    return LAKE+SCALE*(.04*np.maximum(286-z, 0)+35*step(150, 144, z)+29*step(213, 207, z)+13*step(280, 276, z))
 
 # The channel descends in steps, but the two cliffs belong to different
 # ridge systems. Offset their shelves and let the intervening saddles show.
@@ -141,7 +141,7 @@ ravine += (fracture+10*ridge(32, 94))*step(25, 72, ravine)
 h = np.maximum(h, ravine)
 # Keep a narrow lip above each pool without copying the steps up the cliffs.
 h += np.maximum(0, LAKE+(cascade(PZ)-LAKE)/SCALE+4-h)*step(68, 12, falls)*step(299, 263, PZ)
-pools = [(151, 167, 36), (214, 230, 32), (281, 289, 29)]
+pools = [(150, 169, 42), (213, 233, 38), (280, 291, 32)]
 def flat(where, level, metres):   # flat ground that runs out into the land around it
     global h
     t = step(metres, 0, far_from(where)); h = h*(1-t)+level*t
@@ -385,10 +385,16 @@ for (w, p), profile in zip(STREAMS, (cascade, brook, outflow), strict=True):
     # Share endpoints of adjacent water strips. The pool widens only
     # below its drop, so there are no overlapping water surfaces.
     z = (q[:, 1]+20)/METRES_PER_PIXEL+684.5
-    widths = np.full(len(z)-1, w*2+5)
+    widths = np.full(len(z)-1, 14)
+    for lip,foot in [(144,150),(207,213),(276,280)]:
+        widths[(z[:-1]>=lip-4)&(z[:-1]<foot)] = 10
     for lo, hi, width in pools:
-        widths[(z[:-1]>=lo) & (z[:-1]<hi)] = width
-        pool = step(lo-3, lo+1, PZ)*step(hi+4, hi, PZ)*step(width*.5+5, width*.5-3, falls)
+        t = np.clip((z[:-1]-lo)/(hi-lo),0,1)
+        widths = np.maximum(widths,np.where((t>0)&(t<1),
+                            14+2*np.rint((width-14)*np.sqrt(t*(1-t))),0).astype(int))
+        t = np.clip((PZ-lo)/(hi-lo),0,1)
+        radius = 6+(width-14)*np.sqrt(t*(1-t))
+        pool = step(lo-2,lo+1,PZ)*step(hi+3,hi,PZ)*step(radius+4,radius-3,falls)
         h += pool*(cascade(PZ)-2.5-h)
     cuts = np.r_[0, np.flatnonzero(np.diff(widths))+1, len(widths)]
     for start, end in zip(cuts, cuts[1:]):
@@ -861,6 +867,15 @@ def rock(kind, j, i, size, sink):
     full[max(b-q, 0):b+q+1, max(a-q, 0):a+q+1] = True; ang = np.arange(8)*.785; y = float(height(x+r*.6*np.cos(ang), z+r*.6*np.sin(ang)).min()); things.append((N[kind], x, y-sink*size, z, down[j, i]+rnd.normal()*.35, size)); return True
 for j,i in np.argwhere((fort < 74) & (court > 19) & (rnd.random(h.shape) < .14)):
     rock('Boulder',j,i,rnd.uniform(.65,1.6),.4)
+# Place exposed stone at each lip before scattering the upland crags.
+for lo,hi,width in pools:
+    for side in (-1,1):
+        for z,offset,kind in [(lo-6,13,'CliffTall'),(lo+5,width/2+4,'CliffWide'),
+                              (hi-3,width/2+2,'Boulder')]:
+            path = STREAMS[0][1]
+            x = np.interp(z,*np.array(path).T[::-1])
+            j,i = cell(x+side*offset/METRES_PER_PIXEL,z)
+            rock(kind,j,i,1.75 if kind!='Boulder' else 2.25,1.1 if kind!='Boulder' else .4)
 spots = np.argwhere((stream > 17) & (below_dam > 23) & (falls > 19) & ((falls < 61) | (stony > .34) | (slope > .95)) & (d > -10) & ~lake & ~block & ~built & (fort > 140)); rnd.shuffle(spots); heads = []
 for j, i in spots:   # crags: a broad rock in the middle and smaller ones leaning on it
     high = PZ[j, i] < 300; near_sea = d[j, i] < 12; gap = 57 if high else 30
