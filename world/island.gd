@@ -545,6 +545,15 @@ func _lay(road: Dictionary) -> void:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var used := false
+		# Reuse the first road surface and its collision for the hand-built
+		# block. Its asphalt is 12 m wide, with a clear run to the ramp.
+		if from == 0 and road.name == "north_south":
+			_bank(tool, [[Vector3(40, 0, 30), Vector3.LEFT, 0.0, -0.1, -0.1, false, 682],
+					[Vector3(40, 0, 150), Vector3.LEFT, 120.0, -0.1, -0.1, false, 682]], 6.0)
+			used = true
+		if road.name == "fort_road" and from + piece >= count - 1:
+			_court_steps(tool)
+			used = true
 		for i in range(from, mini(from + piece, count - 1)):
 			if skip.has(i) and skip.has(i + 1):
 				continue
@@ -555,7 +564,7 @@ func _lay(road: Dictionary) -> void:
 				var after := line[k + 1] if k < count - 1 else (line[1] if closed else line[k])
 				var way := after - before
 				var side := Vector3(-way.z, 0.0, way.x).normalized()
-				ends.append([line[k] + Vector3.UP * lift, side, k * float(data.gap), road.line[k * 5 + 3], road.line[k * 5 + 4], bridge.has(k)])
+				ends.append([line[k] + Vector3.UP * lift, side, k * float(data.gap), road.line[k * 5 + 3], road.line[k * 5 + 4], bridge.has(k), int(road.edges[k]) if not road.edges.is_empty() else BANK | (BANK << 6)])
 			if ends[0][5] and ends[1][5]:
 				_bridge(tool, ends, half)
 				if i % 8 == 0:
@@ -585,19 +594,54 @@ func _strip(tool: SurfaceTool, ends: Array, across: Array, up: Array, surface: f
 		_corner(tool, p[k][0], p[k][1], Vector2(width, surface), normal)
 
 
-## The slope from the edge of a road down to the ground.
+## Both ends share a cross-section with the next segment. Lower the
+## kerb to road height at junctions. UV2 tags 16..31 blend to local soil.
 func _bank(tool: SurfaceTool, ends: Array, half: float) -> void:
 	for side in 2:
-		var s := 1.0 if side == 0 else -1.0
-		var p := []
+		var sign_ := -1.0 if side == 0 else 1.0
+		var rows := []
+		var town := false
 		for end: Array in ends:
-			var foot: Vector3 = end[0] + end[1] * s * -1.0 * (half + 2.6)
+			var raised := (int(end[6]) & 32) != 0
+			town = town or raised
+			var top := 0.12 if raised else 0.0
+			var width := 2.25 if raised else 1.05
+			var out: Vector3 = end[1] * sign_
+			var edge: Vector3 = end[0] + out * half
+			var foot := edge + out * 2.6
 			foot.y = end[3 + side]
-			p.append([end[0] - end[1] * s * half, Vector2(0.0, end[2])])
-			p.append([foot, Vector2(3.0, end[2])])
-		var up: Vector3 = (Vector3.UP + ends[0][1] * s * -0.4).normalized()
-		for k: int in ([0, 1, 2, 1, 3, 2] if side == 1 else [0, 2, 1, 1, 2, 3]):
-			_corner(tool, p[k][0], p[k][1], Vector2(half * 2.0, BANK), up)
+			rows.append([edge, edge + out * 0.12 + Vector3.UP * top,
+					edge + out * 0.28 + Vector3.UP * top, edge + out * width + Vector3.UP * top, foot])
+		var soil := (int(ends[0][6]) >> (6 * side)) & 15
+		var bands := [32, 32, 10, 16 + soil] if town else [6, 6, 6, 16 + soil]
+		for band in range(0 if town else 2, 4):
+			var start := 0 if not town and band == 2 else band
+			var normal := Vector3.UP
+			if band == 0:
+				normal = (Vector3.UP - ends[0][1] * sign_).normalized()
+			for k: int in ([0, 1, 2, 1, 3, 2] if side == 1 else [0, 2, 1, 1, 2, 3]):
+				var row := k / 2
+				var point: Vector3 = rows[row][start if k % 2 == 0 else band + 1]
+				var distance: float = (point - ends[row][0]).dot(ends[row][1]) * sign_ - half
+				_corner(tool, point, Vector2(distance, ends[row][2]), Vector2(half * 2.0, bands[band]), normal)
+
+
+## Three low sandstone treads outside the north arcade.
+func _court_steps(tool: SurfaceTool) -> void:
+	for i in int(data.houses):
+		if data.kinds[int(_built[i * 5])] != "fort_ruin" or absf(_built[i * 5 + 4]) > 0.01:
+			continue
+		var base := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
+		for step_i in 3:
+			var a := base + Vector3.BACK * (step_i * 0.5)
+			var b := a + Vector3.BACK * 0.5
+			var top := 0.13 * (3 - step_i)
+			var ends := [[a, Vector3.LEFT, step_i * 0.5], [b, Vector3.LEFT, step_i * 0.5 + 0.5]]
+			_strip(tool, ends, [-2.5, 2.5], [top, top], 11.0, 5.0)
+			var front := [[b + Vector3.LEFT * 2.5, Vector3.BACK, 0.0], [b + Vector3.RIGHT * 2.5, Vector3.BACK, 5.0]]
+			_strip(tool, front, [0.0, 0.0], [top, top - 0.13], 11.0, 5.0, Vector3.BACK)
+			for side: float in [-1.0, 1.0]:
+				_strip(tool, ends, [side * 2.5, side * 2.5], [top, -0.1], 11.0, 5.0, Vector3.LEFT * side)
 
 
 func _bridge(tool: SurfaceTool, ends: Array, half: float) -> void:
@@ -917,7 +961,7 @@ func _look_of(what: String) -> Array:
 			_meshes[what] = []
 			if what in data.sorts and not ROCKS.has(what):
 				var kind := Things.set_of(what)
-				_meshes[what] = [Things.mesh(what), _leaf[kind] if TRUNK.has(what) else Things.paint(kind), 60.0]
+				_meshes[what] = [Things.mesh(what), _leaf[kind] if TRUNK.has(what) else Things.paint(kind), float(data.prop_ranges.get(what, 60.0))]
 	return _meshes[what]
 
 
@@ -940,6 +984,23 @@ func _solids_of(what: String, size: float) -> Array:
 		var post := BoxShape3D.new()
 		post.size = Vector3(TRUNK[what], 5.0, TRUNK[what])
 		out.append([post, Transform3D(Basis.IDENTITY, Vector3(0.0, 2.3, 0.0))])
+	elif what in data.sorts and not ROCKS.has(what) and what != "Boulder" and Things.set_of(what) in ["road", "village", "island_wild", "props"]:
+		var bounds := Things.mesh(what).get_aabb()
+		var box := BoxShape3D.new()
+		var centre := bounds.get_center()
+		box.size = bounds.size.max(Vector3.ONE * 0.1)
+		if what == "RoadSign":
+			box.size = Vector3(0.23, 2.1, 0.23)
+			for x: float in [-1.87, 1.87]:
+				out.append([box, Transform3D(Basis.IDENTITY, Vector3(x, 1.05, 0.0))])
+			_solids[key] = out
+			return out
+		if what in ["HighwayLamp", "StreetLamp", "PowerPole", "TrafficLight", "Billboard", "StrawUmbrella"]:
+			box.size = Vector3(0.28, bounds.size.y, 0.28)
+			centre = Vector3(-1.165 if what == "HighwayLamp" else 0.0, bounds.size.y / 2.0, -0.79 if what == "StreetLamp" else 0.0)
+		if what == "Billboard":
+			box.size = Vector3(0.94, bounds.size.y, 0.55)
+		out.append([box, Transform3D(Basis.IDENTITY, centre)])
 	elif key != what:
 		var hull := ConvexPolygonShape3D.new()
 		var points := PackedVector3Array()

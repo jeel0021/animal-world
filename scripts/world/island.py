@@ -5,6 +5,7 @@ Places are written in pixels of concept/map/island_map.webp. One pixel is METRES
 import json, math, subprocess, zlib
 import numpy as np
 from pathlib import Path
+from roadside import dress, RANGES
 from layout import METRES_PER_PIXEL, world, pixels
 SCALE = METRES_PER_PIXEL/3  # relief was painted for the original 3 m grid
 ROOT = Path.cwd(); OUT = ROOT/'assets/island'; STEP = 5; GAP = 4; X0, Z0, NX, NZ = -1000, -1500, 451, 651; SEA, LAKE, BLOCK = -3.0, 14.0, 150
@@ -668,9 +669,15 @@ def walls(cx, cz, R, gates, towers, y=None, ruin=False, look='fort_wall', tower=
     """A round wall of short pieces, open at the gates: (x, z, half the opening)."""
     n = round(math.tau*R/12)
     for i in range(n):
-        if i%4 == 2 or (look == 'city_wall' and i%4 != 0): continue
-        a = (i+.5)*math.tau/n; x, z = cx+math.sin(a)*R, cz+math.cos(a)*R
-        if not gardens[round((z-Z0)/STEP),round((x-X0)/STEP)] and any_road[round((z-Z0)/STEP),round((x-X0)/STEP)] > 11 and min(math.hypot(x-p, z-q)-m for p, q, m in gates) > 5.5: put('fort_wall_broken' if ruin and i % 5 == 2 else look, x, z, a, y=y, force=True)
+        if look == 'city_wall' and i%4 != 0: continue
+        a = (i+.5)*math.tau/n
+        if ruin:
+            if i in (0,n-1): continue
+            a += math.atan2(gates[0][0]-cx,gates[0][1]-cz)
+            put(look, cx+math.sin(a)*R, cz+math.cos(a)*R, a, force=True)
+            continue
+        x, z = cx+math.sin(a)*R, cz+math.cos(a)*R
+        if not gardens[round((z-Z0)/STEP),round((x-X0)/STEP)] and any_road[round((z-Z0)/STEP),round((x-X0)/STEP)] > 11 and min(math.hypot(x-p, z-q)-m for p, q, m in gates) > 5.5: put(look, x, z, a, y=y, force=True)
     for i in range(towers):
         a = (i+.5)*math.tau/towers; x, z = cx+math.sin(a)*(R+3), cz+math.cos(a)*(R+3)
         if not gardens[round((z-Z0)/STEP),round((x-X0)/STEP)] and any_road[round((z-Z0)/STEP),round((x-X0)/STEP)] > 13 and min(math.hypot(x-p, z-q)-m for p, q, m in gates) > 8: put(tower, x, z, a, y=y, force=True)
@@ -869,6 +876,15 @@ for index in sites[np.argsort(score.flat[sites])]:
         things.append(obj)
         added += 1
 print('Road and slope planting', moved, 'moved,', added, 'added')
+f = lambda a, n=2: [round(float(v), n) for v in np.ravel(a)]
+def on_road(x, y): x, z = W(x, y); p = np.concatenate([p for p, _ in laid]); return p[np.hypot(p[:, 0]-x, p[:, 1]-z).argmin()]
+PLACES = [[n, *f(W(*c)), r*METRES_PER_PIXEL, *f(on_road(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (516, 116)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (800, 480)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
+    ('Suryanagar', (735, 660), 120, (720, 675)), ('Stadium', (748, 742), 50, (735, 812)), ('Beach island', (957, 640), 80, (957, 640)), ('Beach island', (957, 780), 80, (957, 740)), ('Industrial area', (770, 940), 100, (739, 960)), ('Airport', (485, 985), 130, (480, 915)), ('Runway', (488, 1039), 30, (330, 1039)), ('Wetlands', (210, 930), 130, (90, 895)), ('Fishing village', (822, 330), 45, (856, 330)), ('Southern islands', (460, 1265), 70, (447, 1275)), ('Southern islands', (600, 1335), 90, (562, 1325)), ('Lighthouse', (850, 1395), 70, (815, 1398)))]
+# Keep the taller jungle crowns along the roads and thin the interior.
+things = [item for i,item in enumerate(things) if not (i%5==0 and item[0]<8 and
+          reserve[round((item[3]-Z0)/STEP),round((item[1]-X0)/STEP)])]
+dress(roads, [(*W(*c),rad) for c,rad in ROUND], [p[-2:] for p in PLACES],
+      houses,kinds,SIZE,FRONT,things,sorts,height,gx,gz,s,np.where(lake,LAKE,SEA),(fx,fz))
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = np.where((np.abs(gx) < BLOCK) & (np.abs(gz) < BLOCK), h-3, h).astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
 # The land that hides things behind it (world/cover.gd): a point every 25 m, never above the ground the game shows, near (5 m) or far (50 m)
@@ -888,15 +904,12 @@ def centre_first(items):
         yield from group
 order = list(centre_first(order))
 houses = list(centre_first(houses))
-T = np.array(order, np.float32); H = np.array(houses, np.float32); (OUT/'things.bin').write_bytes(T.astype('<f4').tobytes()+H.astype('<f4').tobytes()); f = lambda a, n=2: [round(float(v), n) for v in np.ravel(a)]
+T = np.array(order, np.float32); H = np.array(houses, np.float32); (OUT/'things.bin').write_bytes(T.astype('<f4').tobytes()+H.astype('<f4').tobytes())
 def skirt(q):   # how deep the bank of a road must reach on both sides
     t = np.gradient(q['p'], axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; o = q['wide']/2+2.6; return [np.minimum(height(q['p'][:, 0]+n*t[:, 1]*o, q['p'][:, 1]-n*t[:, 0]*o)-.25, q['y']-.5) for n in (1, -1)]
-def pack(q): a, c = skirt(q); return dict(name=q['name'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c])), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
+def pack(q): a, c = skirt(q); return dict(name=q['name'], edges=q['edges'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c])), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
 lv = lambda x, y: min((np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).min(), float(v[np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).argmin()])) for p, v in laid)[1]
-def on_road(x, y): x, z = W(x, y); p = np.concatenate([p for p, _ in laid]); return p[np.hypot(p[:, 0]-x, p[:, 1]-z).argmin()]
-PLACES = [[n, *f(W(*c)), r*METRES_PER_PIXEL, *f(on_road(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (516, 116)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (800, 480)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
-    ('Suryanagar', (735, 660), 120, (720, 675)), ('Stadium', (748, 742), 50, (735, 812)), ('Beach island', (957, 640), 80, (957, 640)), ('Beach island', (957, 780), 80, (957, 740)), ('Industrial area', (770, 940), 100, (739, 960)), ('Airport', (485, 985), 130, (480, 915)), ('Runway', (488, 1039), 30, (330, 1039)), ('Wetlands', (210, 930), 130, (90, 895)), ('Fishing village', (822, 330), 45, (856, 330)), ('Southern islands', (460, 1265), 70, (447, 1275)), ('Southern islands', (600, 1335), 90, (562, 1325)), ('Lighthouse', (850, 1395), 70, (815, 1398)))]
-data = dict(origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*f(W(*c)), round(lv(*c), 2), rad] for c, rad in ROUND], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in kinds}, houses=len(H), sorts=sorts, things=len(T))
+data = dict(prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*f(W(*c)), round(lv(*c), 2), rad] for c, rad in ROUND], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in kinds}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps(dict(metresPerPixel=METRES_PER_PIXEL, places=[[p[0], *map(round, pixels(p[4], p[5]))] for p in PLACES])))   # for the map in the app, in picture pixels
 (OUT/'island.json').write_text(json.dumps(data, separators=(',', ':')))
 COLOR = np.array([(88, 128, 48), (214, 178, 114), (38, 91, 39), (84, 56, 34), (104, 98, 92), (96, 104, 60), (120, 106, 92), (118, 74, 46), (48, 48, 52), (158, 150, 136), (160, 92, 68), (112, 104, 92), (170, 146, 44), (66, 96, 60), (92, 138, 44), (40, 84, 72)], float)

@@ -42,7 +42,7 @@ const WEST := -PI / 2.0
 const Cover := preload("res://world/cover.gd")
 const HOUSES := {"shop_house/ShopHouse": 5.4, "sweet_shop/SweetShop": 7.2, "garage/Garage": 8.8, "apartment/Apartment": 9.0, "haveli/Haveli": 9.4}
 const SURFACES := {"Asphalt": 7.0, "Paving": 4.0, "Dirt": 6.0, "Grass": 5.0}  ## metres one picture covers
-const SOLID := ["Barrier", "Bench", "FruitStand", "HandCart", "WaterPot", "OilDrum", "TyreStack", "FoldingTable", "Transformer", "Charpoy", "Bin", "Drum", "AirCooler", "HandPump", "TulsiPot", "LeafPot", "BushPot", "Rocks", "Sacks", "VegCrate"]
+const SOLID := ["CoconutStall", "Planter", "NewsStand", "Barrier", "Bench", "FruitStand", "HandCart", "WaterPot", "OilDrum", "TyreStack", "FoldingTable", "Transformer", "Charpoy", "Bin", "Drum", "AirCooler", "HandPump", "TulsiPot", "LeafPot", "BushPot", "Rocks", "Sacks", "VegCrate"]
 const POLES := {"PowerPole": 0.35, "StreetLamp": 0.3, "Palm": 0.5, "Neem": 0.6, "Gulmohar": 0.6, "Banyan": 1.7}
 
 var lamps: Array[OmniLight3D] = []
@@ -193,6 +193,32 @@ func _main_road() -> void:
 			_put(["Hump", 34.9 + i * 2.0, z, 0.0, 0.0, 2.0])
 	for spot in [["Barrier", 33.4, 44.0, EAST], ["Barrier", 33.4, 41.6, EAST], ["Cone", 35.6, 18.0, 0.0], ["Cone", 44.4, 18.0, 0.0], ["Barricade", 35.4, 24.0, 0.2], ["Manhole", 38.0, -36.0, 0.0], ["Crack", 42.0, -50.0, 1.0], ["Puddle", 36.0, -66.0, 0.4], ["Grate", 45.0, 4.0, 0.0], ["Crack", 41.0, 58.0, 0.3], ["HandPump", 31.4, -28.4, 0.0], ["Bucket", 30.8, -27.8, 0.0], ["RoofTank", 28.0, -88.0, 0.0], ["BambooFrame", 31.6, -83.0, EAST]]:
 		_put(spot)
+
+
+	# The two 2 m pavements are part of the island road mesh. Keep
+	# the stunt run and the east-side shop doors open.
+	for side: float in [-1.0, 1.0]:
+		var facing := EAST if side < 0.0 else WEST
+		for spot in SOUTH_STREET:
+			_put([spot[0], 40.0 + side * spot[1], spot[2], facing])
+		for z in [-114,-104,-94,-84,-72,-64,-52,-39,-31]:
+			_put(["DryLeaves" if z % 4 else "Crack", 40.0 + side * 6.65, z, facing])
+		for z in [-147.0, -142.0, -137.0, -131.0, -125.0]:
+			_put(["BushPot", 40.0 + side * 7.0, z, facing])
+		for x in [-38,-29,-19,18,27,55,63]:
+			_put(["DryLeaves" if x % 2 else "Crack", x, -20.0 + side * 5.0, facing])
+		for x in [-146,-137,-128,-119,-110,-101,-92,-83,-74,-65,-54,-44,70,80,90,100,110,120,130,140,148]:
+			_put(["Planter" if x % 2 == 0 else "BushPot", x, -20.0 + side * 7.0, NORTH if side > 0 else SOUTH])
+
+
+const SOUTH_STREET := [
+	["BushPot", 9.0, 37.0], ["FruitStand", 10.0, 48.0], ["WaterPot", 9.5, 50.0],
+	["Bench", 9.0, 54.0], ["Neem", 11.0, 64.0], ["Bin", 9.0, 68.0],
+	["CoconutStall", 10.0, 76.0], ["BushPot", 9.0, 79.0], ["StreetLamp", 9.0, 89.0],
+	["Gulmohar", 11.0, 96.0], ["HandCart", 10.0, 103.0], ["WaterPot", 9.0, 106.0],
+	["Bench", 9.0, 111.0], ["StreetLamp", 9.0, 119.0], ["Neem", 11.0, 128.0],
+	["NewsStand", 10.0, 137.0], ["BushPot", 9.0, 141.0], ["StreetLamp", 9.0, 148.0]
+]
 
 
 ## Trees and grass inside the block.

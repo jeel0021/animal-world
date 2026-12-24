@@ -36,7 +36,7 @@ TREE, SHARE, SHORT = low('REACH'), low('HOUSE_SHARE'), low('HOUSE_REACH')
 TALL = number(r'return HOUSE_REACH .* else ([\d.]+)')
 THRESHOLD = number(r'return HOUSE_REACH .* < ([\d.]+)')
 PAD = number(r'get_aabb\(\)\.size\.length\(\) / 2\.0 \+ ([\d.]+)')
-SETS = {'wild', 'nature', 'temple_props', 'props'}
+SETS = {'island_props', 'wild', 'nature', 'temple_props', 'props'}
 TRUNKS = set('Banyan Neem Palm Gulmohar JungleTree Pine Mangrove Coconut'.split())
 ROCKS = {'CliffWide', 'CliffTall', 'SeaRock'}
 NO_FAR = set('fort_wall fort_wall_broken jet_bridge cricket_ground sea_wall fish_pier tug_boat'.split())
@@ -71,6 +71,7 @@ def inventory(data, uses, audit):
     looks, far, rows = {}, {}, []
     for path in sorted(ASSETS.rglob('*.glb')):
         folder = path.parent.name
+        if folder == 'island_props' and not path.stem.startswith('Island'): continue
         if not audit and folder not in SETS | made | {'far_houses'}:
             continue
         parts = list(visuals(path))
@@ -146,7 +147,7 @@ def scan(data, plants, houses, looks, far):
         for ((tx, tz), _, _), items in groups[name].items():
             tiles.add((tx, tz))
             rows = np.asarray(items, dtype=float)
-            reach = 700 if name == 'fort_wall' else 60
+            reach = 700 if name == 'fort_wall' else data['prop_ranges'].get(name,60)
             if name in TRUNKS:
                 reach = TREE
             if building:

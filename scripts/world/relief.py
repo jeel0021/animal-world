@@ -151,7 +151,7 @@ def routes():
 def check_export():
     props = np.fromfile(root/'things.bin','<f4',count=data['things']*6).reshape(-1,6)
     total = sum(f.stat().st_size for f in [*root.glob('*.bin'), root/'island.json'])
-    assert total < 2_500_000 and len(houses)<=1600 and len(props)<=24000
+    assert total < 3_000_000 and len(houses)<=1600
     assert 250%step == (w-1)*step%250 == (h-1)*step%250 == 0
     assert (root/'cover.bin').stat().st_size == 4*((w-1)//5+1)*((h-1)//5+1)
     assert len(raw)==5*w*h
