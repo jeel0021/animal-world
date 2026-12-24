@@ -1425,7 +1425,7 @@ func _foot_for_thing(sort: String, idx: int, at: Vector3, turn: Basis) -> Array:
 	var normal := _slope_normal(at)
 	var xf := Shadows.slope_transform(at, normal, yaw, size)
 	var seed := fmod(float(idx) * 0.6180339, 1.0)
-	return [xf, Color(0.24, 0.20, 0.14, strength), Color(seed, shape, soil, 0.65)]
+	return [xf, Color(0.05, 0.035, 0.02, strength), Color(seed, shape, soil, 0.65)]
 
 
 func _foot_for_house(kind: String, idx: int, at: Vector3, yaw: float) -> Array:
@@ -1436,7 +1436,7 @@ func _foot_for_house(kind: String, idx: int, at: Vector3, yaw: float) -> Array:
 	var normal := _slope_normal(at)
 	var xf := Shadows.slope_transform(at, normal, yaw, size)
 	var seed := fmod(float(idx) * 0.381966 + 0.17, 1.0)
-	return [xf, Color(0.22, 0.18, 0.13, 0.55), Color(seed, 1.0, 0.80, 0.55)]
+	return [xf, Color(0.045, 0.03, 0.018, 0.55), Color(seed, 1.0, 0.80, 0.55)]
 
 
 func _add(groups: Dictionary, what: String, at: Vector3, spot: Transform3D) -> void:

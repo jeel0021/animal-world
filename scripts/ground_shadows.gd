@@ -83,7 +83,7 @@ static func make_batch(entries: Array, distance := FAR_STATIC) -> MultiMeshInsta
 static func patch(tool: SurfaceTool, at: Vector3, size: Vector2, yaw: float, dark: float) -> void:
 	var turn := Basis(Vector3.UP, yaw)
 	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
-		tool.set_color(Color(0.24, 0.20, 0.14, dark))
+		tool.set_color(Color(0.05, 0.035, 0.02, dark))
 		tool.set_uv(corner)
 		tool.set_normal(Vector3.UP)
 		tool.add_vertex(at + turn * Vector3((corner.x - 0.5) * size.x, HEIGHT, (corner.y - 0.5) * size.y))
@@ -111,7 +111,7 @@ func _process(_delta: float) -> void:
 		var ahead := (-at.basis.z).slide(ground.normal).normalized()
 		var across := ahead.cross(ground.normal)
 		multimesh.set_instance_transform(count, Transform3D(Basis(across * size.x, ground.normal, -ahead * size.y), foot + ground.normal * HEIGHT))
-		multimesh.set_instance_color(count, Color(0.18, 0.15, 0.11, 0.78 * (1.0 - lift)))
+		multimesh.set_instance_color(count, Color(0.03, 0.02, 0.012, 0.78 * (1.0 - lift)))
 		multimesh.set_instance_custom_data(count, Color(float(thing.get_instance_id() % 97) * 0.13, 0.0, 0.0, 0.35))
 		count += 1
 	multimesh.visible_instance_count = count

@@ -50,12 +50,13 @@ void fragment() {
 
 	float strength = COLOR.a;
 	// Tight dark contact shade under the foot fading smoothly outward.
-	float contact = smoothstep(0.66, 0.12, d) * strength;
+	// Always pass the smaller edge first to smoothstep (undefined otherwise on phones).
+	float contact = (1.0 - smoothstep(0.12, 0.66, d)) * strength;
 	// Subtle worn-soil transition ring around static objects.
-	float soil = smoothstep(0.98, 0.36, d) * soil_amt * 0.48;
+	float soil = (1.0 - smoothstep(0.36, 0.98, d)) * soil_amt * 0.48;
 
 	// Keep edges strictly zero inside the quad so no square border ever shows.
-	float box_fade = smoothstep(1.0, 0.84, max(abs(p.x), abs(p.y)));
+	float box_fade = 1.0 - smoothstep(0.84, 1.0, max(abs(p.x), abs(p.y)));
 	contact *= box_fade;
 	soil *= box_fade;
 
@@ -65,7 +66,7 @@ void fragment() {
 	}
 
 	float shade_mix = clamp(contact / max(alpha, 0.001), 0.0, 1.0);
-	vec3 dark_shade = vec3(0.05, 0.04, 0.03);
+	vec3 dark_shade = vec3(0.015, 0.012, 0.009);
 	ALBEDO = mix(COLOR.rgb, dark_shade, shade_mix * 0.85);
 	ALPHA = alpha;
 }
