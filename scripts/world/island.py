@@ -1030,11 +1030,17 @@ things = [item for i,item in enumerate(things) if not (i%5==0 and item[0]<8 and
           reserve[round((item[3]-Z0)/STEP),round((item[1]-X0)/STEP)])]
 dress(roads, [(*node['pos'],max(node['radius'],8)) for node in junctions], [p[-2:] for p in PLACES],
       houses,kinds,SIZE,FRONT,things,sorts,height,gx,gz,s,np.where(lake,LAKE,SEA),(fx,fz))
-slopes = decorate(roads,things,sorts,houses,kinds,SIZE,height,(gx,gz),field,area['wetland'],
+slopes = decorate(roads,things,sorts,houses,kinds,SIZE,height,(gx,gz),field,area['wetland'],pond>.30,
                   np.where(to_lake<20,LAKE,SEA),any_road,RANGES)
 # Save space first on undergrowth away from streets. Keep all the
 # crowns in the reserve, coastal rock silhouettes and garden plantings.
 leaves = {N[k] for k in ('Banana','Bracken','Fern','Hibiscus','Grass')}
+extra_lilies = sum(sorts[t[0]]=='LotusPads' for t in things)-150
+if extra_lilies>0:
+    understory = [i for i,(k,x,_,z,*_) in enumerate(things) if k in leaves and
+                  wet[round((z-Z0)/STEP),round((x-X0)/STEP)]]
+    spent = set(understory[::max(1,len(understory)//extra_lilies)][:extra_lilies])
+    things = [item for i,item in enumerate(things) if i not in spent]
 candidates = []
 for index,(k,x,_,z,*_) in enumerate(things):
     j,i = round((z-Z0)/STEP),round((x-X0)/STEP)
@@ -1095,12 +1101,33 @@ s[open_ground & sandbar & (d>27) & (dark>.36)] = S['jungle']
 s[area['airport'] & (PZ>1006) & (PZ<1026) & (any_road>3)] = S['grass']
 s[area['airport'] & (PZ>1053) & (any_road>3)] = S['grass']
 
+bank_wet = blur((wet & (h<SEA+.18)).astype(float),18)
+marsh_verge = wet & (any_road>8)&~taken[:NZ,:NX]&(h>SEA+.12)&(bank_wet>.05)
+s[marsh_verge & (tufts>.52)] = S['moss']
+s[marsh_verge & (bank_wet>.28)&(tufts<.28)] = S['mud']
+
 # Shape existing crowns rather than adding more objects to a busy cell.
 for index,(k,x,y,z,yaw,scale) in enumerate(things):
     if k>=19 or (abs(x)<=150 and abs(z)<=150): continue
     j,i = round((z-Z0)/STEP),round((x-X0)/STEP)
     u,v = pixels(x,z)
     if any_road[j,i]<7: continue
+    if wet[j,i] and marsh_verge[j,i]:
+        pick = ((index*1597334677)&65535)/65536
+        if k<8 or k==N['Reed'] or k in leaves:
+            if k<8 and h[j,i]>SEA+1.6 and tufts[j,i]>.58 and pick>.92:
+                k,scale = N['Banyan'], min(1.22,scale*1.13)
+            elif k<8 and (h[j,i]<SEA+1.15 or pick<.76):
+                k,scale = N['Mangrove'], min(1.55,scale*(1.15+.24*tufts[j,i]))
+            elif k<8:
+                k,scale = N['Coconut' if pick<.87 else 'Palm'], min(1.45,scale*1.22)
+            elif k in leaves and tufts[j,i]>.65 and pick<.44 and not taken[j-1:j+2,i-1:i+2].any():
+                k = N['Mangrove' if h[j,i]<SEA+1.4 or pick<.29 else 'Palm']
+                scale = 1.08+.42*pick
+            elif bank_wet[j,i]>.10:
+                k,scale = N['Reed'], 1.12+.42*pick
+            things[index]=(k,x,y,z,yaw,scale)
+            continue
     # Thicken the wooded skylines from existing low planting. Keep
     # approaches open, leave cliffs bare and stay off the level pads.
     if k>=8:

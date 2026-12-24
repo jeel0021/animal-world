@@ -394,7 +394,7 @@ def check_export():
         k,px,py,pz,angle,_ = props[idx]
         name = names[idx]
         w_,d_ = (FIELD|COAST)[name]
-        dx,dz = data['tilt'][str(idx)]
+        dx,dz = data['tilt'].get(str(idx),(0.,0.)) if name=='LotusPads' else data['tilt'][str(idx)]
         u = np.array([1,dx,0])
         u /= np.linalg.norm(u)
         n = np.array([-dx,1,-dz])

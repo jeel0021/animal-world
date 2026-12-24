@@ -54,8 +54,9 @@ func build(grid: PackedFloat32Array, types: PackedByteArray, data: Dictionary) -
 				cursor += 1
 				var depth := sea-grid[j*w+i]
 				var x := start.x+i*step
-				var calm := smoothstep(0.0,90.0,x+780)*smoothstep(0.0,80.0,-300-x)*smoothstep(0.0,90.0,z-180)*smoothstep(0.0,80.0,760-z)
+				var calm := smoothstep(0.0,90.0,x+780)*smoothstep(0.0,80.0,-170-x)*smoothstep(0.0,90.0,z-180)*smoothstep(0.0,80.0,760-z)
 				_point(Vector3(x,sea,z),depth,calm)
+				colors[-1].a = calm
 			cursor += 1
 		_point(Vector3(6000,sea,z),6,0)
 		if first>0:

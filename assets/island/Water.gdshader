@@ -25,6 +25,9 @@ void fragment() {
 	vec3 deep = mix(vec3(.011,.103,.235),vec3(.022,.157,.221),inland);
 	vec3 shallow = mix(vec3(.07,.60,.58),vec3(.086,.34,.32),inland);
 	vec3 col = mix(shallow,deep,smoothstep(0.0,4.8,depth));
+	float marsh = COLOR.a * (1.0 - step(.001, COLOR.b));
+	vec3 still = mix(vec3(.092,.294,.166),vec3(.025,.111,.073),smoothstep(0.0,3.8,depth));
+	col = mix(col,still,marsh);
 	col += .09*rim*rim+.012*near_wave*cross_wave;
 	float edge = depth+(.038*wave+.029*cross_wave)*near_wave;
 	float foam = (1.0-smoothstep(.035,.20,abs(edge)))*mix(.85,.24,inland);

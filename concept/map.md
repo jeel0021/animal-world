@@ -161,6 +161,6 @@ The Old City uses the same height grid for the square and the outer streets. The
 
 The paths join six circular road junctions through the main streets. The two central junctions have six zebra crossings on their approaches. Each roundabout uses the same asphalt outline for the road, collision and connecting traffic lanes.
 
-Three winding channels drain the wetland. Six shallow ponds sit on the outside of bends. Lotus mats grow in small groups away from the deep channel and mangroves gather on the higher silt banks. The village plots allow 225 m² per dwelling including shared yards.
+Three winding channels drain the wetland. Six shallow ponds sit on the outside of bends. The sheltered water is darker and greener than the sea, with a gradual transition at the mouth. The shallows carry 264 lotus mats around the quieter pools. Reeds follow the low banks, mangroves occupy the silt margins, and palms and some banyans rise above them on higher ground. The village plots allow 225 m² per dwelling including shared yards.
 
 The reserve thins at the hill saddles and around nine clearings. Taller palms and coconuts rise through the broadleaf canopy, especially near the stream. Neem and banyan break up the darker crowns. A few gulmohars retain their orange flowers. The near tree and far billboard share a green tint that fades at the edge of the reserve.
