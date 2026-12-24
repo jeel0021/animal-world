@@ -91,7 +91,7 @@ func _ready() -> void:
 	var houses: Array = ground.houses.filter(func(house: Array) -> bool: return house[0] in Island.MODELS)
 	island.join_far(houses)
 	for house: Array in houses:
-		island.near_house(house[2], house[0], 12.0)
+		island.near_house(house[2], house[0])
 	weather_mgr.night_lights = ground.lamps
 	weather_mgr.apply_weather(weather_mgr.current_mood)
 	var clock := Timer.new()

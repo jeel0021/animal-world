@@ -445,12 +445,18 @@ func set_quality(level: int) -> void:
 
 
 ## A real house. It is drawn a little longer than its light copy is hidden, so there is never a gap.
-## room: metres from the middle of the part to its furthest house.
-func near_house(part: GeometryInstance3D, kind: String, room := 70.0) -> void:
+func near_house(part: GeometryInstance3D, kind: String) -> void:
+	var room := _room(part)
 	part.set_meta("reach", real_reach(kind))
 	part.set_meta("room", room)
 	part.visibility_range_end = real_reach(kind) * _share + room
+	part.ignore_occlusion_culling = true  # seen along a row, a house was hidden for single frames and flickered
 	part.add_to_group("near_houses")
+
+
+## Metres from the middle of a part, where the engine measures its distance, to its furthest corner.
+func _room(part: GeometryInstance3D) -> float:
+	return part.get_aabb().size.length() / 2.0 + 1.0
 
 
 func _group(mesh: Mesh, paint: Material, items: Array, colors := true) -> MultiMeshInstance3D:
@@ -825,15 +831,12 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
 	var part := _group(look[0], look[1], items, false)
 	part.position = middle
 	part.visibility_range_end = look[2]
-	var room := 0.0  # metres from the first of the group to the furthest
-	for spot: Transform3D in spots:
-		room = maxf(room, spot.origin.distance_to(middle))
 	if TRUNK.has(what):
-		part.set_meta("room", room + 4.0)
-		part.visibility_range_end = _reach + room + 4.0
+		part.set_meta("room", _room(part))
+		part.visibility_range_end = _reach + _room(part)
 		part.add_to_group("near_plants")
 	elif data.sizes.has(what) and what != "fort_wall":
-		near_house(part, what, room + maxf(12.0, float(data.sizes[what][1])))
+		near_house(part, what)
 	body.add_child(part)
 	return true
 
