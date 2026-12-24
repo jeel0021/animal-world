@@ -3,11 +3,12 @@ extends Node
 
 const WARN := 0.9  ## seconds ahead of a vehicle in which people notice it
 
+var traffic: Array[CharacterBody3D] = []
 var vehicles: Array[CharacterBody3D]
 
 
 func _physics_process(_delta: float) -> void:
-	for vehicle in vehicles:
+	for vehicle in vehicles + traffic:
 		var speed := vehicle.velocity.length()
 		if speed < 1.0:
 			continue

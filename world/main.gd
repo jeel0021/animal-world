@@ -39,6 +39,7 @@ var bystanders: Array[CharacterBody3D] = []  ## the two practice partners
 var people: Array[CharacterBody3D] = []  ## everyone else in the street
 var patrol: Node  ## the officer driving the police car, until somebody takes it
 
+var traffic := preload("res://world/traffic.gd").new()
 var crowd := preload("res://world/crowd.gd").new()
 var island: Node3D
 var _dry := Ground.SPAWN  ## the last place on land
@@ -209,6 +210,8 @@ func _build_bystanders() -> void:
 	add_child(patrol)
 	var bumps := BumpsScript.new()
 	bumps.vehicles = vehicles
+	add_child(traffic)
+	traffic.build(self, bumps.traffic)
 	add_child(bumps)
 
 

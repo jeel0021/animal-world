@@ -5,6 +5,7 @@ Places are written in pixels of concept/map/island_map.webp. One pixel is METRES
 import json, math, subprocess, zlib
 import numpy as np
 from pathlib import Path
+from lanes import lanes
 from details import decorate, walks, PLANTS
 from roadside import dress, markings, RANGES, district, TOWNS
 from layout import METRES_PER_PIXEL, world, pixels
@@ -1018,7 +1019,7 @@ def arrival_yaw(place):
     direction = line[min(i+2,len(line)-1)]-line[max(i-2,0)]
     if i>=len(line)-3 or (i>2 and direction@[x-a,z-b]<0): direction = -direction
     return round(math.atan2(*(-direction)),6)
-data = dict(footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:pitch[t] for i,t in enumerate(order) if t in pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
+data = dict(lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:pitch[t] for i,t in enumerate(order) if t in pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps(dict(metresPerPixel=METRES_PER_PIXEL, places=[[p[0], *map(round, pixels(p[4], p[5]))] for p in PLACES])))   # for the map in the app, in picture pixels
 (OUT/'island.json').write_text(json.dumps(data, separators=(',', ':')))
 COLOR = np.array([(88, 128, 48), (214, 178, 114), (38, 91, 39), (84, 56, 34), (104, 98, 92), (96, 104, 60), (120, 106, 92), (118, 74, 46), (48, 48, 52), (158, 150, 136), (160, 92, 68), (112, 104, 92), (170, 146, 44), (66, 96, 60), (92, 138, 44), (40, 84, 72)], float)
