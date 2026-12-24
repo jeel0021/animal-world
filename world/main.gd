@@ -292,7 +292,7 @@ func _connect_commands() -> void:
 		save_mgr.set_value("first_person", cam_rig.first)
 	)
 	commands.attack_requested.connect(func(): player.trigger_attack())
-	commands.emote_requested.connect(func(): player.trigger_roar())
+	commands.emote_requested.connect(func(): player.trigger_special())
 	commands.dodge_requested.connect(func(): player.trigger_dodge())
 	commands.wave_requested.connect(func(): player.trigger_wave())
 	commands.horn_requested.connect(func():
@@ -426,10 +426,10 @@ func rival() -> Variant:
 	var reach := FOE_REACH
 	for person: CharacterBody3D in bystanders + people + crowd.pool:
 		var far := person.global_position.distance_to(player.global_position)
-		if far < reach and person.visible and person.reactions.grit < person.Reactions.GRIT:
+		if far < reach and person.visible and person.reactions.grit < person.reactions.tough:
 			best = person
 			reach = far
-	return [best.current_char, snappedf(maxf(0.0, best.reactions.grit) / best.Reactions.GRIT, 0.05)] if best != null else null
+	return [best.current_char, snappedf(maxf(0.0, best.reactions.grit) / best.reactions.tough, 0.05)] if best != null else null
 
 
 ## The nearest place where nothing stands yet, so nothing ends up on top of something else.
@@ -462,6 +462,7 @@ func _teleport_actor(pos: Vector3, yaw: float) -> void:
 	island.follow(pos, true)
 	await get_tree().physics_frame  # the new ground is solid from the next step
 	player.climb.cancel()
+	player.special.stop()
 	var actor := active_vehicle if active_vehicle != null else player
 	var box: Vector3 = active_vehicle.half_size * 2.0 if active_vehicle != null else Vector3(0.7, 1.7, 0.7)
 	var to := _free_place(pos, yaw, box, actor)
@@ -484,7 +485,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif k == KEY_SPACE and active_vehicle == null:
 			player.trigger_jump()
 		elif k == KEY_R:
-			player.trigger_roar()
+			player.trigger_special()
 		elif k == KEY_H and active_vehicle != null:
 			active_vehicle.honk()
 		elif k == KEY_M:

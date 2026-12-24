@@ -2,6 +2,7 @@ extends CharacterBody3D
 ## A body on HeroRig that walks, falls and reacts. The player and every other person build on this.
 ## Clip speed follows ground speed so the feet do not slide.
 
+const Abilities := preload("res://scripts/abilities.gd")
 const Heroes := preload("res://scripts/heroes.gd")
 const Reactions := preload("res://scripts/reactions.gd")
 const UpperBody := preload("res://scripts/upper_body.gd")
@@ -28,6 +29,8 @@ var audio_mgr: Node
 var in_vehicle: Node3D = null
 var rest_clip := "idle"  ## what the body does while it stands
 var fleeing := false
+var gifts := Abilities.COMMON  ## what this animal is good at
+var sink := INF  ## fastest fall, less than the common one with wings open
 var agility := 1.0  ## how fast this body picks up speed, stops and turns
 var watching := Vector3.ZERO  ## flat way to face while moving another way, or zero
 
@@ -74,6 +77,10 @@ func set_character(hero: String) -> void:
 	if in_vehicle != null:
 		contact.hold(in_vehicle.model, in_vehicle.turner_rest)
 	reactions.stop()
+	gifts = Abilities.of(current_char)
+	reactions.strength = gifts.power
+	reactions.grit = reactions.grit / reactions.tough * gifts.grit
+	reactions.tough = gifts.grit
 	_current_anim = ""
 	_play_anim(rest_clip)
 
@@ -125,6 +132,7 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 	reactions.step(delta)
 	if not reactions.can_move() or dir == Vector3.ZERO:
 		speed = 0.0
+	speed *= gifts.run
 	var lean := 0.0
 	if speed > 0.0:
 		if reactions.rank != Reactions.Rank.FREE:
@@ -141,7 +149,7 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 	velocity.x = _walk.x + push.x
 	velocity.z = _walk.z + push.z
 	if not is_on_floor():
-		velocity.y -= GRAVITY * delta
+		velocity.y = maxf(velocity.y - GRAVITY * delta, -sink)
 	var falling := -velocity.y
 	move_and_slide()
 	_walk = Vector3(velocity.x, 0.0, velocity.z) - push
@@ -156,12 +164,12 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 
 func _land(falling: float, speed: float) -> void:
 	sound("land", -8.0)
-	if speed > 0.0 and falling > ROLL and falling < ROLL_END:
+	if speed > 0.0 and falling > ROLL * gifts.jump and falling < ROLL_END * gifts.jump:
 		reactions.roll(-global_basis.z)
-	elif falling > HARD_LANDING:
-		reactions.crash(-global_basis.z, falling - HARD_LANDING)
+	elif falling > HARD_LANDING * gifts.jump:
+		reactions.crash(-global_basis.z, falling - HARD_LANDING * gifts.jump)
 	elif speed == 0.0:
-		reactions.emote("land_hard" if falling > ROLL else "jump_land")
+		reactions.emote("land_hard" if falling > ROLL * gifts.jump else "jump_land")
 
 
 func landed_from_climb(speed: Vector3) -> void:
