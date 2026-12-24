@@ -71,6 +71,7 @@ var _centre := Vector2i(9999, 9999)
 var _steps: Array[Callable] = []
 var _head := 0
 var _covered := -1  # reach already scheduled around _centre
+var _rock_points := {}  # original hull points before size rounding
 var _solids := {}  # kind of building -> [[shape, transform], ...]
 var _meshes := {}
 var _reaching: Array[ShaderMaterial] = []
@@ -481,6 +482,11 @@ func _plant_basis(i: int, sort: String, at: Vector3) -> Basis:
 
 ## Cliffs are part of the shape of the land, so they are never hidden.
 func _far_rocks() -> void:
+	# Decomposing the same mesh for each new quarter-metre size stalls a
+	# drive. Do it once per model while loading, then scale those points.
+	for kind: String in ROCKS + ["Boulder"]:
+		var hull := Things.mesh(kind).create_convex_shape(true, true) as ConvexPolygonShape3D
+		_rock_points[kind] = hull.points
 	var cells := {}
 	for i in int(data.things):
 		var sort: String = data.sorts[int(_plants[i * 6])]
@@ -1235,8 +1241,9 @@ func _solids_of(what: String, size: float) -> Array:
 	elif key != what:
 		var hull := ConvexPolygonShape3D.new()
 		var points := PackedVector3Array()
-		for point: Vector3 in (Things.mesh(what).create_convex_shape(true, true) as ConvexPolygonShape3D).points:
-			points.append(point * snappedf(size, 0.25))
+		var scale_by := snappedf(size, 0.25)
+		for point: Vector3 in _rock_points[what]:
+			points.append(point * scale_by)
 		hull.points = points
 		out.append([hull, Transform3D.IDENTITY])
 	_solids[key] = out
