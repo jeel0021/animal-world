@@ -35,8 +35,7 @@ TILE, CELL = int(low('TILE')), low('CELL')
 TREE, SHARE, SHORT = low('REACH'), low('HOUSE_SHARE'), low('HOUSE_REACH')
 TALL = number(r'return HOUSE_REACH .* else ([\d.]+)')
 THRESHOLD = number(r'return HOUSE_REACH .* < ([\d.]+)')
-TREE_PAD = number(r'_reach \+ room \+ ([\d.]+)')
-HOUSE_PAD = number(r'near_house\(part, what, room \+ maxf\(([\d.]+)')
+PAD = number(r'get_aabb\(\)\.size\.length\(\) / 2\.0 \+ ([\d.]+)')
 SETS = {'wild', 'nature', 'temple_props', 'props'}
 TRUNKS = set('Banyan Neem Palm Gulmohar JungleTree Pine Mangrove Coconut'.split())
 ROCKS = {'CliffWide', 'CliffTall', 'SeaRock'}
@@ -147,19 +146,22 @@ def scan(data, plants, houses, looks, far):
         for ((tx, tz), _, _), items in groups[name].items():
             tiles.add((tx, tz))
             rows = np.asarray(items, dtype=float)
-            room = np.linalg.norm(rows[:,1:4]-rows[0,1:4],axis=1).max()
             reach = 700 if name == 'fort_wall' else 60
             if name in TRUNKS:
-                reach = TREE+room+TREE_PAD
+                reach = TREE
             if building:
-                _, depth, high = data['sizes'][name]
-                reach = (SHORT if high < THRESHOLD else TALL)*SHARE+room+max(HOUSE_PAD,depth)
+                high = data['sizes'][name][2]
+                reach = (SHORT if high < THRESHOLD else TALL)*SHARE
             scale = rows[:, 5] if rows.shape[1] == 6 else 1
             c, s = np.cos(rows[:, 4])*scale, np.sin(rows[:, 4])*scale
             rotation = np.array([[c, s], [-s, c]]).transpose(2, 0, 1)
             centres = rows[:, [1, 3]] + rotation @ ((hi+lo)/2)
             radii = abs(rotation) @ ((hi-lo)/2)
             a, b = ((centres-radii).min(0)+(centres+radii).max(0))/2
+            if building or name in TRUNKS:  # half the diagonal of the group, as in _room()
+                wide = (centres+radii).max(0)-(centres-radii).min(0)
+                tall = np.ptp(rows[:, 2]) + (data['sizes'][name][2] if building else 14)
+                reach += np.sqrt((wide**2).sum()+tall**2)/2+PAD
             # Cover every position inside each grid square, even a
             # narrow intersection of group ranges between sample points.
             reach += GRID/np.sqrt(2)
