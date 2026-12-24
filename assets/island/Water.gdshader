@@ -90,7 +90,7 @@ void fragment() {
 		water = mix(water, pad.rgb*vec3(1.12,1.44,.98), lilies);
 	}
 	// Small broken glitter sparkles close to the player; softer in rain, moonlight at night.
-	float glitter_fade = smoothstep(140.0, 18.0, dist) * (1.0 - foam) * (1.0 - lilies);
+	float glitter_fade = (1.0 - smoothstep(18.0, 140.0, dist)) * (1.0 - foam) * (1.0 - lilies);
 	float sparkle = sin(dot(p, vec2(1.73, 1.19)) - TIME * 1.4 + wave * 1.5)
 		* cos(dot(p, vec2(-1.31, 1.87)) + TIME * 1.1 + cross_wave * 1.5);
 	float glitter = smoothstep(.76, .97, sparkle) * glitter_fade * (.28 + .72 * rim) * mix(1.0, .35, rain);

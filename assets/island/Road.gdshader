@@ -77,12 +77,9 @@ void fragment() {
 			float edge_drain = smoothstep(.78, .91, outer);
 			vec2 slab_uv = UV / vec2(2.8, 3.2);
 			stone = coat(11, slab_uv, dFdx(slab_uv), dFdy(slab_uv)) * vec3(1.80, 1.60, 1.31);
-			// Slow colour change, stains and darker slab joints.
+			// Slow colour change and stains. The joints are in the picture.
 			stone *= mix(vec3(0.95, 0.93, 0.88), vec3(1.05, 1.02, 0.97), slow_var);
 			stone *= mix(1.0, 0.86, stain * 0.65);
-			vec2 joint_f = abs(fract(slab_uv) - 0.5);
-			float joint = smoothstep(0.455, 0.49, max(joint_f.x, joint_f.y));
-			stone *= mix(1.0, 0.72, joint);
 			stone *= mix(1.0, .64, edge_drain);
 			// Dust, soil and grass creep over the outer edge with a broken border.
 			float creep = smoothstep(0.56, 0.96, outer + edge_noise);
@@ -143,7 +140,7 @@ void fragment() {
 		vec3 gravel = coat(6, UV / 3.0, dx / 3.0, dy / 3.0);
 		float bank_mix = smoothstep(0.75, 2.25, UV.x + wear + edge_noise * 1.4);
 		vec3 col = mix(gravel, earth, bank_mix);
-		float rim = smoothstep(0.35, 0.0, abs(bank_mix - 0.5));
+		float rim = 1.0 - smoothstep(0.0, 0.35, abs(bank_mix - 0.5));
 		col = mix(col, dust_col, rim * 0.22);
 		ALBEDO = col * mix(0.94, 1.05, slow_var);
 		ROUGHNESS = 0.95;
