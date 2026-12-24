@@ -40,14 +40,14 @@
   "note": "background 0.00%, pulled 3.5%, leaning 0.0%, inwards 0.4%, open edge 0.72 m"
  },
  "BirdMotion_Female": {
-  "mark": "9c45f03377535172",
+  "mark": "aa4d3d0c971230e3",
   "passed": true,
-  "note": "touches every vehicle"
+  "note": "flight contacts and joint limits"
  },
  "BirdMotion_Male": {
-  "mark": "a22f977dbe0ad642",
+  "mark": "306096f1ddb78b13",
   "passed": true,
-  "note": "touches every vehicle"
+  "note": "flight contacts and joint limits"
  },
  "BlueShed": {
   "mark": "997802730a7a5b1a",

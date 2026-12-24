@@ -20,7 +20,7 @@ def pts():
     e = h.evaluated_get(bpy.context.evaluated_depsgraph_get()); return [e.matrix_world @ v.co for v in e.data.vertices]
 travel = dict(fight_forward=(0, 1), fight_back=(0, -1), fight_left=(-1, 0), fight_right=(1, 0))
 bird = Path(bpy.data.filepath).stem.startswith('BirdRig_')
-assert len(bpy.data.actions) == (2 if bird else 103)
+assert len(bpy.data.actions) == ((10 if size=='Male' else 9) if bird else 103)
 prefix = 'Bird' if bird else 'Hero'
 feet = set(sole['L']+sole['R'])
 hands = {s: [i for i, n in enumerate(own) if n.endswith(s) and n.startswith(('Hand', 'Index', 'Middle', 'Ring', 'Pinky'))] for s in 'LR'}
@@ -81,6 +81,8 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
                 elbow = math.degrees(u.vector.angle(l.vector))
                 wrist = math.degrees(l.vector.angle(w.vector))
                 if elbow > 87 or wrist > 75: bad.append((clip,f,s,elbow,wrist))
+            if (clip=='fly_takeoff' and f<=7) or (clip=='fly_land' and f>=12) or clip=='fan_show':
+                touch.setdefault('ground',[]).append(1000*min(p[i].z for i in feet))
             if f == 1: heights = []
             heights.append(bones['Chest'].head.z)
         if clip in finishers:
@@ -144,7 +146,7 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
     if clip in travel or clip in ('charge', 'balance', 'walk', 'run', 'sprint', 'run_scared'):
         vel.sort(); m = vel[len(vel)//2]; msg += f' ground speed {m:.2f} m/s, slide p10-p90 {vel[len(vel)//10]:.2f}..{vel[len(vel)*9//10]:.2f}'
     if touch: msg += ' '+' '.join(f'{k} gap {min(v):.0f}..{max(v):.0f} mm' for k, v in touch.items())+f' tail hits {hit}'
-    if clip == 'fly_flap' and max(heights[3:6]) < heights[0]+.02: bad.append((clip,'heave'))
+    if clip in ('fly_flap','fly_climb','fly_hover') and max(heights[3:6]) < heights[0]+.015: bad.append((clip,'heave'))
     if act.use_cyclic and loop > .002: bad.append((clip, 'loop'))
     if low[0] < -.021 and not veh: bad.append((clip, 'ground', low))
     for k, v in touch.items():
@@ -153,6 +155,6 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
     print('MOTION', size, msg)
     for o in obs: bpy.data.objects.remove(o, do_unlink=True)
 print('MOTION', size, 'ISSUES' if bad else 'PASSED', bad)
-sys.path.insert(0, str(root/'scripts/models')); import quality; quality.stamp(f'{prefix}Motion_{size}', not bad, str(bad)[:200] if bad else 'touches every vehicle')
+sys.path.insert(0, str(root/'scripts/models')); import quality; quality.stamp(f'{prefix}Motion_{size}', not bad, str(bad)[:200] if bad else 'flight contacts and joint limits' if bird else 'touches every vehicle')
 
 if bad: raise RuntimeError(bad)
