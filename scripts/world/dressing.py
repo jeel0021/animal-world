@@ -8,6 +8,40 @@ from math import pi
 TOLL_ROWS = [['Toll', 'ahead', 0]]
 TOLL_SPAN = 21.0
 FITTINGS = {
+    # Food stops. Keep the central path open and the additions inside the
+    # frontage and the first 2 m of the apron. One shared set per shop.
+    'pan_shop': [
+        ('WoodCrate', -.86, 0, .31, -.08, .61),
+        ('Stool', .86, 0, .37, .14, 1),
+    ],
+    'juice_stall': [
+        ('WoodCrate', -1.18, 0, .41, -.05, .57),
+        ('WoodCrate', -1.18, .456, .41, .03, .50),
+        ('WoodCrate', 1.18, 0, .35, .08, .57),
+    ],
+    'cafe': [
+        ('Planter', -3.46, 0, .45, 0, .87),
+        ('WaitSeats', 2.49, 0, .48, 0, .92),
+        ('Planter', 3.98, 0, .48, pi/2, .44),
+    ],
+    'pizza_shop': [
+        # Delivery bay faces the street. Two of the three rails stay free.
+        ('Scooter', 3.05, 0, .94, 0, 1),
+        ('Bicycle', -3.48, 0, 1, 0, 1),
+    ],
+    'burger_shop': [
+        # Outside the mast line on the left, clear of the drive-up side.
+        ('FoldingTable', -3.18, .004, .83, 0, 1),
+        ('PlasticChair', -4, 0, .83, pi/2, 1),
+        ('PlasticChair', -2.36, 0, .83, -pi/2, 1),
+        ('ChaiGlass', -3.4, .804, .83, 0, .86),
+    ],
+    'dhaba': [
+        # Keep both side entrances and the centre clear for truck drivers.
+        ('Bench', -5.63, 0, .46, 0, 1.15),
+        ('WoodCrate', 6.2, 0, .46, 0, .83),
+        ('WoodCrate', 5.34, 0, .46, .12, .72),
+    ],
     'toll_plaza': [
         ('HighwayGantry', 0, 0, 0, 0, 1),
         # Service windows face the driver on the adjacent lane.
