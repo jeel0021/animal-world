@@ -3,6 +3,7 @@ extends Node3D
 ## Everything stands on a table of places. Things that never move are merged per 32 m cell, so a street costs few draws.
 ## North is -Z. A house stands at the middle of its front wall and looks along its yaw (0 is south, PI / 2 is east).
 
+const Roads := preload("res://world/old_roads.gd")
 const StuntPark := preload("res://world/stunt_park.gd")
 const Things := preload("res://scripts/things.gd")
 const Shadows := preload("res://scripts/ground_shadows.gd")
@@ -42,7 +43,7 @@ const WEST := -PI / 2.0
 ## name: width along the street
 const Cover := preload("res://world/cover.gd")
 const HOUSES := {"shop_house/ShopHouse": 5.4, "sweet_shop/SweetShop": 7.2, "garage/Garage": 8.8, "apartment/Apartment": 9.0, "haveli/Haveli": 9.4}
-const SURFACES := {"Asphalt": 7.0, "Paving": 4.0, "Dirt": 6.0, "Grass": 5.0}  ## metres one picture covers
+const SURFACES := {"Paving": 4.0, "Dirt": 6.0, "Grass": 5.0}  ## metres one picture covers
 const SOLID := ["CoconutStall", "Planter", "NewsStand", "Barrier", "Bench", "FruitStand", "HandCart", "WaterPot", "OilDrum", "TyreStack", "FoldingTable", "Transformer", "Charpoy", "Bin", "Drum", "AirCooler", "HandPump", "TulsiPot", "LeafPot", "BushPot", "Rocks", "Sacks", "VegCrate"]
 const POLES := {"PowerPole": 0.35, "StreetLamp": 0.3, "Palm": 0.5, "Neem": 0.6, "Gulmohar": 0.6, "Banyan": 1.7}
 
@@ -79,7 +80,7 @@ func _ready() -> void:
 
 static func surface_at(x: float, z: float) -> String:
 	if x >= 34.0 and x < 46.0 or z >= -24.0 and z < -16.0:
-		return "Asphalt"
+		return ""  # the island road mesh fills this opening
 	if absf(x) < 22.0 and z >= -16.0 and z < 30.0 or absf(x) < 6.0 and z < -24.0 and z >= -118.0:
 		return "Paving"
 	if x >= -70.0 and x < 22.0 and z >= 42.0 and z < 70.0 or x >= -70.0 and x < -34.0 and z >= 0.0 and z < 42.0:
@@ -122,7 +123,8 @@ func _ground() -> void:
 		while x <= HALF:
 			var next := surface_at(x + 1.0, z + 1.0) if x < HALF else ""
 			if next != kind or x - from >= 20.0:
-				_strip(tools[kind], from, x, z, SURFACES[kind])
+				if not kind.is_empty():
+					_strip(tools[kind], from, x, z, SURFACES[kind])
 				from = x
 				kind = next
 			x += TILE
@@ -138,6 +140,8 @@ func _ground() -> void:
 
 func _strip(tool: SurfaceTool, x0: float, x1: float, z: float, size: float) -> void:
 	for corner: Vector2 in [Vector2(x0, z), Vector2(x1, z), Vector2(x1, z + TILE), Vector2(x0, z), Vector2(x1, z + TILE), Vector2(x0, z + TILE)]:
+		if corner.x == 34.0 or corner.x == 46.0:
+			corner.x += (2.0 if corner.x == 34.0 else -2.0) * Roads.taper(corner.y)
 		tool.set_uv(corner / size)
 		tool.add_vertex(Vector3(corner.x, 0.0, corner.y))
 
@@ -187,15 +191,14 @@ func _main_road() -> void:
 	_row(Vector3(47.6, 0.0, -30.0), Vector3.FORWARD, WEST, ["haveli/Haveli", "shop_house/ShopHouse", "sweet_shop/SweetShop", "apartment/Apartment", "garage/Garage", "shop_house/ShopHouse"])
 	_row(Vector3(32.4, 0.0, -34.0), Vector3.FORWARD, EAST, ["garage/Garage", "apartment/Apartment", "shop_house/ShopHouse", "haveli/Haveli", "sweet_shop/SweetShop"])
 	for i in 7:
-		_put(["StreetLamp", 33.2, 60.0 - i * 30.0, EAST])
-		_pole(Vector3(47.0, 0.0, 62.0 - i * 28.0), 0.0)
+		_put(["StreetLamp", 33.85, 60.0 - i * 30.0, EAST])
+		_pole(Vector3(47.0, 0.0, 55.0 - i * 28.0), 0.0)
 	# Keep Main road clear, including loose props.
 	for spot in [["Barrier", 33.4, 44.0, EAST], ["Barrier", 33.4, 41.6, EAST], ["HandPump", 31.4, -28.4, 0.0], ["Bucket", 30.8, -27.8, 0.0], ["RoofTank", 28.0, -88.0, 0.0], ["BambooFrame", 31.6, -83.0, EAST]]:
 		_put(spot)
 
 
-	# The two 2 m pavements are part of the island road mesh. Keep
-	# the stunt run and the east-side shop doors open.
+	# The two 2 m pavements narrow at the shops. Keep the doors open.
 	for side: float in [-1.0, 1.0]:
 		var facing := EAST if side < 0.0 else WEST
 		for spot in (WEST_STREET if side < 0 else EAST_STREET):
@@ -203,7 +206,7 @@ func _main_road() -> void:
 		for z in [-114,-104,-94,-84,-72,-64,-52,-39,-31]:
 			_put(["DryLeaves" if z % 4 else "Crack", 40.0 + side * 6.65, z, facing])
 		for z in [-147.0, -142.0, -137.0, -131.0, -125.0]:
-			_put(["Bollard", 40.0 + side * 7.0, z, facing])
+			_put(["Bollard", 40.0 + side * (Roads.half_width(true, z) + 1.0), z, facing])
 		for x in [-38,-29,-19,18,27,55,63]:
 			_put(["DryLeaves" if x % 2 else "Crack", x, -20.0 + side * 5.0, facing])
 		for x in [-146,-137,-128,-119,-110,-101,-92,-83,-74,-65,-54,-44,70,80,90,100,110,120,130,140,148]:
@@ -236,6 +239,8 @@ func _green() -> void:
 	for i in 240:
 		var at := Vector3(_rnd.randf_range(-70.0, 70.0), 0.0, _rnd.randf_range(-125.0, 70.0))
 		var kind := surface_at(at.x, at.z)
+		if absf(at.x - 40.0) < 8.0 or absf(at.z + 20.0) < 7.0:
+			continue
 		if kind == "Grass" or kind == "Dirt" and i % 3 == 0 and at.z < -26.0 and at.x > 15.0:
 			_put([["Grass", "Grass", "Fern", "Grass", "Rocks"][i % 5], at.x, at.z, _rnd.randf() * TAU, 0.0, _rnd.randf_range(0.8, 1.5)])
 
@@ -244,7 +249,7 @@ func _green() -> void:
 func _loose() -> void:
 	for i in 5:
 		_toss("WoodCrate", Vector3(55.0 + i, 0.42, -29.0), 8.0)
-	for spot in [["Boxes", 10.5, -20.0], ["Boxes", -5.0, -33.6], ["Boxes", 4.8, -56.0], ["WoodCrate", 5.0, -43.4], ["ClayPots", -4.7, -40.0], ["ClayPots", 4.8, -78.0], ["GasCylinder", 14.2, -2.6], ["Cone", 32.5, 21.0], ["Cone", 32.5, 19.0], ["OilDrum", 22.0, 24.2], ["Drum", 5.0, -69.4], ["Cone", 32.5, 23.0]]:
+	for spot in [["Boxes", 10.5, -12.0], ["Boxes", -5.0, -33.6], ["Boxes", 4.8, -56.0], ["WoodCrate", 5.0, -43.4], ["ClayPots", -4.7, -40.0], ["ClayPots", 4.8, -78.0], ["GasCylinder", 14.2, -2.6], ["Cone", 32.9, 21.0], ["Cone", 32.9, 19.0], ["OilDrum", 22.0, 24.2], ["Drum", 5.0, -69.4], ["Cone", 32.9, 23.0]]:
 		_toss(spot[0], Vector3(spot[1], 0.5, spot[2]), 5.0 if spot[0] != "OilDrum" else 14.0)
 
 
@@ -289,6 +294,9 @@ func _put(spot: Array) -> void:
 	var thing: String = spot[0]
 	var size: float = spot[5] if spot.size() > 5 else 1.0
 	var at := Vector3(spot[1], spot[4] if spot.size() > 4 else 0.0, spot[2])
+	var base := at + Basis(Vector3.UP, spot[3]) * Vector3(0, 0, -0.79 if thing == "StreetLamp" else 0.0)
+	var floor_y := Roads.foot(base.x, base.z)
+	at.y += floor_y
 	var place := Transform3D(Basis(Vector3.UP, spot[3]).scaled(Vector3.ONE * size if thing != "Hump" else Vector3(size, 1.0, 1.0)), at)
 	var key := [Things.set_of(thing), floori(at.x / CELL), floori(at.z / CELL), _seen_from(thing)]
 	if not _cells.has(key):
@@ -300,18 +308,19 @@ func _put(spot: Array) -> void:
 	elif POLES.has(thing):
 		_wall(place * Vector3(0.0, 2.0, -0.79 if thing == "StreetLamp" else 0.0), Vector3(POLES[thing], 4.0, POLES[thing]) * size)
 	var bounds := Things.mesh(thing).get_aabb()
-	if at.y == 0.0 and bounds.size.y > 0.2 and thing != "Grass":
+	if at.y == floor_y and bounds.size.y > 0.2 and thing != "Grass":
 		var wide := Vector2(bounds.size.x, bounds.size.z) * size
 		if POLES.has(thing):
 			wide = Vector2.ONE * float(POLES[thing]) * size * 3.0  # only the foot, not the arms or the crown
 		var foot := place * (Vector3(0.0, 0.0, -0.79 if thing == "StreetLamp" else 0.0) if POLES.has(thing) else bounds.get_center())
-		Shadows.patch(_patches, Vector3(foot.x, 0.0, foot.z), wide * 1.4, spot[3], 0.55)
+		Shadows.patch(_patches, Vector3(foot.x, floor_y, foot.z), wide * 1.4, spot[3], 0.55)
 	if thing == "StreetLamp":
 		lamps.append(place * Vector3(0.0, 5.49, 0.72))
 
 
 func _pole(at: Vector3, yaw: float) -> void:
 	_put(["PowerPole", at.x, at.z, yaw])
+	at.y += Roads.foot(at.x, at.z)
 	for arm in [-0.75, 0.75]:
 		_wires.append(at + Vector3(arm, 7.75, 0.0))
 
@@ -369,7 +378,7 @@ func _toss(thing: String, at: Vector3, mass: float) -> void:
 	shape.shape = box
 	shape.position = bounds.get_center()
 	body.add_child(shape)
-	body.position = Vector3(at.x, 0.03, at.z)
+	body.position = Vector3(at.x, Roads.foot(at.x, at.z) + 0.03, at.z)
 	body.add_to_group("grounded")
 	body.set_meta("patch", Vector2(bounds.size.x, bounds.size.z) * 1.4)
 	add_child(body)

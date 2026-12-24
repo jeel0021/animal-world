@@ -13,14 +13,14 @@ const HABITS := {
 }
 # Gate, then corners of the pavement. Leave the square, Main road and patrol lane clear.
 const STREETS := [
-	[Vector3(33, 0.12, 150), Vector3(33, 0.12, 32), Vector3(33, 0, 28), Vector3(33, 0, -14.7)],
-	[Vector3(47, 0.12, 150), Vector3(47, 0.12, 32), Vector3(46.6, 0, 28), Vector3(46.6, 0, -14.7)],
-	[Vector3(33.5, 0, -150), Vector3(33.5, 0, -25.3), Vector3(30, 0, -25.3)],
-	[Vector3(46.6, 0, -150), Vector3(46.6, 0, -25.3)],
+	[Vector3(35, 0, 150), Vector3(35, 0, 144), Vector3(33, 0, 126), Vector3(33, 0, -13)],
+	[Vector3(45, 0, 150), Vector3(45, 0, 144), Vector3(47, 0, 126), Vector3(47, 0, -13)],
+	[Vector3(35, 0, -150), Vector3(35, 0, -144), Vector3(33, 0, -126), Vector3(33, 0, -27), Vector3(30, 0, -25.3)],
+	[Vector3(45, 0, -150), Vector3(45, 0, -144), Vector3(47, 0, -126), Vector3(47, 0, -27)],
 	[Vector3(-150, 0, -25.3), Vector3(-6, 0, -25.3)],
 	[Vector3(-150, 0, -14.7), Vector3(-34, 0, -14.7)],
-	[Vector3(150, 0, -25.3), Vector3(46.6, 0, -25.3)],
-	[Vector3(150, 0, -14.7), Vector3(46.6, 0, -14.7)],
+	[Vector3(150, 0, -25.3), Vector3(48, 0, -25.3)],
+	[Vector3(150, 0, -14.7), Vector3(48, 0, -14.7)],
 ]
 
 var stops := {}
@@ -137,6 +137,9 @@ static func connect_gates(paths: PackedVector3Array) -> void:
 			if a != Vector3.INF:
 				var steps := ceili(a.distance_to(b) / 3.0)
 				for i in steps:
-					paths.append(a.lerp(b, float(i) / steps))
-					paths.append(a.lerp(b, float(i + 1) / steps))
+					for j in range(i, i + 2):
+						var p := a.lerp(b, float(j) / steps)
+						if inside(p):
+							p.y = Ground.Roads.foot(p.x, p.z)
+						paths.append(p)
 			a = b
