@@ -22,9 +22,9 @@ vec3 coat(int kind, vec2 uv, vec2 dx, vec2 dy) {
 	dx *= scale;
 	dy *= scale;
 	float fast = max(length(dx), length(dy)) * 2048.0;  // stop at the third mip, the rim is not wider
-	float hold = min(1.0, 8.0 / max(fast, 0.001));
+	float hold = min(1.0, (kind == 10 || kind == 11 ? 12.0 : 8.0) / max(fast, 0.001));
 	// Fine stones are thinner than a pixel far away. Go over to their average colour, or they flicker.
-	float seen = kind > 8 && kind < 12 ? 1.0 - smoothstep(12.0, 44.0, fast) : 1.0;
+	float seen = kind == 10 || kind == 11 ? 1.0 - 0.85 * smoothstep(24.0, 110.0, fast) : 1.0;
 	vec3 close = textureGrad(paint, (vec2(ivec2(kind % 4, kind / 4)) * 512.0 + 16.0) / 2048.0 + fract(uv) * scale, dx * hold, dy * hold).rgb;
 	return mix(mean[kind], close, seen);
 }
@@ -82,7 +82,7 @@ void fragment() {
 	shared_tarmac *= mix(1.0, 0.90, stain * 0.35);
 	float tarmac_rough = mix(0.92, 0.35, monsoon_wetness);
 	if (UV2.y > 40.5) {
-		vec3 stone = UV2.y > 43.5 ? coat(11, UV / 1.3, dx / 1.3, dy / 1.3) * 1.5 : coat(9,wp/3.0,wdx/3.0,wdy/3.0) * vec3(1.28,1.21,1.06);
+		vec3 stone = UV2.y > 43.5 ? coat(11, UV / 1.5, dx / 1.5, dy / 1.5) * 1.5 : coat(9,wp/3.0,wdx/3.0,wdy/3.0) * vec3(1.28,1.21,1.06);
 		float stripes = step(0.46,fract((UV.x+.25)/.7))*step(abs(UV.x),UV2.x*.5-.24);
 		float crossing = stripes * step(.55,UV.y) * step(UV.y,3.0);
 		float edge = line(length(UV),UV2.x+.42,.09);
@@ -91,8 +91,8 @@ void fragment() {
 		if (UV2.y > 44.5) {
 			float outer = abs(UV.x - 1.0);
 			float edge_drain = smoothstep(.78, .91, outer);
-			// Setts of 0.5 m, laid along the lane so the rows follow its curves.
-			stone = coat(11, UV / 1.3, dx / 1.3, dy / 1.3) * vec3(1.80, 1.60, 1.31);
+			// Setts of 0.6 m, laid along the lane so the rows follow its curves.
+			stone = coat(11, UV / 1.5, dx / 1.5, dy / 1.5) * vec3(1.80, 1.60, 1.31);
 			// Slow colour change and stains. The joints are in the picture.
 			stone *= mix(vec3(0.95, 0.93, 0.88), vec3(1.05, 1.02, 0.97), slow_var);
 			stone *= mix(1.0, 0.86, stain * 0.65);
@@ -166,7 +166,7 @@ void fragment() {
 		ROUGHNESS = 0.95;
 	} else if (UV2.y > 9.5 && UV2.y < 10.5) {
 		// Footpath paving: dust, soil and grass creep over the outer 0.4-0.7 m with a broken edge.
-		vec3 pave = coat(10, UV.yx / 0.9, dx.yx / 0.9, dy.yx / 0.9);  // long side along the path
+		vec3 pave = coat(10, UV.yx / 1.2, dx.yx / 1.2, dy.yx / 1.2);  // long side along the path
 		pave *= mix(vec3(0.94, 0.91, 0.86), vec3(1.05, 1.02, 0.96), slow_var);
 		pave *= mix(1.0, 0.84, stain * 0.55);
 		float creep = smoothstep(1.50, 2.25, UV.x + edge_noise * 0.85);
@@ -179,7 +179,7 @@ void fragment() {
 		// Flat ground is sampled in the world. Upright faces keep their own UV, or they stretch.
 		bool tarmac = UV2.y > 7.5 && UV2.y < 8.5;
 		bool verge = UV2.y > 5.5 && UV2.y < 6.5;
-		float pic = UV2.y > 10.5 ? 1.3 : 4.0;
+		float pic = UV2.y > 10.5 ? 1.5 : 4.0;
 		vec3 wall = tarmac ? shared_tarmac : verge
 				? coat(6, wp / 3.0, wdx / 3.0, wdy / 3.0)
 				: coat(int(UV2.y + 0.5), UV / pic, dx / pic, dy / pic);
