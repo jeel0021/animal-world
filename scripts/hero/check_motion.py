@@ -1,8 +1,8 @@
 """Play every clip on its hero and measure contact, grip and clearance.
 blender -b blender/heroes/HeroRig_Male.blend --python-exit-code 1 -P scripts/hero/check_motion.py"""
-import bpy, math, sys
+import bpy, math, sys, json, subprocess
 from pathlib import Path
-from mathutils import Vector as V
+from mathutils import Vector as V, Quaternion as Q
 from mathutils.bvhtree import BVHTree as T
 root = Path.cwd(); sys.path.insert(0, str(root/'scripts/hero')); from specs import TRICKS, RIDES, SAME, BAR, SIZES, places
 size = Path(bpy.data.filepath).stem.split('_')[1]; hero = SIZES[size]; sc = bpy.context.scene; rig = bpy.data.objects['HeroRig']; bad = []
@@ -19,12 +19,34 @@ part = {n+s: idx(n+s, n+'2'+s, n+'3'+s) for n in ('Index', 'Middle', 'Ring', 'Pi
 def pts():
     e = h.evaluated_get(bpy.context.evaluated_depsgraph_get()); return [e.matrix_world @ v.co for v in e.data.vertices]
 travel = dict(fight_forward=(0, 1), fight_back=(0, -1), fight_left=(-1, 0), fight_right=(1, 0))
-assert len(bpy.data.actions) == 67
+assert len(bpy.data.actions) == 86
 feet = set(sole['L']+sole['R'])
 hands = {s: [i for i, n in enumerate(own) if n.endswith(s) and n.startswith(('Hand', 'Index', 'Middle', 'Ring', 'Pinky'))] for s in 'LR'}
 seat = idx('Hips', 'UpperLeg')
+# Replay the serialized library on the real weighted mesh. GLTF joint keys
+# are local transforms, Blender pose channels are relative to the bind pose.
+samples = root/f'tmp/{size}.samples'
+pack = root/'scripts/hero/pack.gd'
+lib = root/f'assets/heroes/motion/HeroMotion_{size}.res'
+project = root/'tmp/pack'
+project.mkdir(exist_ok=True); (project/'project.godot').write_text('config_version=5\n')
+subprocess.run(['godot','--headless','--path',str(project),'--script',str(pack),'--',str(lib),str(samples)], check=True, timeout=90)
+tracks = {}
+for line in samples.open():
+    clip, name, row = json.loads(line)
+    b = rig.pose.bones[name]
+    rest = b.parent.bone.matrix_local.inverted() @ b.bone.matrix_local if b.parent else b.bone.matrix_local
+    inv = rest.to_quaternion().inverted() if b.parent else Q()
+    if len(row[0]) == 3:
+        keys = [inv @ (V(q)-rest.translation) for q in row]; channel = 'location'
+    else:
+        keys = [inv @ Q((w,x,y,z)) for x,y,z,w in row]; channel = 'rotation_quaternion'
+    tracks.setdefault(clip, []).append((b, channel, keys))
+assert set(tracks) == set(bpy.data.actions.keys())
+rig.animation_data.action = None
 for act in sorted(bpy.data.actions, key=lambda a: a.name):
-    rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]; obs = []; trees = []; grips = []; clip = act.name; lying = clip.startswith(('fall', 'get_up')); N = int(act.frame_range[1])
+    for bone in rig.pose.bones: bone.rotation_quaternion = Q(); bone.location = V()
+    obs = []; trees = []; grips = []; clip = act.name; lying = clip.startswith(('fall', 'get_up')); N = int(act.frame_range[1])
     veh = RIDES.get(clip)
     if veh:
         b = set(sc.objects); bpy.ops.import_scene.gltf(filepath=str(root/f'assets/{veh}.glb'), disable_bone_shape=True); obs = list(set(sc.objects)-b); off = V((0, 0, .625))-next(o for o in obs if o.name.startswith('Socket_Seat_Driver')).matrix_world.translation
@@ -39,7 +61,9 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
             q = places(other); far = max((q[k]-spot[k]).length for k in spot if k.startswith(('Socket_Grip', 'Socket_Peg')))
             if far > .002: bad.append((clip, other, 'is touched elsewhere', round(far, 3)))
     for f in range(1, N+1):
-        before = low; sc.frame_set(f); p = pts(); z = min((q.z, own[i]) for i, q in enumerate(p) if not (lying and own[i].startswith(('Coat', 'Tail0', 'Tail1', 'Tail2', 'Tail3')))); low = min(low, z)
+        for bone, channel, keys in tracks[clip]: setattr(bone, channel, keys[f-1])
+        bpy.context.view_layer.update()
+        before = low; p = pts(); z = min((q.z, own[i]) for i, q in enumerate(p) if not (lying and own[i].startswith(('Coat', 'Tail0', 'Tail1', 'Tail2', 'Tail3')))); low = min(low, z)
         if clip == 'sit_bench':
             z = min(p[i].z for i in seat if abs(p[i].x) < .205 and -.065 < p[i].y < .11)
             touch.setdefault('seat', []).append(1000*(z-.45))
@@ -54,6 +78,9 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
             low = min([low]+[(p[i].z-1, own[i]) for i in feet if abs(p[i].y-y) < .095])
             if 6 <= f-1 <= 9:
                 touch.setdefault('palmL', []).append(1000*(min(p[i].z for i in hands['L'] if abs(p[i].y-y) < .095)-1))
+        if clip in ('slam','pounce') and f == 17:
+            for s in 'LR':
+                touch.setdefault('strike'+s, []).append(1000*min(p[i].z for i in hands[s]+idx('Thumb'+s,'Thumb2'+s)))
         if first is None: first = p
         if prev:
             step = max(step, max((a-b).length for a, b in zip(p, prev)))
@@ -73,7 +100,7 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
                 touch.setdefault('foot', []).append((min(p[i].z for i in sole[s] if abs(p[i].y-e.y) < .03)-e.z)*1000)
         prev = p
     loop = max((a-b).length for a, b in zip(first, prev)); msg = f'{clip:14} frames {N:3} lowest {low[0]*1000:6.1f} mm {low[1]:7} max step {step:.3f} end gap {loop:.4f}'
-    if clip in travel or clip in ('balance', 'walk', 'run', 'sprint', 'run_scared'):
+    if clip in travel or clip in ('charge', 'balance', 'walk', 'run', 'sprint', 'run_scared'):
         vel.sort(); m = vel[len(vel)//2]; msg += f' ground speed {m:.2f} m/s, slide p10-p90 {vel[len(vel)//10]:.2f}..{vel[len(vel)*9//10]:.2f}'
     if touch: msg += ' '+' '.join(f'{k} gap {min(v):.0f}..{max(v):.0f} mm' for k, v in touch.items())+f' tail hits {hit}'
     if act.use_cyclic and loop > .002: bad.append((clip, 'loop'))
@@ -85,3 +112,5 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
     for o in obs: bpy.data.objects.remove(o, do_unlink=True)
 print('MOTION', size, 'ISSUES' if bad else 'PASSED', bad)
 sys.path.insert(0, str(root/'scripts/models')); import quality; quality.stamp(f'HeroMotion_{size}', not bad, str(bad)[:200] if bad else 'touches every vehicle')
+
+if bad: raise RuntimeError(bad)
