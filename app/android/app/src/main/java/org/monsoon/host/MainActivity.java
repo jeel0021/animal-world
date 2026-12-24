@@ -38,7 +38,7 @@ public final class MainActivity extends ReactActivity implements GodotHost {
     final ConcurrentLinkedQueue<String> commands = new ConcurrentLinkedQueue<>();
     private String snapshot;
     private String safeArea;
-    private int rate = 30;
+    private int rate = 30, pixels, drawnWide, drawnHigh;
     private boolean diagnostics;
     private boolean playing;
 
@@ -141,6 +141,28 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         if (window.preferredDisplayModeId == id) return;
         window.preferredDisplayModeId = id;
         getWindow().setAttributes(window);
+    }
+
+    /** Draws the 3D picture with about this many pixels. The screen hardware stretches it, which costs the game nothing. */
+    void renderPixels(int pixels) {
+        this.pixels = pixels;
+        Godot engine = getGodot();
+        if (engine == null || engine.getRenderView() == null || pixels <= 0) return;
+        SurfaceView view = engine.getRenderView().getView();
+        int wide = view.getWidth(), high = view.getHeight();
+        if (wide == 0 || high == 0) { view.post(() -> { if (view.getWidth() > 0) renderPixels(this.pixels); }); return; }
+        double scale = Math.min(1, Math.sqrt(pixels / ((double) wide * high)));
+        int x = (int) Math.round(wide * scale / 8) * 8, y = (int) Math.round(high * scale / 8) * 8;
+        if (x == drawnWide && y == drawnHigh) return;
+        drawnWide = x;
+        drawnHigh = y;
+        view.getHolder().setFixedSize(x, y);
+    }
+
+    /** The phone runs out of memory: ask the game to keep less around the player. */
+    @Override public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (active == this && level >= TRIM_MEMORY_RUNNING_LOW && level < TRIM_MEMORY_UI_HIDDEN) commands.add("{\"action\":\"less\"}");
     }
 
     /** Screen modes with the present size. */

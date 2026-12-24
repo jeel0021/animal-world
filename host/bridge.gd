@@ -22,6 +22,7 @@ func _ready() -> void:
 	commands.notice.connect(func(message: String, duration: float):
 		host.call("publish", "notice", JSON.stringify({"message": message, "duration": duration}))
 	)
+	host.call("graphics", RenderingServer.get_video_adapter_name())
 	_publish()
 
 
@@ -40,9 +41,11 @@ func _screen(next: String) -> void:
 			commands.build_turntable(studio)
 		commands.preview_hero(world.player.current_char)
 		commands.rotate_preview(0.0)
+		world.pacing.set_close_look(true)
 	elif studio != null:
 		studio.queue_free()
 		studio = null
+		world.pacing.set_close_look(false)
 
 
 func _command(cmd: Dictionary) -> void:
@@ -77,7 +80,10 @@ func _command(cmd: Dictionary) -> void:
 		"jump": world.player.trigger_jump()
 		"roar": commands.emote_requested.emit()
 		"horn": commands.horn_requested.emit()
-		"reset": commands.camera_reset_requested.emit()
+		"view": commands.camera_view_requested.emit()
+		"less":
+			world.island.keep_less()
+			return
 		"turn":
 			if studio != null and value is float:
 				commands.rotate_preview(value)
@@ -192,7 +198,7 @@ func _publish() -> void:
 		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.upgrades.heat if driving else 0, "gap": snappedf(v.wheel_gap() * 100.0, 0.1) if driving else 0.0, "miss": snappedf(p.contact.miss * 100.0, 0.1) if driving else 0.0, "backward": driving and v._speed < -0.3,
 		"weather": world.weather_mgr.current_mood, "quality": world.weather_mgr.current_quality,
 		"fps": Engine.get_frames_per_second(), "hero": p.current_char, "loading": world.loading,
-		"clip": p._current_anim, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),
+		"clip": p._current_anim, "first": world.cam_rig.first, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),
 		"patrol": [roundi(world.patrol.vehicle.position.x), roundi(world.patrol.vehicle.position.z)] if world.patrol != null else null, "objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
 		"draws": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), "tris": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
 		"pictures": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),  # MB

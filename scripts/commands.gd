@@ -12,7 +12,7 @@ signal weather_requested(mood: String)
 signal teleport_garage_requested
 signal teleport_stunt_requested
 signal enter_exit_requested
-signal camera_reset_requested
+signal camera_view_requested
 signal emote_requested
 signal attack_requested
 signal dodge_requested

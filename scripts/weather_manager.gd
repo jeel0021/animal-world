@@ -37,6 +37,9 @@ func setup(env_node: WorldEnvironment, sun_node: DirectionalLight3D, cam: Camera
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env.tonemap_exposure = 0.82
 	_env.fog_enabled = true
+	_env.fog_mode = Environment.FOG_MODE_DEPTH
+	_env.fog_density = 1.0
+	_env.fog_sky_affect = 0.0
 	world_env.environment = _env
 
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF  # rain follows the camera every frame
@@ -124,7 +127,6 @@ func apply_weather(mood: String) -> void:
 			_env.ambient_light_color = Color(0.88, 0.85, 0.80)
 			_env.ambient_light_energy = 0.62
 			_env.fog_light_color = Color(0.70, 0.80, 0.88)
-			_env.fog_density = 0.0002
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 0.0)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 0.0)
 			_set_rain(false)
@@ -140,7 +142,6 @@ func apply_weather(mood: String) -> void:
 			_env.ambient_light_color = Color(0.54, 0.62, 0.68)
 			_env.ambient_light_energy = 0.72
 			_env.fog_light_color = Color(0.52, 0.58, 0.62)
-			_env.fog_density = 0.0016
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 1.0)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 0.2)
 			_set_rain(true)
@@ -156,13 +157,21 @@ func apply_weather(mood: String) -> void:
 			_env.ambient_light_color = Color(0.24, 0.30, 0.46)
 			_env.ambient_light_energy = 0.55
 			_env.fog_light_color = Color(0.08, 0.12, 0.22)
-			_env.fog_density = 0.0009
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 0.25)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 1.0)
 			_set_rain(false)
 			_set_night_lights(true)
 
+	_set_haze()
 	weather_changed.emit(mood)
+
+
+## Far land fades into the air before the view ends, so nothing pops up at its edge.
+func _set_haze() -> void:
+	var end := camera_ref.far * (0.6 if current_mood == "monsoon" else 0.98)
+	_env.fog_depth_begin = end * 0.12
+	_env.fog_depth_end = end
+	_env.fog_depth_curve = 1.6
 
 
 func _set_rain(enabled: bool) -> void:
@@ -202,10 +211,11 @@ func apply_quality(level: int) -> void:
 	if splash_particles != null:
 		splash_particles.emitting = (current_mood == "monsoon" and current_quality >= 1)
 	if camera_ref != null:
-		camera_ref.far = 4200.0  # far land is only a few simple meshes
+		camera_ref.far = [1500.0, 2600.0, 4200.0][current_quality]
 	for g in grass_batches:
 		if is_instance_valid(g) and g.multimesh != null:
 			g.multimesh.visible_instance_count = -1
 			g.visibility_range_end = 16.0 if current_quality == 0 else (34.0 if current_quality == 1 else 64.0)
 	_set_night_lights(current_mood == "night")
+	_set_haze()
 	quality_changed.emit(current_quality)

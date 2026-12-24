@@ -82,6 +82,8 @@ func _ready() -> void:
 	island = Island.new()
 	add_child(island)
 	island.set_quality(weather_mgr.current_quality)
+	if pacing.memory() < 2500:
+		island.keep_less()
 	weather_mgr.quality_changed.connect(island.set_quality)
 	island.follow(Ground.SPAWN, true)
 	var ground := Ground.new()
@@ -89,7 +91,7 @@ func _ready() -> void:
 	var houses: Array = ground.houses.filter(func(house: Array) -> bool: return house[0] in Island.MODELS)
 	island.join_far(houses)
 	for house: Array in houses:
-		island.near_house(house[2], house[0])
+		island.near_house(house[2], house[0], 12.0)
 	weather_mgr.night_lights = ground.lamps
 	weather_mgr.apply_weather(weather_mgr.current_mood)
 	var clock := Timer.new()
@@ -108,8 +110,10 @@ func _ready() -> void:
 	_build_bystanders()
 	_connect_commands()
 
+	cam_rig.rider = player
 	cam_rig.set_target(player, 4.8, 1.45, false)
 	cam_rig.reset_behind_target()
+	cam_rig.set_first(bool(save_mgr.get_value("first_person", false)))
 	if Engine.has_singleton("JungleCityHost"):
 		add_child(preload("res://host/bridge.gd").new())
 	_warm_up([ground, player] + bystanders + people + vehicles)
@@ -269,7 +273,10 @@ func _connect_commands() -> void:
 		commands.say("The bear fights back. The doe runs away.")
 	)
 	commands.enter_exit_requested.connect(_on_enter_exit)
-	commands.camera_reset_requested.connect(func(): cam_rig.reset_behind_target())
+	commands.camera_view_requested.connect(func():
+		cam_rig.set_first(not cam_rig.first)
+		save_mgr.set_value("first_person", cam_rig.first)
+	)
 	commands.attack_requested.connect(func(): player.trigger_attack())
 	commands.emote_requested.connect(func(): player.trigger_roar())
 	commands.dodge_requested.connect(func(): player.trigger_dodge())

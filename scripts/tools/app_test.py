@@ -98,7 +98,7 @@ def launch(name, **want):
     print(f"     playable after {time.time() - start:.0f} s")
 
 launch("app opens")
-free = [spot("Reset camera")[0], str(round(float(spot("Move")[1]) - box("Move")["height"]))]   # empty screen on the right
+free = [spot("Change view")[0], str(round(float(spot("Move")[1]) - box("Move")["height"]))]   # empty screen on the right
 for step in ("Phone", "Low", "Sun", "Hero", "Tiger", "Play as Tiger"):
     tap(step)
 expect("hero Tiger", hero="Tiger", screen="play", quality=0, weather="sunny")
@@ -121,12 +121,13 @@ def move():
     during("pan", x, y, "-600", "0", "500")
     check("drag turns the camera", abs(state()["yaw"] - yaw) > 30, f"{yaw} to {state()['yaw']}"); shot("look")
     yaw = state()["yaw"]; time.sleep(1); check("camera stays where it was put", state()["yaw"] == yaw)
-    tap("Reset camera"); time.sleep(.5); check("camera button goes back behind", abs(state()["yaw"]) < 5, str(state()["yaw"]))
+    tap("Change view"); expect("first person", first=True); shot("first")
+    tap("Change view"); time.sleep(.5); check("camera button goes back behind", abs(state()["yaw"]) < 5, str(state()["yaw"]))
     tap("Roar"); time.sleep(.5); shot("roar")
     tap("Jump"); shot("jump"); time.sleep(1)
     m = box("Move"); side = [str(round(m["x"] + m["width"] * .9)), str(round(m["y"] + m["height"] / 2))]
     tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # run round behind the test wall
-    during("tap", *stick, *free, "--hold-ms", "5200"); tap("Reset camera"); time.sleep(.4)
+    during("tap", *stick, *free, "--hold-ms", "5200"); tap("Change view"); tap("Change view"); time.sleep(.4)
     seen = during("tap", *side, *free, "--hold-ms", "3900")
     check("camera steps in front of a wall", min(q["arm"] for q in seen) < 2.5, str(seen[-1]["arm"])); shot("wall")
 
