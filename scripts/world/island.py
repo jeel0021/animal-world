@@ -6,6 +6,7 @@ import json, math, subprocess, zlib
 import numpy as np
 from pathlib import Path
 from lanes import lanes
+import markets
 from wayfinding import fixtures
 from airfield import furnish
 from details import decorate, walks, PLANTS
@@ -444,7 +445,7 @@ kinds, houses, taken = [], [], np.zeros((NZ*2, NX*2), bool)
 FRONT = {'red_temple': 12.765, 'round_dome': 11}
 SIZE = dict(dome_hall=(26, 27, 20), red_temple=(26, 20.44, 32), round_dome=(22, 22, 16),
     shop_house=(5.4, 5.3, 8.2), haveli=(9.4, 7, 12), apartment=(9, 8, 14), sweet_shop=(7.2, 5.4, 4.2), garage=(8.8, 7, 5.6), village_house=(9.3, 5.7, 5.2), village_hut=(6.5, 4.2, 4.6), farm_barn=(11, 4.9, 6.4), lake_house=(9.4, 6.6, 7.4), beach_house=(10.1, 5.8, 8.6), beach_cafe=(9, 4.4, 5.5), hill_lodge=(10, 5.4, 8.2), watch_hut=(6.1, 3, 8.5), hideout=(9, 5, 6),
-    tower_glass=(36, 22.5, 66), tower_round=(31.3, 19, 54), tower_flats=(23.5, 11.8, 39), office=(22.3, 9.3, 17), mall=(23, 9.3, 13), city_shops=(13, 5.6, 11), stadium=(20, 15.5, 17), factory=(24.2, 19, 11), blue_shed=(20, 9.3, 7.5), storage_tank=(9.3, 9.2, 10.8), chimney=(10, 10, 44), warehouse=(19.6, 8.9, 9), port_crane=(11.1, 13.7, 30), cargo_ship=(17.4, 80, 32.7), containers=(6, 5, 5),
+    tower_glass=(36, 22.5, 66), tower_round=(31.3, 19, 54), tower_flats=(23.5, 11.8, 39), office=(22.3, 9.3, 17), mall=markets.MALL, city_shops=(13, 5.6, 11), stadium=(20, 15.5, 17), factory=(24.2, 19, 11), blue_shed=(20, 9.3, 7.5), storage_tank=(9.3, 9.2, 10.8), chimney=(10, 10, 44), warehouse=(19.6, 8.9, 9), port_crane=(11.1, 13.7, 30), cargo_ship=(17.4, 80, 32.7), containers=(6, 5, 5),
     terminal=(26.7, 12.7, 14.5), hangar=(25.5, 21.7, 13), control_tower=(11.3, 10.9, 30), airliner=(23, 36, 11.6), small_plane=(9.1, 8, 3.7), fort_gate=(23.3, 13, 24), fort_tower=(10, 10, 17), fort_wall=(12, 2.6, 7), city_gate=(21, 12, 24), mahal=(18, 12, 24), step_tower=(11.3, 10.8, 27), dam=(24, 10.5, 22), lighthouse=(8, 8.5, 25), tile_house_a=(6, 6, 8), tile_house_b=(9, 8, 9), tile_house_low=(8, 6, 5), keeper_house=(9, 5.1, 5), plant_tower=(7.1, 7.4, 32),
     tower_spire=(28.1, 25.7, 95), tower_slant=(22, 17.1, 68), tower_fins=(20, 20, 55), tower_slab=(29.6, 17.6, 48), office_wing=(36.5, 15.5, 30), office_small=(12.7, 12.4, 15), civic_hall=(43.5, 24.1, 11), jet_bridge=(3.2, 15.2, 6), air_service=(15.2, 8.8, 8), air_cargo=(44.5, 17.2, 11), fort_wall_broken=(12, 2.7, 7), fort_ruin=(18, 5.9, 9),
     cricket_ground=(174, 174, .8), sea_wall=(6, .5, 1.2), city_wall=(12, 4.2, 8), city_wall_tower=(9, 9, 11), temple_tower=(24, 24, 34), tile_house_c=(10, 8.5, 12), plant_block=(36.4, 13.4, 28), pipe_yard=(12.4, 6.5, 6), grey_hall=(26.1, 11.1, 10), tug_boat=(4.9, 14, 10), fish_pier=(4.6, 16, 8))   # metres wide, deep and high, as built by scripts/models
@@ -811,7 +812,7 @@ f = lambda a, n=2: [round(float(v), n) for v in np.ravel(a)]
 def on_road(x, y): x, z = W(x, y); p = np.concatenate([p for p, _ in laid]); return p[np.hypot(p[:, 0]-x, p[:, 1]-z).argmin()]
 PLACES = [[n, *f(W(*c)), r*METRES_PER_PIXEL, *f(on_road(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (516, 116)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (800, 480)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
     ('Suryanagar', (735, 660), 120, (720, 675)), ('Stadium', (748, 742), 50, (735, 812)), ('Beach island', (957, 640), 80, (957, 640)), ('Beach island', (957, 780), 80, (957, 740)), ('Industrial area', (770, 940), 100, (739, 960)), ('Airport', (485, 985), 130, (480, 915)), ('Runway', (488, 1039), 30, (330, 1039)), ('Wetlands', (210, 930), 130, (90, 895)), ('Fishing village', (822, 330), 45, (856, 330)), ('Southern islands', (460, 1265), 70, (447, 1275)), ('Southern islands', (600, 1335), 90, (562, 1325)), ('Lighthouse', (850, 1395), 70, (815, 1398)))]
-import markets
+FRONT.update(markets.FRONTS)
 markets.place(roads,junctions,houses,kinds,SIZE,(gx,gz),h,np.where(lake,LAKE,SEA),PLACES)
 blend_plots()
 # Keep the service stands level between the individual aircraft pads.

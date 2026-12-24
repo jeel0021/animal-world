@@ -84,12 +84,13 @@ def traffic_control(node,r):
 
 
 def fixtures(data,things,ground,houses):
+    from markets import FRONTS
     footprints = []
     for k,x,_,z,yaw in houses:
         name = data['kinds'][int(k)]
         w,d,_ = data['sizes'][name]
         c,t = math.cos(yaw),math.sin(yaw)
-        u = dict(cricket_ground=87,round_dome=11,red_temple=12.765).get(name,0)-d/2
+        u = dict(cricket_ground=87,round_dome=11,red_temple=12.765).get(name,FRONTS.get(name,0))-d/2
         footprints.append([x+t*u,z+c*u,c,t,w/2,d/2])
     roads = network(data)
     ring = roads['ring']
