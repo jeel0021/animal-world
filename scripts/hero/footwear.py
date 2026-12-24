@@ -54,6 +54,14 @@ def paint_profile(key,atlas,ground,profile,sole,top,grow):
             x = min(1,max(0,(depth+82)/143))
             return ((left+run[1]+x*(run[-2]-run[1])+.5)/1024,1-(base-77+56+a+4*z/46+.5)/1024)
         candidates = np.flatnonzero(inside[77-row])
+        if key == 'peacock' and len(candidates)<3:
+            # Keep every corner of a foot face on its own paint island.
+            # Find an adjacent painted row when the profile is too narrow.
+            for other in sorted(range(4,75),key=lambda r:abs(r-row)):
+                candidates = np.flatnonzero(inside[77-other])
+                if len(candidates)>=3:
+                    row = other
+                    break
         if not len(candidates): return None
         col = min(max((depth+116)*scale,candidates[0]+1),candidates[-1]-1)
         return ((left+col+.5)/1024,1-(base-row+.5)/1024)
@@ -85,10 +93,11 @@ def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profil
                 a,b,c = (verts[q[0]] for q in points[:3])
                 normal = (b-a).cross(c-a).normalized()
                 lateral = abs(normal.x)>.52 or rear or (kind=="hoof" and min(q[3] for q in points)>18)
+                use_profile = lateral or (kind=="talon" and min(p[3] for p in points)<46)
                 uv = []
                 for _,x,y,z in points:
                     px,pz = paint(x,y,z) if paint else (x,max(6,z))
-                    outside = profile_uv(y,z) if lateral or kind=="talon" and z<46 else None
+                    outside = profile_uv(y,z) if (use_profile if peacock else lateral or kind=="talon" and z<46) else None
                     uv.append(outside or at('body',1,cx+sign*px,sole-pz))
                 uvs.append(uv)
             face(rings[0][::-1])
@@ -115,7 +124,7 @@ def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profil
             body = []
             heights = [0,1,2,3,4,5,11,19,27,36,42,50,58,68,81,94,111]
             if kind=='talon': heights = [0,1,2,3,7,11,16,22,28,36,45,58,70,85,111]
-            if peacock: heights = list(range(14)) + [18,23,34,48,64,85,111]
+            if peacock: heights = list(range(14)) + [18,23,34,48,83,108]
             for height in heights:
                 h,left,right,fore,heel = measure(height)
                 # The heel sits behind the toes, merging into the upper shaft.
@@ -124,6 +133,15 @@ def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profil
                     # Keep the ankle narrow above the three splayed toes.
                     mid = (left+right)/2
                     left,right = mid+(left-mid)*(1-.48*depth),mid+(right-mid)*(1-.48*depth)
+                if peacock:
+                    # The collar of the foot loft belongs inside the cuff.
+                    # Keep the standing contact patch and ankle profile.
+                    overlap = min(1,max(0,(h-75)/33))
+                    heel -= 29*overlap
+                    fore += 13*overlap
+                    middle = (left+right)/2
+                    left += .36*overlap*(middle-left)
+                    right -= .36*overlap*(right-middle)
                 body.append((h,left+(right-left)*.08*depth,right-3*depth,fore+(heel-fore)*.34*depth,heel))
             loft(body,10,.8)
             for j in range(count):
