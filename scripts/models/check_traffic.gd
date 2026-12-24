@@ -36,6 +36,28 @@ func _check() -> void:
 		traffic._owners[17] = parked
 		traffic.release(parked)
 		assert(not parked.visible and not traffic._owners.has(17))
+	var seen := {}
+	for i in Traffic.BAYS.size():
+		var bay: Array = Traffic.BAYS[i]
+		var at: Vector3 = bay[1]
+		traffic._parking(at,[],[])
+		traffic._parking(at,[],[])
+		var found := false
+		for car in traffic.pool:
+			if car.parked:
+				if car.bay == i:
+					assert(car.kind==bay[0] and car.position.is_equal_approx(at))
+					seen[car.kind] = true
+					found = true
+				traffic.release(car)
+		assert(found)
+		traffic._parking(at,[],[])
+		for car in traffic.pool:
+			assert(car.bay!=i)
+			traffic._hide(car)
+		traffic._taken.clear()
+	assert(seen.size()==8)
+	print("BAYS ",Traffic.BAYS.size())
 	for hero in Heroes.HEROES:
 		var actor := Heroes.create(hero)
 		var skeleton := actor.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
@@ -58,6 +80,7 @@ func _check() -> void:
 				car._move_parts(.2,turn)
 				await process_frame
 				await process_frame
+				modifier._process_modification_with_delta(.016)
 				worst = maxf(worst,modifier.miss)
 			assert(worst<.006,"%s %s %s" % [hero,kind,worst])
 			print("CONTACT ",hero," ",kind," ",worst)

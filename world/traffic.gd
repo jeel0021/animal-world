@@ -44,6 +44,7 @@ class Car extends CharacterBody3D:
 	var half_size := Vector3(.86,.85,1.84)
 	var patrolled := false
 	var parked := false
+	var bay := -1
 	var lane: Lane
 	var segment := 0
 	var distance := 0.0
@@ -268,6 +269,7 @@ func _hide(car: Car) -> void:
 	car.owner_id = -1
 	car.visible = false
 	car.parked = false
+	car.bay = -1
 	car.velocity = Vector3.ZERO
 	car.collision_layer = 0
 	car.collision_mask = 0
@@ -303,6 +305,8 @@ func stopped_near(at: Vector3, reach: float) -> Car:
 	return best
 
 func release(car: Car) -> void:
+	if car.bay >= 0:
+		_taken[car.bay] = true
 	_near.erase(car)
 	_hide(car)
 
@@ -447,7 +451,7 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 	if car.wait>=2 and car.wait-dt<2 and _game!=null and car.position.distance_squared_to(_game.player.global_position)<45*45:
 		_game.audio_mgr.play_sfx("auto_horn",-6.0)
 	# Reserve a controlled junction only when the bumper actually enters it.
-	if lane.offset >= 0 and car.owner_id < 0 and car.distance+car.speed*dt+car.half_size.z >= lane.line:
+	if (lane.offset >= 0 or lane.control == "StopSign") and car.owner_id < 0 and car.distance+car.speed*dt+car.half_size.z >= lane.line:
 		_owners[lane.junction] = car
 		car.owner_id = lane.junction
 	car.distance+=car.speed*dt
@@ -461,9 +465,72 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 		car.segment+=1
 	_pose(car,dt)
 
+# Surveyed level pull-ins parallel to the frontage. Keep the door on the
+# forecourt side. A taken bay stays empty until the player leaves the area.
+const BAYS := [
+	# Port warehouses and the service stop on the ring
+	["truck", Vector3(-703.419,-.558,-179.748), -2.41909],
+	["tanker", Vector3(-657.215,-.381,-90.952), -3.13762],
+	# Airport terminal and cargo approach
+	["bus", Vector3(-.7,1,550.5), -PI/2],
+	["taxi", Vector3(79.4,1,550.5), -PI/2],
+	["van", Vector3(-46,1,430.5), -PI/2],
+	# Barn entrances
+	["tractor", Vector3(-518.548,5.334,-16.432), 3.0892],
+	["tempo", Vector3(-511.409,5.334,33.481), 3.15725],
+	["tractor", Vector3(-461.176,5.172,184.227), 3.17581],
+	# Grocer, beach and city shops, roadside cafes and service stops
+	["scooter", Vector3(-244.934,3.293,-87.248), -.07592],
+	["scooter", Vector3(974.302,.874,-130.383), -2.87174],
+	["taxi", Vector3(628.619,6.903,218.533), -1.29834],
+	["van", Vector3(624.066,10.874,713.243), -1.49469],
+	["tempo", Vector3(746.434,15.15,-804.408), -2.46026],
+	["van", Vector3(453.989,18.734,-932.742), -1.3221],
+	["scooter", Vector3(699.235,8.884,-481.711), -.93451],
+	["tempo", Vector3(-723.366,1.523,472.792), .53992],
+	["van", Vector3(-769.979,2.47,227.316), -1.0228],
+	["tempo", Vector3(-323.286,6.478,858.993), -1.34867],
+]
+var _taken := {}
+
+func _parking(at: Vector3, planes: Array[Plane], obstacles: Array) -> void:
+	var occupied := {}
+	var spare: Car
+	for car in pool:
+		if car.parked:
+			occupied[car.bay] = true
+		elif not car.visible:
+			spare = car
+		elif spare == null and car.position.distance_squared_to(at)>6400 and _hidden(car.position,planes):
+			spare = car
+	for i in BAYS.size():
+		var p: Vector3 = BAYS[i][1]
+		var d := p.distance_squared_to(at)
+		if d>22500:
+			_taken.erase(i)
+			continue
+		if d>12100 or spare==null or occupied.has(i) or _taken.has(i) or occupied.size()>=2:
+			continue
+		var clear := true
+		for other: Node3D in obstacles:
+			if other.visible and other.global_position.distance_squared_to(p)<36:
+				clear = false
+		for car in pool:
+			if car.visible and car.position.distance_squared_to(p)<100:
+				clear = false
+		if clear:
+			if spare.visible:
+				_hide(spare)
+			var parked := park(BAYS[i][0],Transform3D(Basis(Vector3.UP,BAYS[i][2]),p))
+			if parked != null:
+				parked.bay = i
+			return
+
 func tick(dt: float, at: Vector3, planes: Array[Plane], obstacles: Array) -> void:
 	signals.tick(dt)
 	_retry-=dt
+	if _retry<=0 and not _models.is_empty():
+		_parking(at,planes,obstacles)
 	var first: Car
 	var second: Car
 	var nearest := INF
