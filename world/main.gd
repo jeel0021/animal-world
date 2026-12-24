@@ -387,6 +387,7 @@ func _on_spawn_vehicle(kind: String) -> void:
 		_take_from_police(target_veh)
 		target_veh.global_position = spawn_at
 		target_veh.global_rotation = Vector3(0.0, yaw, 0.0)
+		target_veh.process_mode = PROCESS_MODE_INHERIT  # it may sleep where it was left
 		target_veh.stand_still()
 	audio_mgr.play_sfx("wrench", -8.0)
 	save_mgr.set_value("vehicle", kind)
@@ -507,6 +508,7 @@ func _on_enter_exit() -> void:
 
 func _drive_vehicle(near: CharacterBody3D) -> void:
 	active_vehicle = near
+	near.process_mode = PROCESS_MODE_INHERIT
 	player.flight.stop()
 	player.mount_vehicle(near, near.seat_driver, near.get_drive_anim())
 	near.set_driver_active(true)

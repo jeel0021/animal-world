@@ -23,7 +23,27 @@ func _run() -> void:
 		for i in GARAGE.size():
 			for line: Array in LINES:
 				await _cross(i, line, weather)
+	await _called_from_sleep()
 	quit(int(_failed))
+
+
+## A vehicle left far away sleeps. Called and entered at once, it must drive.
+func _called_from_sleep() -> void:
+	_command("garage")
+	var bike: CharacterBody3D = _game.vehicles[0]
+	bike.global_position = Vector3(400, 0, 400)
+	await _frames(90)
+	print("asleep far away ", not bike.can_process())
+	_command("spawn", bike.vehicle_kind)
+	_game._drive_vehicle(bike)
+	var from := bike.global_position
+	_host.controls = 511 << 10
+	await _frames(60)
+	var way := from.distance_to(bike.global_position)
+	print("called from sleep, metres in one second %.1f" % way)
+	if way < 1.0:
+		_failed = true
+		push_error("A called vehicle does not wake up")
 
 
 func _cross(i: int, line: Array, weather: String) -> void:
@@ -39,11 +59,13 @@ func _cross(i: int, line: Array, weather: String) -> void:
 		var now: float = car.get_speed_kmh()
 		if before > 10.0 and now < before * 0.4:
 			var hits := []
+			var fixed := false  # traffic and people may bump into the car as well
 			for n in car.get_slide_collision_count():
 				var hit := car.get_slide_collision(n)
+				fixed = fixed or hit.get_collider() is StaticBody3D and hit.get_normal().y < 0.7
 				hits.append([hit.get_collider(), hit.get_collider_shape_index(), hit.get_normal().snappedf(.01), hit.get_position().snappedf(.01), hit.get_depth()])
 			print("STOP ", weather, " ", car.vehicle_kind, " from ", line[0], " at ", car.global_position.snappedf(.01), " ", roundi(before), " to ", roundi(now), " ", hits)
-			if not car.test_move(car.global_transform.translated(Vector3.UP * car.EDGE), -car.global_basis.z * 0.1):
+			if fixed and not car.test_move(car.global_transform.translated(Vector3.UP * car.EDGE), -car.global_basis.z * 0.1):
 				_failed = true
 				push_error("%s stops at a low edge" % car.vehicle_kind)
 			break
