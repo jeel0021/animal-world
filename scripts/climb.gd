@@ -1,11 +1,13 @@
 extends RefCounted
 ## Parkour: finds an edge in front of a body and takes the body over it or up onto it.
-## Up to STEP a runner hops, up to LOW it is a vault or a low climb, up to HIGH the hands pull the body up.
+## Up to STEP a runner hops, up to LOW it is a vault or a low climb, up to the reach of the animal the hands pull the body up.
 
 const WALLS := 1
 const STEP := 0.5
 const LOW := 1.25
-const HIGH := 2.35
+const PAST := 0.46  ## the climbing clips end with the feet this far behind the edge
+const HANG := 0.75  ## and begin with the feet this far in front of where they end
+const RAIL := 1.0  ## edge height the vault clip is made for
 const THIN := 0.95  ## an edge with free ground this far behind it can be vaulted
 
 var body: CharacterBody3D
@@ -34,6 +36,7 @@ func active() -> bool:
 
 func cancel() -> void:
 	_length = 0.0
+	body.visual_root.position = Vector3.ZERO
 
 
 ## way is flat and one unit long. high also allows pulling up by the hands. Returns false when there is nothing to climb.
@@ -44,13 +47,14 @@ func start(way: Vector3, speed: float, high: bool) -> bool:
 		return false
 	_way = -Vector3(wall.normal.x, 0.0, wall.normal.z).normalized()
 	var edge: Vector3 = wall.position + _way * 0.2
-	var over := _ray(Vector3(feet.x, feet.y + HIGH + 0.2, feet.z), Vector3(edge.x, feet.y + HIGH + 0.2, edge.z))
-	var top := _ray(Vector3(edge.x, feet.y + HIGH + 0.2, edge.z), Vector3(edge.x, feet.y + 0.2, edge.z))
+	var most: float = body.gifts.climb
+	var over := _ray(Vector3(feet.x, feet.y + most + 0.2, feet.z), Vector3(edge.x, feet.y + most + 0.2, edge.z))
+	var top := _ray(Vector3(edge.x, feet.y + most + 0.2, edge.z), Vector3(edge.x, feet.y + 0.2, edge.z))
 	if not over.is_empty() or top.is_empty() or top.normal.y < 0.8:
 		return false
 	_top = top.position.y
 	var height := _top - feet.y
-	if height > (HIGH if high else LOW) or not _ray(feet + Vector3.UP, Vector3(feet.x, _top + 1.0, feet.z)).is_empty():
+	if height > (most if high else LOW) or not _ray(feet + Vector3.UP, Vector3(feet.x, _top + 1.0, feet.z)).is_empty():
 		return false
 	if height <= STEP:
 		if speed > 2.0 and body.is_on_floor():
@@ -59,7 +63,7 @@ func start(way: Vector3, speed: float, high: bool) -> bool:
 	var behind := Vector3(edge.x, 0.0, edge.z) + _way * THIN
 	var ground := _ray(Vector3(behind.x, _top + 0.4, behind.z), Vector3(behind.x, feet.y - 1.2, behind.z))
 	_over = height <= LOW and speed > 2.6 and not ground.is_empty() and ground.position.y < _top - 0.4 and _free(ground.position)
-	_to = ground.position if _over else Vector3(edge.x, _top, edge.z) + _way * 0.15
+	_to = ground.position if _over else Vector3(edge.x, _top, edge.z) + _way * (PAST - 0.2)
 	if not _over and not _free(_to):
 		return false
 	_from = feet
@@ -77,15 +81,18 @@ func step(delta: float) -> void:
 	var t := minf(1.0, _time / _length)
 	var at := _from.lerp(_to, t)
 	if _over:
-		var lift := _top + 0.05 - lerpf(_from.y, _to.y, 0.5)
-		at.y += lift * 4.0 * t * (1.0 - t)
+		at.y += (_top - _from.y - RAIL) * 4.0 * t * (1.0 - t)  # the clip itself lifts the body over a rail of 1 m
 	else:  # first up along the wall, then onto it
 		at = _from.lerp(_to, smoothstep(0.55, 1.0, t))
 		at.y = lerpf(_from.y, _to.y, smoothstep(0.0, 0.75, t))
 	body.velocity = (at - body.global_position) / delta
 	body.global_position = at
+	if not _over:  # the clip holds the hands on the edge while the body moves up
+		var seen := (_from + _way * HANG).lerp(_to, smoothstep(0.0, 0.2, t))
+		seen.y = _to.y
+		body.visual_root.position = (seen - at) * body.global_basis
 	if t >= 1.0:
-		_length = 0.0
+		cancel()
 		body.velocity = _way * _speed
 		body.landed_from_climb(_way * _speed)
 

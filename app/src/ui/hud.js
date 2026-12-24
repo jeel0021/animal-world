@@ -15,7 +15,8 @@ function walking(s, sprint) {
     at(0, 0, act('Attack', 'attack', 'attack', 'large')),
     at(92, 0, act('Jump', 'jump', 'jump')),
     at(4, 92, control('Sprint', 'sprint', toggleSprint, 'normal', sprint)),
-    at(162, 0, act('Roar', 'roar', 'roar', 'small')),
+    // the special move of this animal, dim until it is ready again
+    at(162, 0, h(View, {key:'power', style:{opacity:s.charge < 1 && s.power !== 'Fly' ? .4 : 1}}, act(s.power, 'roar', s.power.toLowerCase(), 'small'))),
     s.near && at(72, 72, act('Enter', 'enter', 'enter')),
     s.foe && at(140, 66, control('Guard', 'guard', guard)),
     status(s, 150, 212),

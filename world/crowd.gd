@@ -3,8 +3,11 @@ extends RefCounted
 
 const Island := preload("res://world/island.gd")
 const Streets := preload("res://world/street_life.gd")
+const Held := preload("res://scripts/held.gd")
 const CAST := ["Rhino", "Peahen", "Macaque", "Nilgai", "Fox", "Goat", "Buffalo", "Langur", "Wolf",
 	"Fox", "Goat", "Lioness", "Peahen", "Langur", "Buffalo", "Wolf", "Lion", "Fox", "Goat", "Macaque"]
+const CARRIED := {0: "ToolBag", 1: "VegBasket", 2: "TeaGlass", 3: "Sickle", 4: "Briefcase", 5: "Newspaper", 9: "MobilePhone",
+	10: "Umbrella", 11: "ShoppingBag", 12: "WaterPot", 14: "TiffinBox", 17: "CameraSmall", 18: "FishBasket", 19: "Broom"}
 const HELD := {}  # clip -> PackedScene aligned to Socket_HandR
 # People on Low, chance of starting a pair (two slots), favoured occupations.
 const DISTRICTS := {
@@ -156,6 +159,8 @@ func build(game: Node3D) -> void:
 		var who: String = CAST[i]
 		game._add_person("Street%d" % i, who, who in ["Lion", "Lioness", "Wolf"], Vector3.DOWN * 100, 0.0, "idle", null, body)
 		body.prepare()
+		if i in CARRIED:
+			Held.attach(body.char_instance, who, CARRIED[i])
 		pool.append(body)
 		_awake(body, false)
 	for body: CharacterBody3D in game.people + game.bystanders + pool + [game.patrol.officer]:

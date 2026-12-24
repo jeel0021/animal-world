@@ -15,7 +15,7 @@ Each hero is one surface with one material.
 
 `scripts/hero/rig.py` holds one bone layout for every hero, 77 bones: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each hero's spec.
 
-`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 54 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
+`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 67 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
 
 `fit.py` measures a new hero from its pictures, with Tiger or Tigress as the template. You give a few landmark rows and widths, as in `bear()` in `specs.py`.
 
@@ -24,6 +24,9 @@ The tail rests on the centre line. `tail_k` in the spec sets its length, so the 
 | Use | Clips |
 |---|---|
 | Moving | idle, walk, run, sprint, jump_start, jump_air, jump_land |
+| Parkour | vault (16), climb_up (30), climb_low (18), jump_run (10), land_roll (22), land_hard (18), slide_end (10) |
+| Parkour loops | leap_air (20), slide (20), balance (32) |
+| Motorcycle loops | bike_trick_up (20), bike_trick_side (20), bike_cheer (20) |
 | Vehicles | enter_exit, drive_bike, drive_auto, drive_car, sit_passenger |
 | Guard and steps, looping | fight_idle (32), fight_forward, fight_back, fight_left, fight_right (10 each) |
 | Fighting | punch, punch_2, kick, block, dodge, hook (24), uppercut (28), heavy (34), parry (14), block_hit (12) |
@@ -37,7 +40,17 @@ Lengths in parentheses count frames at 24 fps. Frame 0 is the starting pose. The
 
 The guarded steps face forward and stay in place. The foot on the side of travel moves first. The [AIBA coaching manual](https://www.iba.sport/wp-content/uploads/2018/07/AIBA-Coach-Regulations-Manual_WEB.pdf) shows the footwork and punches in sections 2.5.2 and 2.5.3. These clips are hand keyed. The bench seat is 0.45 m above the ground. The phone and broom are implied by the hand poses.
 
-Playback speed follows ground speed. `STRIDE` in `scripts/heroes.gd` holds the speed each clip covers. Update it from `check_motion.py` whenever a walk, run, sprint or guarded step changes.
+Playback speed follows ground speed. `STRIDE` in `scripts/heroes.gd` holds the speed each clip covers. Update it from `check_motion.py` whenever a walk, run, sprint, guarded step or beam walk changes.
+
+## Placing the parkour clips
+
+Use normalized playback time. The frame numbers below start at zero. Distances are in metres. Forward means the direction the character faces. Blender uses −Y forward and +Z up.
+
+- **Vault** over a rail 1.00 high and 0.19 deep. Move the visual origin from 1.00 before the centre to 1.00 past it at a constant rate, at floor level. The pose already supplies the arc. The left palm rests on the rail on frames 6 through 9 and releases at 10. Its wrist is 0.56 left of centre and 0.055 behind the rail centre. Playback over 0.32 to 0.50 seconds covers 6.25 to 4.00 m/s.
+- **Climbs** use a fixed visual origin at the final standing position, on top, 0.46 past the lip. Both wrists are 0.255 each side of centre and 0.07 past the lip. The palms stay on the top from frame 0 through 18 for the 2.20 wall and through 6 for the 1.20 wall. The high clip starts hanging with feet clear of the floor. The low one starts with the trailing foot near the ground. Play over 0.85 and 0.45 seconds respectively.
+- On climbs the wrist joint is 0.048 above the surface, or 0.054 for Bear. For the narrower vault rail, lower that joint by 0.010 for Bear and 0.007 for Stag. The checker measures hand vertices directly above the obstacle. Offset the visible model relative to the moving collision body if the gameplay path differs. Adding a second climb or arc to these clips moves the hands off the edge.
+- **Roll** plays in place. At 1.3 speed it takes 0.705 seconds. Translation comes from gameplay. The ground fit includes coat and tail through the turn.
+- **Motorcycle** tricks use the same grip sockets as riding. The side and rear extensions free both feet. The cheer frees the left hand and keeps the feet on the pegs.
 
 ## Build and check
 
@@ -85,6 +98,8 @@ An outfit is a whole second model of the hero, and the player swaps complete out
 
 Down beats hit, hit beats action, action beats emote. A body has `grit`. At zero it falls, away from the blow, and gets up again.
 
+Powers: every animal is good at what its real model is good at. The table in `scripts/abilities.gd` gives each one its running, jumping, strength, toughness, climbing reach and special move. Clothes change nothing. The special moves are in `scripts/special.gd`: Roar, Pounce, Slam, Charge, Leap and Fly. A new animal gets its row there before it is playable, and its icon in `app/assets/icons` when the move is new.
+
 How a fight works:
 
 - A press never gets lost. `ask()` keeps it for 0.25 s when the body is still busy. A dodge ends an own blow, and the stick works again as soon as the blow has landed.
@@ -100,7 +115,7 @@ Falls and getting up are baked with the body resting on the ground on every fram
 |---|---|
 | dance | talking and emotes |
 | bike_lean_L, bike_lean_R, bike_fall, look_back | riding |
-| swim, climb_low, push | world |
+| swim, push | world |
 
 ## Verified
 

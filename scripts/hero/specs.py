@@ -130,6 +130,8 @@ SPECS = Specs(tiger=tiger, tigress=tigress)
 RIDES = {'drive_bike': 'motorcycle/Motorcycle', 'drive_auto': 'auto_rickshaw/AutoRickshaw', 'drive_car': 'jeep/Jeep'}   # the model each driving clip is checked on
 SAME = {'drive_car': ('hatchback/Hatchback', 'police_car/PoliceCar')}   # other vehicles that use the clip: they must be touched in the same places
 BAR = dict(drive_bike=.019, drive_auto=.021, drive_car=.014)   # radius of what the hands hold
+TRICKS = ('bike_trick_up', 'bike_trick_side', 'bike_cheer')
+for clip in TRICKS: RIDES[clip] = RIDES['drive_bike']; BAR[clip] = BAR['drive_bike']
 def places(vehicle):
     """Named places of a finished vehicle, measured from under its driver's seat, which stands .625 high."""
     import json, struct

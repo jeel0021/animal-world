@@ -189,6 +189,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "HandBits": {
+  "mark": "e02dcd0344f241b1",
+  "passed": true,
+  "note": "background 0.04%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
+ },
  "Hangar": {
   "mark": "ad378b58a8d7739d",
   "passed": true,
@@ -205,32 +210,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.80 m, plain 0%"
  },
  "HeroMotion_Bear": {
-  "mark": "7824e7f4119daeeb",
+  "mark": "1dbf7f44d6d3f702",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Doe": {
-  "mark": "ffa08cbcffce23fe",
+  "mark": "8029405682d3bbc0",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Female": {
-  "mark": "079807abe60a2160",
+  "mark": "aae7fd6d0f0c016f",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Male": {
-  "mark": "7f0aec186af547fa",
+  "mark": "ad098f39d6024435",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_SheBear": {
-  "mark": "20c1d79988aed909",
+  "mark": "1606b64d17102612",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Stag": {
-  "mark": "ff2cdf7476ac57cf",
+  "mark": "e8c6d53a038a3442",
   "passed": true,
   "note": "touches every vehicle"
  },
@@ -428,6 +433,11 @@
   "mark": "2719414ada94b061",
   "passed": true,
   "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "SmallLife": {
+  "mark": "faf4752b5117fd9b",
+  "passed": true,
+  "note": "background 0.00%, pulled 1.8%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 7%"
  },
  "SmallPlane": {
   "mark": "ee8bff230b91c659",
