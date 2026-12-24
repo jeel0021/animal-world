@@ -37,7 +37,7 @@ func _load_set() -> void:
 	scene.free()
 
 
-## One row is [English place key, arrow, whole kilometres]. Unused slots stay green.
+## One row is [English place key, arrow, whole kilometres]. Frames fit the number of rows.
 func board(kind: String, rows: Array = [], far := false, span := 16.0) -> Mesh:
 	if _templates.is_empty():
 		_load_set()
@@ -51,6 +51,10 @@ func board(kind: String, rows: Array = [], far := false, span := 16.0) -> Mesh:
 	var arrays := base.surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var panels := clampi(rows.size(), 1, 4)
+	var lines := clampi(rows.size(), 1, 3)
+	if kind == "HighwayGantry" or kind == "DistanceBoard":
+		arrays[Mesh.ARRAY_INDEX] = _trim(arrays, kind, panels, lines)
 	for i in points.size():
 		var p := points[i]
 		var pixel := uv[i] * 1024.0
@@ -63,6 +67,19 @@ func board(kind: String, rows: Array = [], far := false, span := 16.0) -> Mesh:
 		# The beam projects 2 cm beyond the frames at both ends.
 		if kind == "HighwayGantry" and (p.y < 5.499 or absf(p.x) > 8.31 or (p.y < 5.501 and absf(p.z) < .24)):
 			points[i].x += signf(p.x) * maxf(0, span - 16) * .5
+		if kind == "HighwayGantry" and p.y > 5.49 and p.z >= .269 and absf(p.x) < 8.31:
+			# Centre the group, including the shield, on the unscaled beam.
+			var shift := (4 - panels) * 1.85
+			points[i].x = p.x - shift if p.x >= 6.499 else minf(p.x + shift, 6.5 - shift)
+		elif kind == "DistanceBoard":
+			if p.y > 2.19 and p.z > .082:
+				# Inset the lettering from the white border on every row.
+				if pixel.y < 496:
+					var middle := 4.95 - floorf((5.5 - p.y) / 1.1) * 1.1
+					points[i].y = lerpf(middle, p.y, .84)
+				points[i].y -= (3 - lines) * 1.1
+			elif p.y > 5.49:
+				points[i].y -= (3 - lines) * 1.1
 		if pixel.y >= 496:
 			continue
 		var slot := 0
@@ -78,6 +95,26 @@ func board(kind: String, rows: Array = [], far := false, span := 16.0) -> Mesh:
 	result.surface_set_material(0, _paint)
 	_variants[variant] = result
 	return result
+
+
+## Discard unused faces before translating the surviving plates and legends.
+static func _trim(arrays: Array, kind: String, panels: int, lines: int) -> PackedInt32Array:
+	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
+	var kept := PackedInt32Array()
+	for j in range(0, indices.size(), 3):
+		var i := indices[j]
+		var p := (points[i] + points[indices[j+1]] + points[indices[j+2]]) / 3.0
+		if kind == "HighwayGantry" and p.y > 5.49 and p.z >= .269 and absf(points[i].x) < 8.31:
+			# Nudge side faces into their own plate at a shared boundary.
+			var x := p.x - normals[i].x * .01
+			if x > -8.3 + panels * 3.7 and x < 6.5:
+				continue
+		elif kind == "DistanceBoard" and p.y > 2.19 and p.z > .082 and p.y < 5.5 - lines * 1.1 + .02:
+			continue
+		kept.append_array(indices.slice(j, j+3))
+	return kept
 
 
 static func _letter(pixel: Vector2, slot: int, rows: Array) -> Vector2:
@@ -106,7 +143,7 @@ static func _letter(pixel: Vector2, slot: int, rows: Array) -> Vector2:
 
 
 ## Boxes are local to each support. Only the beam spans traffic.
-static func solids(kind: String, span := 16.0) -> Array[AABB]:
+static func solids(kind: String, span := 16.0, rows := 3) -> Array[AABB]:
 	var boxes: Array[AABB] = []
 	if kind == "HighwayGantry":
 		var half := maxf(span, 16) * .5
@@ -123,7 +160,7 @@ static func solids(kind: String, span := 16.0) -> Array[AABB]:
 		for x: float in ([0.0] if kind == "PlaceBoard" else [-offset, offset]):
 			boxes.append(AABB(Vector3(x-.075, 0, -.075), Vector3(.15, 2.2, .15)))
 		var w := 4.2 if kind == "DistanceBoard" else 3.0
-		var h := 3.3 if kind == "DistanceBoard" else (3.0 if kind == "SpeedBoard" else 1.05)
+		var h := 1.1 * clampi(rows, 1, 3) if kind == "DistanceBoard" else (3.0 if kind == "SpeedBoard" else 1.05)
 		boxes.append(AABB(Vector3(-w*.5, 2.2, -.08), Vector3(w, h, .16)))
 	else:
 		var h := 7.7 if kind == "VillageLamp" else (5.0 if kind == "SignalPole" else 2.7)
@@ -140,7 +177,7 @@ func place(island: Node3D, body: StaticBody3D, tile: Vector2i) -> void:
 		var at := Vector3(record[1], record[2], record[3])
 		var pose := Transform3D(Basis(Vector3.UP, record[4]), at)
 		var span := float(record[6]) if record.size() > 6 else 16.0
-		for bounds in solids(kind, span):
+		for bounds in solids(kind, span, record[5].size()):
 			var box := BoxShape3D.new()
 			box.size = bounds.size
 			var owner := body.create_shape_owner(body)
