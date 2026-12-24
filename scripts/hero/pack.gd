@@ -1,6 +1,10 @@
 extends SceneTree
 ## Headless resource conversion only. Keep every extremum that exceeds the error budget.
 const FPS := 24.0
+const FLIGHT_CHAIN := [
+	"Hips", "Spine", "Chest", "ShoulderL", "ShoulderR", "UpperArmL", "UpperArmR",
+	"LowerArmL", "LowerArmR", "HandL", "HandR",
+]
 
 func distance(a, b) -> float:
 	if a is Vector3:
@@ -92,6 +96,18 @@ func _initialize() -> void:
 				for j in keep:
 					out.track_insert_key(k,j/FPS,v[j])
 			refs[clip].append([i,k,base,fine])
+		if clip.begins_with("fly_") or clip == "fan_show":
+			# A reused AnimationPlayer retains unkeyed bones from its previous clip.
+			# Write rest rotations for the flight chain so a bank or gesture cannot bias the wings.
+			var skeleton_path := a.track_get_path(0).get_concatenated_names()
+			for bone: String in FLIGHT_CHAIN:
+				var path := NodePath("%s:%s" % [skeleton_path,bone])
+				if out.find_track(path,Animation.TYPE_ROTATION_3D) >= 0:
+					continue
+				var id := out.add_track(Animation.TYPE_ROTATION_3D)
+				out.track_set_path(id,path)
+				var rest := rig.get_bone_rest(rig.find_bone(bone))
+				out.track_insert_key(id,0.0,rest.basis.get_rotation_quaternion())
 		lib.add_animation(clip,out)
 	err = ResourceSaver.save(lib,args[1],ResourceSaver.FLAG_COMPRESS)
 	assert(err == OK)
