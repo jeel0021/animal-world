@@ -150,3 +150,7 @@ The ring has 19 stops spaced 275–387 m apart, measured along the centre line i
 Four shop plots opposite the mall carry seven businesses. Shorter groups occupy both Old City loops and its northern approach, the farm and fort roads, the two sides of the beach district and the stadium road. The shop origin is the front wall with +Z facing the road. The generator reads installed GLB bounds and counter markers. All 73 shops use the shared counter and furniture layouts in `scripts/world/dressing.py`. The `fittings` map identifies the prop records in each layout so an intentional group, such as the four pumps under a canopy, can be checked against its source.
 
 The ring widens on both sides of the southern toll plaza. The two traffic lanes follow the outer openings at ±6.7 m. The centre lane remains open. A single gantry spans 21 m between the posts. Four stops have truck parking opposite the shops with three stalls each. The service layouts also include three bus shelters and three roadside billboards.
+
+The outer lip of each ring-road parking apron follows the shop pad. Its crown stands 11.5 cm above the terrain. The counter check samples the ground at the customer marker and around a 39 cm radius, allows one 15 cm step and includes the kerb, stairs, neighbouring plots, fittings, props and tree trunks.
+
+The fishing village, beach and reservoir each have a boat, a canoe, a buoy and a jetty aligned to the shoreline. The larger eastern roundabout has a fountain. The farm roads carry village lamps and the runway lights stand outside the aircraft lanes.

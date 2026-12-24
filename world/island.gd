@@ -23,7 +23,7 @@ const SHOPS := [
 	"kirana", "mart", "medical_store", "mobile_shop", "petrol_pump", "tyre_shop",
 ]
 const MODELS := SHOPS + [
-	"shop_house", "haveli", "apartment", "sweet_shop", "garage", "tower_glass", "tower_round",
+	"chai_tapri", "shop_house", "haveli", "apartment", "sweet_shop", "garage", "tower_glass", "tower_round",
 	"tower_flats", "office", "mall", "city_shops", "warehouse", "containers", "village_house", "village_hut",
 	"farm_barn", "lake_house", "beach_house", "beach_cafe", "hill_lodge", "watch_hut", "hideout",
 	"step_tower", "mahal", "dome_hall", "red_temple", "round_dome", "fort_tower", "fort_gate", "city_gate", "dam", "stadium",
@@ -812,12 +812,13 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 				# Two eight-metre tapers open the bank onto a 24 m parking apron.
 				var ramp := clampf((5 - absi(bay[1] + rows.size())) * .5, 0.0, 1.0)
 				kerb += out * (5.8 * ramp)
-				width = lerpf(width, 1.5, ramp)
-				top = lerpf(top, .10, ramp)
+				width = lerpf(width, .52, ramp)
+				top = lerpf(top, .08, ramp)
 				if ramp > 0.0:
 					town = true
-					kerb.y = maxf(height(kerb.x, kerb.z) + .035, edge.y - .45 * ramp)
-					foot = kerb + out * (width + .35)
+					# Follow the shop pad even on the downhill side of a bend.
+					kerb.y = height(kerb.x, kerb.z) + .035
+					foot = kerb + out * (width + .18)
 					foot.y = height(foot.x, foot.z) - .12
 					if truck:
 						top = 0.0
