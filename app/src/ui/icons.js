@@ -39,4 +39,10 @@ module.exports = {
   home: require('../../assets/icons/home.xml'),
   map: require('../../assets/icons/map.xml'),
   ramp: require('../../assets/icons/ramp.xml'),
+  eat: require('../../assets/icons/eat.xml'),
+  drink: require('../../assets/icons/drink.xml'),
+  dress: require('../../assets/icons/dress.xml'),
+  repair: require('../../assets/icons/repair.xml'),
+  fuel: require('../../assets/icons/fuel.xml'),
+  heal: require('../../assets/icons/heal.xml'),
 };

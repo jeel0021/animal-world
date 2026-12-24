@@ -210,11 +210,7 @@ func _join(crowd: RefCounted, shop: Counter, at: Vector3, budget: int) -> bool:
 		if not crowd._clear(shop.front) or crowd.pool.any(func(p): return p.visible and p.global_position.distance_to(start) < 0.9):
 			continue
 		# Sweep the pavement so a parked stall cannot cut the line in half.
-		crowd._room.transform.origin = start + Vector3.UP * 0.75
-		crowd._room.motion = shop.front - start
-		var clear: bool = crowd._space.cast_motion(crowd._room)[0] == 1.0
-		crowd._room.motion = Vector3.ZERO
-		if not clear:
+		if not crowd.clear_way(start, shop.front):
 			continue
 		var body := _borrow(crowd, "", start, shop.front, budget)
 		if body:

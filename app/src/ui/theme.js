@@ -40,7 +40,7 @@ function Control({title, glyph, onDown, active, big}) {
     const lift = onDown();
     return {end:() => { setDown(false); if (lift) lift(); }};
   });
-  return h(View, {ref, ...button(title), style:{...surface(active, down), ...disc(big)}}, glyph ? art(glyph, big) : label(title, {fontSize:12}));
+  return h(View, {ref, ...button(title), style:{...surface(active, down), ...disc(big)}}, art(glyph, big));
 }
 const control = (title, glyph, onDown, big = 'normal', active) => h(Control, {key:title, title, glyph, onDown, big, active});
 
