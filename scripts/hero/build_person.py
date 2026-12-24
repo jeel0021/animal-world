@@ -16,6 +16,10 @@ import rig as Rig
 # All numbers are picture pixels. arm: shoulder and wrist of the arm on the right of the picture. hem: rows where the cloth ends.
 # head: centre x, row where it meets the neck at the side, chin row, neck half width. muzzle: row, half width, half height, length in metres. eye: distance from centre, row
 PEOPLE = dict(
+ BuffaloCow=dict(shoe='cloven',grid=12,pic='buffalo_cow', size='SheBear', cx=394, back=1269, arm=((478,214),(605,395)), aw=40, hem=[412], legs=(58,78,97), thick=.79, chest=2.45, head=(394,146,161,41), muzzle=(113,31,27,.116), eye=(28,82), nose=(111,18)),
+ SheGoat=dict(shoe='cloven',pic='she_goat', size='Female', cx=404, back=1253, arm=((473,207),(609,399)), aw=31, hem=[395], legs=(47,71,88), thick=.71, head=(403,132,143,27), muzzle=(117,21,24,.11), eye=(27,75), nose=(118,11)),
+ LangurNurse=dict(shoe='bare',grid=10,pic='langur_nurse', size='Female', cx=391, back=1269, arm=((466,201),(596,400)), aw=29, hem=[472], legs=(50,73,82), thick=.72, head=(390,135,148,33), muzzle=(103,20,18,.048), eye=(16,74), nose=(99,9)),
+ SheWolf=dict(shoe='paw',pic='she_wolf', size='Female', cx=405, back=1253, arm=((480,206),(608,399)), aw=30, tucked=True, hem=[360], legs=(46,69,85), thick=.72, head=(405,140,150,28), muzzle=(121,22,23,.109), eye=(22,90), nose=(122,10)),
  Rhino=dict(shoe='boot',grid=9,pic='rhino', size='Bear', cx=383, back=1285, arm=((492,235),(620,420)), aw=51, hem=[501], legs=(62,84,110), thick=.81, chest=2.25, waist=-.04, join=.08, head=(381,157,203,57), muzzle=(152,44,43,.145), eye=(40,108), nose=(147,30)),
  Peahen=dict(shoe='slipper',pic='peahen', size='Female', cx=397, back=1272, arm=((474,215),(599,392)), aw=28, hem=[340], leg_grid=20, legs=(45,60,78), thick=.78, chest=2.42, head=(398,119,131,25), muzzle=(104,12,12,.074), eye=(21,86), nose=(102,8)),
  Macaque=dict(shoe='sandal',pic='macaque', size='Male', cx=391, back=1267, arm=((476,206),(611,398)), aw=36, hem=[365], legs=(49,77,103), thick=.72, head=(387,126,143,32), muzzle=(107,23,22,.049), eye=(15,67), nose=(94,8)),
@@ -403,7 +407,7 @@ def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='peopl
         else: im.pack(); return im
     image(name+'_w', atlas, out/f'{name}.webp'); half = rma.reshape(A//(q := 2 if folder == 'outfits' else 4), q, -1, q, 3).mean((1, 3)); image(name+'_r', half, out/f'{name}_RMA.webp', True)
     for t in (name, name+'_RMA'):
-        if not (out/f'{t}.webp.import').exists(): (out/f'{t}.webp.import').write_text(IMPORT)
+        if not (out/f'{t}.webp.import').exists(): (out/f'{t}.webp.import').write_text(IMPORT+f'process/size_limit={A if t == name else A//q}\n')
     (out/f'{name}.tres').write_text(TRES.format(folder, name))
     ia = image(name, atlas); mk = image(name+'_MASK', np.repeat(ground[..., None], 3, 2).astype(np.float32), data=True); mk.use_fake_user = True
     me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); uv = me.uv_layers.new(name='UVMap')

@@ -6,7 +6,7 @@ import json, math, subprocess, zlib
 import numpy as np
 from pathlib import Path
 from lanes import lanes
-import markets
+import markets, reuse
 from wayfinding import fixtures
 from airfield import furnish
 from details import decorate, walks, PLANTS
@@ -812,6 +812,7 @@ f = lambda a, n=2: [round(float(v), n) for v in np.ravel(a)]
 def on_road(x, y): x, z = W(x, y); p = np.concatenate([p for p, _ in laid]); return p[np.hypot(p[:, 0]-x, p[:, 1]-z).argmin()]
 PLACES = [[n, *f(W(*c)), r*METRES_PER_PIXEL, *f(on_road(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (516, 116)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (800, 480)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
     ('Suryanagar', (735, 660), 120, (720, 675)), ('Stadium', (748, 742), 50, (735, 812)), ('Beach island', (957, 640), 80, (957, 640)), ('Beach island', (957, 780), 80, (957, 740)), ('Industrial area', (770, 940), 100, (739, 960)), ('Airport', (485, 985), 130, (480, 915)), ('Runway', (488, 1039), 30, (330, 1039)), ('Wetlands', (210, 930), 130, (90, 895)), ('Fishing village', (822, 330), 45, (856, 330)), ('Southern islands', (460, 1265), 70, (447, 1275)), ('Southern islands', (600, 1335), 90, (562, 1325)), ('Lighthouse', (850, 1395), 70, (815, 1398)))]
+reuse.buildings(houses,kinds,SIZE)
 FRONT.update(markets.FRONTS)
 markets.place(roads,junctions,houses,kinds,SIZE,(gx,gz),h,np.where(lake,LAKE,SEA),PLACES)
 blend_plots()
@@ -964,7 +965,7 @@ things = [item for i,item in enumerate(things) if not (i%5==0 and item[0]<8 and
 dress(roads, [(*node['pos'],max(node['radius'],8)) for node in junctions], [p[-2:] for p in PLACES],
       houses,kinds,SIZE,FRONT,things,sorts,height,gx,gz,s,np.where(lake,LAKE,SEA),(fx,fz))
 slopes = decorate(roads,things,sorts,houses,kinds,SIZE,height,(gx,gz),field,area['wetland'],
-                  np.where(lake,LAKE,SEA),any_road,RANGES)
+                  np.where(to_lake<20,LAKE,SEA),any_road,RANGES)
 # Save space first on undergrowth away from streets. Keep all the
 # crowns in the reserve, coastal rock silhouettes and garden plantings.
 leaves = {N[k] for k in ('Banana','Bracken','Fern','Hibiscus','Grass')}
@@ -1071,6 +1072,9 @@ for index,(k,x,y,z,yaw,scale) in enumerate(things):
 
 markets.clear(roads,things,houses,kinds)
 fittings,tolls = markets.furnish(plaza_sites,roads,houses,kinds,SIZE,things,sorts,height)
+reuse.furnish(dict(kinds=kinds,sorts=sorts,sizes=SIZE,roads=roads,prop_ranges=RANGES,
+                   rounds=[[*q['pos'],q['y'],q['radius']] for q in junctions if q['radius']>=12]),
+              things,height,houses,(gx,gz),h,np.where(to_lake<20,LAKE,SEA),any_road)
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = np.where((np.abs(gx) < BLOCK) & (np.abs(gz) < BLOCK), h-3, h).astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
 # The land that hides things behind it (world/cover.gd): a point every 25 m, never above the ground the game shows, near (5 m) or far (50 m)
