@@ -199,7 +199,7 @@ def heroes():
         tap("Enter"); expect(f"{name} rides", driving=True); shot(f"ride_{name}"); touching(name, during("tap", *spot("Left"), *free, "--hold-ms", "1200")); tap("Exit"); expect(f"{name} gets off", driving=False)
 
 def powers():
-    for name, title, *clip in (("Bear", "Slam", "heavy"), ("Tigress", "Pounce", "leap_air"), ("Doe", "Leap", "jump_run"), ("Stag", "Charge", "sprint")):   # every animal has its own special move
+    for name, title, *clip in (("Bear", "Slam", "slam"), ("Tigress", "Pounce", "pounce"), ("Doe", "Leap", "leap_high"), ("Stag", "Charge", "charge")):   # every animal has its own special move
         tap("Phone"); tap("Hero"); tap(name); tap(f"Play as {name}"); tap("Phone"); tap("Practice"); tap("Close"); expect("practice", screen="play", foe=True)
         before = state()["at"]; seen = watch(lambda: tap(title), 2.5); check(f"{name} can {title}", clip[0] in clips(seen), str(sorted(clips(seen)))); shot(title)
         if title in ("Slam", "Pounce", "Charge"):
