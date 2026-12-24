@@ -822,6 +822,7 @@ pitch_x, pitch_z = W(748,742)
 houses[stadium_start:stadium_end] = [
     (kinds.index('stadium'), pitch_x+math.sin(a)*102, GROUND, pitch_z+math.cos(a)*102, a)
     for a in (i*math.tau/32 for i in range(1,32))]
+plaza_sites = markets.plazas(roads,(gx,gz),h,s)
 assert not h[block].any()
 slope = np.hypot(*np.gradient(h, STEP))
 # ---------- rocks: on the grey places of the picture, wide side downhill
@@ -1069,6 +1070,7 @@ for index,(k,x,y,z,yaw,scale) in enumerate(things):
     things[index]=(k,x,y,z,yaw,scale)
 
 markets.clear(roads,things,houses,kinds)
+fittings,tolls = markets.furnish(plaza_sites,roads,houses,kinds,SIZE,things,sorts,height)
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = np.where((np.abs(gx) < BLOCK) & (np.abs(gz) < BLOCK), h-3, h).astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
 # The land that hides things behind it (world/cover.gd): a point every 25 m, never above the ground the game shows, near (5 m) or far (50 m)
@@ -1090,7 +1092,7 @@ order = list(centre_first(order))
 houses = list(centre_first(houses))
 def skirt(q):   # how deep the bank of a road must reach on both sides
     t = np.gradient(q['p'], axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; o = q['wide']/2+2.6; return [np.minimum(height(q['p'][:, 0]+n*t[:, 1]*o, q['p'][:, 1]-n*t[:, 0]*o)-.25, q['y']-.5) for n in (1, -1)]
-def pack(q): a, c = skirt(q); return dict(name=q['name'],markets=q.get('markets',[]),steps=q.get('steps',[]),cuts=q['cuts'],marks=q['marks'], edges=q['edges'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c]),3), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
+def pack(q): a, c = skirt(q); return dict(name=q['name'],toll=q.get('toll',-100),trucks=q.get('trucks',[]),markets=q.get('markets',[]),steps=q.get('steps',[]),cuts=q['cuts'],marks=q['marks'], edges=q['edges'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c]),3), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
 lv = lambda x, y: min((np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).min(), float(v[np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).argmin()])) for p, v in laid)[1]
 # Face down the carriageway towards the district. At a dead end look
 # back along the route, except for the fort courtyard and lighthouse.
@@ -1134,7 +1136,7 @@ street_data = dict(roads=[pack(q) for q in roads],places=PLACES,junctions=juncti
 fixtures(street_data,order,height,houses)
 order = list(centre_first(order))
 T = np.array(order, np.float32); H = np.array(houses, np.float32); (OUT/'things.bin').write_bytes(T.astype('<f4').tobytes()+H.astype('<f4').tobytes())
-data = dict(wires=street_data['wires'],boards=street_data['boards'],water_rows=water_rows(),lake_bounds=[*bounds.min(0).tolist(),*bounds.max(0).tolist()],lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:road_pitch[t] for i,t in enumerate(order) if t in road_pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=street_data['roads'], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], spill=q.get('spill',False), line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
+data = dict(fittings={i:fittings[q] for i,q in enumerate(order) if q in fittings},wires=street_data['wires'],boards=tolls+street_data['boards'],water_rows=water_rows(),lake_bounds=[*bounds.min(0).tolist(),*bounds.max(0).tolist()],lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:road_pitch[t] for i,t in enumerate(order) if t in road_pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=street_data['roads'], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], spill=q.get('spill',False), line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps(dict(metresPerPixel=METRES_PER_PIXEL, places=[[p[0], *map(round, pixels(p[4], p[5]))] for p in PLACES])))   # for the map in the app, in picture pixels
 (OUT/'island.json').write_text(json.dumps(data, separators=(',', ':')))
 COLOR = np.array([(88, 128, 48), (214, 178, 114), (38, 91, 39), (84, 56, 34), (104, 98, 92), (96, 104, 60), (120, 106, 92), (118, 74, 46), (48, 48, 52), (158, 150, 136), (160, 92, 68), (112, 104, 92), (170, 146, 44), (66, 96, 60), (92, 138, 44), (40, 84, 72)], float)

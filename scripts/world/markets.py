@@ -3,12 +3,9 @@ import json,math,struct
 from pathlib import Path
 import numpy as np
 
-# Width along the front, reserved depth and height. Replace reservations
-# with the measured bounds when the individual models arrive.
-SHOPS = dict(pan_shop=(2.4,2.5,3), cafe=(9,7,5), pizza_shop=(8,6,5),
-             burger_shop=(11,7,5), juice_stall=(3,3,3), dhaba=(14,8,5),
-             salon=(6,5,4), kirana=(6,5,4), mart=(18,9,6), medical_store=(5,5,4),
-             mobile_shop=(5,5,4), petrol_pump=(16,9,6), tyre_shop=(5,5,4))
+SHOP_NAMES = ('pan_shop cafe pizza_shop burger_shop juice_stall dhaba salon kirana '
+              'mart medical_store mobile_shop petrol_pump tyre_shop').split()
+SHOPS = {}
 
 
 def read_shop(path):
@@ -35,9 +32,8 @@ def read_shop(path):
 
 
 FRONTS,SOCKETS,SOLIDS = {},{},{}
-for name in [*SHOPS,'mall']:
-    path = Path('assets')/name/(name.title().replace('_','')+'.glb')
-    if not path.exists(): continue
+for name in [*SHOP_NAMES,'mall']:
+    path = Path(__file__).resolve().parents[2]/'assets'/name/(name.title().replace('_','')+'.glb')
     dims,FRONTS[name],SOCKETS[name],SOLIDS[name] = read_shop(path)
     if name=='mall': MALL = dims
     else: SHOPS[name] = dims
@@ -141,6 +137,14 @@ def plan(roads, nodes, houses, kinds, sizes, grid, h, water, places):
                    and 251<=distance[i]-prev<=399 and 251<=nxt-distance[i]<=399]
         if options:
             selected[j] = min(options,key=lambda q:abs(q[2]-selected[j][2])+.5*q[0]-len(q[4]))
+    # Fit a third counter at the least costly suitable stop if the larger
+    # models displace one along a built-up stretch of the ring.
+    while sum(len(q[4]) for q in selected)<47:
+        choices = [(q[0]-old[0],j,q) for j,old in enumerate(selected)
+                   if len(old[4])==2 and 'petrol_pump' not in old[4]
+                   for q in pool[old[2]] if len(q[4])==3 and 'petrol_pump' not in q[4]]
+        _,j,item = min(choices)
+        selected[j] = item
     # Target streets, in order of preference by proximity to a crossing.
     rows = [
         ('old_city_north north_south west_east',-185,-85,'kirana pan_shop'),
@@ -230,3 +234,103 @@ def clear(roads,things,houses,kinds):
         u,v = abs(delta@[c,-t]),delta@[t,c]
         keep &= ~((u<w/2+.5)&(v>-d-.5)&(v<2.8))
     things[:] = [q for ok,q in zip(keep,things) if ok]
+
+
+def plazas(roads,grid,h,s):
+    """Level one toll crossing and truck aprons opposite the shop side."""
+    gx,gz = grid
+    ring = next(r for r in roads if r['name']=='ring')
+    p,y = ring['p'],ring['y']
+    ring['toll'] = 825
+    ring['trucks'] = []
+    sites = []
+    for i,side in [(ring['toll'],0)]+[(i,-side) for i,side,_ in ring['markets'] if any(abs(i-j)<=8 for j in (105,718,1031,1108))]:
+        t = p[i+1]-p[i-1]
+        t /= np.linalg.norm(t)
+        n = t[::-1]*[-1,1]
+        x,z = p[i]
+        u = (gx-x)*t[0]+(gz-z)*t[1]
+        v = (gx-x)*n[0]+(gz-z)*n[1]
+        if not side:
+            y[i-3:i+4] = y[i]
+            pad = (abs(u)<18)&(abs(v)<17)
+            h[pad] = y[i]-.16
+            sites.append(('toll_plaza',p[i],y[i]+.02,math.atan2(*t)))
+        else:
+            ring['trucks'].append([i,side])
+            pad = (abs(u)<15)&(v*side>=5)&(v*side<31)
+            h[pad] = min(y[i-4:i+5])-.1
+            s[pad] = 8
+            sites.append(('truck_bay',p[i]+side*n*12.5,h[pad][0],math.atan2(*(-side*n))))
+    return sites
+
+
+def furnish(sites,roads,houses,kinds,sizes,things,sorts,ground):
+    from dressing import FITTINGS,TOLL_ROWS,TOLL_SPAN
+    from roadside import RANGES
+    labels,boards = {},[]
+    def axes(yaw):
+        c,t = math.cos(yaw),math.sin(yaw)
+        return np.array([[c,t],[-t,c]])
+    def group(key,origin,floor,yaw):
+        turn = axes(yaw)
+        for name,x,y,z,angle,scale in FITTINGS.get(key,[]):
+            a,b = origin+turn@[x,z]
+            if name=='HighwayGantry':
+                boards.append([name,float(a),float(floor),float(b),yaw,TOLL_ROWS,TOLL_SPAN])
+                continue
+            if name not in sorts: sorts.append(name)
+            if name in ('LaneDash','StopLine','ArrowAhead','TyreMarks','OilStain','TactilePath'): y+=.012
+            RANGES.setdefault(name,48)
+            obj = (sorts.index(name),a,floor+y,b,yaw+angle,scale)
+            labels[obj] = key
+            things.append(obj)
+    plots = []
+    for k,x,y,z,yaw in houses:
+        name = kinds[k]
+        w,d,_ = sizes[name]
+        plots.append((x,z,math.cos(yaw),math.sin(yaw),w/2,d))
+    plots = np.array(plots)
+    xy = np.array(things)[:,[1,3]]
+    keep = np.ones(len(xy),bool)
+    for key,origin,floor,yaw in sites:
+        u,v = ((xy-origin)@axes(yaw)).T
+        if key=='toll_plaza': keep &= ~((abs(u)<14)&(abs(v)<32))
+        else: keep &= ~((abs(u)<16)&(v>-15)&(v<6.6))
+    # A short level verge facing a straight stretch of road. Keep the
+    # existing pavement and reject all plots near a door or junction.
+    for key,name,target in [('bus_stop','farm_north',(-420,-265)),('bus_stop','farm_south',(-398,105)),
+                            ('bus_stop','city_1',(425,-190)),('bus_stop','industry_north',(612,270)),
+                            ('hoarding','ring',(-570,710)),('hoarding','ring',(505,807)),
+                            ('hoarding','west_east',(-500,-30))]:
+        r = next(r for r in roads if r['name']==name)
+        p = r['p']
+        done = False
+        for i in np.argsort(np.linalg.norm(p-target,axis=1)):
+            if i<4 or i+4>=len(p) or r['bridge'][i] or any(abs(i-j)<6 for j in r['cuts']): continue
+            if np.linalg.norm(p[i]-target)>140: break
+            if any(abs(i-j)<10 for j,*_ in r.get('markets',[])): continue
+            t = p[i+1]-p[i-1]
+            t /= np.linalg.norm(t)
+            if np.max(abs((p[i-3:i+4]-p[i])@(t[::-1]*[-1,1])))>.45: continue
+            for side in (-1,1):
+                n = t[::-1]*[-side,side]
+                front = p[i]+n*(r['wide']/2+3.25)
+                mid = front+n*1.35
+                a,b,c,l,w,d = plots.T
+                dx,dz = mid[0]-a,mid[1]-b
+                if ((abs(dx*c-dz*l)<w+6)&(abs(dx*l+dz*c+d/2)<d/2+6)).any(): continue
+                if np.ptp(ground(*(mid+t*np.arange(-4,5)[:,None]).T))>.12: continue
+                remove = np.linalg.norm(xy-mid,axis=1)<5.3
+                if any(sorts[things[j][0]] in ('TrafficLight','SeaRailing','MeshFence') for j in np.flatnonzero(remove)): continue
+                keep &= ~remove
+                sites.append((key,front,float(ground(*mid)),math.atan2(*-n)))
+                done = True
+                break
+            if done: break
+    things[:] = [q for ok,q in zip(keep,things) if ok]
+    for key,origin,floor,yaw in sites: group(key,origin,floor,yaw)
+    for k,x,y,z,yaw in houses:
+        if kinds[k] in SHOPS or kinds[k]=='mall': group(kinds[k],np.array([x,z]),y,yaw)
+    print('Fittings',len(labels),[site[0] for site in sites])
+    return labels,boards

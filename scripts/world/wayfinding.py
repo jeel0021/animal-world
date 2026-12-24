@@ -98,6 +98,12 @@ def fixtures(data,things,ground,houses):
     for i,side,_ in stops:
         centre = ring.p[i]+side*ring.n[i]*(ring.half+3.2)
         footprints.append([*centre,ring.t[i,0],-ring.t[i,1],20,3.7])
+    highway = next(r for r in data['roads'] if r['name']=='ring')
+    for i,side in highway['trucks']:
+        centre = ring.p[i]+side*ring.n[i]*16
+        footprints.append([*centre,ring.t[i,0],-ring.t[i,1],12,9])
+    i = highway['toll']
+    footprints.append([*ring.p[i],ring.t[i,0],-ring.t[i,1],10,11])
     centres = np.array(footprints)
     def vacant(p,r):
         dx,dz = (p-centres[:,:2]).T

@@ -38,16 +38,19 @@ def lanes(roads,nodes):
         arms=sorted((i,s,k) for k,node in enumerate(nodes) for n,i,s in node['arms'] if n==name)
         for (a,s,start),(b,_,end) in zip(arms,arms[1:]):
             if s<0: continue
-            # Keep Main road through the hand-built block for the
-            # police loop and vehicles controlled by the player.
             p=road['p'][a:b+1]
-            if name=='north_south' and (abs(p[:,1])<150).any(): continue
             t=np.gradient(p,axis=0)
             left=t[:,::-1]*[1,-1]/np.linalg.norm(t,axis=1)[:,None]
             zone=district(name,*pixels(*p[len(p)//2]))
             for sign in (1,-1):
                 offset=road['wide']*.25
                 if name=='ring' and zone=='City': offset+=.35
+                if name=='north_south':
+                    # The hand-built street tapers from 12 m to 8 m at its ends.
+                    offset = (offset+np.clip((150-abs(p[:,1]))/20,0,1))[:,None]
+                if 'toll' in road:
+                    approach = np.clip((9-abs(np.arange(a,b+1)-road['toll']))/6,0,1)
+                    offset = (offset+(6.7-offset)*approach)[:,None]
                 x,z=(p+left*sign*offset).T
                 y=road['y'][a:b+1]+.02
                 xyz=np.column_stack([x,y,z])[::sign]
