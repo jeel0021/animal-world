@@ -2,7 +2,7 @@
 /Applications/Blender.app/Contents/Resources/*/python/bin/python3* scripts/world/island.py     (it only needs numpy and ffmpeg)
 Writes assets/island/ground.bin, cover.bin, things.bin and island.json for world/island.gd, and tmp/island.png to look at.
 Places are written in pixels of concept/map/island_map.webp. One pixel is METRES_PER_PIXEL metres, the crossroads (491, 684.5) is (40, -20) m, north is -z."""
-import json, math, subprocess, zlib
+import base64, json, math, subprocess, zlib
 import numpy as np
 from pathlib import Path
 from lanes import lanes
@@ -559,7 +559,7 @@ for q, r_ in zip(laid, ROADS):   # a gate where the two main roads cross the wal
 # Keep detailed street houses on the southern extension.
 for side in (-1,1):
     for row,z in enumerate(range(48,148,10)):
-        if side<0 and row==4: continue  # entrance to the temple market lane
+        if (side<0 and row==4) or (side>0 and row==2): continue  # openings to the foot lanes
         curve = 1.8 + 1.5*math.sin(z*.153+side)
         name = ('shop_house','tile_house_a','tile_house_low')[(row+(side>0))%3]
         put(name,40+(12+curve)*side,z+.6*math.sin(row*2.3),-side*math.pi/2+.11*math.sin(row*1.7),force=True)
@@ -775,7 +775,7 @@ PLACES = [[n, *f(W(*c)), r*METRES_PER_PIXEL, *f(on_road(*t))] for n, c, r, t in 
 reuse.buildings(houses,kinds,SIZE)
 FRONT.update(markets.FRONTS)
 markets.place(roads,junctions,houses,kinds,SIZE,(gx,gz),h,np.where(lake,LAKE,SEA),PLACES)
-from quarters import blocks, walkways, COURTS
+from quarters import blocks, walkways, walk_widths, pack_walk, COURTS
 for x,z,w,depth,yaw in blocks((ox,oz),WALL_RADIUS,roads,houses,kinds,SIZE,FRONT):
     name = f'terrace_{w}_{depth}'
     SIZE[name] = (int(w),int(depth),5.0)
@@ -874,16 +874,24 @@ yards = (np.hypot(gx-ox,gz-oz)<WALL_RADIUS-3)&~gardens&~courtyard&~ring_green
 s[yards] = np.where(.55*ripple[yards]+.45*rough[yards]>.25,S['paving'],S['gravel'])
 walk = np.concatenate([np.asarray(lane).reshape(-1,2)/10 for lane in city_walks])
 plots = []
-for k,x,_,z,yaw in houses:
+terrace_sills = {}
+for k,x,y,z,yaw in houses:
     if math.hypot(x-ox,z-oz)>WALL_RADIUS+35: continue
     kind = kinds[k]
     w,depth,_ = SIZE[kind]
+    if kind.startswith('terrace_'):
+        terrace_sills[len(plots)] = y
     plots.append((x,z,math.cos(yaw),math.sin(yaw),w/2,depth,FRONT.get(kind,0)))
 bx,bz,bc,bt,bw,bd,bf = np.array(plots).T
+lane_courts = [tuple(np.array(lane[-2:])/10) for lane in city_walks[4:14]]
+for a,b in lane_courts:
+    paving = (np.hypot(gx-a,(gz-b)*.9)+.45*ripple<4.3)&~taken[:NZ,:NX]&(any_road>5.5)
+    s[paving] = S['stone']
 trees = []
-for a,b in COURTS:
-    turf = (np.hypot(gx-a,gz-b)<8)&(any_road>5.5)&~taken[:NZ,:NX]
-    s[turf] = S['grass']
+for court_id,(a,b) in enumerate(COURTS):
+    radius = 4+court_id%4
+    turf = (np.hypot(gx-a,(gz-b)*.90)+.65*ripple<radius)&(any_road>5.5)&~taken[:NZ,:NX]
+    s[turf] = np.where(ripple[turf]>.55,S['grass'],S['moss'])
     dz,dx = np.mgrid[-24:25:2,-24:25:2]
     positions = np.column_stack((a+dx.ravel(),b+dz.ravel()))
     done_ = 0
@@ -899,11 +907,13 @@ for a,b in COURTS:
         things.append((N[name],x,float(height(x,z))-.05,z,0,.99))
         trees.append((x,z))
         done_ += 1
-        if done_==4: break
-def court_prop(name,x,z,yaw=0,scale=1):
+        if done_==(3 if court_id<12 else 2): break
+def court_prop(name,x,z,yaw=0,scale=1,at_y=None):
     if name not in sorts: sorts.append(name)
-    RANGES.setdefault(name,32)
-    things.append((sorts.index(name),float(x),float(height(x,z)),float(z),yaw,scale))
+    RANGES.setdefault(name,26)
+    if at_y is not None:
+        RANGES[name] = min(RANGES[name],22)
+    things.append((sorts.index(name),float(x),float(height(x,z) if at_y is None else at_y),float(z),yaw,scale))
 
 # A market and shaded paved pockets outside the authored stunt circuit.
 court_centres = [(-103,104),(-77,79),(-79,121),(-135,129),(-167,60),(-171,-75),
@@ -912,7 +922,7 @@ court_centres = [(-103,104),(-77,79),(-79,121),(-135,129),(-167,60),(-171,-75),
                  (177,126),(133,164),(70,173),(9,175),(-48,166),(-124,137),(-141,66)]
 for number,(a,b) in enumerate(court_centres):
     room = (np.hypot((gx-a)*.88,gz-b)<7+number%4)&~taken[:NZ,:NX]&(any_road>6)
-    s[room] = S['grass']
+    s[room] = S['moss']
 market = (np.hypot((gx+92)*.83,gz-90)<15)&(gz>72)&~taken[:NZ,:NX]
 s[market] = S['stone']
 print('Old City court and street trees',len(trees))
@@ -1130,9 +1140,9 @@ reuse.furnish(dict(kinds=kinds,sorts=sorts,sizes=SIZE,roads=roads,prop_ranges=RA
               things,height,houses,(gx,gz),h,np.where(to_lake<20,LAKE,SEA),any_road)
 # Furnish the courts after roadside fixtures so they never choose the
 # same prop position. Leave clear approaches to the surrounding doors.
-decoration = ('Bench','ClayPots','LeafPot','MarketStall','TreeGuard','BushPot','PaanStall','RoofTank','NoticeWall','CattleTrough')
+decoration = ('Bench','TulsiPot','LeafPot','MarketStall','BushPot','PaanStall','NoticeWall','CattleTrough')
 court_objects = 0
-for number,(a,b) in enumerate(court_centres):
+for number,(a,b) in enumerate([*court_centres,*lane_courts]):
     near_objects = [(sorts[k],px,pz,scale) for k,px,_,pz,_,scale in things
                     if math.hypot(px-a,pz-b)<53]
     offsets = [(x,z) for x in range(-12,13,2) for z in range(-12,13,2)]
@@ -1155,43 +1165,10 @@ for number,(a,b) in enumerate(court_centres):
         else:
             continue
         break
-# Modest street stalls and household objects along the pedestrian
-# routes. Sample the verges off the clear walking width.
-street_bits = ['MarigoldPot','ClayPots','BrickPile','BarberCorner','ShoeRepair','NoticeWall',
-               'Bicycle','PaanStall','Stool','WaterPot','BushPot','LeafPot','Bucket','VegMat',
-               'Sacks','WoodenGate','TreeGuard','RoofTank']
-street_counts = []
-for lane_id,near_point in [(3,(174,71)),(2,(-95,96)),(1,(162,-96)),
-                           (7,(146,-156)),(9,(-25,114)),(11,(181,118))]:
-    path = np.asarray(city_walks[lane_id]).reshape(-1,2)/10
-    tangents = np.gradient(path,axis=0)
-    normals = tangents[:,::-1]*[-1,1]/np.maximum(np.linalg.norm(tangents,axis=1)[:,None],.01)
-    sites = (path[:,None]+normals[:,None]*np.array([-5,-3.75,-2.75,2.75,3.75,5])[None,:,None]).reshape(-1,2)
-    footprint = np.array([(x,z,scale) for k,x,_,z,_,scale in things
-                          if math.dist((x,z),near_point)<58])
-    used = []
-    for x,z in sites[np.argsort(np.linalg.norm(sites-near_point,axis=1),kind='stable')]:
-        if math.dist((x,z),near_point)>25: break
-        if -73<x<28 and -18<z<74: continue
-        j,i = round((z-Z0)/STEP),round((x-X0)/STEP)
-        if not old[j,i] or any_road[j,i]<5.0: continue
-        if np.min(np.linalg.norm(walk-[x,z],axis=1))<2.42: continue
-        u,v = (x-bx)*bc-(z-bz)*bt,(x-bx)*bt+(z-bz)*bc-bf
-        if np.any((abs(u)<bw+.85)&(v>-bd-.85)&(v<1.35)): continue
-        if len(footprint) and np.any(np.linalg.norm(footprint[:,:2]-[x,z],axis=1)<1.35): continue
-        ground = height(x+np.array([-.35,.35,.35,-.35]),z+np.array([.35,.35,-.35,-.35]))
-        if np.ptp(ground)>.20: continue
-        offset = (lane_id * 5) % len(street_bits)
-        for name in street_bits[offset:]+street_bits[:offset]:
-            if name in used: continue
-            if any(sorts[k]==name and math.dist((x,z),(px,pz))<26 for k,px,_,pz,*_ in things): continue
-            court_prop(name,x,z,lane_id*.87+len(used)*.32)
-            footprint = np.vstack([footprint,[x,z,1]]) if len(footprint) else np.array([[x,z,1]])
-            used.append(name)
-            break
-        if len(used)==5: break
-    street_counts.append(len(used))
-print('Old City lane details',street_counts)
+from quarters import furnish_lanes
+group_count, object_count = furnish_lanes(city_walks,things,sorts,plots,trees,height,
+                                          (X0,Z0),STEP,any_road,old,court_prop,terrace_sills)
+print('Old City lane groups',group_count,'objects',object_count)
 print('Old City courtyard furnishings',court_objects)
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = h.astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
@@ -1258,7 +1235,7 @@ street_data = dict(roads=[pack(q) for q in roads],places=PLACES,junctions=juncti
 fixtures(street_data,order,height,houses)
 order = list(centre_first(order))
 T = np.array(order, np.float32); H = np.array(houses, np.float32); (OUT/'things.bin').write_bytes(T.astype('<f4').tobytes()+H.astype('<f4').tobytes())
-data = dict(old_city_terrain=True,city_walks=city_walks,fittings={i:fittings[q] for i,q in enumerate(order) if q in fittings},wires=street_data['wires'],boards=tolls+street_data['boards'],water_rows=water_rows(),lake_bounds=[*bounds.min(0).tolist(),*bounds.max(0).tolist()],lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:road_pitch[t] for i,t in enumerate(order) if t in road_pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=street_data['roads'], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], spill=q.get('spill',False), line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
+data = dict(old_city_terrain=True,city_walks=[pack_walk(lane) for lane in city_walks],city_widths=[base64.b64encode(row).decode() for row in walk_widths(city_walks,plots,SIZE)],fittings={i:fittings[q] for i,q in enumerate(order) if q in fittings},wires=street_data['wires'],boards=tolls+street_data['boards'],water_rows=water_rows(),lake_bounds=[*bounds.min(0).tolist(),*bounds.max(0).tolist()],lanes=lanes(roads,junctions),footpaths=paths,tilt={i:slopes[t] for i,t in enumerate(order) if t in slopes},mark_pitch={i:road_pitch[t] for i,t in enumerate(order) if t in road_pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=street_data['roads'], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], spill=q.get('spill',False), line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps(dict(metresPerPixel=METRES_PER_PIXEL, places=[[p[0], *map(round, pixels(p[4], p[5]))] for p in PLACES])))   # for the map in the app, in picture pixels
 (OUT/'island.json').write_text(json.dumps(data, separators=(',', ':')))
 COLOR = np.array([(88, 128, 48), (214, 178, 114), (38, 91, 39), (84, 56, 34), (104, 98, 92), (96, 104, 60), (120, 106, 92), (118, 74, 46), (48, 48, 52), (158, 150, 136), (160, 92, 68), (112, 104, 92), (170, 146, 44), (66, 96, 60), (92, 138, 44), (40, 84, 72)], float)

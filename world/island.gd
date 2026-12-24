@@ -403,15 +403,22 @@ func _far_things() -> void:
 	stone_uv.fill(Vector2(-2.0, 0))
 	plinth[Mesh.ARRAY_TEX_UV] = stone_uv
 	_far_looks["terrace_plinth"] = plinth
+	var backing := _plain_box(Vector3(1, 6.02, 1))
+	var plaster_uv: PackedVector2Array = backing[Mesh.ARRAY_TEX_UV]
+	plaster_uv.fill(Vector2(-3.0, 0))
+	backing[Mesh.ARRAY_TEX_UV] = plaster_uv
+	_far_looks["terrace_backing"] = backing
 	# Fit the tiled house to a unit plot once. Shared walls meet exactly,
 	# including the outside edge of each block and its collision box.
-	for pair: Array in [["terrace_bay","tile_house_a"],["terrace_flat","shop_house"]]:
+	for pair: Array in [["terrace_bay","tile_house_a",0.0],["terrace_left","tile_house_a",-.24],
+			["terrace_right","tile_house_a",.24],["terrace_flat","shop_house",0.0]]:
 		var bay_mesh: Array = _far_looks[pair[1]].duplicate()
 		var vertices: PackedVector3Array = bay_mesh[Mesh.ARRAY_VERTEX]
-		var back := 5.52 if pair[0] == "terrace_bay" else 4.22
+		var back := 4.22 if pair[0] == "terrace_flat" else 5.52
 		for j in vertices.size():
 			var v := vertices[j]
-			vertices[j] = Vector3(signf(v.x) * .5, v.y, clampf((v.z - .01) / back, -1, 0))
+			var roof: float = pair[2] * signf(v.x) if v.y > 7.7 else 0.0
+			vertices[j] = Vector3(signf(v.x) * .5, v.y, clampf((v.z - .01) / back + roof, -1, 0))
 		bay_mesh[Mesh.ARRAY_VERTEX] = vertices
 		_far_looks[pair[0]] = bay_mesh
 	var list := []
@@ -432,7 +439,8 @@ func _far_things() -> void:
 						var height_scale := .62 + .11 * float(variation)
 						var shape := site.translated_local(shift).scaled_local(Vector3(w, height_scale, d))
 						if variation in [2, 5, 7]:
-							shape = shape.translated_local(Vector3(-.5, 0, -.5)).rotated_local(Vector3.UP, PI * .5)
+							# Local -Z points left after the turn. Start at the right edge.
+							shape = shape.translated_local(Vector3(.5, 0, -.5)).rotated_local(Vector3.UP, PI * .5)
 						elif row >= rows * .5:
 							shape = shape.translated_local(Vector3.FORWARD).rotated_local(Vector3.UP, PI)
 						# A continuous street can still step between doors.
@@ -442,7 +450,13 @@ func _far_things() -> void:
 						var base := site.translated_local(shift).scaled_local(Vector3(w, 8, d))
 						base.origin.y = shape.origin.y - 8.0
 						list.append(["terrace_plinth", base])
-						list.append(["terrace_flat" if variation in [0, 4, 8] else "terrace_bay", shape])
+						# Fill the side and back under the tiled roof. The
+						# box lies a few centimetres inside the authored front.
+						var wall := shape.translated_local(Vector3(0, 0, -.003)).scaled_local(Vector3(.995, .998, .994))
+						list.append(["terrace_backing", wall])
+						var roof := ["terrace_flat","terrace_bay","terrace_left","terrace_right",
+								"terrace_flat","terrace_right","terrace_bay","terrace_left","terrace_flat"]
+						list.append([roof[variation], shape])
 			else:
 				list.append([kind, site])
 	join_far(list)
@@ -471,7 +485,11 @@ func join_far(list: Array) -> void:
 		var count: int = look[Mesh.ARRAY_VERTEX].size()
 		cell[0].append_array(place_ * (look[Mesh.ARRAY_VERTEX] as PackedVector3Array))
 		cell[1].append_array(Transform3D(place_.basis.inverse().transposed(), Vector3.ZERO) * (look[Mesh.ARRAY_NORMAL] as PackedVector3Array))
-		cell[2].append_array(look[Mesh.ARRAY_TEX_UV])
+		var uv: PackedVector2Array = look[Mesh.ARRAY_TEX_UV]
+		if kind.begins_with("terrace_") and kind not in ["terrace_plinth","terrace_backing"]:
+			for j in uv.size():
+				uv[j].y += 2.0 + float((i * 7 + i / 9) % 4) * 2.0
+		cell[2].append_array(uv)
 		var middle := PackedVector2Array()
 		middle.resize(count)
 		middle.fill(Vector2(at.x, at.z))
@@ -479,7 +497,9 @@ func join_far(list: Array) -> void:
 		var tint := PackedColorArray()
 		tint.resize(count)
 		var shade := (Color.WHITE if look[Mesh.ARRAY_TEX_UV][0].x >= 0.0 else Color(COLORS.get(kind, "#c9a27a"))).darkened((i * 7 % 10) * 0.016)
-		if kind in ["terrace_flat", "terrace_bay"]:
+		if kind == "terrace_backing":
+			shade *= [Color("#e9d5ad"),Color("#b98d57"),Color("#d7a99e"),Color("#abbfbe")][(i * 7 + i / 9) % 4]
+		elif kind.begins_with("terrace_") and kind != "terrace_plinth":
 			shade *= [Color("#ffcaa3"), Color("#f5ac8e"), Color("#ffe0bd"), Color("#d49075")][(i * 7 + i / 9) % 4]
 		shade.a = real_reach(kind) / 1000.0 if _made(kind) else 0.0
 		tint.fill(shade)
@@ -1065,20 +1085,39 @@ func _roundabouts() -> void:
 ## treads share its ramp so wheels and pedestrians have no hard riser.
 func _city_walks() -> void:
 	var walks: Array = data.get("city_walks", [])
+	var widths: Array = data.get("city_widths", [])
 	if walks.is_empty():
 		return
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for index in walks.size():
-		var lane: Array = walks[index]
+		var lane: Array = []
+		if walks[index] is String:
+			var encoded: String = walks[index]
+			var delta := encoded.begins_with("~")
+			var raw := Marshalls.base64_to_raw(encoded.substr(1) if delta else encoded)
+			if delta:
+				var x := raw.decode_s16(0)
+				var z := raw.decode_s16(2)
+				lane.append_array([x,z])
+				for k in range(4, raw.size(), 2):
+					x += raw.decode_s8(k)
+					z += raw.decode_s8(k+1)
+					lane.append_array([x,z])
+			else:
+				for k in range(0, raw.size(), 2):
+					lane.append(raw.decode_s16(k))
+		else:
+			lane = walks[index]
 		var run := 0.0
 		var previous := []
+		var side_widths := Marshalls.base64_to_raw(widths[index]) if index < widths.size() else PackedByteArray()
 		for i in range(0, lane.size(), 2):
 			var a := Vector2(lane[maxi(0, i - 2)], lane[maxi(0, i - 2) + 1])
 			var b := Vector2(lane[mini(lane.size() - 2, i + 2)], lane[mini(lane.size() - 2, i + 2) + 1])
 			var centre := Vector2(lane[i], lane[i + 1]) * .1
 			var normal := Vector2(-(b - a).y, (b - a).x).normalized()
-			var wide_ := (1.70 if index < 4 else 1.0) + .07 * sin(run * .073 + lane[0] * .1)
+			var wide_ := side_widths[i / 2] * .02 if not side_widths.is_empty() else (1.96 if index < 4 else 1.0)
 			var edge := []
 			for side: float in [-1.0, 1.0]:
 				var p := centre + normal * wide_ * side
