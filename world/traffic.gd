@@ -3,20 +3,35 @@ extends Node
 ## from the approach until the back wheels clear the exit.
 const Driver := preload("res://scripts/patrol.gd")
 const FLEET := {
-	"City": ["taxi", "bus", "scooter", "van"],
+	"City": ["taxi", "bus", "taxi", "bus", "scooter", "van"],
 	"Old City": ["scooter", "tempo", "taxi"],
-	"Industry": ["truck", "tanker", "van"],
-	"Port": ["truck", "tempo", "tanker"],
-	"Farms": ["tractor", "tempo", "van"],
-	"Airport": ["bus", "taxi", "van"],
+	"Industry": ["truck", "tanker", "van", "scooter"],
+	"Port": ["truck", "tempo", "tanker", "scooter"],
+	"Farms": ["tractor", "tempo", "van", "scooter"],
+	"Farmland": ["tractor", "tempo", "van", "scooter"],
+	"Wetlands": ["tractor", "tempo", "scooter", "van"],
+	"Airport": ["bus", "taxi", "van", "scooter"],
 	"Beach": ["scooter", "taxi"],
-	"Coast": ["van", "bus", "taxi"],
+	"Coast": ["van", "van", "bus", "taxi", "scooter"],
 	"Hills": ["scooter", "van"],
-	"Jungle": ["van", "tempo"]
+	"Jungle": ["van", "tempo", "scooter"]
 }
 const MODELS := {
 	"bus": "CityBus", "truck": "CargoTruck", "van": "MiniVan", "taxi": "TaxiCar",
 	"tempo": "TempoVan", "tanker": "WaterTanker", "scooter": "DeliveryScooter", "tractor": "Tractor"
+}
+
+# Width without mirrors, height, length in metres. Cruise in m/s, bumper gap in m.
+const SIZE := {
+	"bus": Vector3(2.50,3.34,10.50), "truck": Vector3(2.44,3.32,7.50),
+	"van": Vector3(1.56,1.91,3.70), "taxi": Vector3(1.70,1.68,4.32),
+	"tempo": Vector3(1.54,1.79,3.32), "tanker": Vector3(2.42,2.96,7.00),
+	"scooter": Vector3(.71,1.23,1.90), "tractor": Vector3(1.98,2.37,6.80)
+}
+const PACE := {
+	"bus": Vector2(8,4), "truck": Vector2(8.5,4), "van": Vector2(10,3),
+	"taxi": Vector2(11,3), "tempo": Vector2(7,2.5), "tanker": Vector2(7.5,4.5),
+	"scooter": Vector2(9,1.6), "tractor": Vector2(5,3.5)
 }
 
 class Model:
@@ -50,6 +65,9 @@ class Car extends CharacterBody3D:
 	var distant := true
 	var steer := 0.0
 	var body: MeshInstance3D
+	var collider: CollisionShape3D
+	var cruise := 0.0
+	var gap := 0.0
 
 var pool: Array[Car] = []
 var lanes: Array[Lane] = []
@@ -60,10 +78,14 @@ var _game: Node
 var _rng := RandomNumberGenerator.new()
 var _retry := 0.0
 var _models := {}
+var _wetlands := Vector3.ZERO
 
 func build(game: Node, nearby: Array[CharacterBody3D]) -> void:
 	_game = game
 	_near = nearby
+	for place: Array in game.island.data.places:
+		if place[0] == "Wetlands":
+			_wetlands = Vector3(place[1],place[2],place[3])
 	read_lanes(game.island.data.lanes)
 	game.island.data.erase("lanes")
 	var scene := (load("res://assets/traffic/Traffic.glb") as PackedScene).instantiate()
@@ -148,6 +170,7 @@ func quality(level: int) -> void:
 		shape.shape = BoxShape3D.new()
 		shape.shape.size = car.half_size * 2.0
 		shape.position.y = car.half_size.y + .18
+		car.collider = shape
 		car.add_child(shape)
 		car.body = MeshInstance3D.new()
 		car.body.rotation.y = PI
@@ -178,6 +201,16 @@ func _hide(car: Car) -> void:
 	car.collision_layer = 0
 	car.collision_mask = 0
 
+func _assign(car: Car, kind: String) -> void:
+	car.kind = kind
+	car.half_size = SIZE[kind] * .5
+	car.cruise = PACE[kind].x
+	car.gap = PACE[kind].y
+	car.spin = 0.0
+	var box := car.collider.shape as BoxShape3D
+	box.size = car.half_size * 2.0 - Vector3(0,.15,0)
+	car.collider.position.y = car.half_size.y + .075
+
 func _spawn(car: Car, at: Vector3, planes: Array[Plane], obstacles: Array) -> void:
 	var key := _cell(at)
 	var first := _rng.randi_range(0,8)
@@ -206,9 +239,10 @@ func _spawn(car: Car, at: Vector3, planes: Array[Plane], obstacles: Array) -> vo
 			car.lane = lane
 			car.segment = sample[1]
 			car.distance = lane.run[car.segment]
-			var fleet: Array = FLEET[lane.zone]
-			car.kind = fleet[_rng.randi_range(0,fleet.size()-1)]
-			car.speed = 6.0
+			var wet := Vector2(p.x-_wetlands.x,p.z-_wetlands.y).length_squared() < _wetlands.z*_wetlands.z
+			var fleet: Array = FLEET.get("Wetlands" if wet else lane.zone, FLEET.Coast)
+			_assign(car, fleet[_rng.randi_range(0,fleet.size()-1)])
+			car.speed = minf(6.0,car.cruise)
 			car.wait = 0.0
 			car.position = p
 			car.visible = true
@@ -235,7 +269,7 @@ func _pose(car: Car, dt: float) -> void:
 func _drive(car: Car, dt: float, obstacles: Array) -> void:
 	var lane := car.lane
 	var to_cross := lane.run[lane.mouth]-car.distance
-	if car.owner_id>=0 and car.owner_id!=lane.junction and car.distance>6:
+	if car.owner_id>=0 and car.owner_id!=lane.junction and car.distance>maxf(6,car.half_size.z+1.5):
 		_owners.erase(car.owner_id)
 		car.owner_id=-1
 	var room := 100.0
@@ -246,7 +280,7 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 			break
 	if to_cross < 16 and car.owner_id!=lane.junction:
 		if not leader or _owners.has(lane.junction) or car.owner_id>=0:
-			room = maxf(0,to_cross-6)
+			room = maxf(0,to_cross-car.half_size.z-car.gap)
 		else:
 			_owners[lane.junction] = car
 			car.owner_id = lane.junction
@@ -256,9 +290,9 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 			continue
 		var gap := other.position-car.position
 		if other.lane==lane and other.distance>car.distance:
-			room=minf(room,other.distance-car.distance-7)
-		elif gap.length_squared()<324 and gap.dot(forward)>0 and absf(gap.dot(car.basis.x))<2.1:
-			room=minf(room,gap.dot(forward)-5)
+			room=minf(room,other.distance-car.distance-car.half_size.z-other.half_size.z-car.gap)
+		elif gap.length_squared()<324 and gap.dot(forward)>0 and absf(gap.dot(car.basis.x))<car.half_size.x+other.half_size.x+.35:
+			room=minf(room,gap.dot(forward)-car.half_size.z-other.half_size.z-car.gap)
 	for other: Node3D in obstacles:
 		if not other.is_visible_in_tree() or other==car:
 			continue
@@ -268,13 +302,13 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 		var ahead := gap.dot(forward)
 		var vehicle := other.get("half_size")!=null
 		if ahead>0 and absf(gap.dot(car.basis.x))<(2.8 if vehicle else 1.45):
-			room=minf(room,ahead-(5.0 if vehicle else 2.6))
+			room=minf(room,ahead-car.half_size.z-(other.half_size.z if vehicle else .4)-car.gap)
 	# Only the two nearest cars sweep against scenery and loose objects.
 	if car.collision_layer and car.test_move(car.global_transform,forward * maxf(.25,car.speed*dt)):
 		room = 0.0
 	var aim := lane.points[mini(car.segment+3,lane.points.size()-1)]-car.position
 	var bend := forward.angle_to(aim)
-	var speed := Driver.cruise_speed(6.0 if car.kind=="tractor" else 10.0,bend)
+	var speed := Driver.cruise_speed(car.cruise,bend)
 	if to_cross<10:
 		speed=minf(speed,5.5)
 	room=maxf(room,0)
