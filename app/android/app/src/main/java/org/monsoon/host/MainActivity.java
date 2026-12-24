@@ -20,7 +20,10 @@ import com.facebook.react.defaults.DefaultReactActivityDelegate;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
+import org.json.JSONException;
+import org.json.JSONObject;
 import java.util.Set;
 import java.util.concurrent.ConcurrentLinkedQueue;
 import org.godotengine.godot.Godot;
@@ -38,7 +41,7 @@ public final class MainActivity extends ReactActivity implements GodotHost {
     private AppUpdate update;
     final ControlSlot slot = new ControlSlot();
     final ConcurrentLinkedQueue<String> commands = new ConcurrentLinkedQueue<>();
-    private String snapshot;
+    private final JSONObject snapshot = new JSONObject();
     private String safeArea;
     private int rate = 30, pixels, drawnWide, drawnHigh;
     private boolean diagnostics;
@@ -196,14 +199,28 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         return Math.round(best);
     }
 
-    void publish(String event, String payload) {
+    synchronized void publish(String event, String payload) {
         if (active != this) return;
-        if (diagnostics && !event.equals("insets")) android.util.Log.i("JungleCity", event + " " + payload);
-        if ("state".equals(event)) snapshot = payload;
+        boolean state = "state".equals(event);
+        if (state) {
+            // JS may subscribe after play has started. Preserve JSON null as a field reset.
+            try {
+                JSONObject patch = new JSONObject(payload);
+                for (Iterator<String> keys = patch.keys(); keys.hasNext();) {
+                    String key = keys.next();
+                    snapshot.put(key, patch.get(key));
+                }
+            } catch (JSONException error) {
+                android.util.Log.e("JungleCity", "Invalid state update", error);
+                return;
+            }
+        }
+        if (diagnostics && !event.equals("insets"))
+            android.util.Log.i("JungleCity", event + " " + (state ? snapshot.toString() : payload));
         ReactContext context = getReactHost().getCurrentReactContext();
         if (context == null || !context.hasActiveReactInstance()) return;
         context.emitDeviceEvent("JC_" + event, payload);
-        if (!playing && "state".equals(event) && payload.contains("\"screen\":\"play\"")) {
+        if (!playing && state && "play".equals(snapshot.optString("screen"))) {
             playing = true;
             runOnUiThread(this::endSplash);
             if (CloseReport.takeUnexpected()) publish("notice", "{\"message\":\"The game closed last time. Phone, then Report\",\"duration\":8}");
@@ -220,8 +237,8 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         });
     }
 
-    void replay() {
-        if (snapshot != null) publish("state", snapshot);
+    synchronized void replay() {
+        if (snapshot.length() > 0) publish("state", snapshot.toString());
         if (safeArea != null) publish("insets", safeArea);
     }
 

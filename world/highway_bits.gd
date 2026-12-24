@@ -12,6 +12,7 @@ var tiles := {}
 var arms := {}
 var _templates := {}
 var _variants := {}
+var _boxes := {}
 var _paint: StandardMaterial3D
 
 
@@ -186,34 +187,45 @@ func place(island: Node3D, body: StaticBody3D, tile: Vector2i) -> void:
 		var pose := Transform3D(Basis(Vector3.UP, record[4]), at)
 		var span := float(record[6]) if record.size() > 6 else 16.0
 		for bounds in solids(kind, span, record[5].size()):
-			var box := BoxShape3D.new()
-			box.size = bounds.size
+			if not _boxes.has(bounds.size):
+				var box := BoxShape3D.new()
+				box.size = bounds.size
+				_boxes[bounds.size] = box
 			var owner := body.create_shape_owner(body)
 			body.shape_owner_set_transform(owner, pose.translated_local(bounds.get_center()))
-			body.shape_owner_add_shape(owner, box)
+			body.shape_owner_add_shape(owner, _boxes[bounds.size])
 		if kind == "SignalArm":
 			lights.append(pose)
 			continue
 		var cell: Vector3 = (at / float(island.CELL)).floor() * island.CELL
 		cell.y = 0
 		if not cells.has(cell):
-			var tool := SurfaceTool.new()
-			tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-			cells[cell] = tool
+			cells[cell] = []
 		pose.origin -= cell
-		cells[cell].append_from(board(kind, record[5], false, span), 0, pose)
+		cells[cell].append([kind, record[5], span, pose])
 	for cell: Vector3 in cells:
-		var part := MeshInstance3D.new()
-		part.mesh = cells[cell].commit()
-		part.position = cell
-		part.material_override = _paint
-		part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		part.visibility_range_end = 125 + island._room(part)
-		body.add_child(part)
-	# SurfaceTool copied the vertices. Avoid retaining every unique combination
-	# of destination, distance and span visited since the start of the drive.
-	_variants.clear()
+		island._steps.append(_draw_cell.bind(island, body, cell, cells[cell]))
 	if not lights.is_empty():
 		var mesh := board("SignalArm")
 		island._meshes["SignalArm"] = [mesh, _paint, 125.0]
 		island._place(tile, body, "SignalArm", lights)
+
+
+## Board lettering and merging share the same frame budget as other tile scenery.
+func _draw_cell(island: Node3D, body: Variant, cell: Vector3, boards: Array) -> bool:
+	if not is_instance_valid(body) or body.is_queued_for_deletion():
+		return true
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for item: Array in boards:
+		tool.append_from(board(item[0], item[1], false, item[2]), 0, item[3])
+	var part := MeshInstance3D.new()
+	part.mesh = tool.commit()
+	part.position = cell
+	part.material_override = _paint
+	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	part.visibility_range_end = 125 + island._room(part)
+	body.add_child(part)
+	# The vertices are copied. Do not keep every board seen since the start.
+	_variants.clear()
+	return true

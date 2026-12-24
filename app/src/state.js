@@ -16,7 +16,7 @@ function useGame() {
   React.useEffect(() => {
     let timer;
     const unsubscribe = subscribe({
-      jobs: setJobs, state: setState, insets: setInsets,
+      jobs: setJobs, state: patch => setState(previous => ({...previous, ...patch})), insets: setInsets,
       notice: ({message, duration}) => {
         clearTimeout(timer);
         setNotice(message);
