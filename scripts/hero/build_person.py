@@ -16,6 +16,10 @@ import rig as Rig
 # All numbers are picture pixels. arm: shoulder and wrist of the arm on the right of the picture. hem: rows where the cloth ends.
 # head: centre x, row where it meets the neck at the side, chin row, neck half width. muzzle: row, half width, half height, length in metres. eye: distance from centre, row
 PEOPLE = dict(
+ Rhino=dict(shoulder_room=.175, pic='rhino', size='Bear', cx=383, back=1285, arm=((492,235),(620,420)), aw=51, hem=[498], legs=(62,84,110), thick=.81, chest=2.25, waist=-.04, join=.08, head=(381,157,203,57), muzzle=(152,44,43,.145), eye=(40,108), nose=(147,30)),
+ Peahen=dict(shoulder_room=.11, pic='peahen', size='Female', cx=397, back=1272, arm=((474,215),(599,392)), aw=28, hem=[340], leg_grid=20, legs=(45,60,78), thick=.78, chest=2.42, head=(398,119,131,25), muzzle=(104,12,12,.074), eye=(21,86), nose=(102,8)),
+ Macaque=dict(shoulder_room=.075, pic='macaque', size='Male', cx=391, back=1267, arm=((476,206),(611,398)), aw=36, hem=[365], legs=(49,77,103), thick=.72, head=(387,126,143,32), muzzle=(107,23,22,.049), eye=(15,67), nose=(94,8)),
+ Nilgai=dict(shoulder_room=.052, pic='nilgai', size='Male', cx=381, back=1254, arm=((458,236),(603,423)), aw=31, hem=[400], legs=(44,67,87), thick=.78, head=(382,159,183,30), muzzle=(143,19,30,.106), eye=(20,108), nose=(142,11)),
  Buffalo=dict(pic='buffalo_farmer', size='Bear', cx=403, back=1267, arm=((522, 232), (660, 420)), aw=46, hem=[580], legs=(60, 66, 90), thick=.80, chest=2.5, waist=-.08, join=.13, head=(398, 160, 184, 50), muzzle=(133, 36, 46, .13), eye=(34, 94), nose=(131, 24)),
  Fox=dict(pic='fox_shopkeeper', size='Female', cx=408, back=1256, arm=((490, 214), (612, 400)), aw=32, hem=[626], legs=(48, 59, 85), thick=.70, head=(407, 142, 149, 28), muzzle=(127, 21, 24, .105), eye=(22, 91), nose=(123, 9)),
  Goat=dict(pic='goat_driver', size='Male', cx=404, back=1262, arm=((500, 210), (646, 404)), aw=38, hem=[490], legs=(56, 72, 100), thick=.68, head=(403, 153, 162, 32), muzzle=(127, 28, 40, .12), eye=(37, 77), nose=(122, 14)),
@@ -194,6 +198,25 @@ def person(name):
         if f: q = ((dx/ma)**2+((y-mz)/mb)**2)**.5; o -= ml*(1-ease(.25, 1.75, q)); o -= .010*math.exp(-((abs(dx)-ed)/13)**2-((y-ey+13)/8)**2)-.008*math.exp(-((abs(dx)-ed)/10)**2-((y-ey)/7)**2)
         return V(((x-cf)*s, oy+.004+o, (sole-y)*s))
     if not worn: add_head()
+    if name == 'Rhino':
+        # Nasal horn in profile. The foot enters the muzzle and the tip curves back.
+        rings = []
+        for y,depth,radius in [(132,.252,.038),(113,.292,.032),(84,.312,.017),(55,.301,.003)]:
+            ring = []
+            for i in range(8):
+                a = math.tau*i/8
+                ring.append(len(verts))
+                verts.append(V((radius*math.cos(a),-depth+radius*math.sin(a),(sole-y)*s)))
+                wts.append({'Head':1})
+            rings.append(ring)
+        for j,(a,b) in enumerate(zip(rings,rings[1:])):
+            for i in range(8):
+                faces.append([a[i-1],a[i],b[i],b[i-1]])
+                y = 114-j*15
+                uvs.append([at('head',1,hcx+dx,y+dy) for dx,dy in [(-5,0),(5,0),(4,-15),(-4,-15)]])
+        for ring in (rings[0][::-1],rings[-1]):
+            faces.append(ring)
+            uvs.append([at('head',1,hcx+6*math.cos(i*math.pi/4),100+6*math.sin(i*math.pi/4)) for i in range(8)])
     # ---- body with both arms
     ax_ = (Q-P); al = ax_.length; ad = ax_/al; aw = C['aw']; hem = C['hem'][0]; far = (np.abs(X-cf)-(P.x-cf))*ad.x+(Y-P.y)*ad.y > al*.45; far = far & (np.abs((np.abs(X-cf)-(P.x-cf))*ad.y-(Y-P.y)*ad.x) < 95); bm = front & ((Y < hem) | far) & ((Y >= line) | ((np.abs(X-hcx) < neckw) & (Y > line-26)))
     if worn: bm = front & ((Y < hem) | far) & (Y >= hside) & ((Y >= hside+34) | (np.abs(X-hcx) < C['head'][3]+12+(Y-hside)*4))
@@ -251,7 +274,7 @@ def person(name):
         if wrap:      # grey checks look like the grey background, so close the bites they leave in the outline
             for y in range(start, end_row): q = np.flatnonzero(m[max(start, y-14):min(end_row, y+15)].any(0)); m[y, q[0]:q[-1]+1] = True
         on = np.flatnonzero(m[end_row-1]); split = slim and np.diff(on).max() > 5 and not m[start:start+40, int(cf)].any()
-        for part in ([m & (X < cf), m & (X >= cf)] if split else [m]): piece(part, 'body', place, weight, 26, up=True, down=True, tol=1.5, longest=36, row_of=lambda y: y if y > top_row+4 else 2*(top_row+4)-y)
+        for part in ([m & (X < cf), m & (X >= cf)] if split else [m]): piece(part, 'body', place, weight, C.get('leg_grid', 26), up=True, down=True, tol=1.5, longest=36, row_of=lambda y: y if y > top_row+4 else 2*(top_row+4)-y)
     ends = [*C['hem'][1:], C.get('end', sole-ANKLE+20)]
     for i, (a, b) in enumerate(zip(C['hem'], ends)): lower(a, b, bool(C.get('lungi')) and i == 0, i > 0)
     if worn: return dress(name, C, arm, verts, wts, faces, uvs, atlas, ground)
@@ -297,6 +320,27 @@ def dress(name, C, arm, verts, wts, faces, uvs, atlas, ground):
     rma = np.zeros((A, A, 3), np.float32); rma[...] = (.86, 0, 1)
     save(name, C, arm, verts, wts, faces, uvs, np.hstack([read(hero, A), atlas]), np.hstack([read(hero+'_RMA', A), rma]), np.hstack([np.zeros((A, A), bool), ground]), 'outfits')
 
+def shoulder_room(arm, ob, distance):
+    """Fit the borrowed arm swings around this person's clothes and muzzle."""
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode='EDIT')
+    for side, sign in [('L', 1), ('R', -1)]:
+        shoulder = arm.data.edit_bones['Shoulder'+side]
+        delta = V((sign*distance, 0, 0))
+        for bone in shoulder.children_recursive:
+            bone.head += delta
+            bone.tail += delta
+        shoulder.tail += delta
+    bpy.ops.object.mode_set(mode='OBJECT')
+    # Follow the same blend across the sleeve seam as the skin.
+    for v in ob.data.vertices:
+        for g in v.groups:
+            name = ob.vertex_groups[g.group].name
+            if name.startswith(('Shoulder','UpperArm','LowerArm','Hand','Middle','Thumb','Ring','Index','Pinky')):
+                v.co.x += g.weight*distance*(1 if name.endswith('L') else -1)
+    ob.data.update()
+
+
 def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='people'):
     out = root/f'assets/{folder}'; out.mkdir(exist_ok=True); (root/f'blender/{folder}').mkdir(exist_ok=True)
     def image(n, a, path=None, data=False):
@@ -313,12 +357,16 @@ def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='peopl
     for p, c in zip(me.polygons, uvs):
         p.use_smooth = True
         for l, q in zip(p.loop_indices, c): uv.data[l].uv = q
+    if C.get('shoulder_room'):
+        # Remove coincident triangles where front and back share three outline points.
+        me.validate()
     ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(ob); ob.parent = arm; ob.modifiers.new('Skin', 'ARMATURE').object = arm
     for b in arm.data.bones: ob.vertex_groups.new(name=b.name)
     for i, v in enumerate(wts):
         top4 = sorted(v.items(), key=lambda q: -q[1])[:4]; t = sum(q[1] for q in top4)
         for b, x in top4:
             if x > 1e-4: ob.vertex_groups[b].add([i], x/t, 'REPLACE')
+    if C.get('shoulder_room'): shoulder_room(arm, ob, C['shoulder_room'])
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = .88; t = nt.nodes.new('ShaderNodeTexImage'); t.image = ia; nt.links.new(t.outputs[0], b.inputs['Base Color']); me.materials.append(m)
     me.calc_loop_triangles(); print('BUILT', name, 'tris', len(me.loop_triangles), 'verts', len(verts))
     bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=str(root/f'blender/{folder}/{name}.blend'), compress=True)

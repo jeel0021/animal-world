@@ -205,32 +205,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.80 m, plain 0%"
  },
  "HeroMotion_Bear": {
-  "mark": "a29698bdc4769e63",
+  "mark": "7824e7f4119daeeb",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Doe": {
-  "mark": "5be1c23fd99a5560",
+  "mark": "ffa08cbcffce23fe",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Female": {
-  "mark": "bc86bff629296204",
+  "mark": "079807abe60a2160",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Male": {
-  "mark": "fbc79e888aa0fe5c",
+  "mark": "7f0aec186af547fa",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_SheBear": {
-  "mark": "94c5b466435da52f",
+  "mark": "20c1d79988aed909",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Stag": {
-  "mark": "2e68222e3e8f9bf3",
+  "mark": "ff2cdf7476ac57cf",
   "passed": true,
   "note": "touches every vehicle"
  },
@@ -299,6 +299,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "Macaque": {
+  "mark": "c3c6c2ba3512bdea",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "Mahal": {
   "mark": "4131e00084f07335",
   "passed": true,
@@ -324,6 +329,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 138.59 m, plain 6%"
  },
+ "Nilgai": {
+  "mark": "93757cbff973bd1b",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.5%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+ },
  "Office": {
   "mark": "ebfe62807ec05241",
   "passed": true,
@@ -338,6 +348,11 @@
   "mark": "8803069086e38e5c",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "Peahen": {
+  "mark": "986248163371e60d",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "PipeYard": {
   "mark": "40eda5da16ea684e",
@@ -373,6 +388,11 @@
   "mark": "154a2d41c793be49",
   "passed": true,
   "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "Rhino": {
+  "mark": "b5c78bbfecaa634e",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "RoadMarks": {
   "mark": "7d884c2b8682eb92",

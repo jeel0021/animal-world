@@ -39,6 +39,7 @@ var bystanders: Array[CharacterBody3D] = []  ## the two practice partners
 var people: Array[CharacterBody3D] = []  ## everyone else in the street
 var patrol: Node  ## the officer driving the police car, until somebody takes it
 
+var crowd := preload("res://world/crowd.gd").new()
 var island: Node3D
 var _dry := Ground.SPAWN  ## the last place on land
 var _dry_yaw := 0.0
@@ -98,8 +99,8 @@ func _ready() -> void:
 	clock.timeout.connect(func() -> void:
 		ground.near_first(player.global_position)
 		weather_mgr.refresh_lights()
-		for person in people:
-			person.wake_near(player.global_position, AWAKE_REACH)
+		if loading == 1.0:
+			crowd.tick(self)
 		for v in vehicles:
 			if v != active_vehicle:
 				v.process_mode = PROCESS_MODE_INHERIT if v.global_position.distance_to(player.global_position) < SLEEP_REACH else PROCESS_MODE_DISABLED
@@ -116,6 +117,7 @@ func _ready() -> void:
 	cam_rig.set_first(bool(save_mgr.get_value("first_person", false)))
 	if Engine.has_singleton("JungleCityHost"):
 		add_child(preload("res://host/bridge.gd").new())
+	crowd.build(self)
 	_warm_up([ground, player] + bystanders + people + vehicles)
 
 
@@ -133,6 +135,7 @@ func _warm_up(parts: Array) -> void:
 	for frame in 2:
 		await get_tree().process_frame
 	get_viewport().use_occlusion_culling = true  # from now on only what the camera can see, world/cover.gd
+	crowd.tick(self)
 	loading = 1.0
 	pacing.set_playing(true)
 	print("JC playable")
@@ -209,8 +212,7 @@ func _build_bystanders() -> void:
 	add_child(bumps)
 
 
-func _add_person(title: String, who: String, brave: bool, at: Vector3, yaw: float, habit := "idle", walk_to: Variant = null) -> CharacterBody3D:
-	var person: CharacterBody3D = BystanderScript.new()
+func _add_person(title: String, who: String, brave: bool, at: Vector3, yaw: float, habit := "idle", walk_to: Variant = null, person: CharacterBody3D = BystanderScript.new()) -> CharacterBody3D:
 	person.name = title
 	person.current_char = who
 	person.brave = brave
@@ -398,7 +400,7 @@ func _on_enter_exit() -> void:
 func _angry_near() -> CharacterBody3D:
 	var best: CharacterBody3D = null
 	var reach := FOE_REACH
-	for person: CharacterBody3D in bystanders + people:
+	for person: CharacterBody3D in bystanders + people + crowd.pool:
 		var far := person.global_position.distance_to(player.global_position)
 		if person.mood == BystanderScript.Mood.ANGRY and far < reach:
 			best = person
@@ -407,14 +409,14 @@ func _angry_near() -> CharacterBody3D:
 
 
 func foe_near() -> bool:
-	return (bystanders + people).any(func(person): return person.visible and person.global_position.distance_to(player.global_position) < FOE_REACH)
+	return (bystanders + people + crowd.pool).any(func(person): return person.visible and person.global_position.distance_to(player.global_position) < FOE_REACH)
 
 
 ## The nearest person who is hurt, as name and health, for the app. Null when there is none.
 func rival() -> Variant:
 	var best: CharacterBody3D = null
 	var reach := FOE_REACH
-	for person: CharacterBody3D in bystanders + people:
+	for person: CharacterBody3D in bystanders + people + crowd.pool:
 		var far := person.global_position.distance_to(player.global_position)
 		if far < reach and person.visible and person.reactions.grit < person.Reactions.GRIT:
 			best = person
@@ -451,6 +453,7 @@ func _ground_at(at: Vector3, from: float) -> float:
 func _teleport_actor(pos: Vector3, yaw: float) -> void:
 	island.follow(pos, true)
 	await get_tree().physics_frame  # the new ground is solid from the next step
+	player.climb.cancel()
 	var actor := active_vehicle if active_vehicle != null else player
 	var box: Vector3 = active_vehicle.half_size * 2.0 if active_vehicle != null else Vector3(0.7, 1.7, 0.7)
 	var to := _free_place(pos, yaw, box, actor)
@@ -462,6 +465,7 @@ func _teleport_actor(pos: Vector3, yaw: float) -> void:
 		active_vehicle.stand_still()
 	actor.reset_physics_interpolation()
 	cam_rig.reset_behind_target()
+	crowd.arrive(self, Vector3.FORWARD.rotated(Vector3.UP, yaw))
 
 
 func _unhandled_input(event: InputEvent) -> void:

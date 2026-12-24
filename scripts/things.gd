@@ -3,6 +3,9 @@ extends RefCounted
 ## Use merge() for things that never move and node() for things that do.
 
 const SETS := {
+	"field_bits": "res://assets/field_bits/FieldBits",
+	"street_coast": "res://assets/street_coast/StreetCoast",
+	"wall_old": "res://assets/wall_old/WallOld",
 	"road_marks": "res://assets/road_marks/RoadMarks",
 	"street_old": "res://assets/street_old/StreetOld",
 	"street_city": "res://assets/street_city/StreetCity",

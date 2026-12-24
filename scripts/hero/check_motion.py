@@ -18,9 +18,10 @@ tail = [p.vertices[:] for p in h.data.polygons if all(own[v].startswith('Tail') 
 part = {n+s: idx(n+s, n+'2'+s, n+'3'+s) for n in ('Index', 'Middle', 'Ring', 'Pinky') for s in 'LR'}
 def pts():
     e = h.evaluated_get(bpy.context.evaluated_depsgraph_get()); return [e.matrix_world @ v.co for v in e.data.vertices]
-rest = None
+travel = dict(fight_forward=(0, 1), fight_back=(0, -1), fight_left=(-1, 0), fight_right=(1, 0))
+assert len(bpy.data.actions) == 54
+seat = idx('Hips', 'UpperLeg')
 for act in sorted(bpy.data.actions, key=lambda a: a.name):
-    if act.name not in 'idle walk run sprint jump_start jump_air jump_land drive_bike drive_auto drive_car enter_exit sit_passenger emote_roar emote_wave talk punch punch_2 kick block dodge pickup hit_front hit_back hit_left hit_right stumble fall_back fall_front get_up get_up_front scared run_scared hands_up'.split(): continue
     rig.animation_data.action = act; rig.animation_data.action_slot = act.slots[0]; obs = []; trees = []; grips = []; clip = act.name; lying = clip.startswith(('fall', 'get_up')); N = int(act.frame_range[1])
     veh = RIDES.get(clip)
     if veh:
@@ -37,12 +38,17 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
             if far > .002: bad.append((clip, other, 'is touched elsewhere', round(far, 3)))
     for f in range(1, N+1):
         sc.frame_set(f); p = pts(); z = min((q.z, own[i]) for i, q in enumerate(p) if not (lying and own[i].startswith(('Coat', 'Tail0', 'Tail1', 'Tail2', 'Tail3')))); low = min(low, z)
+        if clip == 'sit_bench':
+            z = min(p[i].z for i in seat if abs(p[i].x) < .205 and -.065 < p[i].y < .11)
+            touch.setdefault('seat', []).append(1000*(z-.45))
         if first is None: first = p
         if prev:
             step = max(step, max((a-b).length for a, b in zip(p, prev)))
             for s in 'LR':
                 c = [i for i in sole[s] if p[i].z < .012 and prev[i].z < .012]
-                if c: vel += [(p[i].y-prev[i].y)*24 for i in c]
+                if c:
+                    dx, dy = travel.get(clip, (0, 1))
+                    vel += [((p[i].x-prev[i].x)*dx+(p[i].y-prev[i].y)*dy)*24 for i in c]
         for n, t in trees:
             if t.overlap(T.FromPolygons(p, tail)): hit[n] = hit.get(n, 0)+1
         if veh and f % 8 == 1:   # every finger lies on the bar and the ball of the foot stands on its rest, in millimetres
@@ -52,9 +58,9 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
                 touch.setdefault('foot', []).append((min(p[i].z for i in sole[s] if abs(p[i].y-e.y) < .03)-e.z)*1000)
         prev = p
     loop = max((a-b).length for a, b in zip(first, prev)); msg = f'{clip:14} frames {N:3} lowest {low[0]*1000:6.1f} mm {low[1]:7} max step {step:.3f} end gap {loop:.4f}'
-    if clip in ('walk', 'run', 'sprint', 'run_scared'):
+    if clip in travel or clip in ('walk', 'run', 'sprint', 'run_scared'):
         vel.sort(); m = vel[len(vel)//2]; msg += f' ground speed {m:.2f} m/s, slide p10-p90 {vel[len(vel)//10]:.2f}..{vel[len(vel)*9//10]:.2f}'
-    if trees: msg += ' '+' '.join(f'{k} gap {min(v):.0f}..{max(v):.0f} mm' for k, v in touch.items())+f' tail hits {hit}'
+    if touch: msg += ' '+' '.join(f'{k} gap {min(v):.0f}..{max(v):.0f} mm' for k, v in touch.items())+f' tail hits {hit}'
     if act.use_cyclic and loop > .002: bad.append((clip, 'loop'))
     if low[0] < -.021 and not veh: bad.append((clip, 'ground', low))
     for k, v in touch.items():

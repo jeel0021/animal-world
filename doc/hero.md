@@ -15,7 +15,7 @@ Each hero is one surface with one material.
 
 `scripts/hero/rig.py` holds one bone layout for every hero, 77 bones: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each hero's spec.
 
-`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 33 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
+`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 54 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
 
 `fit.py` measures a new hero from its pictures, with Tiger or Tigress as the template. You give a few landmark rows and widths, as in `bear()` in `specs.py`.
 
@@ -25,12 +25,19 @@ The tail rests on the centre line. `tail_k` in the spec sets its length, so the 
 |---|---|
 | Moving | idle, walk, run, sprint, jump_start, jump_air, jump_land |
 | Vehicles | enter_exit, drive_bike, drive_auto, drive_car, sit_passenger |
-| Fighting | punch, punch_2, kick, block, dodge |
-| Hurt | hit_front, hit_back, hit_left, hit_right, stumble, fall_back, fall_front, get_up, get_up_front |
+| Guard and steps, looping | fight_idle (32), fight_forward, fight_back, fight_left, fight_right (10 each) |
+| Fighting | punch, punch_2, kick, block, dodge, hook (24), uppercut (28), heavy (34), parry (14), block_hit (12) |
+| Street gestures | look_around (72), laugh (48), angry (48), wait (96), stretch (72) |
+| Street loops | phone (72), clap (48), sit_bench (48), sweep (36), sell (60) |
+| Hurt | hit_heavy (26), hit_front, hit_back, hit_left, hit_right, stumble, fall_back, fall_front, get_up, get_up_front |
 | Afraid | scared, run_scared, hands_up |
 | Acting | emote_roar, emote_wave, talk, pickup |
 
-Playback speed follows ground speed. `STRIDE` in `scripts/heroes.gd` holds the speed each clip covers. Update it from `check_motion.py` whenever a walk, run or sprint clip changes.
+Lengths in parentheses count frames at 24 fps. Frame 0 is the starting pose. The last key of a loop repeats frame 0. The left hook lands at frame 9, the rear uppercut at 10 and the overhand at 16. Both ends of `block_hit` match frame 0 of `block`.
+
+The guarded steps face forward and stay in place. The foot on the side of travel moves first. The [AIBA coaching manual](https://www.iba.sport/wp-content/uploads/2018/07/AIBA-Coach-Regulations-Manual_WEB.pdf) shows the footwork and punches in sections 2.5.2 and 2.5.3. These clips are hand keyed. The bench seat is 0.45 m above the ground. The phone and broom are implied by the hand poses.
+
+Playback speed follows ground speed. `STRIDE` in `scripts/heroes.gd` holds the speed each clip covers. Update it from `check_motion.py` whenever a walk, run, sprint or guarded step changes.
 
 ## Build and check
 
@@ -78,11 +85,20 @@ An outfit is a whole second model of the hero, and the player swaps complete out
 
 Down beats hit, hit beats action, action beats emote. A body has `grit`. At zero it falls, away from the blow, and gets up again.
 
+How a fight works:
+
+- A press never gets lost. `ask()` keeps it for 0.25 s when the body is still busy. A dodge ends an own blow, and the stick works again as soon as the blow has landed.
+- The player's blows start three frames into the clip and land after about 0.17 s. Everyone else plays the whole wind-up, so the player can see it coming.
+- A blow that lands stops both bodies for a moment (`hold`), shakes the camera and pushes harder with more power.
+- A guard raised within 0.22 s before a blow throws the attacker off balance (`parried`).
+- An angry person keeps a distance of 2.3 m, circles, strikes one to four times or once with the slow `heavy` when it is their turn, and steps back. They notice a blow after 0.04 to 0.14 s, and then block, hop away or are too slow.
+- Brave people within 12 m come to help. After two falls a person gives up. The practice partners always fight alone.
+
 Falls and getting up are baked with the body resting on the ground on every frame, so a new body size needs its own bake like any other clip.
 
 | Clips still to bake | When |
 |---|---|
-| angry, laugh, dance | talking and emotes |
+| dance | talking and emotes |
 | bike_lean_L, bike_lean_R, bike_fall, look_back | riding |
 | swim, climb_low, push | world |
 

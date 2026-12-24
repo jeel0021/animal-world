@@ -17,8 +17,11 @@ const FPS := 24.0
 const COMBO := [
 	{"clip": "punch", "hit": 9.0, "open": 14.0, "power": 1.0},
 	{"clip": "punch_2", "hit": 9.0, "open": 14.0, "power": 1.0},
+	{"clip": "hook", "hit": 9.0, "open": 15.0, "power": 1.0},
 	{"clip": "kick", "hit": 9.0, "open": 20.0, "power": 2.0},
 ]
+const UPPERCUT := {"clip": "uppercut", "hit": 10.0, "open": 20.0, "power": 2.0}  ## ends a combo at close range
+const HEAVY := {"clip": "heavy", "hit": 16.0, "open": 26.0, "power": 2.5}  ## slow enough to see it coming
 const WISH := 0.25  ## seconds a press waits when it comes a little too early
 const PARRY := 0.22  ## a guard raised this shortly before a blow throws the attacker off balance
 
@@ -45,6 +48,7 @@ var _next := ""  # clip that follows, used to get up after a fall
 var _calm := 0.0
 var _safe := 0.0  # seconds during which nothing can hit, while dodging
 var _combo := 0
+var _blow := {}  # the one on its way
 var _combo_left := 0.0
 var _hit_in := -1.0
 var _open_in := 0.0
@@ -120,12 +124,12 @@ func emote(clip: String) -> void:
 		_start(clip, Rank.EMOTE, 1.0, 0.1)
 
 
-func attack() -> bool:
+func attack(heavy := false) -> bool:
 	if not (can_move() or (rank == Rank.ACTION and _open_in <= 0.0)) or not body.is_on_floor():
 		return false
 	if _combo_left <= 0.0:
 		_combo = 0
-	_swing()
+	_swing(heavy)
 	return true
 
 
@@ -153,6 +157,7 @@ func hit(from: Vector3, power: float) -> bool:
 	if guarding and side == "front":
 		grit = maxf(0.5, grit - power * 0.2)
 		push *= 0.6
+		body.upper.play(body.anim_player.get_animation("block_hit"))
 	else:
 		grit -= power
 		if grit <= 0.0:
@@ -161,12 +166,32 @@ func hit(from: Vector3, power: float) -> bool:
 			body.upper.play(body.anim_player.get_animation("hit_" + side))
 		else:
 			stop()
-			_start("hit_" + side, Rank.HIT, 1.1)
-			_open_in = 0.28
+			_start("hit_heavy" if power >= 2.0 and side == "front" else "hit_" + side, Rank.HIT, 1.1)
+			_open_in = 0.28 if power < 2.0 else 0.45
 	jolt.emit(power)
 	hold(power)
 	struck.emit(from)
 	return true
+
+
+## Hands and feet belong to the climb for this long. Nothing hits a climbing body.
+func climb(clip: String, time: float) -> void:
+	stop()
+	push = Vector3.ZERO
+	if not body.anim_player.has_animation(clip):  # TEMPORARY until the parkour clips are baked
+		clip = "jump_air"
+	_start(clip, Rank.ACTION, body.anim_player.get_animation(clip).length / time)
+	_open_in = time
+	_safe = time
+
+
+## Comes down hard but keeps running.
+func roll(way: Vector3) -> void:
+	stop()
+	_start("land_roll" if body.anim_player.has_animation("land_roll") else "dodge", Rank.ACTION, 1.3)
+	_open_in = 0.45
+	_safe = 0.45
+	push = way * 7.0
 
 
 ## Speed that blows, lunges and dodges add now.
@@ -229,9 +254,12 @@ func _start(clip: String, new_rank: Rank, speed: float, blend := 0.06, rest := 0
 	body.play_once(clip, blend, speed, from)
 
 
-func _swing() -> void:
-	var blow: Dictionary = COMBO[_combo]
-	_combo = (_combo + 1) % COMBO.size()
+func _swing(heavy: bool) -> void:
+	var blow: Dictionary = HEAVY if heavy else COMBO[_combo]
+	if blow.clip == "kick" and not _targets(1.15, 0.5).is_empty():
+		blow = UPPERCUT
+	_combo = 0 if heavy else (_combo + 1) % COMBO.size()
+	_blow = blow
 	var from := 3.0 if quick else 0.0
 	_start(blow.clip, Rank.ACTION, pace, 0.06, 0.0, from / FPS)
 	_combo_left = _left + 0.35
@@ -246,17 +274,18 @@ func _swing() -> void:
 	if not near.is_empty():
 		var way := -_away(near[0].global_position)
 		body.rotation.y = atan2(-way.x, -way.z)
-		var gap := body.global_position.distance_to(near[0].global_position) - 0.95
+		var gap := body.global_position.distance_to(near[0].global_position) - 1.1
 		push = way * sqrt(2.0 * BRAKE * clampf(gap, 0.0, 1.8))
 	body.sound("swing", -12.0)
 
 
 func _land_blow() -> void:
-	var power: float = COMBO[posmod(_combo - 1, COMBO.size())].power
+	var power: float = _blow.power
 	for other in _targets(REACH, 0.4):
 		if other.reactions.fresh_guard() and other.reactions._side(_away(other.global_position)) == "front":
 			body.sound("block", -2.0)
 			other.reactions.jolt.emit(1.0)
+			other.upper.play(other.anim_player.get_animation("parry"))
 			parried(other.global_position)
 			return
 		if other.reactions.hit(body.global_position, power):

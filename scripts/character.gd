@@ -14,6 +14,8 @@ const STEPS := ["walk", "run", "sprint", "run_scared"]
 const GRAVITY := 18.0
 const SEAT_Y_OFFSET := -0.625
 const HARD_LANDING := 11.0  ## m/s downwards
+const ROLL := 8.5  ## a runner rolls when landing faster than this
+const ROLL_END := 16.0  ## and falls when landing faster than this
 
 var current_char := "Tiger"
 var visual_root: Node3D
@@ -154,10 +156,19 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 
 func _land(falling: float, speed: float) -> void:
 	sound("land", -8.0)
-	if falling > HARD_LANDING:
+	if speed > 0.0 and falling > ROLL and falling < ROLL_END:
+		reactions.roll(-global_basis.z)
+	elif falling > HARD_LANDING:
 		reactions.crash(-global_basis.z, falling - HARD_LANDING)
 	elif speed == 0.0:
 		reactions.emote("jump_land")
+
+
+func landed_from_climb(speed: Vector3) -> void:
+	_walk = speed
+	_was_on_floor = true
+	reactions.stop()
+	set_meta("ground", Plane(Vector3.UP, global_position))
 
 
 func _play_movement() -> void:
@@ -188,8 +199,6 @@ func _guarded_step() -> String:
 
 
 func _play_anim(clip: String, blend := 0.12) -> void:
-	if not anim_player.has_animation(clip):  # TEMPORARY until the fight clips are baked
-		clip = "idle" if clip == "fight_idle" else "walk"
 	if _current_anim == clip:
 		return
 	var phase := -1.0
