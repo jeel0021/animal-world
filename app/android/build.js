@@ -7,7 +7,7 @@ const app = path.resolve(__dirname, '..');
 const root = path.dirname(app);
 const stage = path.join(root, 'build/hybrid');
 const env = {...process.env, JUNGLE_ROOT: root};
-execFileSync('sh', [path.join(root, 'scripts/tools/disk_check.sh')], {stdio:'inherit'});
+execFileSync('sh', [path.join(root, 'scripts/tools/mac_check.sh')], {stdio:'inherit'});
 fs.mkdirSync(stage, {recursive: true});
 fs.rmSync(path.join(stage, 'android/app/src'), {recursive:true, force:true});
 for (const name of ['android', 'src', 'assets', 'App.js', 'index.js', 'package.json',

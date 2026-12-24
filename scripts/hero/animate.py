@@ -485,13 +485,196 @@ CLIPS.update(vault=(16,vault,0), climb_up=climb(True), climb_low=climb(False), j
              slide_end=(10,rise,0), balance=(32,balance,1), bike_trick_up=(20,stunt('up'),1),
              bike_trick_side=(20,stunt('side'),1), bike_cheer=(20,stunt('cheer'),1))
 
-LOCK = ('jump_run', 'land_hard', 'land_roll', 'slide', 'slide_end', 'balance', 'fall_back', 'fall_front', 'get_up', 'get_up_front')
+# Short transitions use the same run phase as the in-place running loop.
+def start_run(f):
+    push = dict(cr, hips=(.04, .05, -.18), footR=(0,-.18,0,22,8), armR=(53,12,56,0))
+    return transition(idle(0), push, f/4) if f < 4 else transition(push, run_pose(f-12), (f-4)/8)
+
+def skid(f):
+    brace = rb(hips=(-.04,.02,-.19), hipsR=(-19,14,0), spine=(8,-9,0), head=(13,-5,0),
+               armL=(38,41,36,0), armR=(-24,34,29,0), footL=(0,.38,0,-14,9), footR=(0,-.14,0,21,17))
+    return transition(run_pose(f), brace, f/5) if f<5 else transition(brace,idle(0),(f-5)/9)
+
+def reverse(f):
+    pivot = rb(hips=(.09,0,-.23),hipsR=(19,18,9),spine=(14,22,4),head=(-15,35,-6),
+               footL=(0,.13,0,17,39),footR=(0,-.17,.13,35,28),armL=(-27,31,41,0),armR=(62,22,58,0))
+    return transition(run_pose(f), pivot, f/6) if f<6 else transition(pivot,run_pose(f-12),(f-6)/6)
+
+def carry(f):
+    t = pi*f/24
+    return dict(hips=(.012*sin(t),0,-.045),spine=(-4,0,0),chest=(2,0,0),head=(7+3*sin(t),11*sin(t),0),
+                armL=(.219,.34,-.253,.9,.3,1),armR=(.219,.34,-.253,.9,.3,1),curl=29,tailw=(6,t),lid=blink(f,26))
+
+def lift_box(f):
+    low = move((0,.06,.45),(56,0,0),(.21,-.19,0,0),(.21,-.12,0,0),spine=(12,0,0),head=(-16,0,0),
+               armL=palm(.219,-.51,.19),armR=palm(.219,-.51,.19))
+    return transition(idle(0),low,f/13) if f<=13 else transition(low,carry(0),(f-15)/17)
+
+def repair(f):
+    t = pi*f/18; w = sin(t)
+    return move((.05,0,.46),(19,6,0),(.19,-.49,0,0),(.21,.39,0,54),spine=(8+4*w,4*w,0),head=(13,-8,4),
+                armL=(.15,.36,-.16,1,.3,1),armR=(.13+.046*cos(t),.36,-.16+.09*w,1,.3,1),curl=54,tailw=(5,t),lid=blink(f,24))
+
+def work(kind):
+    def at(f):
+        t = pi*f/24; a = (1-cos(t))*.5; w = sin(t)
+        if kind == 'dig':
+            p = broom(f*.75)
+            p.update(hips=(.05*w,0,-.06-.18*a),hipsR=(20*a,-8*w,0),spine=(8+13*a,0,0),head=(9,-7*w,0))
+            for sd in 'LR':
+                arm = p['arm'+sd]; x,y,z = arm['at']; arm['at'] = (x,y+.06-.10*a,z+.04-.12*a+.035*w)
+            return p
+        if kind == 'cast':
+            return dict(hips=(.06*w,-.05*w,-.065-.045*a),hipsR=(8*w,16*w,0),chest=(7*w,19*w,4*w),
+                        head=(-9*w,-29*w,0),armR=(68+76*a,16,26+50*a,12),armL=(29+32*w,20,45,0),
+                        footL=(0,.15,0,0,6),footR=(0,-.14,0,14*a,19),curlR=72,tailw=(8,t))
+        # Alternating bhangra shoulder pulses, heel lifts and raised hands.
+        p = dict(hips=(.105*w,0,-.08+.047*cos(4*t)), hipsR=(0,10*w,5*w),chest=(-5,-20*w,-14*w),
+                 head=(-7,14*w,8*w),jaw=13,shrug=9+8*sin(4*t),tailw=(11,t),ear=7*cos(4*t),curl=9)
+        for sd, sg in SD:
+            up = max(0,-sg*w)
+            p['foot'+sd] = (.025,.125*up,.235*up**2,24*up,15)
+            p['arm'+sd] = (108+sg*38*w,43+sg*16*cos(t),42+15*sin(4*t),sg*28*w)
+        return p
+    return 48, at, 1
+
+camera = rb(hips=(.06,0,-.04),chest=(5,8,0),head=(2,-7,6),armL=(.094,.23,.07,1,.2,.7),armR=(.088,.23,.07,1,.2,1),curl=36)
+CLIPS.update(run_start=(12,start_run,0),run_stop=(14,skid,0),turn_180=(12,reverse,0),
+             carry_box=(48,carry,1),pick_up=(32,lift_box,0),put_down=(32,lambda f: lift_box(32-f),0),
+             repair=(36,repair,1),dig=work('dig'),throw_fish=work('cast'),dance=work('dance'),
+             take_photo=(48,lambda f: transition(idle(0),dict(camera,lid=blink(f,26)),min(f/15,(48-f)/13)),0),
+             teach=street(60,(12,rb(chest=(2,34,0),head=(0,24,0),armL=(104,39,11,0),jaw=12)),
+                          (31,rb(chest=(3,39,0),head=(4,-45,0),armL=(79,42,13,0),armR=(41,22,36,0),jaw=19)),
+                          (46,rb(chest=(1,21,0),head=(0,28,0),armL=(97,37,16,0)))),
+             salute=(36,lambda f: transition(idle(0),rb(armR=(.18,.135,.12,1,0,.24),head=(-4,7,0),curlR=1),min(f/8,(36-f)/9)),0))
+
+def flight(f, beat):
+    t = 2*pi*f/(14 if beat else 32)
+    spread = 91 + (52*sin(t) if beat else 6*sin(t))
+    return move((0,0,.94+.035*sin(t-.8)),(57,0,5*cos(t)),(.18,.54,.44,58),(.2,.63,.55,64),
+                armL=(17,spread,17+12*cos(t),0), armR=(12,spread-3,20+12*cos(t),0),
+                neck=(-21,0,0),head=(-26,9*cos(t),0),tailw=(9,t),ear=-16)
+
+def ground_strike(closed):
+    p = move((0,0,.44),(76,0,0),(.21,-.27,0,0),(.21,-.27,0,0),spine=(31 if size in ('SheBear','Doe','Stag') else 16,0,0),
+             neck=(-18,0,0),head=(-22,0,0),tail=(15,24,18,40),ear=-21)
+    if closed: p.update(FIST)
+    elif size == 'Bear': p['curl'] = 11
+    for sd,_ in SD:
+        p['arm'+sd] = palm(.26,-.52 if size in ('SheBear','Doe','Stag') else -.62, pads[closed][sd])
+    return p
+
+def slam(f):
+    high = rb(hips=(0,.04,-.08),hipsR=(-12,4,0),armL=(149,19,38,0),armR=(157,15,31,0),head=(9,-4,0),**FIST)
+    if f<10: return transition(idle(0),high,f/10)
+    if f<=16: return transition(high,ground_strike(True),(f-10)/6)
+    return transition(ground_strike(True),idle(0),(f-18)/16)
+
+def pounce(f):
+    dive = move((0,0,.88),(68,0,0),(.17,.56,.51,56),(.19,.58,.45,63),
+                armL=(161,19,13,0),armR=(158,16,14,0),neck=(-25,0,0),head=(-26,0,0),tailw=(8,.25*f))
+    if f<4: return transition(idle(0),cr,f/4)
+    if f<10: return transition(cr,dive,(f-4)/6)
+    if f<=16: return transition(dive,ground_strike(False),(f-10)/6)
+    return transition(ground_strike(False),idle(0),(f-18)/8)
+
+def high_jump(f):
+    tuck = dict(leap(0),footR=(.02,.28,.49,24,12),armL=(137,29,24,0),armR=(148,22,27,0))
+    if f<5: return transition(idle(0),cr,f/5)
+    if f<11: return transition(cr,tuck,(f-5)/6)
+    if f<27: return transition(tuck,leap(16),(f-11)/16)
+    return transition(leap(16),cr,(f-27)/7)
+
+rush = gait('run',16,(-6,2,14,39),lean=23,swing=1.25,crouch=.08)
+def charge(f):
+    p = dict(rush(f), head=(13,0,0))
+    # Keep the recorded swing, plant the ball at a constant world speed in stance.
+    for sd,sg in SD:
+        phase = (f + (8 if sg < 0 else 0)) % 16
+        (x,y,z), angle, pole = p['step'+sd]
+        if 5 <= phase <= 9:
+            p['step'+sd] = ((.13*K, (.148*(phase-7)-.128)*K, 0), 0, pole)
+        else:
+            p['step'+sd] = ((x,y,max(z,.05)), angle, pole)
+    return p
+
+CLIPS.update(fly_flap=(14,lambda f: flight(f,True),1),fly_glide=(32,lambda f: flight(f,False),1),
+             pounce=(26,pounce,0),slam=(34,slam,0),charge=(16,charge,1),
+             leap_high=(34,high_jump,0))
+
+# Keep the lead ball planted. The rear foot chambers before the turn starts.
+def wheel(kind):
+    sweep, back = kind == 'tail_sweep', kind == 'back_kick'
+    contact = 10 if back else 12
+    load = stance(.05,.01,-.18,5,14,19,6,heel=17)
+    rise = stance(.108,-.1,-.16,0,-16,20,7,footR=(.02,-.09,.23,36,6))
+    ready = stance(.12,-.12,-.24 if sweep else -.14,0,-25,24,8,footR=(.16,-.12,.29,40,14))
+    strike = stance(.15,-.14,-.30 if sweep else -.115,0,-22,37 if back else 29,16,
+                    left=(.37,.27,-.22,1,.4,1),right=(.23,.32,-.09,1,.2,1),
+                    neck=(0,-25,0),head=(-18,-31,-6),footR=(.28,-.18,.11,25,14) if sweep else
+                    (.06,-.96,.88,67,4) if back else (.72,-.12,1.01,12,65),
+                    tail=(-22,-26,-19,-2) if sweep else (9,25,26,10), taz=(10,22,27,31))
+    recover = stance(.11,-.1,-.17,-8,-28,19,6,footR=(.11,-.05,.32,35,16))
+    n = contact+11
+    sample = keyed([(0,stance()),(3,load),(5,rise),(contact-3,ready),(contact,strike),
+                    (contact+3,recover),(contact+7,rise),(n,stance())])
+    yaw = keyed([(0,dict(yaw=0)),(4,dict(yaw=0)),(contact,dict(yaw=-201 if sweep else -179 if back else -270)),
+                 (contact+6,dict(yaw=-360)),(n,dict(yaw=-360))])
+    def at(f):
+        p = sample(f); p['wheel'] = yaw(f)['yaw']; p['tailw'] = (4,2*pi*f/n)
+        return p
+    return n, at, 0
+
+def swipe(right=False, wing=False):
+    hit = 9 if wing else 8
+    def reach(x,y,z,hip,turn,roll):
+        q = stance(.04*turn/50,-.036,-.118,hip,turn,14,roll,(x,y,z,1,-.14,.24),
+                   right=(.61,.02,-.06,1,.2,.4) if wing else (.315,.24,-.13,1,.2,.8),
+                   heel=17,pivot=28,curl=9 if wing else 21,thumb=13,jaw=8)
+        if right:
+            q = mirror(q)
+            q.update(footL=stance()['footL'],footR=(0,-.14,0,22,33))
+        return q
+    n, sample, loop = bout(hit+10,(hit-5,reach(.46,.09,.18,11,24,7)),
+                (hit-2,reach(.54,.38,.13,-19,-10,3)),
+                (hit,reach(.06,.65,-.09 if wing else .025,-30,-49,-5)),
+                (hit+2,reach(-.19,.47,-.12,-32,-61,-9)),
+                (hit+6,reach(.16,.32,-.13,-12,-22,-3)))
+
+    if wing: return n, sample, loop
+    guard = "curlL" if right else "curlR"
+    return n, lambda f: {**sample(f), guard: 90}, loop
+
+def ram(y,z,lean,tuck):
+    return stance(.02,y,z,-7,-5,lean,3,(.33,.17,-.23,1,.6,.8),(.35,.13,-.25,1,.6,.8),
+                  heel=14 if size == "Stag" else 27,neck=(tuck,3,0),head=(tuck,2,-3),ear=-28)
+
+FINISH = dict(headbutt=bout(20,(5,ram(.08,-.185,16,8)),(8,ram(-.06,-.17,42,21)),
+              (10,ram(-.18,-.125,59,13)),(12,ram(-.17,-.15,61,7)),(16,ram(-.035,-.14,24,1))),
+              claw_left=swipe(),claw_right=swipe(True),wing_slap=swipe(wing=True),
+              **{name:wheel(name) for name in ('back_kick','spin_kick','tail_sweep')})
+CLIPS.update(FINISH)
+
+# A closed hand has a different support height from a flat palm.
+pads = [{sd:0 for sd,_ in SD} for _ in range(2)]
+def fit_strikes():
+    for closed in (False, True):
+        for _ in range(3):
+            b,h,*_ = pose(ground_strike(closed))
+            for n in ORDER: rig.pose.bones[n].rotation_quaternion = b[n]
+            rig.pose.bones['Hips'].location = h; bpy.context.view_layer.update()
+            mesh = BODY.evaluated_get(bpy.context.evaluated_depsgraph_get()).data
+            for sd,_ in SD:
+                pads[closed][sd] -= min(mesh.vertices[i].co.z for i in SOLID if owner[i].endswith(sd) and owner[i].startswith(('Hand','Index','Middle','Ring','Pinky','Thumb')))
+
+LOCK = tuple(FINISH) + ('slam', 'run_start', 'run_stop', 'turn_180', 'repair', 'pick_up', 'put_down', 'dance', 'throw_fish', 'dig', 'jump_run', 'land_hard', 'land_roll', 'slide', 'slide_end', 'balance', 'fall_back', 'fall_front', 'get_up', 'get_up_front')
 def lowest(whole=False):
     """Include the tail and coat when the body rolls or slides over them."""
     m = BODY.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; return min(v.co.z for v in m.vertices) if whole else min(m.vertices[i].co.z for i in SOLID)
 def bake():
     ad = rig.animation_data_create()
     for pb in rig.pose.bones: pb.rotation_mode = 'QUATERNION'
+    fit_strikes()
     # Fit the underside of the thighs to the seat once, solving the legs
     # again at each height so the soles stay on the floor.
     seat = [i for i in SOLID if gn[max(BODY.data.vertices[i].groups, key=lambda g: g.weight).group].startswith(('Hips', 'UpperLeg'))]
@@ -515,6 +698,12 @@ def bake():
                 b = {n: ba[n].slerp(bc[n], u) for n in ORDER}; h = ha.lerp(hc, u)
             elif isinstance(o, tuple): b, h = blended(*o[1:])
             else: b, h, P, D = pose(o)
+            if isinstance(o, dict) and 'wheel' in o:
+                turn = E(0,o['wheel'])
+                axis = P['FootL'] + D['FootL'] @ (H0['ToesL']-H0['FootL'])
+                v = P['Hips']-axis
+                h += RQ['Hips'].inverted() @ (turn @ v-v)
+                b['Hips'] = RQ['Hips'].inverted() @ turn @ RQ['Hips'] @ b['Hips']
             if isinstance(o, dict) and 'spin' in o:
                 # The tail trails across the floor while the pelvis turns.
                 q = D['Hips'].inverted() @ E(*o['spin']).inverted() @ D['Hips']
@@ -526,13 +715,19 @@ def bake():
                 if n in prev and q.dot(prev[n]) < 0: q = -q
                 prev[n] = q; pb = rig.pose.bones[n]; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f+1, group=n)
             rig.pose.bones['Hips'].location = h; rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
-            if name in LOCK or (name == 'vault' and f in (0, 2, 14, 15, 16)) or name.startswith('fight_') or name in ('hook', 'heavy', 'uppercut', 'hit_heavy', 'parry'):
+            if name == 'pounce' and 5 < f < 15:
+                sc.frame_set(f+1)
+                clearance = min(0, lowest())
+                rig.pose.bones['Hips'].location = h-RQ['Hips'].inverted() @ V((0,0,clearance))
+                rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
+            elif name in LOCK or (name == 'charge' and f%8 in (0,1,5,6,7)) or (name == 'pounce' and (f<=5 or f>=15)) or (name == 'leap_high' and (f<=5 or f==34)) or (name == 'vault' and f in (0, 2, 14, 15, 16)) or name.startswith('fight_') or name in ('hook', 'heavy', 'uppercut', 'hit_heavy', 'parry'):
                 sc.frame_set(f+1); rig.pose.bones['Hips'].location = h-RQ['Hips'].inverted() @ V((0, 0, lowest(name in ('land_roll', 'slide', 'slide_end', 'land_hard')))); rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
         worst = max(BENT, key=lambda q: q[1], default=None); print('CLIP', name, N, 'loop' if loop else 'once', 'overreach', worst)
 if __name__ == '__main__':
     with bpy.data.libraries.load(str(root/f'blender/heroes/{S["name"]}.blend')) as (s, d): d.objects = [S['name']]
     BODY, = d.objects; sc.collection.objects.link(BODY); BODY.parent = rig; next(m for m in BODY.modifiers if m.type == 'ARMATURE').object = rig
     gn = {g.index: g.name for g in BODY.vertex_groups}; SOLID = [v.index for v in BODY.data.vertices if not gn[max(v.groups, key=lambda g: g.weight).group].startswith(('Tail', 'Coat'))]
+    owner = [gn[max(v.groups, key=lambda g: g.weight).group] for v in BODY.data.vertices]
     bake()
     bpy.data.batch_remove([BODY, *(o for o in bpy.data.objects if o != rig and o != BODY), *bpy.data.meshes, *bpy.data.materials, *bpy.data.images, *(a for a in bpy.data.armatures if a != rig.data), *(a for a in bpy.data.actions if a.name not in CLIPS)])
     # one small triangle per bone keeps every joint in the exported skin
@@ -541,5 +736,5 @@ if __name__ == '__main__':
     me = bpy.data.meshes.new('RigProxy'); me.from_pydata(vs, [], fs); ob = bpy.data.objects.new('RigProxy', me); sc.collection.objects.link(ob); ob.parent = rig; ob.modifiers.new('Skin', 'ARMATURE').object = rig
     for i, n in enumerate(ORDER): ob.vertex_groups.new(name=n).add([3*i, 3*i+1, 3*i+2], 1, 'REPLACE')
     rig.animation_data.action = bpy.data.actions['idle']; bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = rig
-    bpy.ops.export_scene.gltf(filepath=str(root/f'assets/heroes/motion/HeroMotion_{size}.glb'), use_selection=True, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS', export_yup=True, export_def_bones=False, export_force_sampling=True, export_optimize_animation_size=True, export_anim_slide_to_zero=True)
+    bpy.ops.export_scene.gltf(filepath=str(root/f'tmp/HeroMotion_{size}.glb'), use_selection=True, export_format='GLB', export_animations=True, export_animation_mode='ACTIONS', export_yup=True, export_def_bones=False, export_force_sampling=True, export_optimize_animation_size=True, export_anim_slide_to_zero=True)
     bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=str(root/f'blender/heroes/HeroRig_{size}.blend'), compress=True); print('SAVED', size, len(ORDER), 'bones', len(CLIPS), 'clips')

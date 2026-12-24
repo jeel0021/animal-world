@@ -9,6 +9,9 @@ var officer: CharacterBody3D
 var route: Array[Vector3]
 var vehicles: Array[CharacterBody3D]
 var listener: Node3D  ## who hears the horn
+var signals: RefCounted
+var chasing := false
+var target := Vector3.INF
 var _next := 0
 var _pace := 0.0
 var _wait := 0.0
@@ -23,11 +26,13 @@ func _ready() -> void:
 ## Somebody takes the vehicle. The officer steps out on the far side and is not happy about it.
 func give_up(world: Node3D) -> void:
 	vehicle.patrolled = false
+	vehicle.pursuit = false
 	vehicle.throttle_input = 0.0
 	vehicle.steer_input = 0.0
 	vehicle.brake_input = false
 	var out: Vector3 = vehicle.global_position - vehicle.global_basis.x * (vehicle.half_size.x + 0.8) + Vector3.UP * 0.2
-	officer.dismount_vehicle(world, out, vehicle.global_rotation.y)
+	if officer.in_vehicle != null:
+		officer.dismount_vehicle(world, out, vehicle.global_rotation.y)
 	officer.home = out
 	officer.reactions.struck.emit(vehicle.global_position)
 	queue_free()
@@ -43,13 +48,21 @@ static func approach(pace: float, goal: float, delta: float) -> float:
 
 func _physics_process(delta: float) -> void:
 	var at := vehicle.global_position
-	var way := route[_next] - at
+	if officer.in_vehicle == null:
+		return
+	var following := target != Vector3.INF
+	var way := (target if following else route[_next]) - at
 	way.y = 0.0
-	if way.length() < 4.0:
+	if not following and way.length() < 4.0:
 		_next = (_next + 1) % route.size()
 	var bend := wrapf(atan2(-way.x, -way.z) - vehicle.rotation.y, -PI, PI)
-	var blocked := _blocked()
-	var goal := 0.0 if blocked else cruise_speed(CRUISE, bend)
+	var stop := 4.0 if listener.in_vehicle == null else 4.5
+	var blocked := _blocked() or (following and way.length() < stop + _pace*_pace/30.0)
+	if signals and not chasing:
+		var front: Vector3 = at - vehicle.global_basis.z * vehicle.half_size.z
+		var distance: float = signals.distance_to_stop(front,-vehicle.global_basis.z)
+		blocked = blocked or distance < 1.1 + _pace*_pace/30.0
+	var goal := 0.0 if blocked else cruise_speed(18.0 if chasing else CRUISE, bend)
 	_pace = approach(_pace, goal, delta)
 	vehicle.steer_input = clampf(bend * 2.2, -1.0, 1.0)
 	vehicle.throttle_input = _pace / vehicle.data.top
@@ -70,7 +83,7 @@ func _physics_process(delta: float) -> void:
 
 func _blocked() -> bool:
 	for other: CharacterBody3D in get_tree().get_nodes_in_group("characters") + vehicles:
-		if other == vehicle or other == officer or other.get("in_vehicle") != null:
+		if (target != Vector3.INF and (other == listener or other == listener.in_vehicle)) or other == vehicle or other == officer or other.get("in_vehicle") != null:
 			continue
 		var gap := (other.global_position - vehicle.global_position) * vehicle.global_basis
 		var wide: float = vehicle.half_size.x + (0.5 if not vehicles.has(other) else 1.0)

@@ -102,6 +102,10 @@ def inventory(data, uses, audit):
             if surfaces > 1:
                 flags.append('multiple')
             print(*row, ','.join(flags) or '-')
+    from markets import COST
+    for name,cost in COST.items():
+        w,d,_ = data['sizes'][name]
+        looks.setdefault(name,(cost,1,np.array([-w/2,-d]),np.array([w/2,0])))
     return looks, far
 
 
@@ -127,7 +131,7 @@ def scan(data, plants, houses, looks, far):
                 distant.add(('wild' if name in ('JungleTree','Coconut','Mangrove','Pine') else 'nature',
                              a//500, b//500))
             if rows is houses and name not in NO_FAR:
-                skyline['houses'] += far.get(name, (12,))[0]
+                skyline['houses'] += 14 if name == 'stadium' else far.get(name, (12,))[0]
                 distant.add(('houses', a//500, b//500))
             if name == 'fort_wall':
                 w, d, _ = data['sizes'][name]

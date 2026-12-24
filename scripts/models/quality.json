@@ -210,32 +210,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.80 m, plain 0%"
  },
  "HeroMotion_Bear": {
-  "mark": "1dbf7f44d6d3f702",
+  "mark": "441978e30d6da7e9",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Doe": {
-  "mark": "8029405682d3bbc0",
+  "mark": "4d3b79c53d813cdb",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Female": {
-  "mark": "aae7fd6d0f0c016f",
+  "mark": "1e866a8b9a6da2c7",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Male": {
-  "mark": "ad098f39d6024435",
+  "mark": "f9443e0d521a4632",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_SheBear": {
-  "mark": "1606b64d17102612",
+  "mark": "fa2975b0ba97d5e7",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Stag": {
-  "mark": "e8c6d53a038a3442",
+  "mark": "21be828cc65bae76",
   "passed": true,
   "note": "touches every vehicle"
  },
@@ -243,6 +243,11 @@
   "mark": "3168fa6b664b5a0b",
   "passed": true,
   "note": "background 0.01%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "HighwayBits": {
+  "mark": "691a72d3070afb03",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "HillLodge": {
   "mark": "badafea128d691ab",
@@ -305,9 +310,14 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Macaque": {
-  "mark": "c3c6c2ba3512bdea",
+  "mark": "79cdfb7a2576f4ca",
   "passed": true,
-  "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "MacaqueStreet": {
+  "mark": "3c0a4ebee8fee5ed",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "Mahal": {
   "mark": "4131e00084f07335",
@@ -315,14 +325,24 @@
   "note": "background 0.00%, pulled 0.3%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
  },
  "Mall": {
-  "mark": "5a386a2fc5e014b2",
+  "mark": "4804be8d4ec54f01",
   "passed": true,
-  "note": "background 0.00%, pulled 0.3%, leaning 0.5%, inwards 0.1%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.3%, leaning 0.5%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "Mart": {
+  "mark": "2209d600fafaf0e1",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "MetroStation": {
   "mark": "673b04a3825d2d27",
   "passed": true,
   "note": "background 0.00%, pulled 3.3%, leaning 0.1%, inwards 0.2%, open edge 7.39 m"
+ },
+ "MissionProps": {
+  "mark": "b6efb0098140bad4",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 10%"
  },
  "Motorcycle": {
   "mark": "18d949fff445c9a4",
@@ -335,9 +355,14 @@
   "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 138.59 m, plain 6%"
  },
  "Nilgai": {
-  "mark": "93757cbff973bd1b",
+  "mark": "21343591d812988e",
   "passed": true,
-  "note": "background 0.00%, pulled 0.5%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+  "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+ },
+ "NilgaiStreet": {
+  "mark": "74d42456170ff237",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "Office": {
   "mark": "ebfe62807ec05241",
@@ -355,9 +380,19 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Peahen": {
-  "mark": "986248163371e60d",
+  "mark": "ebfd4fff3d87194c",
   "passed": true,
-  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "PeahenStreet": {
+  "mark": "e2d335b9bd9c4b7b",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "PetrolPump": {
+  "mark": "97626d70bca6d0b4",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "PipeYard": {
   "mark": "40eda5da16ea684e",
@@ -385,7 +420,7 @@
   "note": "background 0.00%, pulled 0.2%, leaning 0.5%, inwards 0.0%, open edge 0.00 m"
  },
  "Props": {
-  "mark": "b2bacd5cc4abcfce",
+  "mark": "1865e53d80a3bc2f",
   "passed": true,
   "note": "background 0.11%, pulled 0.5%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 9%"
  },
@@ -395,9 +430,14 @@
   "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Rhino": {
-  "mark": "b5c78bbfecaa634e",
+  "mark": "2fc66921d3a7f44e",
   "passed": true,
-  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+  "note": "background 0.06%, pulled 1.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "RhinoStreet": {
+  "mark": "a8f331e470da17c8",
+  "passed": true,
+  "note": "background 0.07%, pulled 1.6%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "RoadMarks": {
   "mark": "7d884c2b8682eb92",
@@ -483,6 +523,11 @@
   "mark": "ae1137917def8059",
   "passed": true,
   "note": "background 0.00%, pulled 0.8%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "StuntPark": {
+  "mark": "8aa4a93d5bc76148",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "SweetShop": {
   "mark": "39a620fb4bc9d659",
@@ -578,6 +623,11 @@
   "mark": "798dcdc20a028e7f",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "Traffic": {
+  "mark": "fd40f242cf4efc1f",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
  },
  "TrafficHatchback": {
   "mark": "887c1ccb07e7663e",

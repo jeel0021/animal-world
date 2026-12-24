@@ -1,6 +1,8 @@
 extends Node
 ## Cars travel along directed lane polylines. Each crossing has a single owner
 ## from the approach until the back wheels clear the exit.
+const Signals := preload("res://world/signals.gd")
+var signals := Signals.new()
 const Driver := preload("res://scripts/patrol.gd")
 const FLEET := {
 	"City": ["taxi", "bus", "scooter", "van"],
@@ -23,6 +25,9 @@ class Lane:
 	var junction: int
 	var next: int
 	var zone: String
+	var offset := -1.0
+	var line := 0.0
+	var control := ""
 
 class Car extends CharacterBody3D:
 	var half_size := Vector3(.86,.85,1.84)
@@ -30,8 +35,10 @@ class Car extends CharacterBody3D:
 	var lane: Lane
 	var segment := 0
 	var distance := 0.0
+	var shoulder := 0.0
 	var speed := 0.0
 	var wait := 0.0
+	var stopped := 0.0
 	var spin := 0.0
 	var owner_id := -1
 	var kind: String
@@ -54,6 +61,7 @@ var _models := {}
 func build(game: Node, nearby: Array[CharacterBody3D]) -> void:
 	_game = game
 	_near = nearby
+	signals = game.island.signals
 	read_lanes(game.island.data.lanes)
 	game.island.data.erase("lanes")
 	var scene := (load("res://assets/hatchback/TrafficHatchback.glb") as PackedScene).instantiate()
@@ -116,6 +124,16 @@ func read_lanes(rows: Array) -> void:
 			if not _cells.has(key):
 				_cells[key] = []
 			_cells[key].append([lane,j])
+		var mouth := lane.points[lane.mouth]
+		var arm := signals.nearest(mouth,10)
+		if arm and arm.junction == lane.junction:
+			lane.control = arm.control
+			if signals.junctions.has(lane.junction):
+				lane.offset = arm.offset
+			# Intersect the lane with the painted line, allowing for grade
+			# and the decimetre rounding of lane points in the baked map.
+			var approach := mouth.direction_to(lane.points[lane.mouth-1])
+			lane.line = lane.run[lane.mouth] - (arm.line-mouth).dot(arm.outward)/approach.dot(arm.outward)
 		lanes.append(lane)
 
 func quality(level: int) -> void:
@@ -196,8 +214,10 @@ func _spawn(car: Car, at: Vector3, planes: Array[Plane], obstacles: Array) -> vo
 			car.distance = lane.run[car.segment]
 			var fleet: Array = FLEET[lane.zone]
 			car.kind = fleet[_rng.randi_range(0,fleet.size()-1)]
+			car.shoulder = 0.0
 			car.speed = 6.0
 			car.wait = 0.0
+			car.stopped = 0.0
 			car.position = p
 			car.visible = true
 			_pose(car,0.0)
@@ -213,7 +233,7 @@ func _pose(car: Car, dt: float) -> void:
 	var dir := (b-a).normalized()
 	var before := (b-lane.points[maxi(0,j-1)]).normalized()
 	var after := (lane.points[mini(j+2,lane.points.size()-1)]-a).normalized()
-	car.position = a.lerp(b,t)
+	car.position = a.lerp(b,t) - dir.cross(Vector3.UP)*car.shoulder
 	car.basis = Basis.looking_at(before.lerp(after,t),Vector3.UP)
 	car.velocity = dir*car.speed
 	car.body.rotation.z = clampf(before.cross(after).y*car.speed*.035,-.07,.07)
@@ -237,9 +257,17 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 			leader = false
 			break
 	if to_cross < 16 and car.owner_id!=lane.junction:
-		if not leader or _owners.has(lane.junction) or car.owner_id>=0:
-			room = maxf(0,to_cross-6)
-		else:
+		var stop := lane.line - car.distance - car.half_size.z
+		var controlled := lane.offset >= 0
+		var closed := controlled and signals.phase(lane.offset) >= Signals.GREEN
+		if lane.control == "StopSign":
+			if stop<=.6 and car.speed<.1:
+				car.stopped += dt
+			closed = closed or car.stopped<1.0
+			controlled = true
+		if closed or not leader or _owners.has(lane.junction) or car.owner_id>=0:
+			room = maxf(0,stop-.55) if controlled else maxf(0,to_cross-6)
+		elif not controlled:
 			_owners[lane.junction] = car
 			car.owner_id = lane.junction
 	var forward := -car.basis.z
@@ -251,6 +279,7 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 			room=minf(room,other.distance-car.distance-7)
 		elif gap.length_squared()<324 and gap.dot(forward)>0 and absf(gap.dot(car.basis.x))<2.1:
 			room=minf(room,gap.dot(forward)-5)
+	var pull_over := false
 	for other: Node3D in obstacles:
 		if not other.is_visible_in_tree() or other==car:
 			continue
@@ -259,6 +288,8 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 			continue
 		var ahead := gap.dot(forward)
 		var vehicle := other.get("half_size")!=null
+		if vehicle and other.get("pursuit") and ahead<0 and absf(gap.dot(car.basis.x))<4 and to_cross>12:
+			pull_over = true
 		if ahead>0 and absf(gap.dot(car.basis.x))<(2.8 if vehicle else 1.45):
 			room=minf(room,ahead-(5.0 if vehicle else 2.6))
 	# Only the two nearest cars sweep against scenery and loose objects.
@@ -267,6 +298,12 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 	var aim := lane.points[mini(car.segment+3,lane.points.size()-1)]-car.position
 	var bend := forward.angle_to(aim)
 	var speed := Driver.cruise_speed(6.0 if car.kind=="tractor" else 10.0,bend)
+	if lane.control == "GiveWay" and to_cross<16 and to_cross>0:
+		speed = minf(speed,3.0)
+	var shoulder := .85 if pull_over else 0.0
+	car.shoulder = move_toward(car.shoulder,shoulder,dt*1.5)
+	if pull_over:
+		speed = minf(speed,2.5)
 	if to_cross<10:
 		speed=minf(speed,5.5)
 	room=maxf(room,0)
@@ -274,9 +311,14 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 	car.wait = car.wait+dt if car.speed<.1 else 0.0
 	if car.wait>=2 and car.wait-dt<2 and _game!=null and car.position.distance_squared_to(_game.player.global_position)<45*45:
 		_game.audio_mgr.play_sfx("auto_horn",-6.0)
+	# Reserve a controlled junction only when the bumper actually enters it.
+	if lane.offset >= 0 and car.owner_id < 0 and car.distance+car.speed*dt+car.half_size.z >= lane.line:
+		_owners[lane.junction] = car
+		car.owner_id = lane.junction
 	car.distance+=car.speed*dt
 	if car.distance>=lane.run[-1]:
 		car.distance-=lane.run[-1]
+		car.stopped = 0.0
 		car.lane=lanes[lane.next]
 		lane=car.lane
 		car.segment=0
@@ -285,13 +327,14 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 	_pose(car,dt)
 
 func tick(dt: float, at: Vector3, planes: Array[Plane], obstacles: Array) -> void:
+	signals.tick(dt)
 	_retry-=dt
 	var first: Car
 	var second: Car
 	var nearest := INF
 	var next := INF
 	for car in pool:
-		if car.visible and (car.position.distance_squared_to(at)>150*150 or car.wait>12) and _hidden(car.position,planes):
+		if car.visible and (car.position.distance_squared_to(at)>150*150 or car.wait>90) and _hidden(car.position,planes):
 			_hide(car)
 		if not car.visible and _retry<=0:
 			_spawn(car,at,planes,obstacles)

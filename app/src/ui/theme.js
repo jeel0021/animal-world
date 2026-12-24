@@ -40,13 +40,13 @@ function Control({title, glyph, onDown, active, big}) {
     const lift = onDown();
     return {end:() => { setDown(false); if (lift) lift(); }};
   });
-  return h(View, {ref, ...button(title), style:{...surface(active, down), ...disc(big)}}, art(glyph, big));
+  return h(View, {ref, ...button(title), style:{...surface(active, down), ...disc(big)}}, glyph ? art(glyph, big) : label(title, {fontSize:12}));
 }
 const control = (title, glyph, onDown, big = 'normal', active) => h(Control, {key:title, title, glyph, onDown, big, active});
 
 /** Pill for menus. */
-function pill(title, glyph, onPress, {active, wide, art} = {}) {
-  return h(Pressable, {key:title, accessible:true, accessibilityRole:'button', accessibilityLabel:title, onPress,
+function pill(title, glyph, onPress, {active, wide, art, accessibilityLabel = title} = {}) {
+  return h(Pressable, {key:title, accessible:true, accessibilityRole:'button', accessibilityLabel, onPress,
     style:({pressed}) => ({...surface(active, pressed), minHeight:48, borderRadius:24, paddingHorizontal:16,
       flex:wide ? 1 : undefined, flexDirection:'row', gap:8})},
     art || (glyph && icon(glyph, 20)), label(title));

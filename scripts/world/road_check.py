@@ -5,6 +5,42 @@ from network import length, radii, radius
 from streets import data,roads
 from details import PLANTS
 
+def check_shore_and_airport():
+    import base64
+    from streets import root, props, houses
+    w,h = data['size']
+    samples = np.fromfile(root/'ground.bin','<f4',w*h).reshape(h,w)
+    wet = samples < data['sea']
+    # The hand-built block is level, independent of the hidden grid.
+    rows = base64.b64decode(data['water_rows']).split(b'\0')
+    assert len(rows)==h+1 and rows[-1]==b''
+    mask = np.zeros_like(wet)
+    for j,row in enumerate(rows[:-1]):
+        columns = np.cumsum(np.frombuffer(row,'u1'))-1
+        assert columns[0]==0 and columns[-1]==w-1
+        mask[j,columns] = True
+    tiles = np.lib.stride_tricks.sliding_window_view(wet,(2,2))
+    shore = tiles.any((2,3)) & ~tiles.all((2,3))
+    assert np.lib.stride_tricks.sliding_window_view(mask,(2,2))[shore].all()
+    assert np.all(mask[wet & (samples>data['sea']-5.3) & (np.arange(w)%4==0)])
+    names = np.array(data['sorts'])[props[:,0].astype(int)]
+    gear = ['WindSock','BaggageTug','StairsTruck','FuelPump','GasCage','PalletStack','LuggageTrolley']
+    apron = (props[:,1]>-310)&(props[:,1]<340)&(props[:,3]>=487)&(props[:,3]<=735)
+    assert set(gear)<=set(names[apron])
+    assert (names[apron]=='WindSock').sum()==2
+    assert (houses[:,0]==data['kinds'].index('small_plane')).sum()==10
+    panels = props[apron & (names=='MeshFence')]
+    assert len(panels)>250
+    assert not np.any((panels[:,3]==487)&(abs(panels[:,1])<70))
+    active = props[apron & np.isin(names,gear+['MeshFence'])]
+    for road in data['roads']:
+        if not road['name'].startswith(('runway','taxiway')): continue
+        line = np.array(road['line']).reshape(-1,5)[:,[0,2]]
+        gap = np.linalg.norm(active[:,None,[1,3]]-line,axis=2).min(1)-road['wide']/2
+        assert min(gap)>3
+    print('Shoreline cells',shore.sum(),'airport fence panels',len(panels),'windsocks 2, aircraft service clear')
+
+
 def check_lanes():
     from budget import ASSETS,visuals
     mesh = dict(visuals(ASSETS/'hatchback/TrafficHatchback.glb'))
@@ -134,10 +170,14 @@ def check_details():
         else: raise AssertionError((name,x,z))
     assert len(pieces)==9
     for i,name in enumerate(data['sorts'][20:],20):
-        if name in PLANTS or name in ('SeaRailing','HighwayLamp','StreetLamp','Bollard','PowerPole','CrashBarrier','FootRail'): continue
+        if name in PLANTS or name in ('TrafficLight','SeaRailing','HighwayLamp','StreetLamp','Bollard','PowerPole','CrashBarrier','FootRail'): continue
         xy = props[props[:,0]==i][:,[1,3]]
         for j,pos in enumerate(xy):
-            assert np.all(np.linalg.norm(xy[:j]-pos,axis=1)>=(150 if name=='StoneWell' else 25)-.001),name
+            # Consecutive three-metre panels share their end posts.
+            spacing = 150 if name=='StoneWell' else 25
+            if name=='MeshFence' and -304<=pos[0]<=328 and 487<=pos[1]<=735:
+                spacing = 3
+            assert np.all(np.linalg.norm(xy[:j]-pos,axis=1)>=spacing-.001),name
     assert len(data['arrival_yaw'])==len(data['places'])==21
     for yaw,(name,x,z,_,a,b) in zip(data['arrival_yaw'],data['places']):
         direction = -np.array([np.sin(yaw),np.cos(yaw)])
@@ -153,6 +193,45 @@ def check_details():
             return abs(direction@t)>.999*np.linalg.norm(t)
         assert any(map(aligned,data['roads'])),name
     print('Checked arrival headings, prop spacing and road marks',pieces)
+
+
+def check_markets():
+    from markets import SHOPS
+    from streets import houses,props
+    from wayfinding import network
+    lines = network(data)
+    ring = lines['ring']
+    stops = next(r['markets'] for r,_ in roads if r['name']=='ring')
+    centres = [ring.s[i] for i,_,_ in stops]
+    gaps = np.diff(centres+[ring.s[-1]+centres[0]])
+    assert gaps.min()>=250 and gaps.max()<=400
+    for i,side,shops in stops:
+        assert len(shops)>=2
+        assert not (set(range(i-5,i+6)) & (ring.excluded|ring.bridge))
+        for j in range(i-3,i+4):
+            pos = ring.p[j]+ring.n[j]*side*(ring.half+2.8)
+            assert min(np.linalg.norm(props[:,[1,3]]-pos,axis=1))>2.3,(i,j)
+    shops = []
+    for k,x,_,z,yaw in houses:
+        name = data['kinds'][int(k)]
+        if name not in SHOPS: continue
+        shops.append(name)
+        face = np.array([np.sin(yaw),np.cos(yaw)])
+        # Project the front wall onto the nearest segment, including curves.
+        def nearest(r):
+            d = np.diff(r.p,axis=0)
+            offset = [x,z]-r.p[:-1]
+            u = np.clip((offset*d).sum(1)/(d*d).sum(1),0,1)
+            delta = u[:,None]*d-offset
+            dist = np.linalg.norm(delta,axis=1)
+            j = dist.argmin()
+            return dist[j]-r.half,delta[j]@face/dist[j]
+        gap,align = min(map(nearest,lines.values()))
+        assert 4<=gap<=8 and align>.94,(name,x,z,gap,align)
+        door = [x,z]+face
+        assert np.linalg.norm(props[:,[1,3]]-door,axis=1).min()>1.25,(name,x,z)
+    assert set(shops)==set(SHOPS)
+    print('Shops',len(shops),'ring stops',len(stops),'spacing',gaps.min(),gaps.max())
 
 
 def check():
@@ -231,7 +310,13 @@ def check():
     assert not issues
 if __name__=='__main__':
     check()
+    from wayfinding import audit
+    from streets import props
+    missing,failures = audit(data,props)
+    assert not missing and not failures
+    check_markets()
     check_lanes()
+    check_shore_and_airport()
     check_stunt()
     check_walks()
     check_details()

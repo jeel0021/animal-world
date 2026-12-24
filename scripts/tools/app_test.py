@@ -45,7 +45,7 @@ def expect(name, wait=4, **want):
         time.sleep(.2)
 
 def box(name):
-    for _ in range(6):   # a new screen may still be opening
+    for _ in range(16):   # a new screen may still be opening
         out = run(DEVICE, "get", "attrs", f'label="{name}"', "--json").stdout
         found = re.search(r'"rect":\s*(\{[^}]*\})', out)
         if found:
@@ -139,7 +139,7 @@ def fight():
         check(name, set(want) <= found, str(sorted(found)))
     practice()
     seen = during("tap", *fists, *free, "--count", "8", "--hold-ms", "60", "--pause-ms", "300")
-    saw("combo of three punches", clips(seen), "punch", "punch_2", "hook"); check("a kick or an uppercut ends it", bool(clips(seen) & {"kick", "uppercut"}), str(clips(seen)))
+    saw("combo of three punches", clips(seen), "punch", "punch_2", "hook"); check("an animal finisher ends it", bool(clips(seen) & {"headbutt", "claw_left", "claw_right", "back_kick", "tail_sweep", "wing_slap", "spin_kick"}), str(clips(seen)))
     saw("bear is hit from the front and falls", clips(seen, 0), "hit_front", "fall_back")
     check("the bear's health is shown", any(q["rival"] and q["rival"][0] == "Bear" for q in seen), str(seen[-1]))
     seen = watch(lambda: shot("fight"), 4); saw("bear gets up", clips(seen, 0), "get_up")
@@ -306,6 +306,12 @@ def soak():
     check("memory stays level", used[-1]["TOTAL PSS"] < used[4]["TOTAL PSS"] * 1.1, str(used))
 
 parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, police=police, soak=soak)
+for _ in range(60):   # right after a start the device tool may still see an old screen
+    if '"Change view"' in run(DEVICE, "snapshot").stdout:
+        break
+    time.sleep(1)
+else:
+    sys.exit("STOP: the play buttons never showed, nothing was tested")
 for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
     print("--", part)
     parts[part]()

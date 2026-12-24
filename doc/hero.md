@@ -15,7 +15,7 @@ Each hero is one surface with one material.
 
 `scripts/hero/rig.py` holds one bone layout for every hero, 77 bones: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each hero's spec.
 
-`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 67 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
+`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 93 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
 
 `fit.py` measures a new hero from its pictures, with Tiger or Tigress as the template. You give a few landmark rows and widths, as in `bear()` in `specs.py`.
 
@@ -23,12 +23,18 @@ The tail rests on the centre line. `tail_k` in the spec sets its length, so the 
 
 | Use | Clips |
 |---|---|
+| Runner | run_start (12), run_stop (14), turn_180 (12) |
+| Work | pick_up (32), put_down (32), take_photo (48), teach (60), salute (36) |
+| Work and dance loops | carry_box (48), repair (36), dig (48), throw_fish (48), dance (48) |
+| Animal moves | pounce (26), slam (34), leap_high (34) |
+| Animal loops | fly_flap (14), fly_glide (32), charge (16) |
 | Moving | idle, walk, run, sprint, jump_start, jump_air, jump_land |
 | Parkour | vault (16), climb_up (30), climb_low (18), jump_run (10), land_roll (22), land_hard (18), slide_end (10) |
 | Parkour loops | leap_air (20), slide (20), balance (32) |
 | Motorcycle loops | bike_trick_up (20), bike_trick_side (20), bike_cheer (20) |
 | Vehicles | enter_exit, drive_bike, drive_auto, drive_car, sit_passenger |
 | Guard and steps, looping | fight_idle (32), fight_forward, fight_back, fight_left, fight_right (10 each) |
+| Animal finishers | headbutt (20), claw_left and claw_right (18 each), back_kick (21), tail_sweep (23), wing_slap (19), spin_kick (23) |
 | Fighting | punch, punch_2, kick, block, dodge, hook (24), uppercut (28), heavy (34), parry (14), block_hit (12) |
 | Street gestures | look_around (72), laugh (48), angry (48), wait (96), stretch (72) |
 | Street loops | phone (72), clap (48), sit_bench (48), sweep (36), sell (60) |
@@ -37,6 +43,20 @@ The tail rests on the centre line. `tail_k` in the spec sets its length, so the 
 | Acting | emote_roar, emote_wave, talk, pickup |
 
 Lengths in parentheses count frames at 24 fps. Frame 0 is the starting pose. The last key of a loop repeats frame 0. The left hook lands at frame 9, the rear uppercut at 10 and the overhand at 16. Both ends of `block_hit` match frame 0 of `block`.
+
+The fourth attack after `punch`, `punch_2` and `hook` comes from `finisher` in `abilities.gd`. If an animal has an `alternate`, it switches after each fourth attack. Both players and bystanders can start the next blow seven frames after contact. A heavy attack still works independently.
+
+| Animal | First finisher and contact frame | Alternate and contact frame |
+|---|---|---|
+| Tiger, Tigress, Lion, Lioness, Bear, SheBear, Wolf | claw_left (8) | claw_right (8) |
+| Stag, Buffalo, Rhino, Goat | headbutt (10) | |
+| Nilgai | headbutt (10) | back_kick (10) |
+| Doe | back_kick (10) | |
+| Fox | back_kick (10) | tail_sweep (12) |
+| Langur, Macaque | tail_sweep (12) | spin_kick (12) |
+| Peahen | wing_slap (9) | |
+
+The motion checker compares the lead toe with its starting point and the sole with the ground on every finisher frame. It checks hand triangles against the other hand, torso, head, coat, legs and tail.
 
 The guarded steps face forward and stay in place. The foot on the side of travel moves first. The [AIBA coaching manual](https://www.iba.sport/wp-content/uploads/2018/07/AIBA-Coach-Regulations-Manual_WEB.pdf) shows the footwork and punches in sections 2.5.2 and 2.5.3. These clips are hand keyed. The bench seat is 0.45 m above the ground. The phone and broom are implied by the hand poses.
 
@@ -52,12 +72,28 @@ Use normalized playback time. The frame numbers below start at zero. Distances a
 - **Roll** plays in place. At 1.3 speed it takes 0.705 seconds. Translation comes from gameplay. The ground fit includes coat and tail through the turn.
 - **Motorcycle** tricks use the same grip sockets as riding. The side and rear extensions free both feet. The cheer frees the left hand and keeps the feet on the pegs.
 
+## Motion storage
+
+The Blender source keeps all 24 fps poses. The build exports an intermediate GLB to `tmp/`. Headless Godot runs `scripts/hero/pack.gd` to save a compressed native AnimationLibrary per size. The game loads each library once. No proxy mesh, scene or importer is needed in the game for these resources.
+
+The packer removes scale and rest channels. A held pose different from rest needs one key, for example a closed fist. For other channels it removes intermediate keys until the remaining line segments or quaternion arcs meet the error budget. It reloads the saved resource and compares every frame and half frame. The Blender contact check reads those saved tracks back in Godot and applies them to the weighted mesh. See [measurements by clip](motion.md).
+
+## Playing the new moves
+
+- The controller selects `run_start` and `turn_180` after moving the body. The clips supply the pivot and lean. Releasing the stick, walking or starting an action can interrupt either clip immediately.
+- Hold an object while walking with `upper.play(anim_player.get_animation("carry_box"), true)`. Call `upper.stop()` to release it. Use `pick_up` and `put_down` for the whole body. The original `pickup` is a separate clip.
+- `set_character` installs the upper-body layer, gaze, sleeve clearance and vehicle contact in that order. A held object attaches last and overrides the carrying arm in idle and walk. Gaze runs during free movement and skips vehicle poses and actions. Only the player selects targets. It updates the nearest four visible people every 0.2 seconds.
+
+- The flap lasts 14 frames. Switch to `fly_glide` after one beat while aloft. Preserve the special clip when ordinary movement would switch to `jump_air` or `leap_air`.
+- For `pounce`, start the spring at frame 4. Hands land on frame 16, after 0.5 seconds in flight. If physics starts immediately, seek the animation to frame 4. The ground impact of `slam` is frame 16 at normal speed or 0.444 seconds at 1.5 speed.
+- For `leap_high`, start the spring at frame 5. The remaining 29 frames take 1.208 seconds. The charge uses the measured speed in STRIDE.
+
 ## Build and check
 
 ```sh
 sh scripts/hero/build.sh tiger Male            # or: tigress Female, bear Bear, stag Stag
 sh scripts/hero/build.sh tiger Male --motion   # also rebakes that size's clips
-python3 scripts/hero/check_hero.py
+python3 scripts/hero/check_hero.py  # after all six --motion builds, before clearing tmp
 blender -b blender/heroes/HeroRig_Male.blend -P scripts/hero/preview.py -- "walk:side:0,6,12 drive_bike:back:0"
 ```
 
@@ -67,15 +103,16 @@ The builder fits the mesh to the source pictures and paints the atlas from them.
 
 An outfit is a whole second model of the hero, and the player swaps complete outfits in the hero picker. This keeps one mesh and one material on screen. Tiger has a kurta and Tigress a zip jacket. The choice is saved.
 
-`scripts/hero/build_person.py` builds outfits (`OUTFITS`) and townspeople (`PEOPLE`) from a front and a back picture:
+`scripts/hero/build_person.py` uses the shared 77-bone HeroRig. Pick a size in `specs.py` and keep its motion library. Fit the shoulder and wrist to the sleeve, then check reach in every vehicle. The driver uses a clothing fold for each seat shape. A street mesh keeps the same paint and has no seat folds.
 
-`blender -b --factory-startup --python-exit-code 1 -P scripts/hero/build_person.py -- Fox TigerKurta`
-
-- The outline is cut into head, body with arms, legs and feet, and each part is blown up like a balloon. The pictures are the paint.
-- An outfit keeps the hero's own head, hands, feet and tail. Only the clothes are new.
-- A townsperson has its own joints and borrows the clips of the body size whose hips stand as high.
-- A new one also needs a line in `OUTFITS` or `PEOPLE` in `scripts/heroes.gd`. Look at it in several poses, not only standing.
-- New colours of the same clothes need only a new texture.
+| Step | Files and commands |
+| --- | --- |
+| Draw and measure | Put the front and back in `concept/people/npc_<key>.webp`, both sides and top in `npc_<key>_views.webp`. Enter the landmarks in `PEOPLE` in `scripts/hero/build_person.py`. |
+| Reuse parts | Choose a boot, sandal, slipper or split hoof in `footwear.py`, or use the size’s paws. Fingers come from the size’s hero. The head uses shared jaw, eye and lid weights. `OUTFITS` keeps the original head, hands, feet and tail. |
+| Build | Run `blender -b --factory-startup --python-exit-code 1 -P scripts/hero/build_person.py -- Rhino`. Substitute the new name for Rhino throughout. |
+| Test shape and motion | Use the same command with `silhouette.py -- Rhino RhinoStreet`, then `check_person.py -- Rhino`. Inspect `people/Rhino` and `people/RhinoStreet` individually with `sh scripts/models/inspect.sh`. Review both corner sheets. |
+| Fit held objects | For a carrier in `scripts/models/check_hand_bits.py`, run `blender -b --factory-startup --python-exit-code 1 -P scripts/hero/fit_grips.py -- fit Rhino`. Check the packed offsets with `scripts/models/check_hand_bits.py -- verify Rhino`. |
+| Register | Add the size in `scripts/heroes.gd`, traits in `scripts/abilities.gd` and a portrait and clothes in `app/src/ui/looks.js`. Clothing names start with the wearer's name. |
 
 ## Walking and running
 
@@ -113,7 +150,6 @@ Falls and getting up are baked with the body resting on the ground on every fram
 
 | Clips still to bake | When |
 |---|---|
-| dance | talking and emotes |
 | bike_lean_L, bike_lean_R, bike_fall, look_back | riding |
 | swim, push | world |
 

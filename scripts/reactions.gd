@@ -2,6 +2,7 @@ extends Node
 ## Everything a body does besides moving: attacks, dodges, flinches, falls and emotes.
 ## Only this script plays those clips. A higher rank interrupts a lower one.
 
+signal landed_blow(at: Vector3)
 signal struck(from: Vector3)  ## a blow landed on this body
 signal scared(from: Vector3)  ## something frightening happened at this place
 signal jolt(power: float)  ## this body gave or took a blow, for the camera
@@ -17,9 +18,9 @@ const COMBO := [
 	{"clip": "punch", "hit": 9.0, "open": 14.0, "power": 1.0},
 	{"clip": "punch_2", "hit": 9.0, "open": 14.0, "power": 1.0},
 	{"clip": "hook", "hit": 9.0, "open": 15.0, "power": 1.0},
-	{"clip": "kick", "hit": 9.0, "open": 20.0, "power": 2.0},
 ]
-const UPPERCUT := {"clip": "uppercut", "hit": 10.0, "open": 20.0, "power": 2.0}  ## ends a combo at close range
+const FINISH_HIT := {"kick": 9, "headbutt": 10, "claw_left": 8, "claw_right": 8,
+	"back_kick": 10, "tail_sweep": 12, "wing_slap": 9, "spin_kick": 12}
 const HEAVY := {"clip": "heavy", "hit": 16.0, "open": 26.0, "power": 2.5}  ## slow enough to see it coming
 const WISH := 0.25  ## seconds a press waits when it comes a little too early
 const PARRY := 0.22  ## a guard raised this shortly before a blow throws the attacker off balance
@@ -48,6 +49,7 @@ var _left := 0.0  # seconds until the clip now playing is over
 var _next := ""  # clip that follows, used to get up after a fall
 var _calm := 0.0
 var _safe := 0.0  # seconds during which nothing can hit, while dodging
+var _alternate := false
 var _combo := 0
 var _blow := {}  # the one on its way
 var _combo_left := 0.0
@@ -184,6 +186,13 @@ func climb(clip: String, time: float) -> void:
 	_safe = time
 
 
+## A move of its own animal, see special.gd. free is the seconds until something else may follow.
+func act(clip: String, speed: float, free: float, from := 0.0) -> void:
+	stop()
+	_start(clip, Rank.ACTION, speed, 0.06, 0.0, from / FPS)
+	_open_in = free
+
+
 ## Comes down hard but keeps running.
 func roll(way: Vector3) -> void:
 	stop()
@@ -254,10 +263,20 @@ func _start(clip: String, new_rank: Rank, speed: float, blend := 0.06, rest := 0
 
 
 func _swing(heavy: bool) -> void:
-	var blow: Dictionary = HEAVY if heavy else COMBO[_combo]
-	if blow.clip == "kick" and not _targets(1.15, 0.5).is_empty():
-		blow = UPPERCUT
-	_combo = 0 if heavy else (_combo + 1) % COMBO.size()
+	var blow: Dictionary
+	if heavy:
+		blow = HEAVY
+		_combo = 0
+	elif _combo < COMBO.size():
+		blow = COMBO[_combo]
+		_combo += 1
+	else:
+		var gifts: Dictionary = body.gifts
+		var clip: String = gifts.get("alternate", gifts.finisher) if _alternate else gifts.finisher
+		var contact: float = FINISH_HIT[clip]
+		blow = {"clip": clip, "hit": contact, "open": contact + 7.0, "power": 2.0}
+		_alternate = not _alternate
+		_combo = 0
 	_blow = blow
 	var from := 3.0 if quick else 0.0
 	_start(blow.clip, Rank.ACTION, pace, 0.06, 0.0, from / FPS)
@@ -282,12 +301,14 @@ func _land_blow() -> void:
 	var power: float = _blow.power * strength
 	for other in _targets(REACH, 0.4):
 		if other.reactions.fresh_guard() and other.reactions._side(_away(other.global_position)) == "front":
+			landed_blow.emit(other.global_position)
 			body.sound("block", -2.0)
 			other.reactions.jolt.emit(1.0)
 			other.upper.play(other.anim_player.get_animation("parry"))
 			parried(other.global_position)
 			return
 		if other.reactions.hit(body.global_position, power):
+			landed_blow.emit(other.global_position)
 			body.sound("block" if other.reactions.guarding else "punch", -4.0)
 			jolt.emit(power)
 			hold(power)

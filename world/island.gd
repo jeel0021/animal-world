@@ -3,18 +3,24 @@ extends Node3D
 ## Far away: one simple ground, plain boxes for houses and plain crowns for trees. Around the player: tiles of 250 m
 ## with real houses, trees and solid ground. Everything that takes time is prepared on another thread.
 
+const Signals := preload("res://world/signals.gd")
+var signals := Signals.new()
+var _highway := preload("res://world/highway_bits.gd").new()
+var _windows := {}
 const Things := preload("res://scripts/things.gd")
 const Cover := preload("res://world/cover.gd")
 const PATH := "res://assets/island/"
 const TILE := 250.0
 const CHUNK := 500.0  ## far ground pieces
 const CELL := 62.5  ## near things are grouped per cell, so the ones behind the camera cost nothing
-const MEAN := ["#5c6f12", "#e0b573", "#4a461a", "#5c3a20", "#736251", "#625b28", "#745e48", "#634326", "#45413e", "#a7a190", "#82664b", "#7e6c55", "#948115", "#55662e", "#566f14", "#3d6230"]
+const MEAN := ["#60841b", "#edc77f", "#305a21", "#525024", "#756e66", "#55753c", "#745e48", "#634326", "#45413e", "#9fa09d", "#9f694d", "#7e6c55", "#a99017", "#578438", "#566f14", "#3d6230"]
 const SIZE := [4.0, 5.0, 4.0, 5.0, 9.0, 8.0, 4.0, 5.0, 5.0, 6.0, 3.5, 5.0, 4.0, 6.0, 9.0, 9.0]
 const STONE := 9  ## concrete, for bridges
 const BANK := 6
 ## kind of building: model, when it is made. The others stand as plain boxes until then.
 const MODELS := [
+	"pan_shop", "cafe", "pizza_shop", "burger_shop", "juice_stall", "dhaba", "salon",
+	"kirana", "mart", "medical_store", "mobile_shop", "petrol_pump", "tyre_shop",
 	"shop_house", "haveli", "apartment", "sweet_shop", "garage", "tower_glass", "tower_round",
 	"tower_flats", "office", "mall", "city_shops", "warehouse", "containers", "village_house", "village_hut",
 	"farm_barn", "lake_house", "beach_house", "beach_cafe", "hill_lodge", "watch_hut", "hideout",
@@ -117,6 +123,7 @@ func _ready() -> void:
 	heights = raw.slice(0, wide * deep * 4).to_float32_array()
 	kinds_of_ground = raw.slice(wide * deep * 4)
 	_plants = FileAccess.get_file_as_bytes(PATH + "things.bin").to_float32_array()
+	signals.build(data,_plants)
 	_built = _plants.slice(int(data.things) * 6)
 	_paint(raw)
 	_sort()
@@ -126,6 +133,7 @@ func _ready() -> void:
 	cover.build(_built, data.kinds)
 	add_child(cover)
 	_water()
+	_power_lines()
 	for road: Dictionary in data.roads:
 		_lay(road)
 	_roundabouts()
@@ -259,7 +267,11 @@ static func _tile_of(x: float, z: float) -> Vector2i:
 
 
 func _sort() -> void:
+	for record: Array in data.get("boards", []):
+		_highway.index(_tile_of(record[1], record[3]), record)
 	for i in int(data.things):
+		if data.sorts[int(_plants[6*i])] == "TrafficLight" and _highway.arms.has(_highway.foot(_plants[6*i+1], _plants[6*i+3])):
+			continue
 		var tile := _tile_of(_plants[i * 6 + 1], _plants[i * 6 + 3])
 		if not _things.has(tile):
 			_things[tile] = PackedInt32Array()
@@ -272,6 +284,27 @@ func _sort() -> void:
 
 
 ## Light copies of all buildings, joined into one mesh per 500 m, so the whole skyline is a few draws.
+## One wedge per real stand, so the gate and the distance switch agree.
+## The inner edge is narrower to meet its neighbours on the same radius.
+func _stand() -> Array:
+	var tool := SurfaceTool.new()
+	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var profile := [Vector2(0,0), Vector2(0,15), Vector2(-14,17), Vector2(-14,15.7),
+			Vector2(-2,13.8), Vector2(-2,11), Vector2(-15.5,1.2), Vector2(-15.5,0)]
+	for i in profile.size() - 1:
+		var a: Vector2 = profile[i]
+		var b: Vector2 = profile[i+1]
+		var outward := Vector3(0,a.x-b.x,b.y-a.y).normalized()
+		for k: int in [0,2,1,1,2,3]:
+			var p := a if k<2 else b
+			var edge := (102.0+p.x)*tan(PI/32.0)
+			tool.set_normal(outward)
+			tool.set_uv(Vector2(-1,-1))
+			tool.add_vertex(Vector3(edge if k%2 else -edge,p.y,p.x))
+	tool.index()
+	return tool.commit_to_arrays()
+
+
 func _far_things() -> void:
 	_far_paint = ShaderMaterial.new()
 	_far_paint.shader = load(PATH + "FarHouse.gdshader")
@@ -280,6 +313,7 @@ func _far_things() -> void:
 	for part: MeshInstance3D in scene.find_children("*", "MeshInstance3D", true, false):
 		_far_looks[str(part.name)] = part.mesh.surface_get_arrays(0)
 	scene.free()
+	_far_looks["stadium"] = _stand()
 	var list := []
 	for i in int(data.houses):
 		var kind: String = data.kinds[int(_built[i * 5])]
@@ -478,6 +512,16 @@ func set_quality(level: int) -> void:
 
 ## A real house. It is drawn a little longer than its light copy is hidden, so there is never a gap.
 func near_house(part: GeometryInstance3D, kind: String) -> void:
+	if kind in ["apartment","village_house"] and part.material_override is StandardMaterial3D:
+		if not _windows.has(kind):
+			var original := part.material_override as StandardMaterial3D
+			var paint := ShaderMaterial.new()
+			paint.shader = preload("res://world/windows.gdshader")
+			paint.set_shader_parameter("paint",original.albedo_texture)
+			paint.set_shader_parameter("rma",original.roughness_texture)
+			paint.set_shader_parameter("village",kind=="village_house")
+			_windows[kind] = paint
+		part.material_override = _windows[kind]
 	var room := _room(part)
 	part.set_meta("reach", real_reach(kind))
 	part.set_meta("room", room)
@@ -510,45 +554,34 @@ func _group(mesh: Mesh, paint: Material, items: Array, colors := true) -> MultiM
 	return part
 
 
+## Each pair in the export is one span. Both conductors attach to the
+## crossarms of the eight-metre poles placed by the road generator.
+func _power_lines() -> void:
+	var wire := StandardMaterial3D.new()
+	wire.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	wire.albedo_color = Color(.06,.055,.05)
+	for row: Array in data.wires:
+		var lines := PackedVector3Array()
+		for side: float in [-.75,.75]:
+			var a := Vector3(row[0],row[1],row[2]) + Vector3(side,7.75,0).rotated(Vector3.UP,row[3])
+			var b := Vector3(row[4],row[5],row[6]) + Vector3(side,7.75,0).rotated(Vector3.UP,row[7])
+			for segment in 6:
+				for t: float in [segment/6.0,(segment+1)/6.0]:
+					lines.append(a.lerp(b,t)+Vector3.DOWN*3.6*t*(1.0-t))
+		var arrays := []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = lines
+		var mesh := ArrayMesh.new()
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_LINES,arrays)
+		# Fade the wire before either of its supporting poles is culled.
+		_show(mesh,wire).visibility_range_end = 65.0
+
+
 func _water() -> void:
 	var paint := ShaderMaterial.new()
 	paint.shader = load(PATH + "Water.gdshader")
-	var plane := PlaneMesh.new()
-	plane.size = Vector2(12000.0, 12000.0)
-	_show(plane, paint, Vector3(0.0, sea, 0.0))
-	var tool := SurfaceTool.new()
-	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-	tool.set_normal(Vector3.UP)
-	for i in range(0, kinds_of_ground.size(), 1):
-		if i % 2 == 1 or (i / wide) % 2 == 1 or kinds_of_ground[i] < 128:
-			continue
-		var at := Vector3(origin.x + i % wide * step, lake, origin.y + i / wide * step)
-		for corner: Vector2 in [Vector2(-5, -5), Vector2(5, -5), Vector2(5, 5), Vector2(-5, -5), Vector2(5, 5), Vector2(-5, 5)]:
-			tool.add_vertex(at + Vector3(corner.x, 0.0, corner.y))
-	_show(tool.commit(), paint)
-	var falls := paint.duplicate() as ShaderMaterial
-	falls.set_shader_parameter("flow", 1.0)
-	falls.set_shader_parameter("deep", Color(0.10, 0.36, 0.46))
-	for river: Dictionary in data.rivers:
-		var line := _points(river.line, 3)
-		var mesh := SurfaceTool.new()
-		mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-		var half: float = river.wide / 2.0
-		var run := 0.0
-		for i in line.size():
-			var way := (line[mini(i + 1, line.size() - 1)] - line[maxi(i - 1, 0)]).normalized()
-			var side := Vector3(-way.z, 0.0, way.x).normalized()
-			mesh.set_normal(side.cross(way).normalized() * -1.0 if side.cross(way).y < 0.0 else side.cross(way).normalized())
-			for q: float in [-1.0, 1.0]:
-				mesh.set_uv(Vector2(q * half, run))
-				mesh.add_vertex(line[i] + side * q * half)
-			if i > 0:
-				var a := i * 2
-				for k: int in [a - 2, a - 1, a, a - 1, a + 1, a]:
-					mesh.add_index(k)
-			if i < line.size() - 1:
-				run += line[i].distance_to(line[i + 1])
-		_show(mesh.commit(), falls)
+	var surface := preload("res://world/water.gd").new()
+	_show(surface.build(heights,kinds_of_ground,data),paint)
 
 
 # ---------- roads and bridges
@@ -570,6 +603,12 @@ func _lay(road: Dictionary) -> void:
 		bridge[int(i)] = true
 	var half: float = road.wide / 2.0
 	var lift := 0.02
+	# Keep the continuous runway above the taxiway mouths. Stagger
+	# crossing taxi decks by a centimetre so their paint never coincides.
+	if road.name == "runway":
+		lift = .06
+	elif road.name in ["taxiway_mid","taxiway_cargo","taxiway_service"]:
+		lift = .035
 	var steps: Array = road.steps
 	var slopes := {}
 	var marks := {}
@@ -584,6 +623,11 @@ func _lay(road: Dictionary) -> void:
 	for index: float in road.cuts:
 		cuts[int(index)] = true
 	var closed: bool = road.name == "ring"
+	var bays := {}
+	if closed:
+		for stop: Array in road.markets:
+			for j in range(-5, 5):
+				bays[int(stop[0]) + j] = [int(stop[1]), j]
 	var count := line.size()
 	var piece := 90
 	for from in range(0, count - 1, piece):
@@ -620,14 +664,18 @@ func _lay(road: Dictionary) -> void:
 					_pillar(tool, ends[0][0], ends[0][1], half)
 			else:
 				var paint := 0.0
-				if marks.has(i):
+				if road.name == "runway":
+					paint = 36.0
+				elif road.name.begins_with("taxiway"):
+					paint = 37.0
+				elif marks.has(i):
 					paint = 33.0 if marks[i] == 1 else 34.0
 				elif clear.has(i):
 					paint = 8.0  # bare asphalt between the last dash and the stop line
 				elif closed and line[i].x > 600.0 and line[i].z > -215.0 and line[i].z < 265.0:
 					paint = 35.0
 				_strip(tool, ends, [-half, half], [0.0, 0.0], paint, half * 2.0)
-				_bank(tool, ends, half, 0, steps.has(float(i)))
+				_bank(tool, ends, half, 0, steps.has(float(i)), bays.get(i, []))
 		if used:
 			var part := _show(tool.commit(), _road)
 			part.visibility_range_end = 1500.0
@@ -652,10 +700,11 @@ func _strip(tool: SurfaceTool, ends: Array, across: Array, up: Array, surface: f
 
 ## Both ends share a cross-section with the next segment. Lower the
 ## kerb to road height at junctions. UV2 tags 16..31 blend to local soil.
-func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := false) -> void:
+func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := false, bay: Array = []) -> void:
 	for side in range(first, 2):
 		var sign_ := -1.0 if side == 0 else 1.0
 		var rows := []
+		var pull_in: bool = not bay.is_empty() and bay[0] == sign_
 		var town := false
 		for end: Array in ends:
 			var raised := (int(end[6]) & 32) != 0
@@ -668,8 +717,27 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 			var edge: Vector3 = end[0] + out * half
 			var foot := edge + out * 2.6
 			foot.y = end[3 + side]
-			rows.append([edge, edge + out * 0.12 + Vector3.UP * top,
-					edge + out * 0.28 + Vector3.UP * top, edge + out * width + Vector3.UP * top, foot])
+			var kerb := edge
+			if pull_in:
+				# Two eight-metre tapers open the bank onto a 24 m parking apron.
+				var ramp := clampf((5 - absi(bay[1] + rows.size())) * .5, 0.0, 1.0)
+				kerb += out * (5.8 * ramp)
+				width = lerpf(width, 1.5, ramp)
+				top = lerpf(top, .10, ramp)
+				if ramp > 0.0:
+					town = true
+					kerb.y = maxf(height(kerb.x, kerb.z) + .035, edge.y - .45 * ramp)
+					foot = kerb + out * (width + .35)
+					foot.y = height(foot.x, foot.z) - .12
+			rows.append([kerb, kerb + out * 0.12 + Vector3.UP * top,
+					kerb + out * 0.28 + Vector3.UP * top, kerb + out * width + Vector3.UP * top, foot])
+		if pull_in:
+			for k: int in ([0, 1, 2, 1, 3, 2] if side == 1 else [0, 2, 1, 1, 2, 3]):
+				var j := k / 2
+				var seam: Vector3 = ends[j][0] + ends[j][1] * half * sign_
+				var point: Vector3 = seam if k % 2 == 0 else rows[j][0]
+				var uv := Vector2(seam.distance_to(point), (bay[1] + j) * 4.0)
+				_corner(tool, point, uv, Vector2(5.8, 38.0), Vector3.UP)
 		if half <= 6.0:  # leave the runway and taxiways clear
 			for row: Array in rows:
 				footpaths.append(row[2].lerp(row[3], 0.5))
@@ -931,6 +999,7 @@ func _finish(tile: Vector2i) -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
 	_tiles[tile] = body
+	_highway.place(self, body, tile)
 	if made[0] != null:
 		body.shape_owner_add_shape(body.create_shape_owner(body), made[0])
 	for key: Array in made[1]:
@@ -966,9 +1035,22 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
 		return true
 	var middle: Vector3 = spots[0].origin
 	var items := []
+	var signal_head := what.trim_suffix("Far") in Signals.MODELS
 	for spot: Transform3D in spots:
-		items.append([Transform3D(spot.basis, spot.origin - middle)])
-	var part := _group(look[0], look[1], items, false)
+		var local := Transform3D(spot.basis, spot.origin - middle)
+		if signal_head:
+			var arm := signals.nearest(spot.origin)
+			var state := Color(0,0,0,0)
+			if arm:
+				# Legacy roadside posts originally faced across the pavement.
+				if what.trim_suffix("Far") == "TrafficLight":
+					local.basis = Basis.looking_at(-arm.outward).scaled_local(spot.basis.get_scale())
+				state = Color(fmod(arm.offset,Signals.CYCLE) / Signals.CYCLE,1,0,0)
+			items.append([local,Color.WHITE,state])
+		else:
+			items.append([local])
+	var paint: Material = signals.faces(what,look[1]) if signal_head else look[1]
+	var part := _group(look[0], paint, items, signal_head)
 	part.position = middle
 	part.visibility_range_end = look[2]
 	if TRUNK.has(what):
