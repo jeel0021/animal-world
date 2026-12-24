@@ -245,26 +245,30 @@ def car(d):
 def commercial(d):
     tanker = d.kind=='tanker'
     end = 698 if tanker else 685
-    d.box(36,end-29,63,127,.55,paint=d.dark)
+    d.box(36,end-29,63,127 if tanker else 116,.46,paint=lambda p,q: d.project("U",p) if q.z<-.95 else d.dark(p,q))
     for y in (d.axles[0][1],525):
         d.rod((-.90,y,65),(.90,y,65),.175,n=3)
-    d.arch(11,178,51,118,d.axles[:1],.96)
-    d.shell([(115,10,174,.96,9),(176,11,174,.97,9),(258,40,171,.91,10),
+    d.arch(11,193 if tanker else 178,51,122,d.axles[:1],.96)
+    d.shell([(120,10,188 if tanker else 174,.96,9),(176,11,174,.97,9),(258,40,171,.91,10),
              (275 if tanker else 293,51,166,.85,11)])
-    d.box(0,36,65,88,.99)
+    d.box(0,36,65,88,.99,bevel=.045)
+    for sign in (-1,1):
+        d.box(6,15,95,119,.16,.7*sign,bevel=.023)
+        d.box(16,54,47,59,.14,.8*sign)
+        d.box(end-9,end,87,101,.13,.79*sign)
     d.box(end-52,end-3,68,108,.97)
     d.mirrors(19,216,46)
     for s in (-1,1):
         d.box(235,355,50,101,.19,.72*s)
-        d.box(581,590,32,132,.24,.76*s,d.dark)
+        d.box(587,592,32,132,.24,.76*s,d.dark)
         d.profile([(456,75),(475,127),(566,127),(596,76),(590,74),
                    (562,120),(479,120),(462,74)],.24,.76*s)
     if not tanker:
-        d.bed(174,685,103,235)
+        d.bed(174,685,113,235)
         d.box(170,185,103,305)
         for s in (-1,1):
             for y in (182,253,325,394,463,533,605,674):
-                d.box(y-4,y+4,104,232,.025,s*1.005)
+                d.box(y-4,y+4,114,232,.025,s*1.005)
         return
     # Elliptical tank sections, rolled end caps, hatch and top handrails.
     rings = []
@@ -355,6 +359,17 @@ def far(d):
             d.box(y,Y,219,234,.57)
         for sign in (-1,1):
             d.profile([(4,145),(12,146),(7,177)],.06,1.13*sign,d.dark)
+
+    elif d.kind=='truck':
+        d.profile([(0,65),(9,175),(46,292),(176,305),(176,61),(160,94),
+                   (140,110),(89,110),(58,65)],.96)
+        d.m.loft([[d.pt(x,t,z) for x,t in [(-w,y),(w,y),(w,Y),(-w,Y)]]
+                  for z,y,Y,w in [(112,174,685,1),(235,174,685,1),(235,184,676,.93),(123,184,676,.93)]])
+        d.box(180,676,62,116,.47,paint=d.dark)
+        d.box(235,355,50,106,.91)
+        for sign in (-1,1):
+            d.profile([(12,194),(31,199),(16,238)],.06,1.10*sign,d.dark)
+        d.profile([(638,111),(682,68),(682,112)],.97)
 
 
 def wheel_names():
