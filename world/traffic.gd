@@ -18,25 +18,10 @@ const FLEET := {
 	"Hills": ["scooter", "van"],
 	"Jungle": ["van", "tempo", "scooter"]
 }
-const MODELS := {
-	"bus": "CityBus", "truck": "CargoTruck", "van": "MiniVan", "taxi": "TaxiCar",
-	"tempo": "TempoVan", "tanker": "WaterTanker", "scooter": "DeliveryScooter", "tractor": "Tractor"
-}
-
-# Width without mirrors, height, length in metres. Cruise in m/s, bumper gap in m.
-const SIZE := {
-	"bus": Vector3(2.50,3.34,10.50), "truck": Vector3(2.44,3.32,7.50),
-	"van": Vector3(1.56,1.91,3.70), "taxi": Vector3(1.70,1.68,4.32),
-	"tempo": Vector3(1.54,1.79,3.32), "tanker": Vector3(2.42,2.96,7.00),
-	"scooter": Vector3(.71,1.23,1.90), "tractor": Vector3(1.98,2.37,6.80)
-}
-const PACE := {
-	"bus": Vector2(8,4), "truck": Vector2(8.5,4), "van": Vector2(10,3),
-	"taxi": Vector2(11,3), "tempo": Vector2(7,2.5), "tanker": Vector2(7.5,4.5),
-	"scooter": Vector2(9,1.6), "tractor": Vector2(5,3.5)
-}
+const Vehicles := preload("res://scripts/vehicles.gd")
 
 class Model:
+	var door: Vector3
 	var shell: Mesh
 	var distant: Mesh
 	var tyres: Array[Mesh] = []
@@ -57,6 +42,7 @@ class Lane:
 class Car extends CharacterBody3D:
 	var half_size := Vector3(.86,.85,1.84)
 	var patrolled := false
+	var parked := false
 	var lane: Lane
 	var segment := 0
 	var distance := 0.0
@@ -95,20 +81,28 @@ func build(game: Node, nearby: Array[CharacterBody3D]) -> void:
 			_wetlands = Vector3(place[1],place[2],place[3])
 	read_lanes(game.island.data.lanes,game.island.data.junctions)
 	game.island.data.erase("lanes")
-	var scene := (load("res://assets/traffic/Traffic.glb") as PackedScene).instantiate()
-	var paint := load("res://assets/traffic/Traffic.tres") as Material
-	for key: String in MODELS:
-		register_model(key, scene, paint)
-	scene.free()
+	var sets := {}
+	for key: String in Vehicles.VEHICLES:
+		var spec: Dictionary = Vehicles.VEHICLES[key]
+		if not spec.has("part"):
+			continue
+		var path: String = "res://assets/" + spec.model
+		if not sets.has(path):
+			sets[path] = (load(path+".glb") as PackedScene).instantiate()
+		register_model(key,sets[path],load(path+".tres"))
+	for scene: Node in sets.values():
+		scene.free()
 	quality(game.weather_mgr.current_quality)
 	game.weather_mgr.quality_changed.connect(quality)
 
 # The scene contains eight sibling vehicles with repeated wheel names.
 # Keep their own meshes and radii, including the tractor and trailer axles.
 func register_model(key: String, scene: Node, paint: Material) -> void:
-	var label: String = MODELS[key]
+	var label: String = Vehicles.VEHICLES[key].part
 	var root := scene.find_child(label, true, false)
+	Vehicles.register_part(key,root)
 	var model := Model.new()
+	model.door = (root.get_node("Socket_Door") as Node3D).position
 	model.shell = (root.get_node(label + "_Shell") as MeshInstance3D).mesh
 	model.distant = (scene.find_child(label + "_Far", true, false) as MeshInstance3D).mesh
 	for part: MeshInstance3D in root.find_children("Wheel_*", "MeshInstance3D", false, false):
@@ -268,15 +262,50 @@ func _hide(car: Car) -> void:
 	_owners.erase(car.owner_id)
 	car.owner_id = -1
 	car.visible = false
+	car.parked = false
 	car.velocity = Vector3.ZERO
 	car.collision_layer = 0
 	car.collision_mask = 0
 
+# Roadside placements borrow an available pool slot, never a ninth traffic body.
+func park(kind: String, pose: Transform3D) -> Car:
+	if not _models.has(kind):
+		return null
+	for car in pool:
+		if not car.visible:
+			_assign(car,kind)
+			car.parked = true
+			car.lane = null
+			car.speed = 0
+			car.wait = 0
+			car.steer = 0
+			car.body.rotation.z = 0
+			car.global_transform = pose
+			car.visible = true
+			_select_model(car,true)
+			car.reset_physics_interpolation()
+			return car
+	return null
+
+func stopped_near(at: Vector3, reach: float) -> Car:
+	var best: Car
+	for car in pool:
+		if car.visible and car.speed < .1 and car.model != null:
+			var distance := at.distance_to(car.body.to_global(car.model.door))
+			if distance < reach:
+				reach = distance
+				best = car
+	return best
+
+func release(car: Car) -> void:
+	_near.erase(car)
+	_hide(car)
+
 func _assign(car: Car, kind: String) -> void:
 	car.kind = kind
-	car.half_size = SIZE[kind] * .5
-	car.cruise = PACE[kind].x
-	car.gap = PACE[kind].y
+	car.half_size = Vehicles.VEHICLES[kind].box * .5
+	car.cruise = Vehicles.VEHICLES[kind].cruise
+	car.gap = Vehicles.VEHICLES[kind].gap
 	car.spin = 0.0
 	var box := car.collider.shape as BoxShape3D
 	box.size = car.half_size * 2.0 - Vector3(0,.15,0)
@@ -313,7 +342,7 @@ func _spawn(car: Car, at: Vector3, planes: Array[Plane], obstacles: Array) -> vo
 			var wet := Vector2(p.x-_wetlands.x,p.z-_wetlands.y).length_squared() < _wetlands.z*_wetlands.z
 			var fleet: Array = FLEET.get("Wetlands" if wet else lane.zone, FLEET.Coast)
 			var kind: String = fleet[_rng.randi_range(0,fleet.size()-1)]
-			if SIZE[kind].z>4.32 and not _long_route(lane,car.distance):
+			if Vehicles.VEHICLES[kind].box.z>4.32 and not _long_route(lane,car.distance):
 				kind = "van" if _rng.randf()<.5 else "scooter"
 			_assign(car,kind)
 			car.speed = minf(6.0,car.cruise)
@@ -424,7 +453,8 @@ func tick(dt: float, at: Vector3, planes: Array[Plane], obstacles: Array) -> voi
 			_spawn(car,at,planes,obstacles)
 		if not car.visible:
 			continue
-		_drive(car,dt,obstacles)
+		if not car.parked:
+			_drive(car,dt,obstacles)
 		var d := car.position.distance_squared_to(at)
 		if d<nearest:
 			second=first

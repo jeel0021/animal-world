@@ -36,6 +36,7 @@ var pacing := preload("res://host/frame_pacing.gd").new()
 
 var vehicles: Array[CharacterBody3D] = []
 var active_vehicle: CharacterBody3D = null
+var _borrowed: CharacterBody3D
 var _enter_until := 0  ## Enter was pressed while hurt or striking: get in once free, up to this time
 var bystanders: Array[CharacterBody3D] = []  ## the two practice partners
 var people: Array[CharacterBody3D] = []  ## everyone else in the street
@@ -110,6 +111,8 @@ func _ready() -> void:
 	clock.timeout.connect(func() -> void:
 		if loading == 1.0:
 			crowd.tick(self)
+		if _borrowed != null and active_vehicle != _borrowed and _borrowed.global_position.distance_to(player.global_position)>SLEEP_REACH:
+			_return_vehicle()
 		for v in vehicles:
 			if v != active_vehicle:
 				v.process_mode = PROCESS_MODE_INHERIT if v.global_position.distance_to(player.global_position) < SLEEP_REACH else PROCESS_MODE_DISABLED
@@ -353,7 +356,15 @@ func _on_spawn_vehicle(kind: String) -> void:
 	var spawn_at := _free_place(ref_node.global_position + fwd * ahead, ref_node.global_rotation.y, box, target_veh)
 	spawn_at.y = _ground_at(spawn_at, ref_node.global_position.y) + 0.25
 	if target_veh == null:
-		target_veh = _create_vehicle(kind, spawn_at, ref_node.global_rotation.y)
+		var yaw := ref_node.global_rotation.y
+		var shared: bool = Vehicles.VEHICLES[kind].has("part")
+		if shared and _borrowed != null:
+			if active_vehicle == _borrowed:
+				_on_enter_exit()
+			_return_vehicle()
+		target_veh = _create_vehicle(kind, spawn_at, yaw)
+		if shared:
+			_borrowed = target_veh
 	else:
 		if active_vehicle == target_veh:
 			_on_enter_exit()
@@ -408,9 +419,35 @@ func _nearest_vehicle(max_dist: float) -> CharacterBody3D:
 	return best
 
 
+func _return_vehicle() -> void:
+	vehicles.erase(_borrowed)
+	_borrowed.free()
+	_borrowed = null
+
+
+func _nearby_ride() -> CharacterBody3D:
+	var near := _nearest_vehicle(ENTER_REACH)
+	var reach := ENTER_REACH
+	if near != null:
+		reach = player.global_position.distance_to(near.global_position)
+	var stopped := traffic.stopped_near(player.global_position,reach)
+	if stopped == null:
+		return near
+	if _borrowed != null:
+		_return_vehicle()
+	var pose := stopped.global_transform
+	traffic.release(stopped)
+	_borrowed = _create_vehicle(stopped.kind,pose.origin,pose.basis.get_euler().y)
+	_borrowed.reset_physics_interpolation()
+	return _borrowed
+
+
 func _on_enter_exit() -> void:
 	if active_vehicle != null:
 		var exit_pos: Vector3 = active_vehicle.global_position + active_vehicle.global_transform.basis.x * (active_vehicle.half_size.x + 0.7) + Vector3(0.0, 0.2, 0.0)
+		var door := active_vehicle.model.get_node_or_null("Socket_Door") as Node3D
+		if door != null:
+			exit_pos = door.global_position + active_vehicle.global_basis.x*.8 + Vector3.UP*.2
 		var yaw := active_vehicle.global_rotation.y
 		missions.air.reset(player)
 		active_vehicle.set_driver_active(false)
@@ -422,7 +459,7 @@ func _on_enter_exit() -> void:
 		_enter_until = Time.get_ticks_msec() + 2500
 		return
 	_enter_until = 0
-	var near := _nearest_vehicle(ENTER_REACH)
+	var near := _nearby_ride()
 	if near == null:
 		commands.say("No vehicle nearby")
 		return

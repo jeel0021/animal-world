@@ -131,7 +131,7 @@ func _physics_process(delta: float) -> void:
 	var grounded := is_on_floor()
 	if grounded:
 		if brake:
-			_speed = move_toward(_speed, 0.0, delta * 26.0 * grip)
+			_speed = move_toward(_speed, 0.0, delta * float(data.get("brake",26.0)) * grip)
 		elif not is_boosting:
 			var wanted := gas * (top if gas > 0.0 else REVERSE)
 			_speed = move_toward(_speed, wanted, delta * (data.accel * grip if absf(gas) > 0.01 else 8.5))
@@ -189,7 +189,7 @@ func _move_parts(delta: float, turn: float) -> void:
 		_hand_wheel.basis = Basis(COLUMN, _steer * HAND_TURN) * _hand_basis
 	model.rotation.z = -_steer * data.lean * clampf(absf(_speed) / 14.0, 0.0, 1.0)
 	for wheel: Node3D in _wheels:
-		wheel.rotate_object_local(Vector3.RIGHT, _speed / (data.wheel * (Upgrades.GROW if upgrades.monster else 1.0)) * delta)
+		wheel.rotate_object_local(Vector3.RIGHT, _speed / (float(wheel.get_meta("radius",data.wheel)) * (Upgrades.GROW if upgrades.monster else 1.0)) * delta)
 
 
 ## Lays the model on what is under its front and rear wheels, so no wheel hangs in the air on a ramp or a step.
@@ -223,7 +223,7 @@ func wheel_gap() -> float:
 		var from := hub + Vector3.UP * 0.4
 		var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 3.0, 1))
 		if hit:
-			worst = maxf(worst, absf(hub.y - data.wheel * (Upgrades.GROW if upgrades.monster else 1.0) - hit.position.y))
+			worst = maxf(worst, absf(hub.y - float(wheel.get_meta("radius",data.wheel)) * (Upgrades.GROW if upgrades.monster else 1.0) - hit.position.y))
 	return worst
 
 

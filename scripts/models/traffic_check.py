@@ -15,7 +15,7 @@ name = sys.argv[-1]
 _,kind,length,width,height,_,axles,bounds = next(a for a in FLEET if a[0]==name)
 out = Path.cwd()/'tmp/traffic'/name
 out.mkdir(parents=True,exist_ok=True)
-near = list(bpy.data.objects[name].children)
+near = [o for o in bpy.data.objects[name].children if o.type=="MESH" and "__" not in o.name]
 far = [bpy.data.objects[name+'_Far']]
 tex = bpy.data.images['Traffic']
 n = tex.size[0]
