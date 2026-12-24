@@ -190,9 +190,9 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.8%, open edge 2.22 m, plain 1%"
  },
  "Haveli": {
-  "mark": "4cef970ff7472fa8",
+  "mark": "f0e62703e8e0586b",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.80 m, plain 0%"
  },
  "HeroMotion_Bear": {
   "mark": "a29698bdc4769e63",
@@ -310,9 +310,9 @@
   "note": "background 0.00%, pulled 0.8%, leaning 0.0%, inwards 0.6%, open edge 0.00 m"
  },
  "Nature": {
-  "mark": "0a8700a5d9022db5",
+  "mark": "ce83c243fd10712a",
   "passed": true,
-  "note": "background 0.00%, pulled 0.1%, open edge 138.59 m"
+  "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 138.59 m, plain 6%"
  },
  "Office": {
   "mark": "ebfe62807ec05241",
@@ -460,24 +460,24 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.5%, open edge 0.00 m"
  },
  "TileHouseA": {
-  "mark": "eb90095fd661f33d",
+  "mark": "8cdc3650b46d105c",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 3.52 m, plain 0%"
  },
  "TileHouseB": {
-  "mark": "e5385b52c6cb82fd",
+  "mark": "9b09e1c4790d2bf9",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 5.61 m, plain 0%"
  },
  "TileHouseC": {
-  "mark": "23583e01d6f037d4",
-  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m",
-  "passed": true
+  "mark": "d26887e6fd08dc07",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.90 m, plain 0%"
  },
  "TileHouseLow": {
-  "mark": "844c8f9095ef577f",
+  "mark": "2e4112156696bc5c",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 8.59 m, plain 0%"
  },
  "TowerFins": {
   "mark": "21c1267f49e1dd76",
@@ -520,9 +520,9 @@
   "note": "background 0.00%, pulled 0.2%, leaning 0.9%, inwards 0.0%, open edge 0.00 m"
  },
  "VillageHouse": {
-  "mark": "c8685844ffd7c09a",
+  "mark": "27d9da0e30102be9",
   "passed": true,
-  "note": "background 0.00%, pulled 0.4%, leaning 0.0%, inwards 0.0%, open edge 7.82 m"
+  "note": "background 0.00%, pulled 0.4%, leaning 0.0%, inwards 0.0%, open edge 7.82 m, plain 0%"
  },
  "VillageHut": {
   "mark": "9a9d007c788d4f63",
@@ -545,9 +545,9 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Wild": {
-  "mark": "b902629cfbd1cab6",
+  "mark": "f4a1424dc36c91b0",
   "passed": true,
-  "note": "background 0.00%, pulled 0.4%, open edge 84.27 m"
+  "note": "background 0.00%, pulled 0.4%, leaning 0.0%, inwards 0.0%, open edge 84.27 m, plain 1%"
  },
  "Wolf": {
   "mark": "d88438c6ae4fc913",

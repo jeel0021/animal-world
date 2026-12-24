@@ -437,7 +437,7 @@ func set_quality(level: int) -> void:
 	for paint: ShaderMaterial in _reaching:
 		paint.set_shader_parameter("reach", _reach)
 	for part: GeometryInstance3D in get_tree().get_nodes_in_group("near_plants"):
-		part.visibility_range_end = _reach + CELL
+		part.visibility_range_end = _reach + float(part.get_meta("room"))
 	_share = HOUSE_SHARE[_level] * (0.7 if _less else 1.0)
 	_far_paint.set_shader_parameter("share", _share)
 	for part: GeometryInstance3D in get_tree().get_nodes_in_group("near_houses"):
@@ -825,13 +825,14 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
 	var part := _group(look[0], look[1], items, false)
 	part.position = middle
 	part.visibility_range_end = look[2]
+	var room := 0.0  # metres from the first of the group to the furthest
+	for spot: Transform3D in spots:
+		room = maxf(room, spot.origin.distance_to(middle))
 	if TRUNK.has(what):
-		part.visibility_range_end = _reach + CELL
+		part.set_meta("room", room + 4.0)
+		part.visibility_range_end = _reach + room + 4.0
 		part.add_to_group("near_plants")
 	elif data.sizes.has(what) and what != "fort_wall":
-		var room := 0.0
-		for spot: Transform3D in spots:
-			room = maxf(room, spot.origin.distance_to(middle))
 		near_house(part, what, room + maxf(12.0, float(data.sizes[what][1])))
 	body.add_child(part)
 	return true
