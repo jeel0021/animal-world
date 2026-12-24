@@ -4,6 +4,7 @@ extends Node
 
 signal struck(from: Vector3)  ## a blow landed on this body
 signal scared(from: Vector3)  ## something frightening happened at this place
+signal jolt(power: float)  ## this body gave or took a blow, for the camera
 
 enum Rank { FREE, EMOTE, ACTION, HIT, DOWN }
 
@@ -14,17 +15,31 @@ const REACH := 1.55
 const FPS := 24.0
 ## hit and open are clip frames: when the blow lands, and when the next one may start.
 const COMBO := [
-	{"clip": "punch", "hit": 9.0, "open": 14.0, "power": 1.0, "speed": 1.35},
-	{"clip": "punch_2", "hit": 9.0, "open": 14.0, "power": 1.0, "speed": 1.35},
-	{"clip": "kick", "hit": 9.0, "open": 22.0, "power": 2.0, "speed": 1.25},
+	{"clip": "punch", "hit": 9.0, "open": 14.0, "power": 1.0},
+	{"clip": "punch_2", "hit": 9.0, "open": 14.0, "power": 1.0},
+	{"clip": "kick", "hit": 9.0, "open": 20.0, "power": 2.0},
 ]
+const WISH := 0.25  ## seconds a press waits when it comes a little too early
+const PARRY := 0.22  ## a guard raised this shortly before a blow throws the attacker off balance
 
 var body: CharacterBody3D
 var rank := Rank.FREE
 var grit := GRIT
 var push := Vector3.ZERO  ## speed added to the body by blows, lunges and dodges
-var guarding := false
+var guarding := false:
+	set(on):
+		if on and not guarding:
+			_raised = 0.0
+		guarding = on
+var quick := false  ## the player: blows start halfway into the wind-up, and moving ends a blow that has landed
+var pace := 1.0  ## speed of the blows
+var aim := Vector3.ZERO  ## where the next blow should go, or zero for straight ahead
 
+var _raised := 0.0  # seconds since the guard went up
+var _wish := Callable()
+var _wish_left := 0.0
+var _still := 0.0  # seconds both bodies stand still after a blow, so it feels heavy
+var _speed := 1.0
 var _left := 0.0  # seconds until the clip now playing is over
 var _next := ""  # clip that follows, used to get up after a fall
 var _calm := 0.0
@@ -33,10 +48,36 @@ var _combo := 0
 var _combo_left := 0.0
 var _hit_in := -1.0
 var _open_in := 0.0
-var _queued := false
+
+
+## Does it now, or in a moment when the body is still busy. what returns false when it cannot be done yet.
+func ask(what: Callable) -> void:
+	if not what.call():
+		_wish = what
+		_wish_left = WISH
+
+
+## Whether the body obeys the stick again.
+func can_move() -> bool:
+	return rank < Rank.ACTION or (quick and rank < Rank.DOWN and _open_in <= 0.0 and _hit_in < 0.0)
+
+
+## Whether a blow is on its way and has not landed yet.
+func winding_up() -> bool:
+	return rank == Rank.ACTION and _hit_in > 0.0
 
 
 func step(delta: float) -> void:
+	if _still > 0.0:
+		_still -= delta
+		if _still <= 0.0:
+			body.anim_player.speed_scale = _speed
+		return
+	_raised += delta
+	if _wish_left > 0.0:
+		_wish_left -= delta
+		if _wish.call():
+			_wish_left = 0.0
 	push = push.move_toward(Vector3.ZERO, BRAKE * delta)
 	_safe -= delta
 	_combo_left -= delta
@@ -51,9 +92,9 @@ func step(delta: float) -> void:
 		_hit_in -= delta
 		if _hit_in < 0.0:
 			_land_blow()
-	if _queued and _open_in <= 0.0:
-		_swing()
-	elif _left <= 0.0:
+			if _still > 0.0:
+				return
+	if _left <= 0.0:
 		if _next.is_empty():
 			stop()
 		else:
@@ -65,7 +106,7 @@ func step(delta: float) -> void:
 
 func stop() -> void:
 	rank = Rank.FREE
-	_queued = false
+	_open_in = 0.0
 	_hit_in = -1.0
 	_next = ""
 
@@ -79,34 +120,35 @@ func emote(clip: String) -> void:
 		_start(clip, Rank.EMOTE, 1.0, 0.1)
 
 
-func attack() -> void:
-	if rank > Rank.ACTION or not body.is_on_floor():
-		return
-	if rank == Rank.ACTION:
-		_queued = _open_in > 0.0
-		return
+func attack() -> bool:
+	if not (can_move() or (rank == Rank.ACTION and _open_in <= 0.0)) or not body.is_on_floor():
+		return false
 	if _combo_left <= 0.0:
 		_combo = 0
 	_swing()
+	return true
 
 
-func dodge(way: Vector3) -> void:
-	if rank > Rank.ACTION or not body.is_on_floor() or _safe > 0.0:
-		return
+## Gets out of the way, even out of the middle of an own blow.
+func dodge(way: Vector3) -> bool:
+	if not (can_move() or rank == Rank.ACTION) or not body.is_on_floor() or _safe > 0.0:
+		return false
 	stop()
-	_start("dodge", Rank.ACTION, 1.1)
-	_open_in = 0.0
-	_safe = 0.45
-	push = way.normalized() * 7.0
+	_start("dodge", Rank.ACTION, 1.35)
+	_open_in = 0.26
+	_safe = 0.4
+	push = way.normalized() * 7.5
+	return true
 
 
 ## A blow from a place in the world. Returns false when it missed because the body dodged or is already down.
 func hit(from: Vector3, power: float) -> bool:
 	if rank == Rank.DOWN or _safe > 0.0:
 		return false
+	_wish_left = 0.0
 	var way := _away(from)
 	_calm = REST
-	push = way * (2.2 + power)
+	push = way * (1.6 + power * 1.4)
 	var side := _side(-way)
 	if guarding and side == "front":
 		grit = maxf(0.5, grit - power * 0.2)
@@ -120,8 +162,35 @@ func hit(from: Vector3, power: float) -> bool:
 		else:
 			stop()
 			_start("hit_" + side, Rank.HIT, 1.1)
+			_open_in = 0.28
+	jolt.emit(power)
+	hold(power)
 	struck.emit(from)
 	return true
+
+
+## Speed that blows, lunges and dodges add now.
+func shove() -> Vector3:
+	return Vector3.ZERO if _still > 0.0 else push
+
+
+## A blow met a guard that had just gone up.
+func parried(by: Vector3) -> void:
+	stop()
+	push = _away(by) * 3.0
+	_combo_left = 0.0
+	_start("stumble", Rank.HIT, 0.9)
+	_open_in = 0.7
+
+
+## The short stop of a blow that lands.
+func hold(power: float) -> void:
+	_still = 0.03 + 0.025 * power
+	body.anim_player.speed_scale = 0.0
+
+
+func fresh_guard() -> bool:
+	return quick and guarding and _raised < PARRY
 
 
 ## Run into by a vehicle, or a landing that was too hard.
@@ -134,6 +203,7 @@ func crash(way: Vector3, speed: float) -> void:
 		stop()
 		push = way * maxf(speed, 1.5)
 		_start("stumble", Rank.HIT, 1.1)
+		_open_in = 0.4
 	struck.emit(body.global_position - way)
 
 
@@ -149,38 +219,50 @@ func knock_down(way: Vector3, force: float) -> void:
 	_next = "get_up" if backwards else "get_up_front"
 
 
-func _start(clip: String, new_rank: Rank, speed: float, blend := 0.06, hold := 0.0) -> void:
+## from is the second of the clip to begin with, rest the seconds its last picture stays.
+func _start(clip: String, new_rank: Rank, speed: float, blend := 0.06, rest := 0.0, from := 0.0) -> void:
 	rank = new_rank
+	_speed = speed
+	_still = 0.0
 	body.upper.stop()
-	_left = body.anim_player.get_animation(clip).length / speed + hold
-	body.play_once(clip, blend, speed)
+	_left = (body.anim_player.get_animation(clip).length - from) / speed + rest
+	body.play_once(clip, blend, speed, from)
 
 
 func _swing() -> void:
 	var blow: Dictionary = COMBO[_combo]
 	_combo = (_combo + 1) % COMBO.size()
-	_queued = false
-	_start(blow.clip, Rank.ACTION, blow.speed)
+	var from := 3.0 if quick else 0.0
+	_start(blow.clip, Rank.ACTION, pace, 0.06, 0.0, from / FPS)
 	_combo_left = _left + 0.35
-	_hit_in = blow.hit / FPS / blow.speed
-	_open_in = blow.open / FPS / blow.speed
-	# Help a thumb on a phone: turn to whoever is close and step up to them.
-	var near := _targets(2.6, 0.2)
+	_hit_in = (blow.hit - from) / FPS / pace
+	_open_in = (blow.open - from) / FPS / pace
+	# Help a thumb on a phone: turn to whoever is close, first where the stick points, and step up to them.
+	if aim != Vector3.ZERO:
+		body.rotation.y = atan2(-aim.x, -aim.z)
+	var near := _targets(3.0, 0.2)
 	if near.is_empty():
 		near = _targets(1.6, -1.0)
 	if not near.is_empty():
 		var way := -_away(near[0].global_position)
 		body.rotation.y = atan2(-way.x, -way.z)
 		var gap := body.global_position.distance_to(near[0].global_position) - 0.95
-		push = way * sqrt(2.0 * BRAKE * clampf(gap, 0.0, 1.4))
+		push = way * sqrt(2.0 * BRAKE * clampf(gap, 0.0, 1.8))
 	body.sound("swing", -12.0)
 
 
 func _land_blow() -> void:
 	var power: float = COMBO[posmod(_combo - 1, COMBO.size())].power
 	for other in _targets(REACH, 0.4):
+		if other.reactions.fresh_guard() and other.reactions._side(_away(other.global_position)) == "front":
+			body.sound("block", -2.0)
+			other.reactions.jolt.emit(1.0)
+			parried(other.global_position)
+			return
 		if other.reactions.hit(body.global_position, power):
 			body.sound("block" if other.reactions.guarding else "punch", -4.0)
+			jolt.emit(power)
+			hold(power)
 
 
 ## Bodies on foot within reach, nearest first. facing is the smallest cosine between forward and the target.

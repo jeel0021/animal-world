@@ -30,6 +30,7 @@ var _room := 100.0  ## free length found by the last wall check
 var _rest := 0.0
 var _focus := Vector3.ZERO
 var _inside := false  ## a wall pushed the camera so close that the target is hidden
+var _shake := 0.0  ## metres
 var _probe := PhysicsShapeQueryParameters3D.new()
 
 
@@ -84,6 +85,11 @@ func reset_behind_target() -> void:
 	_yaw_goal = target.global_rotation.y
 	_pitch_goal = 0.0 if first else PITCH_HOME
 	_rest = 0.0
+
+
+## A short shake when a blow lands.
+func jolt(power: float) -> void:
+	_shake = maxf(_shake, 0.025 + 0.02 * power)
 
 
 ## Turns the view by a finger movement in dp.
@@ -141,7 +147,9 @@ func _process(delta: float) -> void:
 	if absf(focus.y - _focus.y) < 2.0:
 		focus.y = lerpf(_focus.y, focus.y, _ease(12.0, delta))  # stairs and landings without a jolt
 	_focus = focus
-	global_position = focus + _back() * arm
+	_shake *= exp(-14.0 * delta)
+	var time := Time.get_ticks_msec() * 0.001
+	global_position = focus + _back() * arm + Vector3(sin(time * 71.0), sin(time * 93.0), 0.0) * _shake
 	global_rotation = Vector3(pitch, yaw, 0.0)
 	_hide_target(arm < 0.9)
 

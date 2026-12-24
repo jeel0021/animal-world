@@ -4,6 +4,11 @@ extends "res://scripts/character.gd"
 
 enum Mood { CALM, ANGRY, FLEE, COWER, SURRENDER }
 
+const RING := 2.3  ## metres an angry person keeps from the player between blows
+const CALL := 12.0  ## metres in which other brave people come to help
+const LOST := 20.0  ## a player this far away has escaped
+const FALLS := 2  ## after so many falls a person gives up
+
 var brave := false
 var home := Vector3.ZERO
 var home_yaw := 0.0
@@ -17,6 +22,13 @@ var mood := Mood.CALM
 var _mood_left := 0.0
 var _fear := Vector3.ZERO  # place to run from
 var _pause := 0.0  # seconds before the next own blow
+var _blows := 0  # blows left in this attack
+var _circle := 1.0  # which way round the player
+var _guard := 0.0  # seconds the guard stays up
+var _seen := false  # has already decided what to do about the player's present blow
+var _notice := 0.0  # seconds until that decision takes effect
+var _falls := 0
+var alone := false  ## a practice partner: nobody comes to help
 
 
 func _ready() -> void:
@@ -34,6 +46,7 @@ func reset() -> void:
 	reactions.stop()
 	reactions.grit = Reactions.GRIT
 	reactions.push = Vector3.ZERO
+	_falls = 0
 	velocity = Vector3.ZERO
 	global_position = home
 	rotation.y = home_yaw
@@ -51,18 +64,101 @@ func _feel(new_mood: Mood, time: float) -> void:
 	mood = new_mood
 	_mood_left = time
 	fleeing = mood == Mood.FLEE
-	rest_clip = {Mood.COWER: "scared", Mood.SURRENDER: "hands_up"}.get(mood, habit)
+	rest_clip = {Mood.COWER: "scared", Mood.SURRENDER: "hands_up", Mood.ANGRY: "fight_idle"}.get(mood, habit)
+	reactions.guarding = false
+	watching = Vector3.ZERO
+	_guard = 0.0
+	_blows = 0
 
 
 func _on_struck(from: Vector3) -> void:
-	if brave:
-		_feel(Mood.ANGRY, 9.0)
-		_pause = maxf(_pause, 1.2)  # a steady combo keeps him from answering
+	if reactions.rank == Reactions.Rank.DOWN:
+		_falls += 1
+	if brave and _falls >= FALLS and not alone:
+		_fear = from
+		_feel(Mood.SURRENDER, 5.0)
+	elif brave:
+		var fresh := mood != Mood.ANGRY
+		if fresh:
+			_feel(Mood.ANGRY, 9.0)
+			if not alone:
+				get_tree().call_group("bystanders", "help", global_position)
+		_mood_left = 9.0
+		_blows = 0
+		_pause = randf_range(0.25, 0.7)
 	elif reactions.grit < Reactions.GRIT * 0.5:
 		_feel(Mood.SURRENDER, 3.0)
 		_fear = from
 	else:
 		_on_scared(from)
+
+
+## A brave person near a fight joins it.
+func help(at: Vector3) -> void:
+	if brave and not alone and visible and in_vehicle == null and mood == Mood.CALM and global_position.distance_to(at) < CALL:
+		_feel(Mood.ANGRY, 9.0)
+		_pause = randf_range(0.8, 1.6)
+
+
+## Only one person attacks at a time. The others wait around the player.
+func _my_turn() -> bool:
+	for other in get_tree().get_nodes_in_group("bystanders"):
+		if other != self and other.mood == Mood.ANGRY and other._blows > 0:
+			return false
+	return true
+
+
+## Keeps a distance, circles, waits for the turn, steps in, strikes one to three times and steps back.
+## Returns the speed vector to move with.
+func _fight(delta: float) -> Vector3:
+	var gap := player.global_position - global_position
+	gap.y = 0.0
+	var far := gap.length()
+	var way := gap / maxf(far, 0.01)
+	watching = way if far < 4.0 else Vector3.ZERO
+	_answer(delta, far)
+	if reactions.guarding or not reactions.can_move():
+		return Vector3.ZERO
+	if _blows > 0:
+		if far > 1.45:
+			if far > RING + 2.0:
+				_blows = 0  # the player got away from this attack
+			return way * (2.4 if far < 4.0 else RUN_SPEED)
+		if reactions.attack():
+			_blows -= 1
+			if _blows == 0:
+				_pause = randf_range(0.7, 1.7)
+				_circle = -_circle if randf() < 0.4 else _circle
+		return Vector3.ZERO
+	if _pause <= 0.0 and far < RING + 1.0 and _my_turn():
+		_blows = randi_range(1, 3)
+	if far > 4.0:
+		return way * (RUN_SPEED if far < 8.0 else 5.4)
+	var round_him := way.cross(Vector3.UP) * _circle
+	return (round_him * 0.9 + way * clampf((far - RING) * 2.0, -1.6, 1.6)).limit_length(2.0)
+
+
+## Sees a blow of the player coming. Sometimes blocks it, sometimes hops back, sometimes is too slow.
+func _answer(delta: float, far: float) -> void:
+	_guard -= delta
+	if _guard <= 0.0:
+		reactions.guarding = false
+	rest_clip = "block" if reactions.guarding else "fight_idle"
+	if not player.reactions.winding_up():
+		_seen = false
+		return
+	if not _seen and far < 2.6:
+		_seen = true
+		_notice = randf_range(0.04, 0.14)
+	elif _notice > 0.0:
+		_notice -= delta
+		if _notice <= 0.0 and reactions.can_move() and not reactions.guarding:
+			var luck := randf()
+			if luck < 0.3:
+				reactions.guarding = true
+				_guard = 0.5
+			elif luck < 0.45:
+				reactions.dodge(global_position - player.global_position)
 
 
 func _on_scared(from: Vector3) -> void:
@@ -107,14 +203,13 @@ func _physics_process(delta: float) -> void:
 			goal = _stroll(delta)
 			speed = WALK_SPEED if goal != global_position else 0.0
 		Mood.ANGRY:
-			goal = player.global_position
-			var gap := global_position.distance_to(goal)
-			speed = 0.0 if gap < 1.3 else (WALK_SPEED if gap < 3.5 else RUN_SPEED)
-			if _mood_left <= 0.0 or player.in_vehicle != null or player.reactions.rank == Reactions.Rank.DOWN:
+			if global_position.distance_to(player.global_position) < 6.0:
+				_mood_left = maxf(_mood_left, 4.0)
+			var going := _fight(delta)
+			speed = going.length()
+			goal = global_position + going
+			if _mood_left <= 0.0 or global_position.distance_to(player.global_position) > LOST or player.in_vehicle != null or player.reactions.rank == Reactions.Rank.DOWN:
 				_feel(Mood.CALM, 0.0)
-			elif gap < 1.7 and _pause <= 0.0:
-				reactions.attack()
-				_pause = randf_range(1.3, 2.3)
 		Mood.FLEE:
 			goal = global_position * 2.0 - _fear
 			speed = RUN_SPEED

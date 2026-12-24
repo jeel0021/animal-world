@@ -73,12 +73,20 @@ func _command(cmd: Dictionary) -> void:
 			_apply(0)
 			host.call("clearControls")
 			commands.enter_exit_requested.emit()
-		"attack": commands.attack_requested.emit()
-		"dodge": commands.dodge_requested.emit()
+		"attack":
+			commands.attack_requested.emit()
+			return
+		"dodge":
+			commands.dodge_requested.emit()
+			return
 		"wave": commands.wave_requested.emit()
 		"practice": commands.practice_requested.emit()
-		"jump": world.player.trigger_jump()
-		"roar": commands.emote_requested.emit()
+		"jump":
+			world.player.trigger_jump()
+			return
+		"roar":
+			commands.emote_requested.emit()
+			return
 		"horn": commands.horn_requested.emit()
 		"view": commands.camera_view_requested.emit()
 		"less":
@@ -133,6 +141,7 @@ func _look() -> void:
 func _physics_process(_delta: float) -> void:
 	if screen == "play":
 		_apply(host.call("readControls"))
+		_take_commands()  # before the bodies move, so a press counts in this very step
 
 
 func _process(delta: float) -> void:
@@ -142,18 +151,22 @@ func _process(delta: float) -> void:
 		_screen("play")
 		_publish()
 	if screen != "splash":
-		for i in 32:
-			var raw: String = host.call("pollCommand")
-			if raw.is_empty():
-				break
-			var cmd: Variant = JSON.parse_string(raw)
-			if cmd is Dictionary:
-				_command(cmd)
+		_take_commands()
 	elapsed += delta
 	if elapsed >= 0.125:
 		elapsed = fmod(elapsed, 0.125)
 		_test_view()
 		_publish()
+
+
+func _take_commands() -> void:
+	for i in 32:
+		var raw: String = host.call("pollCommand")
+		if raw.is_empty():
+			return
+		var cmd: Variant = JSON.parse_string(raw)
+		if cmd is Dictionary:
+			_command(cmd)
 
 
 func _place(at: Vector3) -> String:

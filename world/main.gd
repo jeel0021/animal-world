@@ -174,6 +174,7 @@ func _build_player_and_vehicles() -> void:
 	player.audio_mgr = audio_mgr
 	player.weather_mgr = weather_mgr
 	player.camera_ref = cam_rig.camera
+	player.reactions.jolt.connect(cam_rig.jolt)
 	player.position = Ground.SPAWN
 	add_child(player)
 
@@ -190,6 +191,7 @@ func _build_player_and_vehicles() -> void:
 func _build_bystanders() -> void:
 	for entry in [["Bear", true, Vector3(0.0, 0.0, -2.2), PI], ["Doe", false, Vector3(3.0, 0.0, -3.0), PI]]:
 		bystanders.append(_add_person("Practice" + entry[0], entry[0], entry[1], Ground.PRACTICE + entry[2], entry[3]))
+		bystanders.back().alone = true
 	for i in Ground.PEOPLE.size():
 		var entry: Array = Ground.PEOPLE[i]
 		people.append(_add_person("Person%d" % i, entry[0], entry[1], entry[2], entry[3], entry[4], entry[5] if entry.size() > 5 else null))

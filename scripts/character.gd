@@ -26,6 +26,8 @@ var audio_mgr: Node
 var in_vehicle: Node3D = null
 var rest_clip := "idle"  ## what the body does while it stands
 var fleeing := false
+var agility := 1.0  ## how fast this body picks up speed, stops and turns
+var watching := Vector3.ZERO  ## flat way to face while moving another way, or zero
 
 var _walk := Vector3.ZERO  # own speed on the ground, without pushes
 var _current_anim := ""
@@ -119,24 +121,28 @@ func sound(key: String, volume: float) -> void:
 ## Moves for one physics step. dir is flat and one unit long, or zero to stand.
 func move(delta: float, dir: Vector3, speed: float) -> void:
 	reactions.step(delta)
-	if reactions.rank >= Reactions.Rank.ACTION or dir == Vector3.ZERO:
+	if not reactions.can_move() or dir == Vector3.ZERO:
 		speed = 0.0
 	var lean := 0.0
 	if speed > 0.0:
-		if reactions.rank == Reactions.Rank.EMOTE:
+		if reactions.rank != Reactions.Rank.FREE:
 			reactions.stop()
-		var turn := wrapf(atan2(-dir.x, -dir.z) - rotation.y, -PI, PI) * minf(1.0, delta * 10.0)
+	var face := watching if watching != Vector3.ZERO and reactions.rank == Reactions.Rank.FREE else dir if speed > 0.0 else Vector3.ZERO
+	if face != Vector3.ZERO:
+		var turn := wrapf(atan2(-face.x, -face.z) - rotation.y, -PI, PI) * minf(1.0, delta * 10.0 * agility)
 		rotation.y += turn
-		lean = clampf(-turn / delta * _walk.length() * 0.012, -0.16, 0.16)  # into the curve
+		if watching == Vector3.ZERO:
+			lean = clampf(-turn / delta * _walk.length() * 0.012, -0.16, 0.16)  # into the curve
 	visual_root.rotation.z = lerpf(visual_root.rotation.z, lean, minf(1.0, delta * 8.0))
-	_walk = _walk.move_toward(dir * speed, delta * (PICK_UP if speed > _walk.length() else SLOW_DOWN))
-	velocity.x = _walk.x + reactions.push.x
-	velocity.z = _walk.z + reactions.push.z
+	_walk = _walk.move_toward(dir * speed, delta * agility * (PICK_UP if speed > _walk.length() else SLOW_DOWN))
+	var push := reactions.shove()
+	velocity.x = _walk.x + push.x
+	velocity.z = _walk.z + push.z
 	if not is_on_floor():
 		velocity.y -= GRAVITY * delta
 	var falling := -velocity.y
 	move_and_slide()
-	_walk = Vector3(velocity.x, 0.0, velocity.z) - reactions.push
+	_walk = Vector3(velocity.x, 0.0, velocity.z) - push
 	if is_on_floor() and not _was_on_floor:
 		_land(falling, speed)
 	_was_on_floor = is_on_floor()
@@ -159,6 +165,8 @@ func _play_movement() -> void:
 	if not is_on_floor():
 		if velocity.y < -0.5:
 			_play_anim("jump_air")
+	elif watching != Vector3.ZERO and speed > 0.3 and speed < 2.6:
+		_play_anim(_guarded_step())
 	elif speed > 5.6:
 		_play_anim("sprint")
 	elif speed > 2.6:
@@ -171,7 +179,17 @@ func _play_movement() -> void:
 	anim_player.speed_scale = speed / stride if stride > 0.0 else 1.0
 
 
+## The step that fits moving one way while looking another.
+func _guarded_step() -> String:
+	var local := _walk * global_basis
+	if absf(local.x) > absf(local.z):
+		return "fight_left" if local.x < 0.0 else "fight_right"
+	return "fight_forward" if local.z < 0.0 else "fight_back"
+
+
 func _play_anim(clip: String, blend := 0.12) -> void:
+	if not anim_player.has_animation(clip):  # TEMPORARY until the fight clips are baked
+		clip = "idle" if clip == "fight_idle" else "walk"
 	if _current_anim == clip:
 		return
 	var phase := -1.0
@@ -184,8 +202,8 @@ func _play_anim(clip: String, blend := 0.12) -> void:
 
 
 ## Plays a clip from its first frame even if it is already playing. Only reactions.gd calls this.
-func play_once(clip: String, blend: float, speed: float) -> void:
+func play_once(clip: String, blend: float, speed: float, from := 0.0) -> void:
 	anim_player.speed_scale = speed
 	anim_player.play(clip, blend / speed)
-	anim_player.seek(0.0)
+	anim_player.seek(from)
 	_current_anim = clip

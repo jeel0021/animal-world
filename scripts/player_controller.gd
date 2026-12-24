@@ -4,6 +4,7 @@ extends "res://scripts/character.gd"
 const SPRINT_SPEED := 6.8
 const JUMP_VEL := 6.4
 const ROAR_REACH := 9.0
+const LEDGE := 0.1  ## seconds after a ledge in which a jump still works
 
 var weather_mgr: Node
 var camera_ref: Camera3D
@@ -11,6 +12,14 @@ var move_input := Vector2.ZERO
 var sprint_held := false
 var guard_held := false
 var _step_timer := 0.0
+var _air := 0.0
+
+
+func _ready() -> void:
+	super()
+	agility = 1.8
+	reactions.quick = true
+	reactions.pace = 1.45
 
 
 func set_character(hero: String) -> void:
@@ -20,12 +29,19 @@ func set_character(hero: String) -> void:
 
 
 func trigger_jump() -> void:
-	if in_vehicle != null or reactions.rank > Reactions.Rank.EMOTE or not is_on_floor():
-		return
+	if in_vehicle == null:
+		reactions.ask(_jump)
+
+
+func _jump() -> bool:
+	if not reactions.can_move() or _air > LEDGE:
+		return false
 	reactions.stop()
+	_air = 1.0
 	velocity.y = JUMP_VEL
-	_play_anim("jump_start", 0.08)
+	_play_anim("jump_start", 0.05)
 	sound("jump", -8.0)
+	return true
 
 
 func trigger_roar() -> void:
@@ -43,14 +59,14 @@ func trigger_wave() -> void:
 
 func trigger_attack() -> void:
 	if in_vehicle == null:
-		reactions.attack()
+		reactions.ask(reactions.attack)
 
 
 ## Hops where the stick points, or straight back without it.
 func trigger_dodge() -> void:
 	if in_vehicle == null:
 		var way := _stick_way()
-		reactions.dodge(way if way != Vector3.ZERO else global_basis.z)
+		reactions.ask(reactions.dodge.bind(way if way != Vector3.ZERO else global_basis.z))
 
 
 func _stick_way() -> Vector3:
@@ -65,9 +81,13 @@ func _stick_way() -> Vector3:
 func _physics_process(delta: float) -> void:
 	if in_vehicle != null:
 		return
+	_air = 0.0 if is_on_floor() and velocity.y <= 0.0 else _air + delta
+	if guard_held and reactions.rank != Reactions.Rank.FREE and reactions.can_move():
+		reactions.stop()
 	reactions.guarding = guard_held and reactions.rank == Reactions.Rank.FREE and is_on_floor()
+	reactions.aim = _stick_way()
 	rest_clip = "block" if reactions.guarding else "idle"
-	var way := Vector3.ZERO if reactions.guarding else _stick_way()
+	var way := Vector3.ZERO if reactions.guarding else reactions.aim
 	move(delta, way, SPRINT_SPEED if sprint_held else (RUN_SPEED if move_input.length() > 0.6 else WALK_SPEED))
 	_footsteps(delta)
 
