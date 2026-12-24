@@ -97,13 +97,22 @@ def launch(name, **want):
         if not run(*ADB, "shell", "pidof", "com.multicodegenius.junglecity").stdout.strip():
             break
         time.sleep(.5)
-    time.sleep(.5); run(*ADB, "logcat", "-G", "8M"); run(*ADB, "logcat", "-c")   # the app is gone, so nothing old can be read as new
+    time.sleep(.5); run(*ADB, "logcat", "-G", "8M")   # the app is gone, so nothing old can be read as new
+    for _ in range(10):   # Android sometimes refuses to clear the log
+        run(*ADB, "logcat", "-c")
+        if not state():
+            break
+        time.sleep(.3)
     start = time.time()
     run(DEVICE, "open", "com.multicodegenius.junglecity", "--relaunch", "--no-snapshot",
         "--launch-args", "--ez", "--launch-args", "jc_probe", "--launch-args", "true")
     expect(name, wait=45, screen="play", **want)
     if failed and not state():
         sys.exit("The game did not start:\n" + "\n".join(log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E").splitlines()[:12]))
+    while time.time() - start < 45:   # the game can be ready while the start picture still covers it
+        if run(DEVICE, "get", "attrs", 'label="Phone"').returncode == 0:
+            break
+        time.sleep(.3)
     print(f"     playable after {time.time() - start:.0f} s")
 
 def machines(when):
@@ -127,6 +136,8 @@ expect("back to start", screen="play"); shot("start")
 stick = spot("Move", .4)   # two fingers from here on: one keeps running, one presses
 
 def move():
+    if state().get("hero") != "Tiger":   # the part before may leave another hero, whose special move has another name
+        tap("Phone"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
     tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # the part before may end beside a wall
     x, y = spot("Move")
     seen = during("pan", x, y, "0", str(-round(box("Move")["height"] * .4)), "1200")
@@ -188,7 +199,7 @@ def ride():
     check("vehicle drives", fast > 20, f"{fast} km/h"); shot("drive")
     seen = watch(lambda: tap("Backward", 4000)); shot("backward")
     check("backward pedal stops, then drives backward", not seen[0]["backward"] and min(q["speed"] for q in seen) < 20 and seen[-1]["backward"], str(seen[-1]))
-    seen = watch(lambda: tap("Forward", 2500)); check("forward pedal drives forward again", not seen[-1]["backward"] and seen[-1]["speed"] > 10, str(seen[-1]))
+    seen = watch(lambda: tap("Forward", 2500)); check("forward pedal drives forward again", not seen[-1]["backward"] and max(q["speed"] for q in seen if not q["backward"]) > 10, str([(q["at"], q["speed"]) for q in seen]))   # it may reach the wall before the finger lifts
     seen = watch(lambda: tap("Brake", 2500)); check("brake stops and does not drive backward", seen[-1]["speed"] == 0 and not any(q["backward"] for q in seen), str(seen[-1])); shot("brake")
     tap("Horn"); tap("Backward", 1200); tap("Exit"); expect("leave vehicle", driving=False)
     tap("Phone"); tap("Start"); tap("Close"); tap("Enter"); expect("back on the vehicle", driving=True)
@@ -218,7 +229,8 @@ def ramp():
     seen = during("tap", *spot("Forward"), *free, "--hold-ms", "3500"); gaps = [q["gap"] for q in seen]; high = gaps.index(max(gaps))
     check("bike flies off the ramp", max(gaps) > 100, str(gaps))
     check("wheels stay on the ramp until its end", sum(12 < g < 100 for g in gaps[:high]) <= 2, str(gaps))   # one or two readings may fall right after the end
-    time.sleep(1); check("bike lands on its wheels", state()["gap"] < 1.5, str(state()["gap"])); tap("Brake", 1500); tap("Exit"); tap("Phone"); tap("Start"); tap("Bike"); tap("Close")
+    after = watch(lambda: tap("Brake", 3000), 5); rest = after[-6:]   # it may cross the next ramp before it stands
+    check("bike lands on its wheels", all(q["gap"] < 1.5 and q["speed"] == 0 for q in rest), str([(q["at"], q["speed"], q["gap"]) for q in after[::3]])); shot("landed"); tap("Exit"); tap("Phone"); tap("Start"); tap("Bike"); tap("Close")
 
 def heroes():
     for name in ("Bear", "SheBear", "Stag", "Doe"):   # every hero loads, walks up to the vehicle and rides
@@ -514,7 +526,8 @@ def signals():
         if not visit("light"):
             return
         start = wait_for("red light with patrol nearby", lambda q: q.get("red") and q.get("police") == 0
-                         and (q.get("patrol_gap") or 100) < 30 and 0 < (q.get("stop_gap") or 0) < 10 and q.get("driving"))
+                         and (q.get("patrol_gap") or 100) < 30 and 0 < (q.get("stop_gap") or 0) < 10 and q.get("driving")
+                         and not (abs(q["patrol"][0] - q["at"][0]) < 3 and 0 < q["at"][2] - q["patrol"][1] < 16))   # the patrol itself must not stand in the way
         if not start:
             return
         tap("Forward", 2100)

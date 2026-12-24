@@ -87,7 +87,7 @@ func _ride(bike: CharacterBody3D, at: Vector3, yaw: float, settle := -1) -> void
 func _check_blocked(bike: CharacterBody3D, label: String, layer: int, height: float) -> void:
 	# Put the obstruction on a shallow approach to exercise the climb rule
 	# while the nose is already stopped under throttle.
-	var at := Vector3(115, 0.4, 105)
+	var at := Vector3(115, 60.4, 105)  # above everything the city builds
 	var hill := StaticBody3D.new()
 	hill.position = at - Vector3.UP * 0.86
 	hill.rotation.z = -atan(0.06)

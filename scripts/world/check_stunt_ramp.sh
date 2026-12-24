@@ -10,7 +10,7 @@ for rate in 30 60; do
 		exit 1
 	fi
 	cat "$log"
-	if rg -q 'ERROR:|previously freed' "$log"; then
+	if grep -Eq 'ERROR:|previously freed' "$log"; then
 		exit 1
 	fi
 done

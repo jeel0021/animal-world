@@ -8,6 +8,7 @@ const Vehicles := preload("res://scripts/vehicles.gd")
 const Upgrades := preload("res://scripts/vehicle_upgrades.gd")
 const COLUMN := Vector3(0.0, 0.6, -0.8)  ## the way a steering wheel faces, from scripts/models/car.py
 const REVERSE := 9.0
+const EDGE := 0.18  ## metres a wheel can roll up, a little more than a kerb
 const HAND_TURN := 0.7  ## radians the steering wheel turns, as far as the shortest arms reach
 static var GLOW := {"Beacon_Red": _glow(Color(1.0, 0.16, 0.1)), "Beacon_Blue": _glow(Color(0.2, 0.45, 1.0))}
 
@@ -186,6 +187,8 @@ func _physics_process(delta: float) -> void:
 			_launch_pos = global_position
 		_air_time += delta
 		velocity.y -= 17.5 * delta
+	if grounded and driven and velocity.x * velocity.x + velocity.z * velocity.z > 0.04:
+		_climb_edge(Vector3(velocity.x, 0.0, velocity.z), delta)
 	move_and_slide()
 	var traveled := get_real_velocity()
 	_road_speed = Vector2(traveled.x, traveled.z).length()
@@ -210,6 +213,19 @@ func _physics_process(delta: float) -> void:
 	if has_driver:
 		var skid := is_on_floor() and absf(_speed) > 6.5 and (brake or (wet and absf(turn) > 0.5))
 		audio_mgr.drive_vehicle(data, absf(_speed) / top, is_boosting, skid)
+
+
+## Wheels roll over a kerb or a paving edge, but the box would stop at it.
+func _climb_edge(way: Vector3, delta: float) -> void:
+	var hit := KinematicCollision3D.new()
+	if not test_move(global_transform, way * delta, hit) or hit.get_normal().y > cos(floor_max_angle) or not hit.get_collider() is StaticBody3D:
+		return
+	var lift := Vector3.UP * EDGE
+	var ahead := way * delta + way.normalized() * 0.08
+	if test_move(global_transform, lift) or test_move(global_transform.translated(lift), ahead):
+		return  # a wall, or something overhead
+	if test_move(global_transform.translated(lift + ahead), -lift, hit) and hit.get_normal().y > cos(floor_max_angle):
+		global_position.y += EDGE + hit.get_travel().y + 0.004
 
 
 func _blocked_at(forward: Vector3) -> bool:
