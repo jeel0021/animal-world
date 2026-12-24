@@ -17,6 +17,18 @@ with bpy.data.libraries.load(str(root/f'blender/{folder}/{hero}.blend')) as (s, 
 h = d.objects[0]; sc.collection.objects.link(h); h.parent = rig
 for m in h.modifiers:
     if m.type == 'ARMATURE': m.object = rig
+import re
+_gd = (root/'scripts/heroes.gd').read_text()
+_tm = re.search(r'const TAIL_LIFT := \{([^}]*)\}', _gd)
+_lifts = {k: float(v) for k, v in re.findall(r'"([^"]+)":\s*([0-9.]+)', _tm.group(1))} if _tm else {}
+if hero in _lifts:
+    bpy.context.view_layer.objects.active = rig
+    bpy.ops.object.mode_set(mode='EDIT')
+    _t0 = rig.data.edit_bones['Tail0']
+    _dz = V((0, 0, _lifts[hero]))
+    for _b in [_t0, *_t0.children_recursive]:
+        _b.head += _dz; _b.tail += _dz
+    bpy.ops.object.mode_set(mode='OBJECT')
 r = sc.render; r.engine = 'BLENDER_EEVEE'; sc.eevee.taa_render_samples = 16; r.resolution_percentage = 100
 sc.world = bpy.data.worlds.new('Studio'); sc.world.use_nodes = True; sc.world.node_tree.nodes['Background'].inputs[0].default_value = (.55, .48, .43, 1)
 def look(o, t): o.rotation_euler = (V(t)-o.location).to_track_quat('-Z', 'Y').to_euler()
