@@ -100,3 +100,37 @@ The island generator exports 120 directed left lanes between junctions. Each lan
 `world/traffic.gd` selects vehicle kinds by district in `FLEET`. Low, Medium and High keep 4, 6 and 8 vehicles respectively. Only the nearest two use collision sweeps. Until the district vehicles arrive, each uses the simplified hatchback with one body and four instances of a 24-sided wheel. The four Low vehicles total 5,780 triangles and eight draws. Register matching body and wheel sets with the kind name and its `_Far` suffix at load. Check dimensions and braking gaps against the new vehicles before enabling them.
 
 WallCity uses the same fixture placement rules as WallOld. Each façade has measured mounting points. Identical fixtures must be at least 25 m apart. The canopies use the central doors of city shops and offices.
+
+## Airport, shore and skyline
+
+The 720 m runway uses procedural threshold stripes, 09 and 27 in painted segments, centre dashes and paired touchdown marks. The six taxiways use yellow paint. The terminal forecourt and service gates stay open between mesh fence runs. The apron has ten parked small planes, a tug, stairs, luggage, fuel equipment and two windsocks. Run `scripts/world/road_check.py` to check the approaches and the shoreline.
+
+The sea, lake and streams share one opaque surface. In `water_rows` each base64-decoded byte advances the X column from −1, with zero ending each row. The mesh keeps every corner of a 5 m shoreline cell, samples the shelf every 20 m and joins long spans beyond it. `lake_bounds` holds the first and last grid row and column. Water vertex colours store depth, inland calm, foam and falling water in RGBA order. A stream marked `spill` starts with white water. The stadium skyline uses 31 radial sections of 14 triangles each and leaves the south gate open.
+
+### Comparison with island_map.webp
+
+Read in travel order. The reference exaggerates vertical scale and landmark size. The comparison uses a north-up view from the south, with each metre of height moving the roof half a metre north on the map. The offline render uses exported terrain, road ribbons, building and plant meshes and a still approximation of water. It cannot test motion, mobile lighting or streaming.
+
+| Place | Changes to match the picture | Still different |
+|---|---|---|
+| Hill fort | Moss between flagstones, lower crowns by the walls, cooler exposed stone | The wall is rounder and the court more open. |
+| Pahadi Hills | Greener saddles, pines on wooded slopes, grey outcrops on steep faces | Smooth ridges between crags |
+| Waterfall | Streaks down the drops, foam in each pool, moss on the banks | Less spray at the foot |
+| Lake | Deep blue centre, shallow shelves, lower trees around the water | Fewer small coves |
+| Dam | Pale stone on the cut, white spill at the outlet, quieter flow downstream | Broader outlet |
+| Jungle reserve | Darker forest floor, taller crown clusters, moss beside the stream | More continuous canopy |
+| Port Bandar | Cool concrete, stone quay edge, smaller yard trees | Fewer container rows and a straight quay |
+| Farmland | Gold plots, darker bunds, alternating green crops | Larger plots |
+| Old City | Warmer paving, stone patches, brighter planted courts outside the authored square | Fewer roofs and wider gaps |
+| Suryanagar | Cooler slabs, greener frontages, stronger lawn colour | Wider tower spacing |
+| Stadium | Radial roof, sloping seats, green centre at distance | Cricket oval with an open gate as designed |
+| Beach island north | Wider pale sand, coconut spine, turquoise surf | Fewer beachfront premises |
+| Beach island south | Lower edge palms, taller inland palms, changing beach width | The wooded strip is narrower |
+| Industrial area | Grey yards, gravel patches, shorter verge trees | Less equipment between sheds |
+| Airport | Gate openings, fuel and baggage stands, grass between decks | Terminal roof is modular |
+| Runway | Thresholds and designators, centre and touchdown marks, yellow taxi lines | Shorter than a full airport runway |
+| Wetlands | Calmer water, mangroves on low banks, mud and moss by height | Channels are broader |
+| Fishing village | Coconut trees by the lake, gravel shore, foam at the sea edge | Fewer boats |
+| Southern islands west | Paler beach, coconut canopy, grassy inland slopes | Sparse village |
+| Southern islands east | Palm clusters, smaller rocky rim, shallow water around islets | Smaller houses in the long view |
+| Lighthouse | Lower crowns, exposed cool rock, foaming outer ledges | The lighthouse occupies less of the headland |

@@ -3,7 +3,12 @@
 Each keeps a rim of 16 px that repeats its other side, so neighbours never shine through. Prints the average colours for island.gd."""
 import subprocess
 import numpy as np
-TONE = {2: (.66, .92, .72), 6: (.90, .93, .95), 7: (.85, .95, .95), 9: (.88, .96, 1.02), 10: (.80, 1.12, 1.25), 0: (1.0, .93, .95)}   # number of the surface: red, green, blue, to match the colours of the map picture
+# Keep ochre on the old paving and ripe patches. Separate the cool
+# harbour slabs, grey crags and deep green understory at long distances.
+TONE = {0:(1.04,1.10,1.42), 1:(1.06,1.1,1.1), 2:(.43,1.18,.90),
+        3:(.89,1.37,1.14), 4:(1.02,1.12,1.27), 5:(.87,1.29,1.5),
+        6:(.90,.93,.95), 7:(.85,.95,.95), 9:(.84,.95,1.11),
+        10:(.98,1.16,1.29), 12:(1.16,1.12,1.1), 13:(1.02,1.29,1.22)}
 SIDE, RIM = 512, 16; IN = SIDE-2*RIM; sheet = np.zeros((SIDE*4, SIDE*4, 3), np.uint8); mean = []
 for s, name in enumerate(('wild', 'rock', 'road', 'field')):
     for q in range(4):
