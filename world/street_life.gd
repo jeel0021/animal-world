@@ -32,6 +32,8 @@ func build(island: Node3D, ground: Node3D, shops: RefCounted) -> void:
 	var plants: PackedFloat32Array = island._plants
 	for i in int(island.data.things):
 		var kind: String = island.data.sorts[int(plants[i * 6])]
+		if kind == "OilStain" and island.data.fittings.get(str(i)) != "truck_bay":
+			continue
 		if HABITS.has(kind) or shops.DATA.has(kind) or districts.kinds.has(kind):
 			var at := Vector3(plants[i * 6 + 1], plants[i * 6 + 2], plants[i * 6 + 3])
 			var spot := Transform3D(island._plant_basis(i, kind, at), at)

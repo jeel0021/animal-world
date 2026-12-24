@@ -4,19 +4,19 @@ extends RefCounted
 const Island := preload("res://world/island.gd")
 const Streets := preload("res://world/street_life.gd")
 const Held := preload("res://scripts/held.gd")
-const CAST := ["Rhino", "Peahen", "Macaque", "Nilgai", "Fox", "Goat", "Buffalo", "Langur", "Wolf",
-	"Fox", "Goat", "Lioness", "Peahen", "Langur", "Buffalo", "Wolf", "Lion", "Fox", "Goat", "Macaque"]
+const CAST := ["Rhino", "Peahen", "Macaque", "Nilgai", "Fox", "Goat", "Buffalo", "LangurNurse", "Wolf",
+	"SheWolf", "SheGoat", "BuffaloCow", "Lioness", "Langur", "Buffalo", "Wolf", "Lion", "Fox", "Goat", "Macaque"]
 const CARRIED := {0: "ToolBag", 1: "VegBasket", 2: "TeaGlass", 3: "Sickle", 4: "Briefcase", 5: "Newspaper", 7: "TeaGlass", 8: "Briefcase", 9: "MobilePhone",
 	10: "Umbrella", 11: "ShoppingBag", 12: "WaterPot", 14: "TiffinBox", 13: "ShoppingBag", 15: "Clipboard", 17: "CameraSmall", 18: "FishBasket", 19: "Broom"}
 # People on Low, chance of starting a pair (two slots), favoured occupations.
 const DISTRICTS := {
 	"Old City": [8, 0.34, ["Peahen", "Macaque", "Fox", "Langur"]],
 	"Market": [8, 0.34, ["Peahen", "Macaque", "Fox", "Langur"]],
-	"Suryanagar": [8, 0.27, ["Fox", "Goat"]],
+	"Suryanagar": [8, 0.27, ["Fox", "Goat", "SheWolf", "SheGoat"]],
 	"Stadium": [8, 0.27, ["Langur", "Fox", "Wolf"]],
-	"Industrial area": [5, 0.10, ["Goat", "Wolf"]],
-	"Port Bandar": [6, 0.18, ["Rhino", "Goat"]],
-	"Farmland": [4, 0.14, ["Nilgai", "Buffalo"]],
+	"Industrial area": [5, 0.10, ["Goat", "Wolf", "SheWolf"]],
+	"Port Bandar": [6, 0.18, ["Rhino", "Goat", "BuffaloCow"]],
+	"Farmland": [4, 0.14, ["Nilgai", "Buffalo", "BuffaloCow", "SheGoat"]],
 	"Airport": [7, 0.23, ["Fox", "Peahen", "Goat"]],
 	"Beach island": [6, 0.25, ["Macaque", "Goat", "Fox"]],
 	"Pahadi Hills": [2, 0.05, []],
@@ -210,8 +210,11 @@ func build(game: Node3D) -> void:
 		game._add_person("Street%d" % i, who, who in ["Lion", "Lioness", "Wolf"], Vector3.DOWN * 100, 0.0, "idle", null, body)
 		body.prepare(colours)
 		if i in CARRIED:
-			Held.attach(body.char_instance, who, CARRIED[i])
+			var fit: String = {"SheWolf": "Fox", "SheGoat": "Fox", "BuffaloCow": "Buffalo", "LangurNurse": "Fox"}.get(who, who)
+			Held.attach(body.char_instance, fit, CARRIED[i])
 			body.hand = body.char_instance.find_child("Held", true, false)
+			if body.hand:
+				body.hand.contact = body.contact
 		pool.append(body)
 		_awake(body, false)
 	for body: CharacterBody3D in game.people + game.bystanders + pool + [game.patrol.officer]:
@@ -412,6 +415,8 @@ func _choose(available: Array[Walker], favoured: Array, budget: int) -> Walker:
 	var best: Walker
 	var score := 0.0
 	for body in available:
+		if body.current_char == "LangurNurse":
+			continue
 		var weight := 3.0 if body.current_char in favoured else 1.0
 		if body.current_char in ["Lion", "Lioness"]:
 			weight = 0.12
@@ -527,7 +532,7 @@ func contact(game: Node3D, at: Vector3, facing: Vector3, kind: String) -> Walker
 	tick(game)
 	_reserve = false
 	for body in pool:
-		if body.visible:
+		if body.visible or body.current_char == "LangurNurse":
 			continue
 		body.assigned = true
 		body.alone = true
