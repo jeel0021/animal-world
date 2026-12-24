@@ -63,7 +63,8 @@ class Walker extends "res://scripts/bystander.gd":
 		if mood == Mood.CALM:
 			speed *= 1.48 if rain else pace
 		super(delta, dir, speed)
-		visual_root.position = seat_offset if _current_anim == "sit_bench" else Vector3.ZERO
+		if not assigned:
+			visual_root.position = seat_offset if _current_anim == "sit_bench" else Vector3.ZERO
 
 	# Follow each bend without resting at every four-metre road sample.
 	func _stroll(delta: float) -> Vector3:
@@ -153,6 +154,7 @@ var _room := PhysicsShapeQueryParameters3D.new()
 
 
 func build(game: Node3D) -> void:
+	game.add_child(shops.service)
 	var shape := SphereShape3D.new()
 	shape.radius = 0.39
 	_floor.collision_mask = 1

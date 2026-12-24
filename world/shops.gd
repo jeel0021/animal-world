@@ -56,6 +56,7 @@ var _sites := {}
 var _sockets := {}
 var open: Array[Counter] = []
 var clock := 0.0
+var service := preload("res://world/shop_service.gd").new()
 
 
 func _init() -> void:
@@ -184,6 +185,8 @@ func _release(crowd: RefCounted, body: CharacterBody3D) -> void:
 
 
 func _close(crowd: RefCounted, shop: Counter) -> void:
+	if service.shop == shop:
+		service.finish()
 	for body in shop.line:
 		_release(crowd, body)
 	shop.line.clear()
@@ -229,7 +232,7 @@ func tick(game: Node3D, slots: int, budget: int) -> void:
 			continue
 		hired = hired or before != open.size()
 		var keeper := shop.keeper
-		if not keeper.free_for_job():
+		if service.shop == shop or not keeper.free_for_job():
 			continue
 		if at.distance_squared_to(shop.front) < 64 and (player.reactions.winding_up() or player.foe != null or player.reactions.rank == player.Reactions.Rank.HIT):
 			keeper._feel(keeper.Mood.COWER, 5.0)
@@ -298,12 +301,18 @@ func _serve(game: Node3D, shop: Counter) -> void:
 			continue
 		body.home = shop.front + shop.side * i * 1.15
 		body.home_yaw = shop.keeper.home_yaw + PI
-		if i > 0 or shop.leaving or body.global_position.distance_to(shop.front) > 0.8:
+		if i > 0 or shop.leaving or body.global_position.distance_to(shop.front) > 0.35:
 			continue
 		var item: String = DATA[shop.kind][4]
 		if not shop.served:
-			body.rest_clip = "talk"
-			body.hand.carry(item, "talk")
+			var word: String = DATA[shop.kind][2]
+			if word in ["Eat", "Drink", "Repair"] or shop.kind == "salon":
+				if service.shop:
+					continue
+				service.start(shop, body, word)
+			else:
+				body.rest_clip = "talk"
+				body.hand.carry(item, "talk")
 			shop.served = true
 			shop.talking_until = clock + 0.9
 			if game.missions.active.is_empty() and game.player.global_position.distance_to(shop.front) < 5:
@@ -324,7 +333,7 @@ func _counter(game: Node3D) -> Counter:
 		return null
 	for shop in open:
 		var row: Array = DATA[shop.kind]
-		if clock < shop.ready or not shop.keeper.free_for_job() or (game.weather_mgr.current_mood == "night" and not row[5]):
+		if clock < shop.ready or (not shop.keeper.free_for_job() and service.shop != shop) or (game.weather_mgr.current_mood == "night" and not row[5]):
 			continue
 		if shop.keeper.global_position.distance_to(shop.staff) > 0.6 or player.reactions.winding_up():
 			continue
@@ -352,6 +361,8 @@ func use(game: Node3D, word: String) -> bool:
 	if not shop or DATA[shop.kind][2] != word:
 		return false
 	shop.ready = clock + DATA[shop.kind][3]
+	if word in ["Eat", "Drink", "Repair"] or shop.kind == "salon":
+		service.start(shop, game.player, word, true)
 	var health = game.player.reactions
 	match word:
 		"Eat", "Drink": health.grit = minf(health.tough, health.grit + (2 if word == "Eat" else 1))
@@ -361,8 +372,9 @@ func use(game: Node3D, word: String) -> bool:
 			if word == "Fuel":
 				vehicle.fuel_left = 10
 			else:
+				service.bonnet(game, vehicle)
 				vehicle.upgrades.heat = 0
 				vehicle.upgrades.overheated = false
 				vehicle.service_left = 20
-		"Dress": return true
+		"Dress": return shop.kind != "salon"
 	return false
