@@ -127,7 +127,7 @@ def scan(data, plants, houses, looks, far):
                 distant.add(('wild' if name in ('JungleTree','Coconut','Mangrove','Pine') else 'nature',
                              a//500, b//500))
             if rows is houses and name not in NO_FAR:
-                skyline['houses'] += far.get(name, (12,))[0]
+                skyline['houses'] += 14 if name == 'stadium' else far.get(name, (12,))[0]
                 distant.add(('houses', a//500, b//500))
             if name == 'fort_wall':
                 w, d, _ = data['sizes'][name]
