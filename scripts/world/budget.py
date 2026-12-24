@@ -4,7 +4,7 @@
 Count whole MultiMeshes even when Tree.gdshader collapses distant vertices.
 Use horizontal distance to transformed group bounds centres and allow the
 retained tile ring. Report unconstrained far geometry separately. Excludes
-OldCity's scripted placements, cover, ground, roads, actors and shadows.
+cover, ground, roads, actors and shadows.
 Run with --audit for the visual GLB inventory (collision nodes excluded).
 """
 from collections import Counter, defaultdict
@@ -36,7 +36,7 @@ TREE, SHARE, SHORT = low('REACH'), low('HOUSE_SHARE'), low('HOUSE_REACH')
 TALL = number(r'return HOUSE_REACH .* else ([\d.]+)')
 THRESHOLD = number(r'return HOUSE_REACH .* < ([\d.]+)')
 PAD = number(r'get_aabb\(\)\.size\.length\(\) / 2\.0 \+ ([\d.]+)')
-SETS = {'street_old','street_city','street_wild','island_props', 'wild', 'nature', 'temple_props', 'props'}
+SETS = {'road_marks','street_old','street_city','street_wild','island_props', 'wild', 'nature', 'temple_props', 'props'}
 TRUNKS = set('Banyan Neem Palm Gulmohar JungleTree Pine Mangrove Coconut'.split())
 ROCKS = {'CliffWide', 'CliffTall', 'SeaRock'}
 NO_FAR = set('fort_wall fort_wall_broken jet_bridge cricket_ground sea_wall fish_pier tug_boat'.split())
@@ -67,7 +67,7 @@ def visuals(path):
 
 def inventory(data, uses, audit):
     models = re.search(r'const MODELS := (\[.*?\])', (ROOT/'world/island.gd').read_text(), re.S)
-    made = set(re.findall(r'"(\w+)"', models[1]))
+    made = {'chai_tapri'} | set(re.findall(r'"(\w+)"', models[1]))
     looks, far, rows = {}, {}, []
     for path in sorted(ASSETS.rglob('*.glb')):
         folder = path.parent.name
@@ -135,10 +135,25 @@ def scan(data, plants, houses, looks, far):
             if rows is houses and name not in looks:
                 continue  # only the skyline fallback
             tile = (int((a-origin[0])//TILE), int((b-origin[1])//TILE))
-            groups[name][tile, a//CELL, b//CELL].append(row)
+            span = CELL/2 if name in ('city_shops','shop_house','tile_house_a') else CELL
+            groups[name][tile, a//span, b//span].append(row)
     print('Low metres before group padding', SHORT*SHARE, TALL*SHARE, TREE)
     print('Always enabled, before frustum:', dict(skyline), 'triangles in', len(distant), 'groups')
     causes = []
+    from block_budget import block
+    sets = {k:p.stem for p in ASSETS.rglob('*.glb') if p.parent.name in SETS for k,_ in visuals(p)}
+    hand = {}
+    for name,a,b,reach,cost,count,building in block(ROOT,looks,sets,data['sizes'],SHARE,SHORT):
+        reach += GRID/np.sqrt(2)
+        ix = slice(*x.searchsorted([a-reach, a+reach]))
+        iz = slice(*z.searchsorted([b-reach, b+reach]))
+        hit = (x[ix]-a)**2+(z[iz,None]-b)**2 <= reach**2
+        tri[iz,ix] += hit*cost
+        draws[iz,ix] += hit*count
+        if building:
+            if name not in hand: hand[name] = np.zeros(shape,bool)
+            hand[name][iz,ix] |= hit
+        causes.append((iz,ix,hit,name,cost))
     for name in sorted(groups):
         building = name in data['sizes'] and name != 'fort_wall'
         cost, surfaces, lo, hi = looks[name]
@@ -153,6 +168,7 @@ def scan(data, plants, houses, looks, far):
             if building:
                 high = data['sizes'][name][2]
                 reach = (SHORT if high < THRESHOLD else TALL)*SHARE
+            if name=="port_crane": reach = low("CRANE_REACH")*SHARE
             scale = rows[:, 5] if rows.shape[1] == 6 else 1
             c, s = np.cos(rows[:, 4])*scale, np.sin(rows[:, 4])*scale
             rotation = np.array([[c, s], [-s, c]]).transpose(2, 0, 1)
@@ -175,7 +191,7 @@ def scan(data, plants, houses, looks, far):
             mask[iz,ix] |= hit
             causes.append((iz, ix, hit, name, len(items)*cost))
         if building:
-            visible += mask
+            visible += mask | hand.pop(name,False)
             for ring, total in ((1, loaded), (2, retained)):
                 mask.fill(False)
                 for tx, tz in tiles:
@@ -183,6 +199,8 @@ def scan(data, plants, houses, looks, far):
                     iz = slice(*tiles_z.searchsorted([tz-ring, tz+ring+1]))
                     mask[iz,ix] = True
                 total += mask
+    for mask in hand.values(): visible += mask
+    print('Old City (40,90)',tri[z.searchsorted(90),x.searchsorted(40)])
     def peak(values):
         j, i = np.unravel_index(values.argmax(), shape)
         return int(values[j,i]), (int(x[i]), int(z[j]))

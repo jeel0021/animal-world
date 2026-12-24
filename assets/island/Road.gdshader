@@ -34,8 +34,8 @@ void fragment() {
 		} else {
 			float s = mod(UV.y, 4.0);
 			if (UV2.y > 33.5) s = 4.0 - s;
-			float bars = step(0.35,s)*step(s,2.65)*step(fract(UV.x/0.94),0.54);
-			float stop = line(s,3.43,0.14)*step(0.0,UV.x*(UV2.y>33.5 ? -1.0 : 1.0));
+			float bars = step(0.35,s)*step(s,2.20)*step(fract(UV.x/0.94),0.54);
+			float stop = line(s,3.34,0.14)*step(0.0,UV.x*(UV2.y>33.5 ? -1.0 : 1.0));
 			ALBEDO = mix(road, vec3(0.84,0.82,0.74), max(bars,stop)*0.87);
 		}
 		ROUGHNESS = 0.86;

@@ -5,7 +5,7 @@ Places are written in pixels of concept/map/island_map.webp. One pixel is METRES
 import json, math, subprocess, zlib
 import numpy as np
 from pathlib import Path
-from roadside import dress, RANGES, district, TOWNS
+from roadside import dress, markings, RANGES, district, TOWNS
 from layout import METRES_PER_PIXEL, world, pixels
 SCALE = METRES_PER_PIXEL/3  # relief was painted for the original 3 m grid
 ROOT = Path.cwd(); OUT = ROOT/'assets/island'; STEP = 5; GAP = 4; X0, Z0, NX, NZ = -1000, -1500, 451, 651; SEA, LAKE, BLOCK = -3.0, 14.0, 150
@@ -555,8 +555,8 @@ for road in roads:
 # Leave the original practice area and the approach to the ramp clear.
 # The stalls and trees on the southern extension sit 9 to 11 m off axis.
 for side in (-1,1):
-    for z in range(82,148,9):
-        put('shop_house',40+13*side,z,-side*math.pi/2,force=True)
+    for z in range(48,148,7):
+        put('shop_house',40+12.5*side,z,-side*math.pi/2,force=True)
 print('Frontage houses', len(houses)-city_start)
 reservations = taken.copy()
 # Repeat compact blocks with a narrow passage between their gables.
@@ -735,8 +735,13 @@ def walls(cx, cz, R, gates, towers, y=None, ruin=False, look='fort_wall', tower=
         a = (i+.5)*math.tau/towers; x, z = cx+math.sin(a)*(R+3), cz+math.cos(a)*(R+3)
         if not gardens[round((z-Z0)/STEP),round((x-X0)/STEP)] and any_road[round((z-Z0)/STEP),round((x-X0)/STEP)] > 13 and min(math.hypot(x-p, z-q)-m for p, q, m in gates) > 8: put(tower, x, z, a, y=y, force=True)
 p, y = next(q for q, r_ in zip(laid, ROADS) if r_[0] == 'fort_road'); k = int(np.argmax(np.hypot(p[:, 0]-fx, p[:, 1]-fz) < 79)); t = p[k-3]-p[k+3]; yaw = math.atan2(*t); gx_, gz_ = p[k]+t/np.linalg.norm(t)*6; put('fort_gate', gx_, gz_, yaw, y=float(y[k])-.05, force=True); walls(fx, fz, 80, [(p[k][0], p[k][1], 11)], 6, ruin=True)
+# Flagstone walks from the turning head to the inner ramparts.
+for u,v in [(-38,-36),(39,-23),(7,-57),(29,39),(-17,46)]:
+    dx,dz = fx+u-90,fz+v+1157
+    t = np.clip(((gx-90)*dx+(gz+1157)*dz)/(dx*dx+dz*dz),0,1)
+    s[np.hypot(gx-90-t*dx,gz+1157-t*dz)<3.6] = S['stone']
 # Short surviving inner ramparts flank the open approach court.
-for u, v, yaw in [(-38,-36,.4),(39,-23,-1.1),(7,-57,0),(29,39,.3),(-17,46,-.3)]:
+for u, v, yaw in [(-38,-36,.4),(39,-23,-1.1),(7,-57,0),(29,39,.3),(-17,46,-.3),(8,13,-.25),(-10,-16,.3)]:
     put('fort_ruin',fx+u,fz+v,yaw,force=True)
 cross = [(float(x), float(z)) for q, r_ in zip(laid, ROADS) if r_[0] in ('west_east', 'north_south') for x, z in q[0] if abs(math.hypot(x-ox, z-oz)-WALL_RADIUS) < 6]; walls(ox, oz, WALL_RADIUS, [(x, z, 11) for x, z in cross], 16, look='city_wall', tower='city_wall_tower')
 a, c = np.array(W(638, 436)), np.array(W(737, 452)); n = round(np.linalg.norm(c-a)/24); yaw = math.atan2(-(c-a)[1], (c-a)[0])
@@ -964,6 +969,7 @@ for node in junctions:
             if [i,sign] not in road['marks']: road['marks'].append([i,sign])
         else:
             road['edges'][i] &= ~32
+pitch = markings(roads,junctions,[p[-2:] for p in PLACES],things,sorts)
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = np.where((np.abs(gx) < BLOCK) & (np.abs(gz) < BLOCK), h-3, h).astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
 # The land that hides things behind it (world/cover.gd): a point every 25 m, never above the ground the game shows, near (5 m) or far (50 m)
@@ -988,7 +994,17 @@ def skirt(q):   # how deep the bank of a road must reach on both sides
     t = np.gradient(q['p'], axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; o = q['wide']/2+2.6; return [np.minimum(height(q['p'][:, 0]+n*t[:, 1]*o, q['p'][:, 1]-n*t[:, 0]*o)-.25, q['y']-.5) for n in (1, -1)]
 def pack(q): a, c = skirt(q); return dict(name=q['name'],cuts=q['cuts'],marks=q['marks'], edges=q['edges'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c]),3), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
 lv = lambda x, y: min((np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).min(), float(v[np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).argmin()])) for p, v in laid)[1]
-data = dict(junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in kinds}, houses=len(H), sorts=sorts, things=len(T))
+# Face down the carriageway towards the district. At a dead end look
+# back along the route, except for the fort courtyard and lighthouse.
+def arrival_yaw(place):
+    name,x,z,_,a,b = place
+    if name in ('Hill fort','Lighthouse'): return math.atan2(a-x,b-z)
+    line = min((q['p'] for q in roads),key=lambda p: np.linalg.norm(p-[a,b],axis=1).min())
+    i = np.linalg.norm(line-[a,b],axis=1).argmin()
+    direction = line[min(i+2,len(line)-1)]-line[max(i-2,0)]
+    if i>=len(line)-3 or (i>2 and direction@[x-a,z-b]<0): direction = -direction
+    return round(math.atan2(*(-direction)),6)
+data = dict(mark_pitch={i:pitch[t] for i,t in enumerate(order) if t in pitch},arrival_yaw=list(map(arrival_yaw,PLACES)),junctions=junctions,prop_ranges=RANGES,origin=[X0, Z0], step=STEP, gap=GAP, size=[NX, NZ], sea=SEA, lake=LAKE, surfaces=SURFACES, roads=[pack(q) for q in roads], rounds=[[*node['pos'],node['y'],node['radius']] for node in junctions if node['radius']>=12], rivers=[dict(wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1]]))) for q in rivers], places=PLACES, kinds=kinds, sizes={k: SIZE[k] for k in [*kinds,'haveli','garage','sweet_shop','apartment']}, houses=len(H), sorts=sorts, things=len(T))
 (ROOT/'app/src/places.json').write_text(json.dumps(dict(metresPerPixel=METRES_PER_PIXEL, places=[[p[0], *map(round, pixels(p[4], p[5]))] for p in PLACES])))   # for the map in the app, in picture pixels
 (OUT/'island.json').write_text(json.dumps(data, separators=(',', ':')))
 COLOR = np.array([(88, 128, 48), (214, 178, 114), (38, 91, 39), (84, 56, 34), (104, 98, 92), (96, 104, 60), (120, 106, 92), (118, 74, 46), (48, 48, 52), (158, 150, 136), (160, 92, 68), (112, 104, 92), (170, 146, 44), (66, 96, 60), (92, 138, 44), (40, 84, 72)], float)

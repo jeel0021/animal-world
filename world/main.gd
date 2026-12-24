@@ -162,7 +162,7 @@ func _keep_dry() -> void:
 ## Travel to a place of the map.
 func go(index: int) -> void:
 	var p: Array = Island.places[index]
-	_teleport_actor(Vector3(p[4], 0.0, p[5]), atan2(p[4] - p[1], p[5] - p[2]))  # looking at it
+	_teleport_actor(Vector3(p[4], 0.0, p[5]), island.data.arrival_yaw[index])
 	commands.say(p[0])
 
 

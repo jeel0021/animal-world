@@ -27,6 +27,19 @@ DETAIL = {
     'Beach': 'Bicycle FirewoodPile Scooter',
     'Airport': 'TwinBins Bollard FootRail',
 }
+# Small companions share the same patch of pavement as the main activity.
+GROUPS = {
+    'Old City': ['PaanStall Bench Bicycle','BarberCorner Stool PostBox','VegMat Bucket Scooter','MudWall ShoeRepair','FruitStand BushPot'],
+    'City': ['BusStop Bench TwinBins','CashBooth Bicycle','NewsStand Planter','FootRail Scooter','TreeGuard Hydrant CableBox'],
+    'Port': ['FishCrates LobsterBasket','MeshFence PipeStack','Bicycle WoodCrate','NoticeWall Bench','BrickPile SandHeap'],
+    'Industry': ['BrickPile SandHeap CementMixer','MeshFence PipeStack','GasCage CableBox','TransformerBox Hydrant','Bicycle WoodCrate'],
+    'Airport': ['QueuePost LuggageTrolley','WaitSeats TwinBins','FootRail Bicycle','BusStop Bench','Planter RoadSign'],
+    'Hills': ['StoneCairn Milestone','RuinedPillar StoneWall','ForestSign TreeStump','MudWall Bicycle'],
+    'Jungle': ['ForestSign TreeStump','StoneCairn MossyLog','TermiteMound Banana'],
+    'Farms': ['StickFence WoodenPlough','Scarecrow Haystack','BambooStack FirewoodPile','MudWall CattleTrough'],
+    'Beach': ['StrawUmbrella DeckChair','Surfboard Bicycle','FishCrates LobsterBasket','CoconutStall Stool'],
+    'Coast': ['RoadSign Milestone','FishRack LobsterBasket','Bicycle MudWall','Bench StoneCairn'],
+}
 TOWNS = ('City','Old City','Port','Industry','Airport')
 RANGES = dict(HighwayLamp=90,StreetLamp=90,PowerPole=90,TrafficLight=90,Billboard=150,
               Grass=35,Fern=35,Bracken=40,DryLeaves=30,WaterPot=40,WoodCrate=45)
@@ -35,6 +48,11 @@ RADII = dict(CashBooth=1.6,CycleRickshaw=1.5,VegMat=1.5,PaanStall=1.3,CementMixe
              RoadSign=2.5,MeshFence=1.6,CrashBarrier=1.6,MossyLog=1.6,BullockCart=1.9,
              HighwayLamp=.35,StreetLamp=.4,Grass=.32,Fern=.42,Milestone=.35,
              Bracken=.5,Hibiscus=.7,TrafficLight=.5,WaterPot=.4,Bin=.4)
+
+RANGES.update({k:42 for row in GROUPS.values() for group in row for k in group.split() if k not in RANGES})
+RADII.update(Bicycle=1,Stool=.43,Bucket=.36,TreeGuard=.65,TwinBins=.65,CableBox=.6,
+             BushPot=.45,Planter=.85,FirewoodPile=.8,WoodCrate=.55,Milestone=.35,
+             BrickPile=.85,LobsterBasket=.65,TreeStump=.54,FishCrates=.8,QueuePost=.38)
 
 def district(name,x,z):
     if name.startswith('city_') or (610<x<850 and 505<z<846): return 'City'
@@ -78,15 +96,19 @@ def dress(roads, rounds, arrivals, houses, kinds, sizes, front, things, sorts,
         index(occupied,x,z,radius+4,(x,z,radius))
     def cell(x,z):
         return round((z-gz[0,0])/5),round((x-gx[0,0])/5)
+    repeated = defaultdict(list)
+    repeatable = set('HighwayLamp StreetLamp PowerPole Bollard CrashBarrier FootRail Neem Coconut Palm Banana Hibiscus Grass Fern Bracken'.split())
     def place(region,name,x,z,yaw):
         r = RADII.get(name,1.2)
+        gap = 150 if name=='StoneWell' else 25
+        if name not in repeatable and any((x-u)**2+(z-v)**2<gap**2 for u,v in repeated[name]): return False
         bin_ = key(x,z)
         if max(abs(x),abs(z))<151: return False
         if any((x-u)**2+(z-v)**2<(r+d+.12)**2 for u,v,d in occupied[bin_]): return False
         if any((x-u)**2+(z-v)**2<(r+d+2.65)**2+4.2 for u,v,d,_ in lanes[bin_]): return False
         for u,v,c,t,w,d in blocks[bin_]:
             a,b = x-u,z-v
-            if abs(a*c-b*t)<w+r+.5 and -d-r-.5<a*t+b*c<d+r+1.6: return False
+            if abs(a*c-b*t)<w+r+.5 and -d-r-.5<a*t+b*c<d+r+.85: return False
         j,i = cell(x,z)
         y = float(height(x,z))
         if y<=water[j,i]+.08: return False
@@ -100,6 +122,7 @@ def dress(roads, rounds, arrivals, houses, kinds, sizes, front, things, sorts,
         if name=='HighwayLamp': yaw -= math.pi/2
         things.append((sorts.index(name),px,y,pz,yaw,1.))
         index(occupied,x,z,r+4,(x,z,r))
+        if name not in repeatable: repeated[name].append((x,z))
         stats[region]+=1
         return True
 
@@ -126,6 +149,14 @@ def dress(roads, rounds, arrivals, houses, kinds, sizes, front, things, sorts,
                     return place(region,item,x+nx*(half+offset)+dx*along,
                                  z+nz*(half+offset)+dz*along,yaw)
                 phase = (i+(0 if side==1 else 5))%16
+                if not junction and (i+side)%(3 if town else 5)==0:
+                    groups = GROUPS[region]
+                    group = groups[(i//(3 if town else 5)+side+len(name))%len(groups)]
+                    for j,item in enumerate(group.split()):
+                        along = (0,2.9,-2.9)[j]
+                        r = RADII.get(item,1.2)
+                        for offset in (3.05+r,6.5+r,9+r):
+                            if put(item,offset,along): break
                 if phase in (0,8):
                     if junction and town: put('TrafficLight',4)
                     elif town or name=='ring': put('StreetLamp' if region=='Old City' else 'HighwayLamp',4.1)
@@ -163,9 +194,77 @@ def dress(roads, rounds, arrivals, houses, kinds, sizes, front, things, sorts,
                             ('Telescope','Hills',fort[0]+27,fort[1]-13)]:
         for u in range(25):
             if place(region,item,x+u%5*3,z+u//5*3,0): break
+    # Shade the court and edge the paths between the ruined walls.
+    for u,v in [(-19,6),(-23,-9),(-6,23),(16,-8),(1,-30),(33,8),(-24,31),(20,24)]:
+        for j,item in enumerate(('Neem','StoneCairn','RuinedPillar','Hibiscus')):
+            place('Hills',item,fort[0]+u+(-3,0,2,4)[j],fort[1]+v+j%2,0)
     for i in range(48):
         a = i*math.tau/48
         r = 39 if i%2 else 61
         place('Hills',('RuinedPillar','Hibiscus','StoneWall','Fern')[i%4],
               fort[0]+math.sin(a)*r,fort[1]+math.cos(a)*r,a+math.pi)
     print('Roadside',sum(stats.values()),stats)
+
+
+def markings(roads, nodes, arrivals, things, sorts):
+    """Put cutouts on the exported deck. Local -Z points along the lane."""
+    pitched = {}
+    used = defaultdict(list)
+    counts = Counter()
+    for road in roads:
+        if not road['edges']: continue
+        p,y = road['p'],road['y']
+        half = road['wide']/2
+        edges = road['edges']
+        delta = np.diff(p,axis=0)
+        lengths = np.linalg.norm(delta,axis=1)
+        tangent = delta/lengths[:,None]
+        slopes = np.diff(y)/lengths
+        closed = set(road['cuts']) | {i+min(0,s) for i,s in road['marks']}
+        painted = set()
+        def lay(name,i,side,distance,kerb=False):
+            if not kerb and i in painted: return
+            if not 2<=i<len(p)-3 or i in road['cuts'] or (not kerb and i in closed): return
+            if road['block'][i-1:i+3].any() or road['bridge'][i-1:i+3].any(): return
+            if kerb and not all(v&32 for v in edges[i:i+2]): return
+            if name=='TyreMarks' and (i-1 in closed or i+1 in closed): return
+            # Limit the vertical error on the outer edge of the ribbon.
+            bend = np.linalg.norm(tangent[i-1:i+2]-tangent[i],axis=1).max()
+            if abs(slopes[i])*bend*(distance+2)>.005: return
+            if name=='TyreMarks' and np.ptp(slopes[i-1:i+2])>.003: return
+            dx,dz = tangent[i]
+            x,z = (p[i]+p[i+1])/2+side*distance*np.array([-dz,dx])
+            if any(math.hypot(x-u,z-v)<25 for u,v in used[name]): return
+            if any(math.hypot(x-u,z-v)<5 for u,v in arrivals): return
+            if name not in sorts: sorts.append(name)
+            item = (sorts.index(name),x,(y[i]+y[i+1])/2+.02+(.12 if kerb else 0),
+                    z,math.atan2(side*dx,side*dz),1.)
+            if not kerb: painted.add(i)
+            things.append(item)
+            pitched[item] = round(math.atan(-side*slopes[i]),6)
+            used[name].append((x,z))
+            counts[name]+=1
+        for node in nodes:
+            for name,i,side in node['arms']:
+                if road['name']!=name or not node['town'] or len(node['arms'])<2: continue
+                j = i+min(0,side)
+                lay('TactilePath',j,side,half+1.2,True)
+                lay('DrainGrate',j+2*side,side,half+.9,True)
+                if node['radius']>=12: continue
+                turn = not any(n==name and s!=side for n,_,s in node['arms'])
+                if half>=3.5:
+                    lay('ArrowTurn' if turn else 'ArrowAhead',j+3*side,side,half*.5)
+                if half>=3.5: lay('TyreMarks',j+6*side,side,half*.5)
+        for i in range(5,len(p)-3,9):
+            region = district(road['name'],*pixels(*p[i]))
+            side = 1 if i%2 else -1
+            if region in ('Port','Beach') and i%2:
+                lay('SandDrift',i,side,half-1.6)
+            elif region=='Industry' and i%2:
+                lay('OilStain',i,side,half*.54)
+            elif i%4<2:
+                lay('RoadPatch',i,side,half*.55)
+            elif half>=4:
+                lay('CrackLong',i,side,half-2.2)
+    print('Road marks',counts)
+    return pitched
