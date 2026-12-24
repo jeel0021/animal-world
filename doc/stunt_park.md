@@ -69,8 +69,41 @@ For a final segment slope m and approach speed s, use horizontal speed u = s / �
 
 ## Checks and limits
 
-The 19 meshes use one 1024 colour atlas and one 512 RMA. The installed set has 23 placements and 49 painted arrows, 3,881 triangles in five merged groups. Contact patches join the existing shadow surface. The Low scan charges every park group at every sample. Its peak is 116,189 near triangles and 145 groups. No dynamic props were removed to meet budget.
+The 19 meshes use one 1024 colour atlas and one 512 RMA. The installed set has 23 placements and 49 painted arrows, 3,933 triangles in five merged groups. Contact patches join the existing shadow surface. The Low scan charges every park group at every sample. Its peak is 116,241 near triangles and 145 groups. No dynamic props were removed to meet budget.
 
 The old steps, plinth, charpoy, chair by the tree, manhole and leaf scatter under the pillars made way for the course. The banyan moved west. The camera wall, road ramp and loose physics props are unchanged.
 
 Godot 4.7.2 headless checked imported meshes, the 363 park collision shapes, the block's static obstacles, protected paths and checkpoint heights. The straight ramps use 32 common cross sections. The bank uses convex prisms following its actual deck diagonals. Curve checks in metres supplement pixel comparisons where one drawing pixel exceeds 2 cm. The largest sampled curve error was 1.93 cm on the bank. Phone controls, actual lap times, wheel response and frame rate remain untested.
+
+
+## Paint density
+
+The ramp beside the gap at (9.8, −10.2) previously stretched one narrow brick
+crop across 12 m. Four mirrored 3 m bays now line up at the edges. The 32
+contact sections are unchanged. Each number below is the lower of the two
+principal texture densities in pixels per metre, weighted by triangle area.
+The pair gives the 10th percentile and median over visible faces, excluding
+downward faces with normal Z below −0.9 in Blender. The side column covers
+faces whose absolute normal X exceeds 0.95.
+
+| Piece | Before | After | Sides after |
+|---|---|---|---|
+| BankTurn | 11/12 | 37/38 | 169/169 |
+| BarrelRow | 78/105 | 78/105 | 116/116 |
+| BeamPlank | 53/61 | 53/61 | 101/119 |
+| CrashMat | 89/89 | 89/89 | 75/75 |
+| GapBridge | 40/53 | 40/53 | 40/43 |
+| HighWall | 35/72 | 35/72 | 50/66 |
+| HoopFire | 48/74 | 48/74 | 74/76 |
+| KickRamp | 17/45 | 44/48 | 96/96 |
+| LandingRamp | 7/19 | 36/36 | 60/60 |
+| LongRamp | 7/19 | 36/36 | 60/60 |
+| LowWall | 35/78 | 35/78 | 77/78 |
+| QuarterPipe | 14/14 | 40/40 | 50/50 |
+| RailBar | 82/107 | 82/107 | 60/107 |
+| RampSign | 28/119 | 28/119 | 28/125 |
+| RoofBlock | 35/50 | 35/50 | 50/52 |
+| Scaffold | 20/65 | 36/65 | 8/73 |
+| StepPillars | 70/80 | 70/80 | 70/75 |
+| TyreStack | 155/155 | 155/155 | 155/155 |
+| VaultBox | 94/130 | 94/130 | 129/131 |
