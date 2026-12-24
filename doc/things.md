@@ -1,6 +1,6 @@
 # Things we already have
 
-553 objects. Look here first: reuse, turn, recolour or combine these before asking for anything new.
+590 objects. Look here first: reuse, turn, recolour or combine these before asking for anything new.
 Take one in the game with `scripts/things.gd`, `node()` for things that move and `merge()` for things that do not. Place it on the island through the data in `scripts/world/`.
 Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
@@ -57,6 +57,18 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
 | Body | 20.09, 7.48, 8.82 | 948 |
+
+## assets/burger_shop/BurgerShop.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 11.00, 5.55, 7.30 | 656 |
+
+## assets/cafe/Cafe.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 8.99, 4.73, 6.00 | 1364 |
 
 ## assets/cargo_ship/CargoShip.glb
 
@@ -130,6 +142,12 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 |---|---|---:|
 | Body | 23.81, 21.96, 10.47 | 2160 |
 
+## assets/dhaba/Dhaba.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 14.00, 5.00, 8.00 | 1368 |
+
 ## assets/dome_hall/DomeHall.glb
 
 | Object | Width, height, depth (m) | Triangles |
@@ -153,6 +171,8 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | beach_cafe | 8.93, 5.60, 4.32 | 24 |
 | beach_house | 10.01, 8.60, 5.71 | 24 |
 | blue_shed | 19.51, 7.50, 8.24 | 44 |
+| burger_shop | 11.00, 5.55, 7.30 | 100 |
+| cafe | 8.53, 4.73, 5.89 | 100 |
 | cargo_ship | 17.59, 32.78, 80.00 | 36 |
 | chai_tapri | 2.49, 2.52, 1.38 | 56 |
 | chimney | 9.48, 44.00, 9.48 | 40 |
@@ -164,6 +184,7 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | containers | 6.00, 5.00, 5.00 | 12 |
 | control_tower | 11.12, 30.00, 8.54 | 36 |
 | dam | 22.31, 22.00, 6.88 | 36 |
+| dhaba | 14.00, 5.00, 8.00 | 118 |
 | dome_hall | 25.52, 20.00, 26.26 | 68 |
 | factory | 24.12, 11.00, 18.98 | 20 |
 | farm_barn | 10.90, 6.40, 4.78 | 20 |
@@ -176,20 +197,29 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | haveli | 8.73, 11.98, 6.40 | 12 |
 | hideout | 8.52, 6.00, 3.77 | 24 |
 | hill_lodge | 9.90, 8.20, 5.32 | 20 |
+| juice_stall | 3.00, 2.90, 1.88 | 112 |
 | keeper_house | 8.93, 5.00, 5.06 | 20 |
+| kirana | 6.00, 3.21, 5.04 | 24 |
 | lake_house | 9.25, 7.40, 6.54 | 52 |
 | lighthouse | 7.53, 25.00, 6.52 | 64 |
 | mahal | 17.01, 24.00, 10.98 | 68 |
 | mall | 22.60, 13.00, 7.86 | 12 |
+| mart | 17.80, 4.70, 11.63 | 48 |
+| medical_store | 4.90, 3.65, 3.88 | 24 |
 | metro_station | 22.25, 12.00, 5.99 | 40 |
+| mobile_shop | 4.85, 3.20, 3.67 | 52 |
 | office | 22.15, 17.00, 7.77 | 12 |
 | office_small | 12.51, 15.00, 11.84 | 12 |
 | office_wing | 36.44, 30.00, 15.47 | 12 |
+| pan_shop | 2.40, 2.95, 1.75 | 120 |
+| petrol_pump | 21.78, 7.55, 9.00 | 108 |
+| pizza_shop | 7.50, 3.95, 4.50 | 104 |
 | plant_block | 36.08, 28.00, 13.27 | 12 |
 | plant_tower | 6.75, 32.00, 6.84 | 12 |
 | port_crane | 11.29, 30.00, 32.34 | 72 |
 | red_temple | 25.42, 32.00, 22.24 | 72 |
 | round_dome | 22.00, 16.00, 20.92 | 128 |
+| salon | 6.00, 3.30, 4.20 | 52 |
 | shop_house | 5.10, 8.22, 4.57 | 12 |
 | small_plane | 10.20, 3.00, 9.00 | 48 |
 | stadium | 19.11, 17.00, 9.81 | 52 |
@@ -209,6 +239,7 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | tower_slab | 26.92, 48.00, 16.08 | 12 |
 | tower_slant | 23.51, 68.00, 18.23 | 12 |
 | tower_spire | 27.79, 95.00, 25.96 | 12 |
+| tyre_shop | 5.00, 3.19, 4.36 | 112 |
 | village_house | 9.20, 5.20, 5.66 | 20 |
 | village_hut | 6.43, 4.60, 4.15 | 24 |
 | warehouse | 19.19, 9.00, 8.53 | 12 |
@@ -487,6 +518,12 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 |---|---|---:|
 | Body | 3.21, 5.99, 15.20 | 996 |
 
+## assets/juice_stall/JuiceStall.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 3.00, 2.90, 2.20 | 692 |
+
 ## assets/keeper_house/KeeperHouse.glb
 
 | Object | Width, height, depth (m) | Triangles |
@@ -497,7 +534,7 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
-| Body | 6.00, 3.21, 5.05 | 826 |
+| Body | 6.00, 3.21, 5.05 | 336 |
 
 ## assets/lake_house/LakeHouse.glb
 
@@ -521,13 +558,19 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
-| Body | 22.80, 12.98, 9.44 | 1170 |
+| Body | 22.80, 12.98, 9.44 | 1098 |
 
 ## assets/mart/Mart.glb
 
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
 | Body | 18.21, 5.22, 11.63 | 1556 |
+
+## assets/medical_store/MedicalStore.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 5.00, 3.65, 4.19 | 252 |
 
 ## assets/metro_station/MetroStation.glb
 
@@ -563,6 +606,12 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | TrophyCup | 0.24, 0.27, 0.15 | 280 |
 | TyreSpare | 0.64, 0.64, 0.19 | 256 |
 | WheelBarrow | 0.62, 0.73, 1.23 | 296 |
+
+## assets/mobile_shop/MobileShop.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 5.00, 3.09, 3.67 | 548 |
 
 ## assets/motorcycle/Motorcycle.glb
 
@@ -616,17 +665,29 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 |---|---|---:|
 | Body | 36.50, 30.00, 15.48 | 2888 |
 
+## assets/pan_shop/PanShop.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 2.40, 2.95, 1.75 | 696 |
+
 ## assets/petrol_pump/PetrolPump.glb
 
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
-| Body | 22.12, 7.55, 9.03 | 904 |
+| Body | 22.12, 7.55, 9.03 | 392 |
 
 ## assets/pipe_yard/PipeYard.glb
 
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
 | Body | 12.43, 5.98, 6.48 | 2492 |
+
+## assets/pizza_shop/PizzaShop.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 7.98, 3.95, 4.50 | 1004 |
 
 ## assets/plant_block/PlantBlock.glb
 
@@ -978,13 +1039,29 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
-| CargoTruck_Shell | 2.88, 2.97, 7.50 | 716 |
+| CargoTruck_Shell | 2.88, 3.06, 7.50 | 716 |
 | CityBus_Shell | 2.97, 3.14, 10.50 | 592 |
-| DeliveryScooter_Shell | 0.71, 1.10, 1.86 | 724 |
-| MiniVan_Shell | 1.86, 1.74, 3.70 | 528 |
-| TaxiCar_Shell | 1.84, 1.41, 4.32 | 740 |
-| TempoVan_Shell | 1.78, 1.57, 3.31 | 736 |
-| Tractor_Shell | 1.95, 2.08, 6.80 | 916 |
+| Controls | 0.40, 0.32, 0.24 | 160 |
+| Controls | 0.40, 0.32, 0.24 | 160 |
+| Controls | 0.40, 0.32, 0.24 | 160 |
+| Controls | 0.40, 0.32, 0.24 | 160 |
+| Controls | 0.40, 0.32, 0.24 | 160 |
+| Controls | 0.40, 0.32, 0.24 | 160 |
+| Controls | 0.54, 0.29, 0.19 | 76 |
+| Controls | 0.54, 0.39, 0.23 | 76 |
+| DeliveryScooter_Shell | 0.71, 1.10, 1.86 | 688 |
+| MiniVan_Shell | 1.86, 2.02, 3.70 | 528 |
+| Seat | 0.37, 0.71, 0.26 | 44 |
+| Seat | 0.58, 0.03, 0.18 | 24 |
+| Seat | 1.36, 1.75, 0.99 | 148 |
+| Seat | 1.41, 1.67, 1.41 | 156 |
+| Seat | 1.53, 1.76, 1.08 | 168 |
+| Seat | 2.15, 1.77, 1.47 | 156 |
+| Seat | 2.15, 1.80, 1.49 | 156 |
+| Seat | 2.22, 1.67, 1.32 | 156 |
+| TaxiCar_Shell | 1.84, 1.87, 4.32 | 740 |
+| TempoVan_Shell | 1.78, 2.00, 3.31 | 736 |
+| Tractor_Shell | 1.95, 2.08, 6.80 | 768 |
 | WaterTanker_Shell | 2.88, 2.64, 7.00 | 916 |
 | Wheel_F | 0.10, 0.45, 0.45 | 188 |
 | Wheel_F | 0.15, 0.53, 0.53 | 188 |
@@ -1034,7 +1111,7 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
-| Body | 5.00, 3.19, 4.36 | 850 |
+| Body | 5.00, 3.19, 4.36 | 250 |
 
 ## assets/village_house/VillageHouse.glb
 
