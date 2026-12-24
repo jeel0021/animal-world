@@ -33,6 +33,7 @@ const PEOPLE := {
 	"SheWolf": "Female",
 	"Eagle": "Male",
 	"Parrot": "Female",
+	"Peacock": "Male",
 }
 const COLOURS := {
 	"Fox_1": "Fox", "Fox_2": "Fox",

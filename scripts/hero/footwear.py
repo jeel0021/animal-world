@@ -30,7 +30,7 @@ def paint_profile(key,atlas,ground,profile,sole,top,grow):
     atlas[base-77:base+1,left:left+116] = grow(patch*inside[:,:,None],inside,12)
     ground[base-77:base+1,left:left+116] = ~inside
     runs = []
-    if key in ('eagle','parrot'):
+    if key in ('eagle','parrot','peacock'):
         # The toes fan apart. Sample the continuous scaled skin of the
         # instep for their side walls, away from gaps between claws.
         patch = inside[55:72]
@@ -60,7 +60,7 @@ def paint_profile(key,atlas,ground,profile,sole,top,grow):
     return uv
 
 
-def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profile_uv, drawing, profile):
+def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profile_uv, drawing, profile, *, peacock=False):
     """Each section gives height, inside and outside, toe and heel in the side view."""
     for suffix,sign in [('L',1),('R',-1)]:
         foot,toes = 'Foot'+suffix,'Toes'+suffix
@@ -115,6 +115,7 @@ def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profil
             body = []
             heights = [0,1,2,3,4,5,11,19,27,36,42,50,58,68,81,94,111]
             if kind=='talon': heights = [0,1,2,3,7,11,16,22,28,36,45,58,70,85,111]
+            if peacock: heights = list(range(14)) + [18,23,34,48,64,85,111]
             for height in heights:
                 h,left,right,fore,heel = measure(height)
                 # The heel sits behind the toes, merging into the upper shaft.
@@ -143,6 +144,9 @@ def footwear(kind, verts, weights, faces, uvs, at, cx, sole, scale, bone, profil
                             far += (heel-fore)*.15
                     if split and h>=2:
                         far = min(fore,max(fore-17, bone(toes).y/scale+5))
+                    if peacock and h<14:
+                        centre+=4
+                        far-=6
                     toe.append((h,centre-half,centre+half,far+outer*abs(j-(count-1)/2)*2,fore+(heel-fore)*.56))
                 loft(toe,8 if split else 6,.69)
         elif kind=='boot':

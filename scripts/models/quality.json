@@ -499,6 +499,16 @@
   "passed": true,
   "note": "background 0.11%, pulled 1.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
+ "Peacock": {
+  "mark": "bee5e7f3457cf75f",
+  "passed": true,
+  "note": "background 0.38%, pulled 3.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+ },
+ "PeacockStreet": {
+  "mark": "dd65cb2a278867b2",
+  "passed": true,
+  "note": "background 0.37%, pulled 3.2%, leaning 0.0%, inwards 0.1%, open edge 0.40 m, plain 0%"
+ },
  "Peahen": {
   "mark": "ebcb6c1251f3c8d7",
   "passed": true,

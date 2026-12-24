@@ -16,6 +16,7 @@ import rig as Rig
 # All numbers are picture pixels. arm: shoulder and wrist of the arm on the right of the picture. hem: rows where the cloth ends.
 # head: centre x, row where it meets the neck at the side, chin row, neck half width. muzzle: row, half width, half height, length in metres. eye: distance from centre, row
 PEOPLE = dict(
+ Peacock=dict(shoe='talon',grid=10,pic='peacock', size='Male', cx=421, back=1248, arm=((493,247),(630,446)), aw=27, hem=[602], legs=(43,60,58), thick=.69, head=(422,204,224,26), muzzle=(101,12,14,.068), eye=(15,87), nose=(112,7)),
  Eagle=dict(shoe='talon',wings=True,grid=10,pic='eagle', size='Male', cx=395, back=1260, arm=((476,185),(614,380)), aw=36, hem=[427], legs=(50,75,86), thick=.70, head=(396,120,149,41), muzzle=(58,13,20,.094), eye=(21,44), nose=(54,8)),
  Parrot=dict(shoe='talon',wings=True,pic='parrot', size='Female', cx=398, back=1260, arm=((476,189),(615,387)), aw=27, hem=[382], legs=(51,73,84), thick=.70, head=(398,118,133,31), muzzle=(78,19,22,.091), eye=(30,56), nose=(78,14)),
  BuffaloCow=dict(shoe='cloven',grid=12,pic='buffalo_cow', size='SheBear', cx=394, back=1269, arm=((478,214),(605,395)), aw=40, hem=[412], legs=(58,78,97), thick=.79, chest=2.45, head=(394,146,161,41), muzzle=(113,31,27,.116), eye=(28,82), nose=(111,18)),
@@ -220,10 +221,14 @@ def person(name):
     def add_head():
         def expression(x, y, p, front, rim):
             base = mix('Head', 'Neck', (y-hside+12)/90)
+            if name == 'Peacock':
+                base = mix('Head','Neck',ease(119,hside-6,y))
             if not front or rim: return base
             side = 'L' if x > hcx else 'R'
             dx = abs(x-hcx)
             jaw = ease(mz+mb*.22, chin, y)*(1-ease(ma*.75, ma*1.5, dx))
+            if name == 'Peacock':
+                jaw *= 1-ease(mz+18,mz+42,y)
             if jaw: return blend(base, {'Jaw':1}, jaw)
             eye = math.exp(-((dx-ed)/11)**2-((y-ey)/8)**2)
             return blend(base, mix('Eye'+side, 'Lid'+side, (ey+3-y)/6), .32*eye)
@@ -304,6 +309,9 @@ def person(name):
     def weight_body(x, y, p, f, rim):
         z_ = (sole-y)*s; b = spine(z_); sg = 'L' if x > cf else 'R'
         if z_ < coat: q = .8*min(1, 1.5*(coat-z_)/.42); l = ease(-.05, .05, (x-cf)*s); fr = .5 if rim else 1 if f else 0; b = blend(b, {'CoatFL': fr*l, 'CoatFR': fr*(1-l), 'CoatBL': (1-fr)*l, 'CoatBR': (1-fr)*(1-l)}, q)
+        if name == 'Peacock':
+            collar = (1-ease(hside-2,hside+50,y))*(1-ease(neckw,neckw*1.7,abs(x-hcx)))
+            b = blend(b, {'Neck':1}, collar)
         a = armness(x, y)
         if a == 0: return b
         t, u = armx(x, y); t /= al; sh, up, low, tw, hd = (n+sg for n in ('Shoulder', 'UpperArm', 'LowerArm', 'LowerArmTwist', 'Hand'))
@@ -390,7 +398,7 @@ def person(name):
     if C.get('shoe'):
         from footwear import footwear, paint_profile
         profile_uv = paint_profile(C['pic'],atlas,ground,side,sole,np.flatnonzero(front.sum(1)>3)[0],grow)
-        footwear(C['shoe'],verts,wts,faces,uvs,at,cf,sole,s,bone,profile_uv,front,side)
+        footwear(C['shoe'],verts,wts,faces,uvs,at,cf,sole,s,bone,profile_uv,front,side,peacock=name=="Peacock")
     # ---- masks: R roughness, G metal, B occlusion
     rma = np.zeros((A, A, 3), np.float32); rma[...] = (.88, 0, 1); yy, xx = np.mgrid[:A, :A]
     def spot(kind, x, y, rx, ry, v): ax, ay, k, x0, y0 = REC[kind, 1]; t = ((xx-ax-(x-x0)*k)/(rx*k))**2+((yy-ay-(y-y0)*k)/(ry*k))**2 < 1; rma[t] = v
@@ -476,17 +484,17 @@ def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='peopl
         # Use the same skin and atlas on the street. Collapse in rest pose.
         arm.data.pose_position = 'REST'
         dec = ob.modifiers.new('Street', 'DECIMATE')
-        dec.ratio = min(1, (2970 if C.get("wings") else 3160)/len(me.loop_triangles))
+        dec.ratio = min(1, (2970 if C.get("wings") else 3075 if name == "Peacock" else 3160)/len(me.loop_triangles))
         if C.get('shoe'):
             # Keep the flat contact patch and the silhouette of the sole bevel.
             flexible = ob.vertex_groups.new(name='AboveSole')
-            flexible.add([v.index for v in me.vertices if v.co.z>(.225 if C.get("wings") or name in ("Buffalo","Wolf") else .018)],1,'REPLACE')
+            flexible.add([v.index for v in me.vertices if v.co.z>(.225 if C.get("wings") or name in ("Buffalo","Wolf","Peacock") else .018)],1,'REPLACE')
             dec.vertex_group = flexible.name
             dec.vertex_group_factor = 8
         bpy.ops.object.modifier_move_to_index(modifier=dec.name,index=0)
         bpy.ops.object.modifier_apply(modifier=dec.name)
         if C.get('shoe'): ob.vertex_groups.remove(ob.vertex_groups['AboveSole'])
-        if profile is not None and (C.get('wings') or name in ('Buffalo','Wolf')):
+        if profile is not None and (C.get('wings') or name in ('Buffalo','Wolf','Peacock')):
             finish_profile(ob, profile, sole, scale, C['head'][1])
         if C.get('wings'): feather_sections()
         label = name+'Street'

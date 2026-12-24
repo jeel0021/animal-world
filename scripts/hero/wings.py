@@ -9,7 +9,7 @@ from outline import figure
 
 root = Path.cwd()
 # Tip-to-tip span in standing heights, then the top and bottom feather banks.
-BIRDS = {'Eagle':(2.60,81,352), 'Parrot':(2.12,78,351), 'Peahen':(2.10,69,337)}
+BIRDS = {'Eagle':(2.60,81,352), 'Parrot':(2.12,78,351), 'Peahen':(2.10,69,337), 'Peacock':(2.10,82,352)}
 BODY = 804
 
 
@@ -20,6 +20,12 @@ def plumage(name, label, street):
     w,h = im.size
     source = np.array(im.pixels[:],np.float32).reshape(h,w,4)[::-1,:,:3]
     bpy.data.images.remove(im)
+    train = None
+    if name == 'Peacock':
+        drawing = bpy.data.images.load(str(root/'concept/people/npc_peacock_train.webp'))
+        sw,sh = drawing.size
+        train = np.array(drawing.pixels[:],np.float32).reshape(sh,sw,4)[::-1,:,:3]
+        bpy.data.images.remove(drawing)
     # Take the secondary and primary feather rows below the sleeve and hand.
     cloth = np.zeros((1024-BODY,1024,3),np.float32)
     mask = np.ones(cloth.shape[:2],bool)
@@ -27,13 +33,19 @@ def plumage(name, label, street):
         tail = x==808
         width = 216 if tail else 404
         u,v = np.meshgrid(np.linspace(0,1,width),np.linspace(0,1,len(cloth)))
-        if tail:
+        if tail and train is not None:
+            across = np.clip((2*u-1)*4.7,-1,1)
+            x_sample = 177 + across*(24+116*v)
+            y_sample = 540 - v*(72-40*across**2)
+            part = train[(y_sample*sh/800).astype(int),(x_sample*sw/800).astype(int)]
+        elif tail:
             px = 389+u*18
             py = 193+v*39-u*10
         else:
             px = 413+u*185
             py = off+v*(44 if name=="Parrot" else 51)-u*8
-        part = source[(py*h/720).astype(int),(px*w/720).astype(int)]
+        if not tail or train is None:
+            part = source[(py*h/720).astype(int),(px*w/720).astype(int)]
         bg = np.median(source[:8].reshape(-1,3),axis=0)
         keep = np.abs(part-bg).max(2)>.07
         cloth[:,x:x+width] = grow(part*keep[:,:,None],keep,24)
@@ -103,34 +115,45 @@ def build(name, street=False):
             for d,z in [(0,0),(.42,1),(1,0),(.42,-1)]:
                 p,q,weights=section(i/count,d,z,i)
                 vert = vertex(p,q,weights)
-                if tail and name == 'Peahen':
+                if tail and name in ('Peahen','Peacock'):
                     spread = 2*i/count - 1
-                    display_targets[vert] = base + V((
-                        spread*(.039+.54*d),
-                        -.01+.33*d+z*.018,
-                        (.78-.28*spread**2)*d,
-                    ))
+                    if name == 'Peacock':
+                        display_targets[vert] = base + V((
+                            spread*(.055+1.06*d),
+                            .025+(1.53-.72*spread**2)*d+z*.025,
+                            -.32*d,
+                        ))
+                    else:
+                        display_targets[vert] = base + V((
+                            spread*(.039+.54*d),
+                            -.01+.33*d+z*.018,
+                            (.78-.28*spread**2)*d,
+                        ))
                 row.append((vert,i/count,d))
             rows.append(row)
-        def face(points,under):
+        def face(points,under,cap=False):
             if sign<0: points=points[::-1]
             f=bm.faces.new([p[0] for p in points])
             f.smooth=True
-            for loop,(_,t,d) in zip(f.loops,points):
+            for corner,(loop,(_,t,d)) in enumerate(zip(f.loops,points)):
                 x = 815+192*t if tail else (404 if under else 0)+7+386*t
                 if tail:
-                    x = 910+(t-.5)*(38+156*d)
+                    x = 910+(t-.5)*((12+26*d) if name == 'Peacock' else (38+156*d))
                     chord = .98-.17*(2*t-1)**2
+                    if name == 'Peacock':
+                        chord = (1-.22*(2*t-1)**2)*(.93 if round(t*count)%2 else 1)
                 else:
                     chord = .74+.25*math.sin(math.pi*t)-.53*t**5
                     if round(t*count)%2: chord *= .95-.23*ease(.50,.84,t)
+                if cap and name == 'Peacock':
+                    x += (1 if corner==1 else -1 if corner==3 else 0)*8
                 loop[uv].uv=(x/1024,1-(BODY+6+205*d*chord)/1024)
         for a,b in zip(rows,rows[1:]):
             for j in range(4):
                 k=(j+1)%4
                 face([a[j],b[j],b[k],a[k]],j>=2)
-        face(rows[0],False)
-        face(rows[-1][::-1],False)
+        face(rows[0],False,True)
+        face(rows[-1][::-1],False,True)
 
     for sd,sign in [('L',1),('R',-1)]:
         up,lo,hand = [n+sd for n in ('UpperArm','LowerArm','Hand')]
@@ -155,8 +178,10 @@ def build(name, street=False):
             angle = math.radians(54*sign)*w.get(hand,0)
             q = wrist+Matrix.Rotation(angle,3,axis)@(q-wrist)
             p = shoulder+axis*(length*(.04+.93*t))+down*(.013+d*(.052+.056*math.sin(math.pi*t))*(1-notch))+back*(.051+.014*z)
+            if name == "Peacock":
+                p = shoulder + axis*(length*(.04+.84*t)) + down*(.008+.028*d) + back*(.024+.012*z)
             return p,q,w
-        surface(6 if street else 30,wing,sign)
+        surface((4 if street else 26) if name == 'Peacock' else (6 if street else 30),wing,sign)
     base=bones['Tail0'].head_local
     def fan(t,d,z,i):
         x=2*t-1
@@ -164,7 +189,16 @@ def build(name, street=False):
         p=base+V((x*(.038+.032*d),-.01+.11*d+z*.011,-.24*d*reach))
         q=base+V((x*(.053+.43*d),-.018+.82*d*reach+z*.018,-.72*d*reach+z*.019))
         return p,q,mix('Tail0','Tail1',d*.64)
-    surface((4 if name == 'Peahen' else 6) if street else 22,fan,1,True)
+    def train_section(t,d,z,i):
+        across = 2*t-1
+        length = (1-.22*across**2)*(.93 if i%2 else 1)
+        folded = base+V((across*(.034+.060*d),-.005+.040*d+.012*z,-.60*d*length))
+        flight = base+V((across*(.034+.118*d),.027+1.06*d*length+.021*z,-.65*d*length))
+        return folded,flight,mix('Tail0','Tail1',d*.26)
+    if name == 'Peacock':
+        surface(7 if street else 23,train_section,1,True)
+    else:
+        surface((4 if name == 'Peahen' else 6) if street else 22,fan,1,True)
     bm.verts.index_update()
     opened = {v.index:q for v,q in targets.items()}
     displayed = {v.index:q for v,q in display_targets.items()}
@@ -177,7 +211,7 @@ def build(name, street=False):
     for index,q in opened.items(): key.data[index].co=q
     # Retract the spread toe fan in flight. Keep the ankle hinge in place.
     for v in me.vertices:
-        if v.index in opened or v.co.z>.17: continue
+        if name == 'Peacock' or v.index in opened or v.co.z>.17: continue
         side='L' if v.co.x>0 else 'R'
         ankle=bones['Foot'+side].head_local
         factor=ease(.16,.035,v.co.z)
