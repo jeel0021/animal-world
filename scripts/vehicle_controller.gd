@@ -1,6 +1,7 @@
 extends CharacterBody3D
 ## Arcade driving for every vehicle in scripts/vehicles.gd.
 
+signal vehicle_hit(at: Vector3)
 signal stunt_landed(air_time: float, distance: float)
 
 const Vehicles := preload("res://scripts/vehicles.gd")
@@ -45,6 +46,8 @@ var _slope := 0.0
 var _sink := 0.0
 var _settling := 0.5  # seconds until a dropped vehicle has come to rest
 var _beacons: Array[Node] = []  # red and blue glass on a police car
+var pursuit := false
+var _contact_id := 0
 var _beat := 0.0
 
 
@@ -160,10 +163,21 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if grounded and not is_on_floor():
 		apply_floor_snap()  # climb the ramp, do not bounce off it. Past its end there is nothing to hold on to
+	if has_driver:
+		var contact_id := 0
+		for i in get_slide_collision_count():
+			var hit := get_slide_collision(i)
+			var other := hit.get_collider() as CharacterBody3D
+			if other != null and other.get("half_size") != null:
+				contact_id = other.get_instance_id()
+				if contact_id != _contact_id and -forward.dot(hit.get_normal())*_speed > 1.5:
+					vehicle_hit.emit(hit.get_position())
+				break
+		_contact_id = contact_id
 	_push_loose_things(forward)
 	_move_parts(delta, turn)
 	_sit_on_ground(delta)
-	_flash(delta if driven else 0.0)
+	_flash(delta if has_driver or pursuit else 0.0)
 	_dust.emitting = is_on_floor() and absf(_speed) > 4.5
 	if has_driver:
 		var skid := is_on_floor() and absf(_speed) > 6.5 and (brake or (wet and absf(turn) > 0.5))
@@ -247,7 +261,7 @@ func _flash(delta: float) -> void:
 		return
 	_beat = fmod(_beat + delta, 0.8)
 	for i in 2:
-		_beacons[i].material_override = GLOW[_beacons[i].name] if (_beat < 0.4) == (i == 0) else null
+		_beacons[i].material_override = GLOW[_beacons[i].name] if delta > 0 and (_beat < 0.4) == (i == 0) else null
 
 
 static func _glow(color: Color) -> StandardMaterial3D:
