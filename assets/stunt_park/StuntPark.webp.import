@@ -4,15 +4,16 @@ importer="texture"
 type="CompressedTexture2D"
 uid="uid://cxtpvdmop46jb"
 path.s3tc="res://.godot/imported/StuntPark.webp-e09b772e90b957abeb44393518692d6d.s3tc.ctex"
+path.etc2="res://.godot/imported/StuntPark.webp-e09b772e90b957abeb44393518692d6d.etc2.ctex"
 metadata={
-"imported_formats": ["s3tc_bptc"],
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/stunt_park/StuntPark.webp"
-dest_files=["res://.godot/imported/StuntPark.webp-e09b772e90b957abeb44393518692d6d.s3tc.ctex"]
+dest_files=["res://.godot/imported/StuntPark.webp-e09b772e90b957abeb44393518692d6d.s3tc.ctex", "res://.godot/imported/StuntPark.webp-e09b772e90b957abeb44393518692d6d.etc2.ctex"]
 
 [params]
 
