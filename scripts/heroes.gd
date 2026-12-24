@@ -28,6 +28,12 @@ const PEOPLE := {
 	"Lioness": "Female",
 	"Wolf": "Male",
 }
+const COLOURS := {
+	"Fox_1": "Fox", "Fox_2": "Fox",
+	"Goat_1": "Goat", "Goat_2": "Goat",
+	"Langur_1": "Langur", "Langur_2": "Langur",
+	"Buffalo_1": "Buffalo", "Buffalo_2": "Buffalo",
+}
 const LOOPS := ["idle", "walk", "run", "sprint", "drive_bike", "drive_auto", "drive_car", "sit_passenger", "talk", "block", "scared", "run_scared", "hands_up",
 	"fight_idle", "fight_forward", "fight_back", "fight_left", "fight_right", "phone", "clap", "sit_bench", "sweep", "sell"]
 ## Ground speed in m/s that each clip covers at normal playback, from scripts/hero/check_motion.py.
@@ -45,11 +51,11 @@ static var _motion: Dictionary = {}
 
 ## Body size of a hero, an outfit or a townsperson. Empty when there is no such model.
 static func size_of(who: String) -> String:
-	return HEROES.get(who, OUTFITS.get(who, PEOPLE.get(who, "")))
+	return HEROES.get(who, OUTFITS.get(who, PEOPLE.get(COLOURS.get(who, who), "")))
 
 
 static func playable(who: String) -> bool:
-	return HEROES.has(who) or OUTFITS.has(who)
+	return size_of(who) != ""
 
 
 static func stride(hero: String, clip: String) -> float:
@@ -58,10 +64,15 @@ static func stride(hero: String, clip: String) -> float:
 
 ## Returns the hero scene with its material and an AnimationPlayer child named "Motion".
 static func create(hero: String) -> Node3D:
-	var path := "res://assets/%s/%s" % ["heroes" if HEROES.has(hero) else "outfits" if OUTFITS.has(hero) else "people", hero]
+	var model: String = COLOURS.get(hero, hero)
+	var path := "res://assets/%s/%s" % ["heroes" if HEROES.has(hero) else "outfits" if OUTFITS.has(hero) else "people", model]
 	var node := (load(path + ".glb") as PackedScene).instantiate() as Node3D
 	var mesh := node.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
-	mesh.set_surface_override_material(0, load(path + ".tres") as Material)
+	var paint := load(path + ".tres") as StandardMaterial3D
+	if COLOURS.has(hero):
+		paint = paint.duplicate() as StandardMaterial3D
+		paint.albedo_texture = load("res://assets/people/colours/%s.webp" % hero)
+	mesh.set_surface_override_material(0, paint)
 	var player := AnimationPlayer.new()
 	player.name = "Motion"
 	node.add_child(player)
@@ -72,12 +83,14 @@ static func create(hero: String) -> Node3D:
 
 ## One shared clip library per body size.
 static func _library(size: String) -> AnimationLibrary:
-	if not _motion.has(size):
-		var source := (load("res://assets/heroes/motion/HeroMotion_%s.glb" % size) as PackedScene).instantiate()
-		var player := source.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
-		var library := player.get_animation_library("")
-		for clip in LOOPS:
-			library.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-		_motion[size] = library
-		source.free()
-	return _motion[size]
+	var cached := _motion.get(size) as WeakRef
+	if cached != null and cached.get_ref() != null:
+		return cached.get_ref()
+	var source := (load("res://assets/heroes/motion/HeroMotion_%s.glb" % size) as PackedScene).instantiate()
+	var player := source.find_children("*", "AnimationPlayer", true, false)[0] as AnimationPlayer
+	var library := player.get_animation_library("")
+	for clip in LOOPS:
+		library.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	_motion[size] = weakref(library)
+	source.free()
+	return library
