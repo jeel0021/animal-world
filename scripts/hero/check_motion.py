@@ -19,10 +19,16 @@ part = {n+s: idx(n+s, n+'2'+s, n+'3'+s) for n in ('Index', 'Middle', 'Ring', 'Pi
 def pts():
     e = h.evaluated_get(bpy.context.evaluated_depsgraph_get()); return [e.matrix_world @ v.co for v in e.data.vertices]
 travel = dict(fight_forward=(0, 1), fight_back=(0, -1), fight_left=(-1, 0), fight_right=(1, 0))
-assert len(bpy.data.actions) == 86
+assert len(bpy.data.actions) == 93
 feet = set(sole['L']+sole['R'])
 hands = {s: [i for i, n in enumerate(own) if n.endswith(s) and n.startswith(('Hand', 'Index', 'Middle', 'Ring', 'Pinky'))] for s in 'LR'}
 seat = idx('Hips', 'UpperLeg')
+finishers = {'headbutt','claw_left','claw_right','wing_slap','back_kick','spin_kick','tail_sweep'}
+# Exclude shared seams at the wrist and shoulder from the intersection test.
+groups = {'body': ('Chest','Spine','Hips','Head','Jaw','Neck','UpperLeg','LowerLeg','Ear','Coat','Brow','Eye','Lid','Tail')}
+for side in 'LR':
+    groups[side] = tuple(n+j+side for n in ('Hand','Index','Middle','Ring','Pinky','Thumb') for j in ('','2','3'))
+faces = {k:[q.vertices[:] for q in h.data.polygons if all(own[i].startswith(names) for i in q.vertices)] for k,names in groups.items()}
 # Replay the serialized library on the real weighted mesh. GLTF joint keys
 # are local transforms, Blender pose channels are relative to the bind pose.
 samples = root/f'tmp/{size}.samples'
@@ -64,6 +70,14 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
         for bone, channel, keys in tracks[clip]: setattr(bone, channel, keys[f-1])
         bpy.context.view_layer.update()
         before = low; p = pts(); z = min((q.z, own[i]) for i, q in enumerate(p) if not (lying and own[i].startswith(('Coat', 'Tail0', 'Tail1', 'Tail2', 'Tail3')))); low = min(low, z)
+        if clip in finishers:
+            toe = rig.pose.bones['ToesL'].head.xy
+            if f == 1: pivot = toe.copy()
+            touch.setdefault('pivot', []).append((toe-pivot).length*1000)
+            touch.setdefault('support', []).append(min(p[i].z for i in sole['L'])*1000)
+            parts = {k:T.FromPolygons(p,faces[k]) for k in groups}
+            for a,b in (('L','body'),('R','body'),('L','R')):
+                if parts[a].overlap(parts[b]): bad.append((clip, f-1, 'intersection', a, b))
         if clip == 'sit_bench':
             z = min(p[i].z for i in seat if abs(p[i].x) < .205 and -.065 < p[i].y < .11)
             touch.setdefault('seat', []).append(1000*(z-.45))
