@@ -143,7 +143,7 @@ def fight():
     saw("bear is hit from the front and falls", clips(seen, 0), "hit_front", "fall_back")
     check("the bear's health is shown", any(q["rival"] and q["rival"][0] == "Bear" for q in seen), str(seen[-1]))
     seen = watch(lambda: shot("fight"), 4); saw("bear gets up", clips(seen, 0), "get_up")
-    seen = watch(lambda: None, 7); saw("bear hits back", clips(seen, 0) | clips(seen), "punch", "hit_front"); shot("hit_back")
+    seen = watch(lambda: None, 7); saw("bear strikes back", clips(seen, 0), "punch"); check("his blow counts", bool(clips(seen) & {"hit_front", "fall_back"}), str(clips(seen))); shot("hit_back")
     practice(); guard = spot("Guard")
     seen = during("tap", *guard, *free, "--hold-ms", "1200"); saw("guard while held", clips(seen), "block"); expect("guard ends", clip="idle")
     seen = watch(lambda: tap("Guard"), .3); saw("tap on guard dodges", clips(seen), "dodge")

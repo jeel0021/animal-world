@@ -140,6 +140,8 @@ func _warm_up(parts: Array) -> void:
 
 func _physics_process(_delta: float) -> void:
 	island.follow(player.global_position)
+	player.foe = _angry_near() if active_vehicle == null else null
+	cam_rig.fight = player.foe != null
 	if _enter_until > 0 and player.reactions.rank <= player.Reactions.Rank.EMOTE:
 		var late := Time.get_ticks_msec() > _enter_until
 		_enter_until = 0
@@ -391,6 +393,17 @@ func _on_enter_exit() -> void:
 	near.set_driver_active(true)
 	cam_rig.set_target(near, near.data.view, 1.55, true)
 	cam_rig.reset_behind_target()
+
+
+func _angry_near() -> CharacterBody3D:
+	var best: CharacterBody3D = null
+	var reach := FOE_REACH
+	for person: CharacterBody3D in bystanders + people:
+		var far := person.global_position.distance_to(player.global_position)
+		if person.mood == BystanderScript.Mood.ANGRY and far < reach:
+			best = person
+			reach = far
+	return best
 
 
 func foe_near() -> bool:

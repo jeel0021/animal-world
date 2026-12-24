@@ -40,6 +40,7 @@ func _ready() -> void:
 	_play_anim(habit)
 	reactions.struck.connect(_on_struck)
 	reactions.scared.connect(_on_scared)
+	reactions.pace = 1.1
 
 
 func reset() -> void:
@@ -117,6 +118,8 @@ func _fight(delta: float) -> Vector3:
 	var way := gap / maxf(far, 0.01)
 	watching = way if far < 4.0 else Vector3.ZERO
 	_answer(delta, far)
+	if _blows > 0 and reactions.rank == Reactions.Rank.ACTION:
+		_strike()  # the next blow of the same attack
 	if reactions.guarding or not reactions.can_move():
 		return Vector3.ZERO
 	if _blows > 0:
@@ -124,11 +127,7 @@ func _fight(delta: float) -> Vector3:
 			if far > RING + 2.0:
 				_blows = 0  # the player got away from this attack
 			return way * (2.4 if far < 4.0 else RUN_SPEED)
-		if reactions.attack():
-			_blows -= 1
-			if _blows == 0:
-				_pause = randf_range(0.7, 1.7)
-				_circle = -_circle if randf() < 0.4 else _circle
+		_strike()
 		return Vector3.ZERO
 	if _pause <= 0.0 and far < RING + 1.0 and _my_turn():
 		_blows = randi_range(1, 3)
@@ -136,6 +135,14 @@ func _fight(delta: float) -> Vector3:
 		return way * (RUN_SPEED if far < 8.0 else 5.4)
 	var round_him := way.cross(Vector3.UP) * _circle
 	return (round_him * 0.9 + way * clampf((far - RING) * 2.0, -1.6, 1.6)).limit_length(2.0)
+
+
+func _strike() -> void:
+	if reactions.attack():
+		_blows -= 1
+		if _blows == 0:
+			_pause = randf_range(1.2, 2.2)
+			_circle = -_circle if randf() < 0.4 else _circle
 
 
 ## Sees a blow of the player coming. Sometimes blocks it, sometimes hops back, sometimes is too slow.

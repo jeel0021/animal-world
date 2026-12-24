@@ -11,6 +11,7 @@ var camera_ref: Camera3D
 var move_input := Vector2.ZERO
 var sprint_held := false
 var guard_held := false
+var foe: CharacterBody3D  ## an angry person close by, or null
 var _step_timer := 0.0
 var _air := 0.0
 
@@ -86,8 +87,9 @@ func _physics_process(delta: float) -> void:
 		reactions.stop()
 	reactions.guarding = guard_held and reactions.rank == Reactions.Rank.FREE and is_on_floor()
 	reactions.aim = _stick_way()
-	rest_clip = "block" if reactions.guarding else "idle"
+	rest_clip = "block" if reactions.guarding else "fight_idle" if foe != null else "idle"
 	var way := Vector3.ZERO if reactions.guarding else reactions.aim
+	watching = (foe.global_position - global_position).slide(Vector3.UP).normalized() if foe != null and way == Vector3.ZERO else Vector3.ZERO
 	move(delta, way, SPRINT_SPEED if sprint_held else (RUN_SPEED if move_input.length() > 0.6 else WALK_SPEED))
 	_footsteps(delta)
 
