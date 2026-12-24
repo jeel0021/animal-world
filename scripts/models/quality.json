@@ -284,6 +284,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "Kirana": {
+  "mark": "f19e5eb74f7a1e09",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "LakeHouse": {
   "mark": "2cfb97f6c8605616",
   "passed": true,
@@ -446,6 +451,11 @@
  },
  "RoundDome": {
   "mark": "f20288d4b8c77964",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "Salon": {
+  "mark": "f0cfb930551b7682",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
@@ -638,6 +648,11 @@
   "mark": "56e612eb0543f0b1",
   "passed": true,
   "note": "background 0.00%, pulled 0.2%, leaning 0.9%, inwards 0.0%, open edge 0.00 m"
+ },
+ "TyreShop": {
+  "mark": "e6d454d6458d5fc6",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "VillageHouse": {
   "mark": "27d9da0e30102be9",
