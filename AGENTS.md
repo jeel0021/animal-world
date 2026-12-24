@@ -6,9 +6,17 @@ An Indian open-world action game for phones, in the spirit of GTA, with many pla
 
 1. Read [status](doc/status.md) and the [plan](doc/plan.md), then the doc for your job: [workflow](doc/workflow.md) for any asset, [hero](doc/hero.md) for characters, rig and animation, [map](concept/map.md) for the world, [coding](doc/coding.md) for scripts, [interface](doc/interface.md) for anything on screen, [testing](doc/testing.md) before calling anything done.
 2. Run `git status`. If someone else's changes are there, stop and ask. One agent edits a folder at a time. Helpers work in their own checkout, see Helpers.
-3. Run `sh scripts/tools/mac_check.sh`. If it says DISK STOP, stop. Before every Blender run, bake or long headless check, put `sh scripts/tools/mac_check.sh wait &&` in front, so heavy work takes turns on the whole Mac.
+3. Run `sh scripts/tools/mac_check.sh`. If it says DISK STOP, stop. Follow the Machine check rule below for everything heavy.
 
 ## Rules
+
+**Machine check.** Must follow, by the author's order, on the Mac and on every other machine. Storage and memory are checked **before and after** every heavy run: Blender, bake, build, export, install, download, long check, emulator and phone test.
+
+- Start it with `sh scripts/tools/mac_check.sh run <command>`. It waits for its turn, checks storage and memory, runs the command, checks again and says how much disk it used. The app build and the touch tests do this by themselves.
+- On an emulator or phone: `sh scripts/tools/mac_check.sh phone` before installing and after testing.
+- DISK STOP or PHONE STOP: do not start, or stop at once. MEMORY LOW: close heavy work first. Limits are 15 GB of disk and 20 % of memory free. Never lower them.
+- If a run used more than 1 GB, clear your scratch or say in the report what stays and why.
+- Put the BEFORE and AFTER lines in your report. A heavy run without them does not count as done.
 
 **Disk.** The Mac must always keep at least 15 GB free. Check before builds, bakes, exports and downloads. Clear your scratch with `sh scripts/tools/clean.sh` when you finish. Never delete anything outside this project to make room. Tell the author what is large and let them decide.
 

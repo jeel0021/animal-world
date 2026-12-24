@@ -104,6 +104,17 @@ def launch(name, **want):
         sys.exit("The game did not start:\n" + "\n".join(log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E").splitlines()[:12]))
     print(f"     playable after {time.time() - start:.0f} s")
 
+def machines(when):
+    """Storage and memory of the computer and of the phone, before and after every test."""
+    room = True
+    for which in ([], ["phone"]):
+        out = run("sh", os.path.join(ROOT, "scripts/tools/mac_check.sh"), *which)
+        print("    ", when, out.stdout.strip(), flush=True)
+        room = room and out.returncode == 0
+    return room
+
+if not machines("BEFORE"):
+    sys.exit("STOP: not enough room to test, see above")
 launch("app opens")
 free = [spot("Change view")[0], str(round(float(spot("Move")[1]) - box("Move")["height"]))]   # empty screen on the right
 for step in ("Phone", "Low", "Sun", "Hero", "Tiger", "Play as Tiger"):
@@ -565,5 +576,6 @@ for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
 bad = [l for l in log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E", "libc:F").splitlines()
        if re.search(r"ERROR|FATAL|Exception|Fatal signal", l) and "shell-induced" not in l]
 check("no errors in log", not bad, "\n".join(bad[:5]))
+check("room left after the test", machines("AFTER"))
 print("ALL PASS" if not failed else f"{len(failed)} FAILED: {failed}")
 sys.exit(bool(failed))

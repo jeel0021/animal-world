@@ -24,6 +24,9 @@ if subprocess.run(["sh", os.path.join(ROOT, "scripts/tools/lint.sh")]).returncod
     sys.exit("STOP: a game script has an error, see above.")
 if subprocess.run(["pgrep", "-f", "qemu-system"], stdout=subprocess.DEVNULL).returncode == 0:
     sys.exit("STOP: close the emulator before building.")
+CHECK = ["sh", os.path.join(ROOT, "scripts/tools/mac_check.sh")]
+if subprocess.run(CHECK).returncode:   # storage and memory before
+    sys.exit("STOP: not enough room to build, see above.")
 env = dict(os.environ, JUNGLE_ABIS="arm64-v8a,armeabi-v7a" if "--phone" in sys.argv else "arm64-v8a")
 log = os.path.join(ROOT, "tmp/build.log")
 low, start = free(), time.time()
@@ -38,5 +41,6 @@ with open(log, "w") as out:
         time.sleep(1)
 if job.returncode == 0:
     check_apk(Path(ROOT) / "build/JungleCity.apk")
-print(f"{'BUILD OK' if job.returncode == 0 else 'BUILD FAILED'} in {time.time() - start:.0f} s, lowest free {low / 1024**3:.1f} GB, log tmp/build.log")
+print(f"{'BUILD OK' if job.returncode == 0 else 'BUILD FAILED'} in {time.time() - start:.0f} s, lowest free {low / 1024**3:.1f} GB, log tmp/build.log", flush=True)
+subprocess.run(CHECK)   # and after
 sys.exit(job.returncode)
