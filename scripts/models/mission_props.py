@@ -241,9 +241,62 @@ def trophy(d):
                 ((5,16),(10,20),(12,24),(11,27),(8,27),(7,24))],.5,3,gold)
 
 
+def cash(d):
+    d.box(0,16,.1,3.9,.1,7.9,bevel=.25)
+    d.box(6.8,9.2,0,4,0,8,bevel=.15)
+
+
+def flag(d):
+    brass = d.strip('R',.46,.11,.52,.8)
+    def metal(pts,q):
+        if max(p.z for p in pts)<.25:
+            if abs(q.z)>.6: return d.strip('U',.22,.20,.78,.80)(pts,q)
+            return d.paint(pts,q)
+        return brass(pts,q)
+    d.turn([(0,26),(10,26),(15,10),(18,5),(23,4),(24,2.4),
+            (170,2.4),(175,5),(180,1)],14,metal,26)
+    d.m.loft([[d.p(x,y+a,z) for a,z in ((-1,b),(1,b),(1,t),(-1,t))]
+              for x,y,b,t in ((27,26,109,165),(58,28,106,161),(94,31,105,158),
+                              (131,28,104,156),(148,26,104,157))])
+
+
+def gate(d):
+    # The semicircular ends of the lintel share the columns' last rings.
+    rings = []
+    for x,z,angle in ((54,0,0),(54,286,0),(61.5,314,30),(82,334.5,60),
+                      (110,342,90),(490,342,90),(518,334.5,120),(538.5,314,150),
+                      (546,286,180),(546,0,180)):
+        a = math.radians(angle)
+        rings.append([d.p(x+54*math.cos(t)*math.cos(a),54+55.39*math.sin(t),
+                          z-54*math.cos(t)*math.sin(a)) for i in range(14)
+                      for t in [math.tau*i/14]])
+    def fabric(pts,q):
+        if min(p.z for p in pts)>2.8 and abs(q.z)>.6:
+            return d.project('T' if q.z>0 else 'U',pts)
+        if abs(q.x)>.6:
+            return d.strip('R' if q.x>0 else 'L',.19,.24,.81,.88)(pts,q)
+        return d.paint(pts,q)
+    d.m.loft(rings,fabric)
+
+
+def post(d):
+    d.turn([(0,16),(5,16),(7,9),(8,7),(19,7),(21,6),(68,6),(70,5),(72,2)])
+
+
+def cricket(d):
+    d.shell([(0,.2,4,12,8,1),(49,0,4,12,8,1),(54,4,4,8,8,.7)])
+    d.turn([(53,2.1),(77,2.1),(78,1.5)],10,d.strip('F',.08,.06,.11,.26),6)
+    for x in (21,32,42):
+        d.turn([(0,2),(54,2)],7,d.strip('F',x/62-.02,.36,x/62+.02,.94),x)
+    d.bar((19,6,54),(44,6,54),1.45,d.strip('F',.32,.27,.69,.29),6)
+    d.turn([(0,1.8),(3.4,5.5),(8.2,5.5),(11.6,1.8)],14,
+           d.strip('F',.84,.86,.96,.975),56)
+
+
 BUILDERS = [crate,fish_crate,parcels,bag,milk,
             sack,case,spare,fuel,board,
-            stall,camera,barrier,megaphone,trophy]
+            stall,camera,barrier,megaphone,trophy,
+            cash,flag,gate,post,cricket]
 
 
 def build():
