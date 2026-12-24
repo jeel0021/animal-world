@@ -91,12 +91,17 @@ def fixtures(data,things,ground,houses):
         c,t = math.cos(yaw),math.sin(yaw)
         u = dict(cricket_ground=87,round_dome=11,red_temple=12.765).get(name,0)-d/2
         footprints.append([x+t*u,z+c*u,c,t,w/2,d/2])
+    roads = network(data)
+    ring = roads['ring']
+    stops = next(r['markets'] for r in data['roads'] if r['name']=='ring')
+    for i,side,_ in stops:
+        centre = ring.p[i]+side*ring.n[i]*(ring.half+3.2)
+        footprints.append([*centre,ring.t[i,0],-ring.t[i,1],20,3.7])
     centres = np.array(footprints)
     def vacant(p,r):
         dx,dz = (p-centres[:,:2]).T
         c,t,w,d = centres[:,2:].T
         return not np.any((abs(dx*c-dz*t)<w+r)&(abs(dx*t+dz*c)<d+r+1.2))
-    roads = network(data)
     tables = distances(roads,data)
     boards = []
     sorts = data['sorts']
@@ -172,6 +177,23 @@ def fixtures(data,things,ground,houses):
         old = r.zone[i]=='Old City'
         emit('StreetLamp' if old else 'HighwayLamp',p+face*(.79 if old else 1.165),y,yaw if old else yaw-math.pi/2)
         return True
+    from markets import SHOPS
+    doors = np.array([[x+math.sin(yaw),z+math.cos(yaw)] for k,x,_,z,yaw in houses
+                      if data['kinds'][int(k)] in SHOPS])
+    for i,side,shops in stops:
+        # Reflectors at the back of the parking bays.
+        for end in (-1,1):
+            for j in (i+end*2,i+end,i+end*3):
+                p,_ = base(ring,j,side,5.95)
+                if np.min(np.linalg.norm(doors-p,axis=1))<2: continue
+                edge,_ = base(ring,j,side,5.8)
+                y = max(ground(*edge)+.035,ring.y[j]-.43)+.10
+                emit('Bollard',p,y,math.atan2(*(side*ring.t[j])))
+                reserve(p,.25)
+                break
+        for travel in (-1,1):
+            for j in range(16,26):
+                if sign('PetrolAhead' if 'petrol_pump' in shops else 'FoodAhead',ring,i+travel*j,travel): break
     junctions = [n for n in data['junctions'] if len(n['arms'])>1]
     for node in junctions:
         for name,i,side in node['arms']:

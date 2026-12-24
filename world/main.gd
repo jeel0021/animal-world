@@ -42,6 +42,7 @@ var bystanders: Array[CharacterBody3D] = []  ## the two practice partners
 var people: Array[CharacterBody3D] = []  ## everyone else in the street
 var _observed_car: CharacterBody3D
 var _last_front := Vector3.ZERO
+var police := preload("res://world/police.gd").new()
 var patrol: Node  ## the officer driving the police car, until somebody takes it
 
 var street_lights := preload("res://world/street_lights.gd").new()
@@ -155,7 +156,7 @@ func _warm_up(parts: Array) -> void:
 
 
 func _watch_driver() -> void:
-	if active_vehicle == null or patrol == null:
+	if active_vehicle == null:
 		_observed_car = null
 		return
 	var front: Vector3 = active_vehicle.global_position - active_vehicle.global_basis.z * active_vehicle.half_size.z
@@ -164,18 +165,16 @@ func _watch_driver() -> void:
 	if _observed_car != active_vehicle:
 		_observed_car = active_vehicle
 		return
-	var eye: Vector3 = patrol.vehicle.global_position + Vector3.UP * 1.45
-	if eye.distance_squared_to(front) > 55*55 or not island.signals.ran_red(previous,front):
-		return
-	var sight := PhysicsRayQueryParameters3D.create(eye,front+Vector3.UP,1|4,[patrol.vehicle.get_rid(),active_vehicle.get_rid()])
-	if get_world_3d().direct_space_state.intersect_ray(sight).is_empty():
+	if island.signals.ran_red(previous,front) and police.sees(front):
 		witnessed_red_light.emit(front)
 
 
 func _physics_process(delta: float) -> void:
 	if loading == 1.0:
+		crowd.shops.clock += delta
 		missions.update(delta)
 		_watch_driver()
+		police.tick(delta)
 		street_lights.follow(player.global_position,weather_mgr.current_mood)
 	island.follow(player.global_position)
 	player.foe = _angry_near() if active_vehicle == null else null
@@ -250,6 +249,7 @@ func _build_bystanders() -> void:
 	add_child(traffic)
 	traffic.build(self, bumps.traffic)
 	add_child(bumps)
+	police.build(self,bumps)
 
 
 func _add_person(title: String, who: String, brave: bool, at: Vector3, yaw: float, habit := "idle", walk_to: Variant = null, person: CharacterBody3D = BystanderScript.new()) -> CharacterBody3D:
@@ -286,6 +286,7 @@ func _create_vehicle(kind: String, pos: Vector3, yaw: float) -> CharacterBody3D:
 	add_child(v)
 	_seen_within(v, VEHICLES_SEEN)
 	vehicles.append(v)
+	v.vehicle_hit.connect(police.incident)
 	return v
 
 
@@ -339,7 +340,7 @@ func _connect_commands() -> void:
 		player.set_character(cname)
 		missions.refresh()
 		save_mgr.set_value("character", cname)
-		commands.say("New clothes" if Heroes.OUTFITS.has(cname) else "Hero: %s" % cname)
+		commands.say("New clothes" if Heroes.OUTFITS.has(cname) or Heroes.COLOURS.has(cname) else "Hero: %s" % cname)
 	)
 
 
@@ -379,9 +380,7 @@ func _on_spawn_vehicle(kind: String) -> void:
 
 func _take_from_police(v: CharacterBody3D) -> void:
 	if v.patrolled:
-		people.append(patrol.officer)
-		patrol.give_up(self)
-		patrol = null
+		police.taken(v)
 
 
 func _on_toggle_booster() -> void:
@@ -572,5 +571,5 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif k == KEY_T:
 			_on_toggle_monster()
 		elif k == KEY_C:
-			var heroes: Array = Heroes.HEROES.keys()
-			commands.character_selected.emit(heroes[(heroes.find(player.current_char) + 1) % heroes.size()])
+			var heroes: Array = Heroes.HEROES.keys() + Heroes.PEOPLE.keys()
+			commands.character_selected.emit(heroes[(heroes.find(Heroes.COLOURS.get(player.current_char, player.current_char)) + 1) % heroes.size()])

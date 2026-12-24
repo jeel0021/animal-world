@@ -178,8 +178,12 @@ def walks(roads,things,sorts,slopes,ranges):
             usable[i] = usable[i+side] = False
         for side in (-1,1):
             points = p+normal*side*(road['wide']/2+1.2)
-            for run in np.split(np.arange(len(p)),np.flatnonzero(np.diff(usable))+1):
-                if not usable[run[0]] or len(run)<3: continue
+            walk = usable.copy()
+            if road['name']=='ring':
+                for i,bank,_ in road['markets']:
+                    if bank==side: walk[i-5:i+6]=False
+            for run in np.split(np.arange(len(p)),np.flatnonzero(np.diff(walk))+1):
+                if not walk[run[0]] or len(run)<3: continue
                 ids=run[::2]
                 paths.append(np.column_stack((points[ids,0],road['y'][ids]+.14,points[ids,1])).round(3).ravel().tolist())
         if road['name']!='ring': continue
@@ -189,6 +193,8 @@ def walks(roads,things,sorts,slopes,ranges):
         valid = (px>780)&(pz>520)&(pz<800)&raised
         valid[road['cuts']]=False
         for i,side in road['marks']: valid[i-1:i+2]=False
+        for i,bank,_ in road['markets']:
+            if bank==-1: valid[i-6:i+7]=False
         road['steps'] = []
         for z in (-280,40,145):
             i = np.argmin(np.where(valid,abs(p[:,1]-z),np.inf))

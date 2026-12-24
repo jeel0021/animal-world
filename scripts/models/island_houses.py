@@ -2983,6 +2983,26 @@ def mall():
     if h.far: stamp(h, tiled(picture('buildings/mall_back.webp')[262:809, 1370:1381], 15), 1381, 262, 1396, 809, 'left')   # its wall ends earlier; plants stood on the edge
     for a, b in ((96, 101), (995, 1001)): [stamp(h, stacked(art(h, a, t-24, b, t), u-t), a, t, b, u) for t, u in ((402, 437), (551, 592), (734, 778))]
     plaster, band, clay = h.swatch(1435, 480, 1485, 595, 'side'), h.swatch(1196, 453, 1350, 462, 'side'), h.swatch(3, 3, 156, 28, 'plinth')
+    # Peacock Court. Merchandise and the escalator hall show through the glazing.
+    details = picture('buildings/mall_retail.webp')
+    def shop(l, t, r, b):
+        k = details.shape[1]/540
+        return details[round(t*k):round(b*k), round(l*k):round(r*k)]
+    stamp(h, shop(51, 31, 247, 348), 411, 335, 690, 809)
+    stamp(h, shop(302, 142, 525, 235), 99, 652, 332, 779)
+    stamp(h, shop(302, 249, 525, 342), 769, 652, 998, 779)
+    stamp(h, shop(298, 24, 531, 76), 411, 267, 690, 335)
+    spare(h, 'parking', shop(347, 89, 480, 128), .24)
+    # Bring the fascia forward. Recess the sliding doors below the canopy.
+    slab(h, 410, 691, 267, 335, -31, -24.6, clay, h.front)
+    slab(h, 852, 944, 614, 642, -34, -28, clay, wear(h, 1, 1, 376, 109, 'parking'))
+    for x in (412, 550, 688):
+        slab(h, x-3, x+3, 661, h.g, -20, -8, band)
+    for a, b in ((165, 269), (829, 933)):
+        slab(h, a, b, 786, 790, -72, -49, clay)
+        for x in (a+5, b-12):
+            slab(h, x, x+7, 789, h.g, -69, -52, plaster)
+        h.solid(a, b, 786, -72, -49)
     # Wings: glass lies back, corner piers, rings and planter bands stand before it.
     for a, b in ((97, 334), (766, 1000)): slab(h, a, b, 322, h.g, 7, 9, plaster, h.front, skip='lrbtu')
     for x, q in ((53, 'r'), (1042, 'l')): slab(h, x, x+1, 322, h.g, 0, 309, plaster, None, h.side, skip='ftub'+q)
@@ -2994,7 +3014,8 @@ def mall():
     # Middle block: pillars, beam and the glass wall between them.
     for a, b in ((334, 411), (690, 767)):
         slab(h, a, b, 267, 773, -25, 7.4, plaster, h.front, skip='tu'); slab(h, a-1, b+1, 772, h.g, -28, 7.4, clay, h.front)
-    slab(h, 411, 690, 267, 336, -25, -14.6, plaster, h.front, skip='bltr'); slab(h, 411, 690, 335, h.g, -15, -14, plaster, h.front, skip='lrbtu')
+    slab(h, 411, 690, 267, 336, -25, -14.6, plaster, h.front, skip='bltr'); slab(h, 411, 690, 335, 662, -15, -14, plaster, h.front, skip='lrbtu')
+    slab(h, 411, 690, 661.8, h.g, -9, -8, plaster, h.front, skip='lrbtu')
     slab(h, 327, 773, 242, 268, -38, 21, band, h.front, place(h, 'side', -h.w, 0), band, top=wear(h, 248, 331, 538, 351, 'top'))
     sole(h, 53, 1043, 0, 309); sole(h, 411, 690, -15, 7)
     # Roofs: low parapets round three roofs, higher corners.
@@ -3022,7 +3043,7 @@ def mall():
         slab(h, a, b, 779, h.g, -47, 7.4, plaster, wear(h, 2, 1, 181, 25, 'box'), plaster, skip='b'); slab(h, a+4, b-4, 772, 779.4, -43, 7.4, wear(h, q[0], 372, q[2], 388, 'top'), top=wear(h, *q, 'top'), skip='bu')
         for x, kind in ((140, 0), (175, 1), (207, 0), (237, 0), (275, 2), (303, 0)): x = x if a == 127 else 1096-x; blades(h, x, 776, -22, 42 if kind == 1 else 32, 7, crimson if kind == 1 else leaf, x, 1.0, .5, 'ruby' if kind == 1 else 'fern', True); kind == 2 and blades(h, x, 760, -26, 15, 5, white, x, .4, .9, 'daisy', True)
         h.solid(a, b, 771, -47, 0)
-    h.solid(53, 1043, 254, 0, 309); h.solid(334, 767, 242, -25, 0)
+    h.solid(53, 1043, 254, 0, 309); h.solid(334, 411, 242, -25, 0); h.solid(690, 767, 242, -25, 0); h.solid(411, 690, 335, -9, 0)
     repaint(h); return h
 
 def city_shops():

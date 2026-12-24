@@ -62,7 +62,15 @@ void fragment() {
 	float wear = 0.08 * sin(UV.y * 5.1) + 0.055 * sin(UV.y * 13.7 + UV.x);
 	if (UV2.y > 35.5) {
 		vec3 tarmac = coat(8,UV/5.0,dx/5.0,dy/5.0);
-		if (UV2.y < 36.5) {
+		if (UV2.y > 38.5) {
+			float ring = line(length(UV),UV2.x+.42,.09);
+			ALBEDO = mix(tarmac*1.25,vec3(.91,.86,.72),ring);
+		} else if (UV2.y > 37.5) {
+			// Three parallel bays with a clear through lane along the road.
+			float stripe = line(mod(UV.y+4.0,8.0),0.0,.11)*step(3.45,UV.x);
+			float mark = max(stripe,line(UV.x,3.45,.08))*step(abs(UV.y),12.1);
+			ALBEDO = mix(tarmac*1.15,vec3(.97,.9,.7),mark);
+		} else if (UV2.y < 36.5) {
 			ALBEDO = mix(tarmac,vec3(.94,.92,.83),runway(UV)*.94);
 		} else {
 			float mark = max(line(UV.x,0.0,.14),line(abs(UV.x),UV2.x*.5-.48,.08));
@@ -81,6 +89,11 @@ void fragment() {
 			if (UV2.y > 33.5) s = 4.0 - s;
 			float bars = step(0.35,s)*step(s,2.20)*step(fract(UV.x/0.94),0.54);
 			float stop = line(s,3.34,0.14)*step(0.0,UV.x*(UV2.y>33.5 ? -1.0 : 1.0));
+			if (fract(UV2.y) > .1) {
+				// Two broken give-way lines on the incoming half only.
+				stop = max(stop, line(s,2.87,.12)*step(0.0,UV.x*(UV2.y>33.5 ? -1.0 : 1.0)));
+				stop *= step(fract(abs(UV.x)/.96),.63);
+			}
 			ALBEDO = mix(road, vec3(0.84,0.82,0.74), max(bars,stop)*0.87);
 		}
 		ROUGHNESS = 0.86;

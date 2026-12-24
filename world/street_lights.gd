@@ -1,7 +1,7 @@
 extends MultiMeshInstance3D
 ## Two quads per pole in one batch. The camera-facing head and the pool
 ## share a material. Cache each road plane after its tile has loaded.
-const HEAD := {"StreetLamp":Vector3(0,5.49,.72),"HighwayLamp":Vector3(1.18,7.04,0)}
+const HEAD := {"StreetLamp":Vector3(0,5.49,.72),"HighwayLamp":Vector3(1.18,7.04,0),"VillageLamp":Vector3(1.7,5.61,0)}
 const CELL := 96.0
 var _grid := {}
 var _last := Vector3.INF
@@ -19,17 +19,13 @@ func build(island: Node3D, old: PackedVector3Array) -> void:
 	for p in old:
 		_index(p,Vector3.ZERO)
 	var plants: PackedFloat32Array = island._plants
-	var heads := HEAD.duplicate()
-	if "VillageLamp" in island.data.sorts:
-		var box := preload("res://scripts/things.gd").mesh("VillageLamp").get_aabb()
-		heads.VillageLamp = Vector3(0,box.end.y-.25,0)
 	for i in int(island.data.things):
 		var k := i*6
 		var kind: String = island.data.sorts[int(plants[k])]
 		kind = kind.trim_suffix("Far")
-		if heads.has(kind):
+		if HEAD.has(kind):
 			var foot := Vector3(plants[k+1],plants[k+2],plants[k+3])
-			_index(foot + island._plant_basis(i,kind,foot)*heads[kind],foot)
+			_index(foot + island._plant_basis(i,kind,foot)*HEAD[kind],foot)
 	multimesh = MultiMesh.new()
 	multimesh.transform_format = MultiMesh.TRANSFORM_3D
 	multimesh.use_custom_data = true

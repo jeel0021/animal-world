@@ -121,7 +121,7 @@ for j,h in enumerate([1,2,2.9,3.8]):
     x = j-1.5
     for dx in [-.4,.4]:
         for y in [-.85,.85]:
-            mesh.tube([(x+dx,y,0),(x+dx,y,h-.24)],.05,5,paint('cane'))
+            mesh.tube([(x+dx,y,0),(x+dx,y,h-.24)],.05,5,paint('wood'))
     if j:
         box(x-.35,0,h-.69,.12,1.6,.14,'cane','wood')
     box(x,0,h-.24,1,2,.24,'cap','wood')
@@ -164,28 +164,55 @@ box(-.32,0,.9,1.36,.14,.6,'arrow')
 mesh.loft([[(.36,y,.7),(1,y,1.2),(.36,y,1.7)] for y in [-.07,.07]],paint('cap'))
 finish('RampSign')
 
+def fold(t):
+    return 1-abs(t%2-1)
+
 # The turn and slopes use the same sections as their collision shapes.
 for name,w,d,h in [('KickRamp',3,5,1.2),('LongRamp',4,12,2.5),('LandingRamp',4,12,2.5),('QuarterPipe',6,3,3)]:
     begin()
     def surface(ps,n):
+        # Fold the painted road at section boundaries. Each repeat meets its
+        # mirror at the same texture edge, without changing the wheel surface.
         if n.z>0:
-            k = 'road'+str(2 if h==3 else 1 if h==1.2 else 0)
-            return [uv(k,atan2(p.y+1.5,3-p.z)*2/pi if h==3 else p.y/d+.5,p.x/w+.5) for p in ps]
-        return paint('gap','stone',(0,0,0,w,d,h))(ps,n)
+            def road(p):
+                if h==3:
+                    return uv('road1',p.x/w+.5,fold(atan2(p.y+1.5,3-p.z)*4/pi))
+                return uv('road1',fold((p.y/d+.5)*(2 if d>5 else 1)),p.x/w+.5)
+            return [road(p) for p in ps]
+        if abs(n.x)>.99:
+            start=min(p.y for p in ps)
+            length=max(p.y for p in ps)-start
+            reverse=round((start+d/2)/length)%2
+            return [uv('high2',abs(reverse-(p.y-start)/length),1-p.z/h) for p in ps]
+        return paint('high','stone',(0,0,0,w,d,h))(ps,n)
     profile = []
     for j in range(33):
         t = j/32
         a,b = (sin(pi*t/2),1-cos(pi*t/2)) if h==3 else (t,t*t if h==1.2 else t*(1+t)/2)
         profile.append(((a-.5)*d,h*b))
-    profile.append((d/2,0))
     if name=='LandingRamp':
-        profile = [(-y,z) for y,z in profile]
-    mesh.plate(profile,w,surface)
+        profile = [(-y,z) for y,z in reversed(profile)]
+    # Keep the original 32 top strips. Split the two brick elevations into
+    # bays no longer than 3 m instead of stretching one end crop over 12 m.
+    sections = 4 if d>5 else (2 if d>3 else 1)
+    step = 32//sections
+    for j in range(sections):
+        arc = profile[j*step:(j+1)*step+1]
+        left,right = arc[0][0],arc[-1][0]
+        face = [(left,0),*arc,(right,0)]
+        mesh.face([(-w/2,y,z) for y,z in face],surface,True)
+        mesh.face([(w/2,y,z) for y,z in reversed(face)],surface,True)
+        mesh.face([(-w/2,left,0),(-w/2,right,0),(w/2,right,0),(w/2,left,0)],surface,True)
+    for (a,b),(c,e) in zip(profile,profile[1:]):
+        mesh.face([(-w/2,a,b),(w/2,a,b),(w/2,c,e),(-w/2,c,e)],surface,True)
+    x = -w/2 if name=='LandingRamp' else w/2
+    y = -d/2 if name=='LandingRamp' else d/2
+    mesh.face([(x,y,0),(-x,y,0),(-x,y,h),(x,y,h)],surface,True)
     finish(name)
 begin()
 def bank(ps,n):
     if n.z>.5:
-        return [uv('road0',atan2(p.y+6.5,p.x+6.5)*2/pi,((p.x+6.5)**2+(p.y+6.5)**2)**.5/6-7/6) for p in ps]
+        return [uv('road0',((p.x+6.5)**2+(p.y+6.5)**2)**.5/6-7/6,fold(atan2(p.y+6.5,p.x+6.5)*20/pi)) for p in ps]
     return paint('gap','stone')(ps,n)
 rings = []
 for j in range(41):

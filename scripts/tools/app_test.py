@@ -199,7 +199,7 @@ def heroes():
         tap("Enter"); expect(f"{name} rides", driving=True); shot(f"ride_{name}"); touching(name, during("tap", *spot("Left"), *free, "--hold-ms", "1200")); tap("Exit"); expect(f"{name} gets off", driving=False)
 
 def powers():
-    for name, title, *clip in (("Bear", "Slam", "heavy"), ("Tigress", "Pounce", "leap_air"), ("Doe", "Leap", "jump_run"), ("Stag", "Charge", "sprint")):   # every animal has its own special move
+    for name, title, *clip in (("Bear", "Slam", "slam"), ("Tigress", "Pounce", "pounce"), ("Doe", "Leap", "leap_high"), ("Stag", "Charge", "charge")):   # every animal has its own special move
         tap("Phone"); tap("Hero"); tap(name); tap(f"Play as {name}"); tap("Phone"); tap("Practice"); tap("Close"); expect("practice", screen="play", foe=True)
         before = state()["at"]; seen = watch(lambda: tap(title), 2.5); check(f"{name} can {title}", clip[0] in clips(seen), str(sorted(clips(seen)))); shot(title)
         if title in ("Slam", "Pounce", "Charge"):
@@ -306,6 +306,12 @@ def soak():
     check("memory stays level", used[-1]["TOTAL PSS"] < used[4]["TOTAL PSS"] * 1.1, str(used))
 
 parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, police=police, soak=soak)
+for _ in range(60):   # right after a start the device tool may still see an old screen
+    if '"Change view"' in run(DEVICE, "snapshot").stdout:
+        break
+    time.sleep(1)
+else:
+    sys.exit("STOP: the play buttons never showed, nothing was tested")
 for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
     print("--", part)
     parts[part]()

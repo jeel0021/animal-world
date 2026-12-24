@@ -32,6 +32,10 @@ var _falls := 0
 var alone := false  ## a practice partner: nobody comes to help
 
 
+func _street_model() -> bool:
+	return true
+
+
 func _ready() -> void:
 	might = 0.6  # a fight with one of them should last
 	super()

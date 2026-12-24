@@ -5,6 +5,7 @@ extends Node3D
 
 const Signals := preload("res://world/signals.gd")
 var signals := Signals.new()
+var _highway := preload("res://world/highway_bits.gd").new()
 var _windows := {}
 const Things := preload("res://scripts/things.gd")
 const Cover := preload("res://world/cover.gd")
@@ -17,7 +18,11 @@ const SIZE := [4.0, 5.0, 4.0, 5.0, 9.0, 8.0, 4.0, 5.0, 5.0, 6.0, 3.5, 5.0, 4.0, 
 const STONE := 9  ## concrete, for bridges
 const BANK := 6
 ## kind of building: model, when it is made. The others stand as plain boxes until then.
-const MODELS := [
+const SHOPS := [
+	"pan_shop", "cafe", "pizza_shop", "burger_shop", "juice_stall", "dhaba", "salon",
+	"kirana", "mart", "medical_store", "mobile_shop", "petrol_pump", "tyre_shop",
+]
+const MODELS := SHOPS + [
 	"shop_house", "haveli", "apartment", "sweet_shop", "garage", "tower_glass", "tower_round",
 	"tower_flats", "office", "mall", "city_shops", "warehouse", "containers", "village_house", "village_hut",
 	"farm_barn", "lake_house", "beach_house", "beach_cafe", "hill_lodge", "watch_hut", "hideout",
@@ -107,7 +112,6 @@ func _ready() -> void:
 	name = "Island"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	data = JSON.parse_string(FileAccess.get_file_as_string(PATH + "island.json"))
-	signals.build(data)
 	origin = Vector2(data.origin[0], data.origin[1])
 	wide = int(data.size[0])
 	deep = int(data.size[1])
@@ -121,7 +125,9 @@ func _ready() -> void:
 	heights = raw.slice(0, wide * deep * 4).to_float32_array()
 	kinds_of_ground = raw.slice(wide * deep * 4)
 	_plants = FileAccess.get_file_as_bytes(PATH + "things.bin").to_float32_array()
+	signals.build(data,_plants)
 	_built = _plants.slice(int(data.things) * 6)
+	_open_shops()
 	_paint(raw)
 	_sort()
 	_far_ground()
@@ -263,8 +269,56 @@ static func _tile_of(x: float, z: float) -> Vector2i:
 	return Vector2i(floori((x - origin.x) / TILE), floori((z - origin.y) / TILE))
 
 
+## An unopened shop has no skyline box, collision or driveway. Leave its
+## bank intact until at least one business at the stop has a model.
+func _open_shops() -> void:
+	var missing := {}
+	for kind: String in SHOPS:
+		if not _made(kind):
+			missing[kind] = true
+	if missing.is_empty():
+		return
+	var count := 0
+	for i in int(data.houses):
+		if missing.has(data.kinds[int(_built[i * 5])]):
+			continue
+		if count != i:
+			for j in 5:
+				_built[count * 5 + j] = _built[i * 5 + j]
+		count += 1
+	_built.resize(count * 5)
+	data.houses = count
+	for road: Dictionary in data.roads:
+		if road.name != "ring":
+			continue
+		for stop: Array in road.markets.duplicate():
+			if not stop[2].all(func(kind: String) -> bool: return missing.has(kind)):
+				continue
+			road.markets.erase(stop)
+			var j := int(stop[0]) * 5
+			var centre := Vector2(road.line[j], road.line[j+2])
+			var tangent := Vector2(road.line[j+5] - road.line[j-5], road.line[j+7] - road.line[j-3]).normalized()
+			_closed_posts.append(centre - tangent.orthogonal() * float(stop[1]) * 11.95)
+
+
+var _closed_posts := PackedVector2Array()
+
+
 func _sort() -> void:
+	for record: Array in data.get("boards", []):
+		_highway.index(_tile_of(record[1], record[3]), record)
 	for i in int(data.things):
+		if data.sorts[int(_plants[i * 6])] == "Bollard":
+			var pos := Vector2(_plants[i * 6 + 1], _plants[i * 6 + 3])
+			var hidden := false
+			for centre in _closed_posts:
+				if pos.distance_squared_to(centre) < 16.0 * 16.0:
+					hidden = true
+					break
+			if hidden:
+				continue
+		if data.sorts[int(_plants[6*i])] == "TrafficLight" and _highway.arms.has(_highway.foot(_plants[6*i+1], _plants[6*i+3])):
+			continue
 		var tile := _tile_of(_plants[i * 6 + 1], _plants[i * 6 + 3])
 		if not _things.has(tile):
 			_things[tile] = PackedInt32Array()
@@ -605,6 +659,12 @@ func _lay(road: Dictionary) -> void:
 	var steps: Array = road.steps
 	var slopes := {}
 	var marks := {}
+	var give_way := {}
+	for junction: Dictionary in data.junctions:
+		if junction.radius >= 12:
+			for arm: Array in junction.arms:
+				if arm[0] == road.name:
+					give_way[int(arm[1]) + mini(0, int(arm[2]))] = true
 	var clear := {}
 	for entry: Array in road.marks:
 		var first := int(entry[0]) + mini(0, int(entry[1]))
@@ -616,6 +676,11 @@ func _lay(road: Dictionary) -> void:
 	for index: float in road.cuts:
 		cuts[int(index)] = true
 	var closed: bool = road.name == "ring"
+	var bays := {}
+	if closed:
+		for stop: Array in road.markets:
+			for j in range(-5, 5):
+				bays[int(stop[0]) + j] = [int(stop[1]), j]
 	var count := line.size()
 	var piece := 90
 	for from in range(0, count - 1, piece):
@@ -658,12 +723,14 @@ func _lay(road: Dictionary) -> void:
 					paint = 37.0
 				elif marks.has(i):
 					paint = 33.0 if marks[i] == 1 else 34.0
+					if give_way.has(i):
+						paint += 0.25
 				elif clear.has(i):
 					paint = 8.0  # bare asphalt between the last dash and the stop line
 				elif closed and line[i].x > 600.0 and line[i].z > -215.0 and line[i].z < 265.0:
 					paint = 35.0
 				_strip(tool, ends, [-half, half], [0.0, 0.0], paint, half * 2.0)
-				_bank(tool, ends, half, 0, steps.has(float(i)))
+				_bank(tool, ends, half, 0, steps.has(float(i)), bays.get(i, []))
 		if used:
 			var part := _show(tool.commit(), _road)
 			part.visibility_range_end = 1500.0
@@ -688,10 +755,11 @@ func _strip(tool: SurfaceTool, ends: Array, across: Array, up: Array, surface: f
 
 ## Both ends share a cross-section with the next segment. Lower the
 ## kerb to road height at junctions. UV2 tags 16..31 blend to local soil.
-func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := false) -> void:
+func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := false, bay: Array = []) -> void:
 	for side in range(first, 2):
 		var sign_ := -1.0 if side == 0 else 1.0
 		var rows := []
+		var pull_in: bool = not bay.is_empty() and bay[0] == sign_
 		var town := false
 		for end: Array in ends:
 			var raised := (int(end[6]) & 32) != 0
@@ -704,8 +772,27 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 			var edge: Vector3 = end[0] + out * half
 			var foot := edge + out * 2.6
 			foot.y = end[3 + side]
-			rows.append([edge, edge + out * 0.12 + Vector3.UP * top,
-					edge + out * 0.28 + Vector3.UP * top, edge + out * width + Vector3.UP * top, foot])
+			var kerb := edge
+			if pull_in:
+				# Two eight-metre tapers open the bank onto a 24 m parking apron.
+				var ramp := clampf((5 - absi(bay[1] + rows.size())) * .5, 0.0, 1.0)
+				kerb += out * (5.8 * ramp)
+				width = lerpf(width, 1.5, ramp)
+				top = lerpf(top, .10, ramp)
+				if ramp > 0.0:
+					town = true
+					kerb.y = maxf(height(kerb.x, kerb.z) + .035, edge.y - .45 * ramp)
+					foot = kerb + out * (width + .35)
+					foot.y = height(foot.x, foot.z) - .12
+			rows.append([kerb, kerb + out * 0.12 + Vector3.UP * top,
+					kerb + out * 0.28 + Vector3.UP * top, kerb + out * width + Vector3.UP * top, foot])
+		if pull_in:
+			for k: int in ([0, 1, 2, 1, 3, 2] if side == 1 else [0, 2, 1, 1, 2, 3]):
+				var j := k / 2
+				var seam: Vector3 = ends[j][0] + ends[j][1] * half * sign_
+				var point: Vector3 = seam if k % 2 == 0 else rows[j][0]
+				var uv := Vector2(seam.distance_to(point), (bay[1] + j) * 4.0)
+				_corner(tool, point, uv, Vector2(5.8, 38.0), Vector3.UP)
 		if half <= 6.0:  # leave the runway and taxiways clear
 			for row: Array in rows:
 				footpaths.append(row[2].lerp(row[3], 0.5))
@@ -820,7 +907,11 @@ func _roundabouts() -> void:
 		var triangles := Geometry2D.triangulate_polygon(polygon)
 		for index in triangles:
 			var v := polygon[index]
-			_corner(tool, Vector3(v.x, h, v.y), v, Vector2(0, 8), Vector3.UP)
+			if junction.radius >= 12:
+				var uv := v - Vector2(junction.pos[0], junction.pos[1])
+				_corner(tool, Vector3(v.x, h, v.y), uv, Vector2(junction.radius * .4, 39), Vector3.UP)
+			else:
+				_corner(tool, Vector3(v.x, h, v.y), v, Vector2(0, 8), Vector3.UP)
 		if junction.radius >= 12:
 			var centre := Vector3(junction.pos[0], h, junction.pos[1])
 			var r := float(junction.radius) * 0.4
@@ -967,6 +1058,7 @@ func _finish(tile: Vector2i) -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
 	_tiles[tile] = body
+	_highway.place(self, body, tile)
 	if made[0] != null:
 		body.shape_owner_add_shape(body.create_shape_owner(body), made[0])
 	for key: Array in made[1]:
