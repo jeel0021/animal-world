@@ -5,7 +5,6 @@ extends MultiMeshInstance3D
 const HEIGHT := 0.014  ## above the ground, so the two surfaces do not flicker
 const MOST := 64
 const FAR := 45.0
-const FAR_STATIC := 55.0  ## view distance for static tile foot patches on Low
 
 var _users := preload("res://scripts/road_users.gd").new()
 static var _paint: ShaderMaterial
@@ -54,8 +53,9 @@ static func slope_transform(at: Vector3, normal: Vector3, yaw: float, size: Vect
 
 
 ## One MultiMeshInstance3D holding all static foot patches for a tile or area (1 draw call).
-## Each entry: [Transform3D, Color(soil_r, soil_g, soil_b, strength), Color(seed, shape, soil_amt, rough)].
-static func make_batch(entries: Array, distance := FAR_STATIC) -> MultiMeshInstance3D:
+## Each entry: [Transform3D, Color(earth, strength), Color(seed, rim in metres or 0 for round, earth amount, roughness)].
+## The shader hides far patches one by one, because a whole tile is much wider than the distance they are seen from.
+static func make_batch(entries: Array) -> MultiMeshInstance3D:
 	if entries.is_empty():
 		return null
 	var mm := MultiMesh.new()
@@ -75,7 +75,6 @@ static func make_batch(entries: Array, distance := FAR_STATIC) -> MultiMeshInsta
 	node.material_override = paint()
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	node.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	node.visibility_range_end = distance
 	return node
 
 
@@ -83,7 +82,7 @@ static func make_batch(entries: Array, distance := FAR_STATIC) -> MultiMeshInsta
 static func patch(tool: SurfaceTool, at: Vector3, size: Vector2, yaw: float, dark: float) -> void:
 	var turn := Basis(Vector3.UP, yaw)
 	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 0), Vector2(1, 1), Vector2(0, 1)]:
-		tool.set_color(Color(0.05, 0.035, 0.02, dark))
+		tool.set_color(Color(0.16, 0.08, 0.045, dark))  # worn earth on paving
 		tool.set_uv(corner)
 		tool.set_normal(Vector3.UP)
 		tool.add_vertex(at + turn * Vector3((corner.x - 0.5) * size.x, HEIGHT, (corner.y - 0.5) * size.y))

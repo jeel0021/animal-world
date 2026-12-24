@@ -50,6 +50,13 @@ const ROCKS := ["CliffTall", "CliffWide", "SeaRock"]  ## seen from everywhere
 ## size of the solid trunk
 const TRUNK := {"Banyan": 1.6, "Neem": 0.6, "Palm": 0.5, "Gulmohar": 0.6, "JungleTree": 1.6, "Pine": 0.6, "Mangrove": 1.0, "Coconut": 0.5}
 
+## Small plants, things in water and open grounds: no worn earth around these
+const NO_FOOT := [
+	"Grass", "Fern", "Bracken", "Reed", "RiceTuft", "LotusPads", "SugarCane", "SunflowerClump", "Hibiscus", "VegBed", "FishTrap", "FishingBoat", "Canoe",
+	"Buoy", "Jetty", "RopeBridge", "BridgePillar", "BridgeRail", "StairsTruck", "BaggageTug", "cricket_ground", "cargo_ship", "tug_boat", "fish_pier",
+	"airliner", "small_plane", "jet_bridge", "dam",
+]
+
 static var origin := Vector2.ZERO
 static var step := 10.0
 static var wide := 0
@@ -63,6 +70,7 @@ static var side_cells := 50  ## squares along a tile
 
 var footpaths := PackedVector3Array()  # pairs of points on the solid bank, including junction arcs
 var data: Dictionary
+var _feet := {}  # kind of object -> Rect2 of the part on the ground
 var reach := 1  ## tiles kept around the player in every direction
 var _things := {}  # tile -> places in the list
 var _houses := {}
@@ -162,6 +170,7 @@ func _ready() -> void:
 	for what: String in data.sorts:
 		if not TRUNK.has(what) and not ROCKS.has(what):
 			_prop_path[what] = Things.SETS[Things.set_of(what)] + ".tres"
+	_measure_feet()
 	_far_ground()
 	_far_things()
 	var cover := Cover.new()
@@ -1400,47 +1409,62 @@ func _slope_normal(at: Vector3) -> Vector3:
 	return Vector3(-hx, 2.0, -hz).normalized()
 
 
+## The part of every kind of object that touches the ground: middle and size, seen from above. Read once from the models.
+func _measure_feet() -> void:
+	for what: String in data.sorts:
+		if TRUNK.has(what):
+			_feet[what] = Rect2(-Vector2.ONE * TRUNK[what] / 2.0, Vector2.ONE * TRUNK[what])
+			continue
+		if ROCKS.has(what) or what in NO_FOOT or Things.set_of(what) in ["wall_city", "wall_old", "road_marks"]:
+			continue
+		if what == "Banana":
+			_feet[what] = Rect2(-0.4, -0.4, 0.8, 0.8)  # its low leaves are not its foot
+			continue
+		var bounds := Things.mesh(what).get_aabb()
+		if absf(bounds.position.y) > 0.15 or bounds.size.y < 0.15:
+			continue  # hangs on a wall, or is only a mark on the ground
+		var foot := Rect2()
+		var found := false
+		for point: Vector3 in Things.mesh(what).surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+			if point.y < bounds.position.y + 0.2:
+				var spot := Vector2(point.x, point.z)
+				foot = foot.expand(spot) if found else Rect2(spot, Vector2.ZERO)
+				found = true
+		_feet[what] = foot
+
+
+## Colour of worn earth on the ground at this place: near the colour of the ground itself, so the patch has no edge.
+func _worn(at: Vector3) -> Color:
+	var i := clampi(roundi((at.x - origin.x) / step), 0, wide - 1)
+	var j := clampi(roundi((at.z - origin.y) / step), 0, deep - 1)
+	var ground := Color(MEAN[kinds_of_ground[j * wide + i] & 127]).srgb_to_linear()
+	return ground.lerp(Color(0.12, 0.075, 0.04), 0.5) * 0.7
+
+
 func _foot_for_thing(sort: String, idx: int, at: Vector3, turn: Basis) -> Array:
-	if sort in ["Grass", "Fern", "Weed", "Flower", "Tuft", "Reeds", "GrassFar"]:
-		return []
-	var sc := maxf(turn.x.length(), 0.2)
-	var size := Vector2.ONE * (1.2 * sc)
-	var shape := 0.0
-	var strength := 0.56
-	var soil := 0.85
-	var yaw := fmod(float(idx) * 2.39996, TAU)
-	if TRUNK.has(sort) or sort in ["Neem", "Palm", "Gulmohar", "Banyan", "Coconut", "Mango", "Peepal", "Bamboo"]:
-		size = Vector2.ONE * clampf(2.4 * sc, 1.4, 5.2)
-		shape = 0.0
-		strength = 0.62
-	elif sort.contains("Pole") or sort.contains("Lamp") or sort.contains("Post") or sort.contains("Sign") or sort.contains("Light"):
-		size = Vector2.ONE * clampf(1.1 * sc, 0.7, 1.8)
-		shape = 0.0
-		strength = 0.52
-	elif sort.contains("Rock") or sort.contains("Boulder") or sort.contains("Well"):
-		size = Vector2.ONE * clampf(2.2 * sc, 1.1, 4.8)
-		shape = 0.0
-		strength = 0.60
-	elif sort.contains("Bench") or sort.contains("Stall") or sort.contains("Cart") or sort.contains("Kiosk") or sort.contains("Table") or sort.contains("Wall"):
-		size = Vector2(2.6, 1.6) * sc
-		shape = 1.0
-		strength = 0.58
-		yaw = atan2(-turn.z.x, -turn.z.z)
-	var normal := _slope_normal(at)
-	var xf := Shadows.slope_transform(at, normal, yaw, size)
-	var seed := fmod(float(idx) * 0.6180339, 1.0)
-	return [xf, Color(0.05, 0.035, 0.02, strength), Color(seed, shape, soil, 0.65)]
+	if not _feet.has(sort) or absf(at.y - height(at.x, at.z)) > 0.3:
+		return []  # on a roof, a wall, a bridge or the water
+	var foot: Rect2 = _feet[sort]
+	var middle := at + turn * Vector3(foot.get_center().x, 0.0, foot.get_center().y)
+	var size := foot.size * turn.x.length()
+	var rim := clampf(0.4 * maxf(size.x, size.y), 0.2, 0.8)
+	var paint := _worn(at)
+	paint.a = 0.6
+	var round_foot := TRUNK.has(sort) or maxf(size.x, size.y) < 0.5
+	size = Vector2.ONE * (maxf(size.x, size.y) * 1.5 + rim * 2.0) if round_foot else size + Vector2.ONE * rim * 2.0
+	var xf := Shadows.slope_transform(middle, _slope_normal(middle), atan2(turn.z.x, turn.z.z), size)
+	return [xf, paint, Color(fmod(idx * 0.6180339, 1.0), 0.0 if round_foot else rim, 0.85, 0.65)]
 
 
 func _foot_for_house(kind: String, idx: int, at: Vector3, yaw: float) -> Array:
-	if not data.sizes.has(kind):
+	if kind in NO_FOOT or absf(at.y - height(at.x, at.z)) > 0.3:
 		return []
-	var s = data.sizes[kind]
-	var size := Vector2(float(s[0]) + 1.8, float(s[2]) + 1.8)
-	var normal := _slope_normal(at)
-	var xf := Shadows.slope_transform(at, normal, yaw, size)
-	var seed := fmod(float(idx) * 0.381966 + 0.17, 1.0)
-	return [xf, Color(0.045, 0.03, 0.018, 0.55), Color(seed, 1.0, 0.80, 0.55)]
+	var room: Array = data.sizes[kind]
+	var rim := 0.9
+	var paint := _worn(at)
+	paint.a = 0.5
+	var xf := Shadows.slope_transform(at, _slope_normal(at), yaw, Vector2(room[0], room[1]) + Vector2.ONE * rim * 2.0)
+	return [xf, paint, Color(fmod(idx * 0.381966 + 0.17, 1.0), rim, 0.8, 0.55)]
 
 
 func _add(groups: Dictionary, what: String, at: Vector3, spot: Transform3D) -> void:
