@@ -60,6 +60,11 @@ void fragment() {
 	if (!FRONT_FACING) NORMAL = -NORMAL;  // both sides of a piece carry the same light
 	vec2 dx = dFdx(UV), dy = dFdy(UV);
 	float wear = 0.08 * sin(UV.y * 5.1) + 0.055 * sin(UV.y * 13.7 + UV.x);
+	float edge_noise = 0.16 * sin(UV.y * 1.7 + sin(UV.x * 0.9)) + 0.09 * sin(UV.y * 6.3 + UV.x * 3.1) + 0.05 * cos(UV.y * 15.1 - UV.x * 7.3);
+	float slow_var = 0.5 + 0.28 * sin(UV.y * 0.085 + sin(UV.x * 0.07) * 1.4) + 0.22 * cos(UV.y * 0.031 - UV.x * 0.043);
+	float stain = smoothstep(0.62, 0.92, 0.5 + 0.3 * sin(UV.y * 0.41 + UV.x * 0.53) + 0.25 * cos(UV.y * 0.19 - UV.x * 0.87));
+	vec3 dust_col = vec3(0.36, 0.28, 0.19);
+	vec3 grass_tint = vec3(0.20, 0.29, 0.12);
 	if (UV2.y > 40.5) {
 		vec3 stone = coat(9,UV/4.0,dx/4.0,dy/4.0) * vec3(1.28,1.21,1.06);
 		float stripes = step(0.46,fract((UV.x+.25)/.7))*step(abs(UV.x),UV2.x*.5-.24);
@@ -68,15 +73,30 @@ void fragment() {
 		float mark = UV2.y > 44.5 ? 0.0 : UV2.y > 43.5 ? .7*line(fract(UV.y/.65),0.08,.09) :
 			UV2.y > 42.5 ? crossing : UV2.y < 41.5 ? edge : 0.0;
 		if (UV2.y > 44.5) {
-			float edge_drain = smoothstep(.78, .91, abs(UV.x - 1.0));
+			float outer = abs(UV.x - 1.0);
+			float edge_drain = smoothstep(.78, .91, outer);
 			vec2 slab_uv = UV / vec2(2.8, 3.2);
 			stone = coat(11, slab_uv, dFdx(slab_uv), dFdy(slab_uv)) * vec3(1.80, 1.60, 1.31);
+			// Slow colour change, stains and darker slab joints.
+			stone *= mix(vec3(0.95, 0.93, 0.88), vec3(1.05, 1.02, 0.97), slow_var);
+			stone *= mix(1.0, 0.86, stain * 0.65);
+			vec2 joint_f = abs(fract(slab_uv) - 0.5);
+			float joint = smoothstep(0.455, 0.49, max(joint_f.x, joint_f.y));
+			stone *= mix(1.0, 0.72, joint);
 			stone *= mix(1.0, .64, edge_drain);
+			// Dust, soil and grass creep over the outer edge with a broken border.
+			float creep = smoothstep(0.56, 0.96, outer + edge_noise);
+			float green_patch = smoothstep(0.48, 0.82, 0.5 + 0.5 * sin(UV.y * 0.73 + UV.x * 1.9));
+			stone = mix(stone, mix(dust_col, grass_tint, green_patch * 0.65), creep * 0.72);
+		} else {
+			stone *= mix(vec3(0.96, 0.94, 0.90), vec3(1.04, 1.02, 0.98), slow_var);
+			stone *= mix(1.0, 0.89, stain * 0.45);
 		}
 		ALBEDO = mix(stone,vec3(.94,.89,.79),mark);
 		ROUGHNESS = mix(.91,.42,monsoon_wetness);
 	} else if (UV2.y > 35.5) {
 		vec3 tarmac = coat(8,UV/5.0,dx/5.0,dy/5.0);
+		tarmac *= mix(vec3(0.95, 0.94, 0.92), vec3(1.04, 1.03, 1.0), slow_var);
 		if (UV2.y > 38.5) {
 			float ring = line(length(UV),UV2.x+.42,.09);
 			ALBEDO = mix(tarmac*1.25,vec3(.91,.86,.72),ring);
@@ -94,6 +114,7 @@ void fragment() {
 		ROUGHNESS = mix(.91,.42,monsoon_wetness);
 	} else if (UV2.y > 32.5) {
 		vec3 road = coat(8, UV / 5.0, dx / 5.0, dy / 5.0) * 1.25;
+		road *= mix(vec3(0.95, 0.94, 0.92), vec3(1.04, 1.03, 1.0), slow_var);
 		if (UV2.y > 34.5) {
 			float median = abs(UV.x);
 			vec3 grass = coat(0, UV / 3.0, dx / 3.0, dy / 3.0);
@@ -120,15 +141,29 @@ void fragment() {
 	} else if (UV2.y > 15.5) {
 		vec3 earth = coat(int(UV2.y - 15.5), UV / 4.0, dx / 4.0, dy / 4.0);
 		vec3 gravel = coat(6, UV / 3.0, dx / 3.0, dy / 3.0);
-		ALBEDO = mix(gravel, earth, smoothstep(1.03, 2.1, UV.x + wear));
+		float bank_mix = smoothstep(0.75, 2.25, UV.x + wear + edge_noise * 1.4);
+		vec3 col = mix(gravel, earth, bank_mix);
+		float rim = smoothstep(0.35, 0.0, abs(bank_mix - 0.5));
+		col = mix(col, dust_col, rim * 0.22);
+		ALBEDO = col * mix(0.94, 1.05, slow_var);
 		ROUGHNESS = 0.95;
 	} else if (UV2.y > 0.5) {
-		ALBEDO = coat(int(UV2.y + 0.5), UV / 4.0, dx / 4.0, dy / 4.0);
+		vec3 wall = coat(int(UV2.y + 0.5), UV / 4.0, dx / 4.0, dy / 4.0);
+		wall *= mix(vec3(0.94, 0.92, 0.88), vec3(1.05, 1.03, 0.98), slow_var);
+		ALBEDO = wall;
 		ROUGHNESS = 0.95;
 	} else {
 		float x = abs(UV.x), edge = UV2.x * 0.5;
 		vec3 col = coat(8, UV / 5.0, dx / 5.0, dy / 5.0) * 1.25;
-		col = mix(col, coat(6, UV / 3.0, dx / 3.0, dy / 3.0), smoothstep(edge - 0.25, edge + 0.05, x + wear));
+		col *= mix(vec3(0.95, 0.94, 0.91), vec3(1.05, 1.03, 0.99), slow_var);
+		col *= mix(1.0, 0.90, stain * 0.35);
+		float shoulder = smoothstep(edge - 0.45, edge + 0.08, x + wear + edge_noise * 0.85);
+		vec3 gravel = coat(6, UV / 3.0, dx / 3.0, dy / 3.0);
+		col = mix(col, gravel, shoulder);
+		// Dust, soil and faint grass creep over the outer edge without covering lane marks.
+		float creep = smoothstep(edge - 0.38, edge + 0.14, x + edge_noise * 1.15);
+		float green_patch = smoothstep(0.52, 0.86, 0.5 + 0.5 * sin(UV.y * 0.55 + UV.x * 0.9));
+		col = mix(col, mix(dust_col, grass_tint, green_patch * 0.55), creep * 0.65);
 		bool strip = UV2.x > 30.0;
 		float mark = line(x, edge - (strip ? 2.0 : 0.55), strip ? 0.45 : 0.08);
 		float part = strip ? 60.0 : 9.0;

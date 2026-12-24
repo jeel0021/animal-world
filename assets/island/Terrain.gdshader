@@ -87,8 +87,14 @@ void fragment() {
 	ivec2 i = ivec2(c);
 	int a = surface(i), b = surface(i + ivec2(1, 0)), d = surface(i + ivec2(0, 1)), e = surface(i + ivec2(1, 1));
 	vec3 col;
+	float green_amt;
+	float soil_amt;
+	float crop_amt;
 	if (a == b && a == d && a == e) {
 		col = coat(a, uv, ux, uy, near);
+		green_amt = green_cover(a);
+		soil_amt = (a == 1 || a == 3 || a == 7) ? 1.0 : 0.0;
+		crop_amt = (a == 12 || a == 13 || a == 14) ? 1.0 : 0.0;
 	} else {
 		vec4 w = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
 		if (b == a) { w.x += w.y; w.y = 0.0; }
@@ -111,9 +117,44 @@ void fragment() {
 		if (worn > 0.0) {
 			col = mix(col, coat(7, uv, ux, uy, near), worn);
 		}
+		green_amt = greens * (1.0 - worn);
+		vec4 soil_mask = vec4(
+			(a == 1 || a == 3 || a == 7) ? 1.0 : 0.0,
+			(b == 1 || b == 3 || b == 7) ? 1.0 : 0.0,
+			(d == 1 || d == 3 || d == 7) ? 1.0 : 0.0,
+			(e == 1 || e == 3 || e == 7) ? 1.0 : 0.0
+		);
+		soil_amt = clamp(dot(w, soil_mask) + worn, 0.0, 1.0);
+		vec4 crop_mask = vec4(
+			(a == 12 || a == 13 || a == 14) ? 1.0 : 0.0,
+			(b == 12 || b == 13 || b == 14) ? 1.0 : 0.0,
+			(d == 12 || d == 13 || d == 14) ? 1.0 : 0.0,
+			(e == 12 || e == 13 || e == 14) ? 1.0 : 0.0
+		);
+		crop_amt = dot(w, crop_mask) * (1.0 - worn);
 	}
+	// Slow 15-120 m hue and brightness gradients so large fields and soil never read flat.
+	float wave_mid = 0.5 + 0.5 * sin(place.x * 0.11 + sin(place.z * 0.07) * 1.6) * cos(place.z * 0.093 - place.x * 0.041);
+	float wave_far = 0.5 + 0.5 * sin(place.x * 0.027 + cos(place.z * 0.019) * 1.8) * sin(place.z * 0.023 + place.x * 0.013);
+	float grad = mix(wave_mid, wave_far, 0.55);
+	float height_f = clamp(place.y / 65.0, 0.0, 1.0);
+	float slope_f = clamp((1.0 - facing.y) * 2.8, 0.0, 1.0);
+
+	// Calm overly bright/neon grass and crop, then shift cool green -> warm yellow-green.
+	float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
+	float calm = clamp(green_amt * 0.18 + crop_amt * 0.24, 0.0, 0.30);
+	col = mix(col, vec3(luma), calm);
+	vec3 green_shift = mix(vec3(0.88, 0.99, 0.96), vec3(1.06, 1.02, 0.84), grad);
+	col *= mix(vec3(1.0), green_shift, clamp(green_amt + crop_amt * 0.5, 0.0, 1.0));
+
+	// Shift soil slowly between ochre and red-brown.
+	vec3 soil_shift = mix(vec3(1.06, 0.97, 0.82), vec3(0.96, 0.80, 0.72), grad);
+	col *= mix(vec3(1.0), soil_shift, soil_amt);
+
+	// Subtle relief by height and slope.
+	col *= mix(0.95, 1.06, height_f) * mix(1.0, 0.88, slope_f);
 	float patch_ = 0.5 + 0.25 * sin(place.x * 0.043 + sin(place.z * 0.031) * 2.0) * sin(place.z * 0.037) + 0.25 * sin(place.x * 0.0093 + 1.3 * sin(place.z * 0.0071)) * sin(place.z * 0.0117 + place.x * 0.004);
-	col *= mix(vec3(0.94, 0.80, 0.74), vec3(1.02, 1.0, 1.0), patch_);
+	col *= mix(vec3(0.94, 0.84, 0.78), vec3(1.02, 1.0, 0.98), patch_);
 	ALBEDO = col * (1.0 - 0.28 * monsoon_wetness);
 	ROUGHNESS = mix(0.95, 0.6, monsoon_wetness);
 	SPECULAR = 0.25;

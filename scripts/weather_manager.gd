@@ -118,43 +118,43 @@ func apply_weather(mood: String) -> void:
 	match mood:
 		"sunny":
 			_sky_mat.sky_top_color = Color(0.16, 0.44, 0.84)
-			_sky_mat.sky_horizon_color = Color(0.62, 0.78, 0.90)
-			_sky_mat.ground_horizon_color = Color(0.70, 0.80, 0.88)
+			_sky_mat.sky_horizon_color = Color(0.64, 0.80, 0.92)
+			_sky_mat.ground_horizon_color = Color(0.66, 0.79, 0.90)
 			_sky_mat.ground_bottom_color = Color(0.24, 0.28, 0.18)
 			sun.rotation_degrees = Vector3(-46.0, 34.0, 0.0)
-			sun.light_color = Color(1.0, 0.94, 0.82)
-			sun.light_energy = 1.25
-			_env.ambient_light_color = Color(0.88, 0.85, 0.80)
+			sun.light_color = Color(1.0, 0.91, 0.76)
+			sun.light_energy = 1.32
+			_env.ambient_light_color = Color(0.76, 0.84, 0.94)
 			_env.ambient_light_energy = 0.62
-			_env.fog_light_color = Color(0.70, 0.80, 0.88)
+			_env.fog_light_color = Color(0.66, 0.79, 0.90)
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 0.0)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 0.0)
 			_set_rain(false)
 		"monsoon":
-			_sky_mat.sky_top_color = Color(0.24, 0.30, 0.37)
-			_sky_mat.sky_horizon_color = Color(0.56, 0.62, 0.66)
-			_sky_mat.ground_horizon_color = Color(0.52, 0.58, 0.62)
+			_sky_mat.sky_top_color = Color(0.24, 0.31, 0.39)
+			_sky_mat.sky_horizon_color = Color(0.56, 0.63, 0.68)
+			_sky_mat.ground_horizon_color = Color(0.54, 0.61, 0.66)
 			_sky_mat.ground_bottom_color = Color(0.18, 0.22, 0.20)
 			sun.rotation_degrees = Vector3(-62.0, -25.0, 0.0)
-			sun.light_color = Color(0.76, 0.84, 0.94)
+			sun.light_color = Color(0.80, 0.86, 0.94)
 			sun.light_energy = 0.78
-			_env.ambient_light_color = Color(0.54, 0.62, 0.68)
-			_env.ambient_light_energy = 0.72
-			_env.fog_light_color = Color(0.52, 0.58, 0.62)
+			_env.ambient_light_color = Color(0.52, 0.61, 0.70)
+			_env.ambient_light_energy = 0.74
+			_env.fog_light_color = Color(0.54, 0.61, 0.66)
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 1.0)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 0.2)
 			_set_rain(true)
 		"night":
 			_sky_mat.sky_top_color = Color(0.03, 0.05, 0.13)
-			_sky_mat.sky_horizon_color = Color(0.10, 0.15, 0.26)
-			_sky_mat.ground_horizon_color = Color(0.08, 0.12, 0.22)
+			_sky_mat.sky_horizon_color = Color(0.10, 0.16, 0.28)
+			_sky_mat.ground_horizon_color = Color(0.09, 0.14, 0.25)
 			_sky_mat.ground_bottom_color = Color(0.02, 0.03, 0.05)
 			sun.rotation_degrees = Vector3(-35.0, -140.0, 0.0)
-			sun.light_color = Color(0.58, 0.70, 0.96)
-			sun.light_energy = 0.42
-			_env.ambient_light_color = Color(0.24, 0.30, 0.46)
-			_env.ambient_light_energy = 0.55
-			_env.fog_light_color = Color(0.08, 0.12, 0.22)
+			sun.light_color = Color(0.60, 0.72, 0.98)
+			sun.light_energy = 0.44
+			_env.ambient_light_color = Color(0.22, 0.29, 0.46)
+			_env.ambient_light_energy = 0.56
+			_env.fog_light_color = Color(0.09, 0.14, 0.25)
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 0.25)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 1.0)
 			_set_rain(false)
@@ -165,10 +165,10 @@ func apply_weather(mood: String) -> void:
 
 ## Far land fades into the air before the view ends, so nothing pops up at its edge.
 func _set_haze() -> void:
-	var end := camera_ref.far * (0.6 if current_mood == "monsoon" else 0.98)
-	_env.fog_depth_begin = end * 0.12
+	var end := camera_ref.far * (0.58 if current_mood == "monsoon" else 0.92)
+	_env.fog_depth_begin = end * 0.10
 	_env.fog_depth_end = end
-	_env.fog_depth_curve = 1.6
+	_env.fog_depth_curve = 1.4
 
 
 func _set_rain(enabled: bool) -> void:
