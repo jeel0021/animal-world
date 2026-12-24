@@ -80,6 +80,26 @@ var _level := 0
 var _asked := {}  # models being read on another thread
 
 
+var _walks: Array[PackedVector3Array] = []
+
+
+## Returns continuous town footpaths in world metres, clipped to the search radius.
+func footpaths_near(at: Vector3, reach: float) -> Array[PackedVector3Array]:
+	var result: Array[PackedVector3Array] = []
+	for line in _walks:
+		var piece := PackedVector3Array()
+		for point in line:
+			if point.distance_squared_to(at) <= reach * reach:
+				piece.append(point)
+			elif not piece.is_empty():
+				if piece.size() > 1:
+					result.append(piece)
+				piece = PackedVector3Array()
+		if piece.size() > 1:
+			result.append(piece)
+	return result
+
+
 func _ready() -> void:
 	name = "Island"
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
@@ -90,6 +110,9 @@ func _ready() -> void:
 	step = data.step
 	side_cells = int(TILE / step)
 	places = data.places
+	for line: Array in data.footpaths:
+		_walks.append(_points(line, 3))
+	data.erase("footpaths")
 	var raw := FileAccess.get_file_as_bytes(PATH + "ground.bin")
 	heights = raw.slice(0, wide * deep * 4).to_float32_array()
 	kinds_of_ground = raw.slice(wide * deep * 4)
@@ -393,6 +416,11 @@ func _far_trees() -> void:
 ## Far rocks and their near collision hulls share the same slope and roll.
 func _plant_basis(i: int, sort: String, at: Vector3) -> Basis:
 	var turn := Basis(Vector3.UP, _plants[i * 6 + 4])
+	if data.tilt.has(str(i)):
+		var slope: Array = data.tilt[str(i)]
+		var up := Vector3(-float(slope[0]), 1.0, -float(slope[1])).normalized()
+		var along := Vector3(1.0, float(slope[0]), 0.0).normalized()
+		return turn * Basis(along, up, along.cross(up))
 	if data.mark_pitch.has(str(i)):
 		return turn * Basis(Vector3.RIGHT, float(data.mark_pitch[str(i)]))
 	if sort == "CliffWide" and at.z < -1173.5:
@@ -542,11 +570,15 @@ func _lay(road: Dictionary) -> void:
 		bridge[int(i)] = true
 	var half: float = road.wide / 2.0
 	var lift := 0.02
+	var steps: Array = road.steps
+	var slopes := {}
 	var marks := {}
 	var clear := {}
 	for entry: Array in road.marks:
 		var first := int(entry[0]) + mini(0, int(entry[1]))
 		marks[first] = int(entry[1])
+		slopes[first] = true
+		slopes[first + 1] = true
 		clear[first + int(entry[1])] = true
 	var cuts := {}
 	for index: float in road.cuts:
@@ -577,9 +609,13 @@ func _lay(road: Dictionary) -> void:
 				var after := line[k + 1] if k < count - 1 else (line[1] if closed else line[k])
 				var way := after - before
 				var side := Vector3(-way.z, 0.0, way.x).normalized()
-				ends.append([line[k] + Vector3.UP * lift, side, k * float(data.gap), road.line[k * 5 + 3], road.line[k * 5 + 4], bridge.has(k), int(road.edges[k]) if not road.edges.is_empty() else BANK | (BANK << 6)])
+				ends.append([line[k] + Vector3.UP * lift, side, k * float(data.gap), road.line[k * 5 + 3], road.line[k * 5 + 4], bridge.has(k), int(road.edges[k]) if not road.edges.is_empty() else BANK | (BANK << 6), 0.0 if slopes.has(k) else 1.0])
 			if ends[0][5] and ends[1][5]:
 				_bridge(tool, ends, half)
+				if not bridge.has(i - 1):
+					_rail_caps(tool, ends[0], half, -1.0)
+				if not bridge.has(i + 2):
+					_rail_caps(tool, ends[1], half, 1.0)
 				if i % 8 == 0:
 					_pillar(tool, ends[0][0], ends[0][1], half)
 			else:
@@ -591,7 +627,7 @@ func _lay(road: Dictionary) -> void:
 				elif closed and line[i].x > 600.0 and line[i].z > -215.0 and line[i].z < 265.0:
 					paint = 35.0
 				_strip(tool, ends, [-half, half], [0.0, 0.0], paint, half * 2.0)
-				_bank(tool, ends, half)
+				_bank(tool, ends, half, 0, steps.has(float(i)))
 		if used:
 			var part := _show(tool.commit(), _road)
 			part.visibility_range_end = 1500.0
@@ -616,7 +652,7 @@ func _strip(tool: SurfaceTool, ends: Array, across: Array, up: Array, surface: f
 
 ## Both ends share a cross-section with the next segment. Lower the
 ## kerb to road height at junctions. UV2 tags 16..31 blend to local soil.
-func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0) -> void:
+func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := false) -> void:
 	for side in range(first, 2):
 		var sign_ := -1.0 if side == 0 else 1.0
 		var rows := []
@@ -625,6 +661,8 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0) -> void:
 			var raised := (int(end[6]) & 32) != 0
 			town = town or raised
 			var top := 0.12 if raised else 0.0
+			if end.size() > 7:
+				top *= float(end[7])
 			var width := 2.25 if raised else 1.05
 			var out: Vector3 = end[1] * sign_
 			var edge: Vector3 = end[0] + out * half
@@ -637,7 +675,16 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0) -> void:
 				footpaths.append(row[2].lerp(row[3], 0.5))
 		var soil := (int(ends[0][6]) >> (6 * side)) & 15
 		var bands := [32, 32, 10, 16 + soil] if town else [6, 6, 6, 16 + soil]
-		for band in range(0 if town else 2, 4):
+		# The east-facing openings replace the sloped bank with three steps.
+		var opening: bool = stairs and side == 0
+		if opening:
+			for j in 3:
+				var edge := half + 2.25 + 0.38 * j
+				var top := 0.12 - 0.15 * j
+				_strip(tool, ends, [-edge, -edge - 0.38], [top, top], 11.0, 1.0)
+				var bottom := top - 0.15 if j < 2 else -0.8
+				_strip(tool, ends, [-edge - 0.38, -edge - 0.38], [top, bottom], 11.0, 1.0, -ends[0][1])
+		for band in range(0 if town else 2, 3 if opening else 4):
 			var start := 0 if not town and band == 2 else band
 			var normal := Vector3.UP
 			if band == 0:
@@ -665,6 +712,15 @@ func _court_steps(tool: SurfaceTool) -> void:
 			_strip(tool, front, [0.0, 0.0], [top, top - 0.13], 11.0, 5.0, Vector3.BACK)
 			for side: float in [-1.0, 1.0]:
 				_strip(tool, ends, [side * 2.5, side * 2.5], [top, -0.1], 11.0, 5.0, Vector3.LEFT * side)
+
+
+func _rail_caps(tool: SurfaceTool, end: Array, half: float, sign_: float) -> void:
+	var side: Vector3 = end[1]
+	var normal := Vector3.UP.cross(side) * sign_
+	for s: float in [-1.0, 1.0]:
+		for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1)]:
+			var uv := corner * Vector2(0.4, 2.25)
+			_corner(tool, end[0] + side * s * (half + uv.x) + Vector3.UP * (uv.y - 1.3), uv, Vector2(1, STONE), normal)
 
 
 func _bridge(tool: SurfaceTool, ends: Array, half: float) -> void:
@@ -717,7 +773,11 @@ func _roundabouts() -> void:
 				polygon.append(Vector2(point.x, point.z))
 				if not last.is_empty():
 					run += point.distance_to(last[0])
-				var end := [point, normal, run, h - 0.7, h - 0.7, false, 682 if junction.town else 390]
+				var outer := point + normal * 2.6
+				var toe := minf(height(outer.x, outer.z) - 0.25, h - 0.52)
+				var finish := Vector3(arc[-4], h, arc[-3])
+				var rise := minf(1.0, minf(run, point.distance_to(finish)) / 1.5)
+				var end := [point, normal, run, toe, toe, false, 682 if junction.town else 390, rise]
 				if not last.is_empty():
 					_bank(tool, [last, end], 0.0, 1)
 				last = end
@@ -1022,7 +1082,7 @@ func _solids_of(what: String, size: float) -> Array:
 		var post := BoxShape3D.new()
 		post.size = Vector3(TRUNK[what], 5.0, TRUNK[what])
 		out.append([post, Transform3D(Basis.IDENTITY, Vector3(0.0, 2.3, 0.0))])
-	elif what in data.sorts and not ROCKS.has(what) and what != "Boulder" and Things.set_of(what) in ["road", "village", "island_wild", "props", "street_old", "street_city", "street_wild"]:
+	elif what in data.sorts and not ROCKS.has(what) and what != "Boulder" and (what == "FieldGate" or Things.set_of(what) in ["street_coast", "road", "village", "island_wild", "props", "street_old", "street_city", "street_wild"]):
 		var bounds := Things.mesh(what).get_aabb()
 		var box := BoxShape3D.new()
 		var centre := bounds.get_center()
