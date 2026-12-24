@@ -16,6 +16,7 @@ class Rider:
 	var vertices: PackedVector3Array
 	var steps := TriangleMesh.new()
 	var soles := {"L":[],"R":[]}
+	var tail_vertices := PackedInt32Array()
 	var hips := PackedInt32Array()
 	var influences: int
 	var surface := TriangleMesh.new()
@@ -41,6 +42,8 @@ class Rider:
 			if skeleton.get_bone_name(joints[indices[index]]) in [&"Hips",&"UpperLegL",&"UpperLegR"]:
 				hips.append(i)
 			var label := str(skeleton.get_bone_name(joints[indices[index]]))
+			if label.begins_with("Tail"):
+				tail_vertices.append(i)
 			if label.begins_with("Foot") or label.begins_with("Toes"):
 				soles[label.right(1)].append(i)
 
@@ -59,6 +62,33 @@ class Rider:
 			steps = TriangleMesh.new()
 			valid = steps.create_from_faces((start.global_transform.affine_inverse()*car.seat_driver.global_transform)*triangles)
 			assert(valid)
+
+	# Full steering and lean preserve clearances to the luggage and rear
+	# wheel in model space. A swept cylinder includes every wheel angle.
+	func scooter_clearance(car: Node3D, skeleton: Skeleton3D) -> Vector3:
+		var local: Transform3D = car.model.global_transform.affine_inverse()*skeleton.global_transform
+		var poses: Array[Transform3D] = []
+		for j in joints.size():
+			poses.append(local*skeleton.get_bone_global_pose(joints[j])*binds[j])
+		var rear := car.model.find_child("Spin_R") as Node3D
+		var hub: Vector3 = car.model.to_local(rear.global_position)
+		var tyre := rear.find_child("Wheel_R") as MeshInstance3D
+		var width := tyre.mesh.get_aabb().size.x*.5
+		var radius: float = rear.get_meta("radius")
+		var lean: float = car.data.lean
+		# Encloses the two overlapping cargo box sections in traffic.py.
+		var cargo := AABB(Vector3(-.211,.741,-.944),Vector3(.422,.416,.421))
+		var clearance := Vector3.INF
+		for i in tail_vertices:
+			var point := Vector3.ZERO
+			for k in range(i*influences,(i+1)*influences):
+				point += poses[indices[k]]*vertices[i]*weights[k]
+			var tyre_point := point-hub
+			var wheel_gap := maxf(absf(tyre_point.x)-width,Vector2(tyre_point.y,tyre_point.z).length()-radius)
+			var road_gap := point.y*cos(lean)-absf(point.x)*sin(lean)
+			var cargo_gap := (cargo.position-point).max(point-cargo.end)
+			clearance = clearance.min(Vector3(road_gap,wheel_gap,maxf(cargo_gap.x,maxf(cargo_gap.y,cargo_gap.z))))
+		return clearance
 
 	func planted(car: Node3D, skeleton: Skeleton3D, frame: int) -> float:
 		var start := car.model.get_node("Cab_Start") as Node3D
@@ -224,6 +254,7 @@ func _check() -> void:
 			motion.play(car.get_drive_anim())
 			motion.advance(0)
 			modifier.hold(car.model,car.turner_rest)
+			var clearance := Vector3.INF
 			var low := Vector2.INF
 			var high := -Vector2.INF
 			var worst := 0.0
@@ -244,6 +275,8 @@ func _check() -> void:
 								poses[skeleton.get_bone_name(b)] = [q.x,q.y,q.z,q.w,t.x,t.y,t.z]
 							var file := FileAccess.open(OS.get_cmdline_user_args()[0]+"/"+hero+"_"+kind+".json",FileAccess.WRITE)
 							file.store_string(JSON.stringify([actor.position.y,poses]))
+						if kind=="scooter":
+							clearance = clearance.min(rider.scooter_clearance(car,skeleton))
 						var gap := rider.measure(car,skeleton)
 						low = low.min(gap)
 						high = high.max(gap)
@@ -253,6 +286,9 @@ func _check() -> void:
 						worst = maxf(worst,(foot*modifier._balls[side]).distance_to(here*modifier._pegs[side].global_position))
 
 			assert(low.x>=-.02 and low.y>=-.02 and high.x<=.01 and high.y<=.01)
+			if kind=="scooter":
+				print("SCOOTER road, tyre, luggage (m) ",hero," ",clearance)
+				assert(clearance.x>.01 and clearance.y>.01 and clearance.z>.01)
 			print("SIT ",hero," ",kind," ",low*1000," ",high*1000)
 			assert(worst<.01)
 			print("CONTACT ",hero," ",kind," ",worst)
