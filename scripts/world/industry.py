@@ -74,3 +74,72 @@ def place(put, claim, W, SIZE, any_road, cell):
             x, z = W(*centre); x += rng.uniform(-13, 13); z += rng.uniform(-13, 13); yaw = rng.uniform(0, math.pi)
             if fits(x, z, 6, 5, yaw, 4): count += put('containers', x+math.sin(yaw)*2.5, z+math.cos(yaw)*2.5, yaw, force=True)
     print('Factory area', count, 'buildings')
+
+
+def furnish(sorts, things, W, height, houses, kinds, any_road, X0, Z0, STEP):
+    """Dress the industrial yards with pallets, drums, pipes, trucks, and barriers."""
+    rng = np.random.default_rng(1918)
+    idx = {}
+    for name in ('PalletStack', 'OilDrum', 'PipeStack', 'CrateWood',
+                 'Forklift', 'Bin', 'Barrier'):
+        if name not in sorts:
+            sorts.append(name)
+        idx[name] = sorts.index(name)
+    lanes = [np.array([W(*p) for p in lane], float) for lane in LANES]
+    placed = {}
+
+    def clear(name, x, z, rad=2.5, same_rad=26.0):
+        j, i = round((z-Z0)/STEP), round((x-X0)/STEP)
+        if not (0 <= j < any_road.shape[0] and 0 <= i < any_road.shape[1]):
+            return False
+        if any_road[j, i] < 5.5:
+            return False
+        for lane in lanes:
+            for a, b in zip(lane[:-1], lane[1:]):
+                ab = b - a
+                t = max(0., min(1., float(np.dot(np.array([x, z])-a, ab)/max(1e-6, np.dot(ab, ab)))))
+                if math.hypot(x-(a[0]+ab[0]*t), z-(a[1]+ab[1]*t)) < 3.0:
+                    return False
+        for k, hx, _, hz, _ in houses:
+            if math.hypot(x-hx, z-hz) < 7.5:
+                return False
+        ki = idx[name]
+        for tk, tx, _, tz, _, _ in things:
+            dist = math.hypot(x-tx, z-tz)
+            if dist < (same_rad if tk == ki else rad):
+                return False
+        return True
+
+    def add(name, x, z, yaw=None, scale=1.0):
+        if not clear(name, x, z):
+            return False
+        if yaw is None:
+            yaw = float(rng.uniform(0, math.tau))
+        things.append((idx[name], float(x), float(height(x, z)), float(z), float(yaw), float(scale)))
+        placed[name] = placed.get(name, 0) + 1
+        return True
+
+    # Pallets, crates, forklifts, and angled cargo trucks in each yard.
+    for cx, cz in YARDS:
+        wx, wz = W(cx, cz)
+        for _ in range(3):
+            add('PalletStack', wx + rng.uniform(-11, 11), wz + rng.uniform(-11, 11))
+        for _ in range(2):
+            add('CrateWood', wx + rng.uniform(-10, 10), wz + rng.uniform(-10, 10))
+        add('Forklift', wx + rng.uniform(-8, 8), wz + rng.uniform(-8, 8))
+
+    # Oil drums and pipe stacks beside the pipe yards and tank group.
+    for _, (px, pz), _ in SINGLE:
+        wx, wz = W(px, pz)
+        for _ in range(3):
+            add('OilDrum', wx + rng.uniform(-9, 9), wz + rng.uniform(-9, 9))
+        add('PipeStack', wx + rng.uniform(-10, 10), wz + rng.uniform(-10, 10))
+
+    # Barriers and bins near lane entrances.
+    for lane in LANES:
+        wx, wz = W(*lane[0])
+        add('Barrier', wx + rng.uniform(-5, 5), wz + rng.uniform(-5, 5))
+        add('Bin', wx + rng.uniform(-6, 6), wz + rng.uniform(-6, 6))
+
+    print('Factory props', sum(placed.values()), placed)
+    return placed

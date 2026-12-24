@@ -1416,6 +1416,7 @@ fittings,tolls = markets.furnish(plaza_sites,roads,houses,kinds,SIZE,things,sort
 reuse.furnish(dict(kinds=kinds,sorts=sorts,sizes=SIZE,roads=roads,prop_ranges=RANGES,
                    rounds=[[*q['pos'],q['y'],q['radius']] for q in junctions if q['radius']>=12]),
               things,height,houses,(gx,gz),h,np.where(to_lake<20,LAKE,SEA),any_road)
+industry.furnish(sorts, things, W, height, houses, kinds, any_road, X0, Z0, STEP)
 # Furnish the courts after roadside fixtures so they never choose the
 # same prop position. Leave clear approaches to the surrounding doors.
 decoration = ('Bench','TulsiPot','LeafPot','MarketStall','BushPot','PaanStall','NoticeWall','CattleTrough')
