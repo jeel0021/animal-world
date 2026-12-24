@@ -30,7 +30,7 @@ FLEET = [
      [('F',123,58,.70,.18),('R',540,58,.70,.18)],
      [(40,29,737,312),(799,29,1496,312),(223,354,550,665),(982,354,1318,665),(46,718,721,983),(804,718,1499,982)]),
     ('TempoVan','tempo',3.32,1.5,1.79,1300,
-     [('F',47,48,0,.15),('R',443,52,.62,.18)],
+     [('F',48,48,0,.15),('R',443,52,.62,.18)],
      [(104,12,700,334),(836,12,1432,334),(267,351,502,675),(1006,351,1297,673),(87,715,677,983),(838,710,1448,984)]),
     ('WaterTanker','tanker',7,2.42,2.96,1900,
      [('F',126,54,1.02,.28),('R',525,54,1.05,.28),('RI',525,54,.75,.28)],
@@ -81,7 +81,7 @@ class Vehicle(Drawing):
         super().__init__(Mesh(None),a,name,1,r-l,b-t,self.length/(r-l))
         self.kz = self.height/self.h
         self.dark = self.strip('U',.33,.42,.58,.57)
-        _,c,r,*_ = self.axles[0]
+        _,c,r,*_ = self.axles[-1 if self.kind in ('tempo','scooter') else 0]
         self.rubber = self.strip('R',(c-.27*r)/self.d,1-1.90*r/self.h,
                                 (c+.27*r)/self.d,1-1.74*r/self.h)
         self.distant = False
@@ -148,6 +148,13 @@ class Vehicle(Drawing):
             self.profile(path,w,paint=panels)
         self.box(y+3,Y-3,z+2,Z-2,.475,paint=lambda p,q: self.project("U",p) if q.z<-.95 else self.dark(p,q))
 
+    def fender(self,c,r,w,x=0):
+        def arc(extra):
+            radius = r+extra/self.k
+            return [(c+radius*math.sin(a),(r+radius*math.cos(a))*self.k/self.kz)
+                    for a in np.linspace(-.79 if c<100 else -1.18,1.18,7)]
+        self.profile(arc(.068)+arc(.097)[::-1],w,x,self.rubber if self.kind=='tempo' else None)
+
     def mirrors(self,y,z,size):
         reach = 1.025 if self.kind=="taxi" else 1.13
         for sign in (-1,1):
@@ -161,17 +168,19 @@ class Vehicle(Drawing):
             self.box(y,Y,z+4,Z,.04*w,.96*w*s)
         planks = self.strip('R',(y+15)/self.d,1-(Z-6)/self.h,(Y-12)/self.d,1-(z+9)/self.h)
         self.box(y,y+9,z+4,Z,.94*w,paint=planks)
-        self.box(Y-9,Y,z+4,Z,.94*w)
+        self.box(Y-9,Y,z+4,Z,.94*w,paint=lambda p,q: planks(p,q) if q.y<-.7 else self.paint(p,q))
 
     def wheel(self,c,r,x,width,suffix,parent,mat):
         hub = self.pt(0,c,0)
         hub.x,hub.z = x,r*self.k
         radius = hub.z
+        # A fork covers the front hub on the drawing. Sample the unobstructed rear.
+        _,cy,rr,*_ = self.axles[-1] if self.kind in ('tempo','scooter') else (None,c,r)
         def paint(pts,q):
             if abs(q.x)>.72:
                 # Project both faces on one circular patch, inset from the tyre edge.
-                return [self.uv('R',(c+.94*(p.y-hub.y)/self.k)/self.d,
-                                1-(r+.94*(p.z-radius)/self.k)/self.h) for p in pts]
+                return [self.uv('R',(cy+.94*rr*(p.y-hub.y)/radius)/self.d,
+                                1-(rr+.94*rr*(p.z-radius)/radius)/self.h) for p in pts]
             return self.rubber(pts,q)
         m = self.m if self.distant else Mesh(paint)
         h = width/2
@@ -315,12 +324,19 @@ def commercial(d):
 
 
 def tempo(d):
-    d.shell([(58,106,246,.69,13),(95,70,258,.81,21),(179,53,260,.89,19),
+    d.shell([(58,108,246,.69,13),(90,96,258,.81,21),(125,66,258,.86,18),(179,53,260,.89,19),
              (221,74,260,.9,18),(300,129,259,.79,18),(322,154,245,.68,17)])
-    d.box(212,579,99,135,.59,paint=d.dark)
+    d.box(212,579,99,128,.59,paint=d.dark)
     d.bed(257,596,124,215)
     d.mirrors(132,234,32)
-    d.profile([(2,97),(23,122),(61,135),(88,127),(93,110),(63,120),(24,109)],.16)
+    d.m.lathe(d.pt(0,54,165),(0,1,0),[(-.062,.088),(-.049,.116),(.058,.116)],14,caps=True)
+    d.fender(48,48,.16)
+    for sign in (-1,1):
+        d.fender(443,52,.21,.80*sign)
+        d.box(501,507,40,127,.175,.8*sign,paint=d.dark)
+        d.box(60,78,162,178,.105,.55*sign,bevel=.017)
+        for y in (264,364,484,583):
+            d.box(y-4,y+4,125,215,.025,sign)
     for s in (-1,1):
         d.rod((s*.115,47,48),(s*.13,85,155),.023)
         d.box(553,580,93,132,.15,.79*s)
@@ -419,6 +435,17 @@ def far(d):
                   for z,y,Y,w in [(185,198,579,.92),(261,266,519,.78),(283,318,464,.61)]])
         for sign in (-1,1):
             d.profile([(233,189),(252,196),(237,208)],.06,1.1*sign,d.dark)
+
+
+    elif d.kind=='tempo':
+        d.profile([(108,60),(54,168),(62,209),(132,313),(249,322),(257,58)],.84)
+        d.m.loft([[d.pt(x,t,z) for x,t in [(-w,y),(w,y),(w,Y),(-w,Y)]]
+                  for z,y,Y,w in [(124,257,596,1),(215,257,596,1),(215,268,585,.93),(135,268,585,.93)]])
+        d.box(252,582,66,125,.55,paint=d.dark)
+        d.profile([(1,97),(35,125),(77,119),(103,83),(65,101)],.16)
+        for sign in (-1,1):
+            d.profile([(380,74),(405,120),(483,120),(507,74),(478,112),(410,112)],.18,.82*sign)
+            d.profile([(121,217),(144,221),(132,249)],.06,1.10*sign,d.dark)
 
 
 def wheel_names():
