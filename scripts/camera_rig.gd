@@ -141,6 +141,8 @@ func _process(delta: float) -> void:
 	pitch = lerpf(pitch, _pitch_goal, _ease(22.0, delta))
 
 	_aside = lerpf(_aside, 1.0 if fight and not _driving else 0.0, _ease(4.0, delta))
+	if not _driving:
+		camera.v_offset = -0.45 * _aside  # the feet stay clear of the status strip
 	_zoom = lerpf(_zoom, _distance + minf(speed * 0.05, 1.2), _ease(3.0, delta))
 	camera.fov = LENS + (_zoom - _distance) * 3.0
 	# Step in quickly in front of a wall, step back out slowly.

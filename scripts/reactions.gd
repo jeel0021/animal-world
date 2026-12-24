@@ -246,7 +246,7 @@ func _swing() -> void:
 	if not near.is_empty():
 		var way := -_away(near[0].global_position)
 		body.rotation.y = atan2(-way.x, -way.z)
-		var gap := body.global_position.distance_to(near[0].global_position) - 0.95
+		var gap := body.global_position.distance_to(near[0].global_position) - 1.1
 		push = way * sqrt(2.0 * BRAKE * clampf(gap, 0.0, 1.8))
 	body.sound("swing", -12.0)
 
