@@ -3221,28 +3221,32 @@ def stadium():
         for l, r, t, u in ((948, 1121, 540, 560), (948, 1271, 651, 670), (948, 1121, 755, 773), (1145, 1390, 755, 773)): slab(h, a, b, t, u, l-D, r-D, stone, None, h.side, skip='f'+e)
         slab(h, a, b, 519, g, 202, 226, stone, stone, h.side, stone, skip='t'+e); slab(h, a, b, 789.7, g, 569, 585, stone, stone, h.side, stone, skip='t'+e)
     rear(h, 56, 795, 789.7, g, 585, [(1147, 1410), (1410, 1147), (1147, 1410)])
-    # Seats: 8, 7 and 8 in each of 19 rows as in the back picture, every one by itself. Two flights of stairs with half steps between the blocks.
-    foot = lambda x: next(y for e, y in steps_ if x <= e); aisles = ((276, 329.5), (521.5, 575))
-    pic = picture('buildings/stadium_back.webp'); sky = picture('buildings/top_2.webp')
-    for n, a in (('rest', pic[397:413, 357:385]), ('rest2', pic[397:413, 440:468]), ('pan', np.clip(sky[615:641, 925:949]*1.12, 0, 1)), ('lip', np.clip(pic[407:412, 359:383]*1.1, 0, 1)), ('shell', pic[397:413, 357:385][:, ::-1]*.5)): a = a.copy(); a[(a[..., 0] > a[..., 2]-.03) & (a.max(2) > .2)] = (.07, .1, .17); spare(h, n, a, 1.5)
-    top, lip, shell, edge, under = wear(h, 0, 0, 24, 26, 'pan'), wear(h, 0, 0, 24, 5, 'lip'), wear(h, 0, 0, 28, 16, 'shell'), h.dot(12, 11, 'pan'), h.dot(14, 9, 'shell')
-    def face(q, to, paint): h.m.face(q if (q[1]-q[0]).cross(q[2]-q[0]).dot(V(to)) > 0 else q[::-1], paint, True)
-    def seat(a, b, d, y, rest, ends):
-        """Pan with a front edge, backrest leaning back with its shell, foot down to the step. ends: -1 or 1 where its side is free."""
-        strip = lambda p, q: [h.at(a, p[1]+y, p[0]+d), h.at(b, p[1]+y, p[0]+d), h.at(b, q[1]+y, q[0]+d), h.at(a, q[1]+y, q[0]+d)]
-        I, A, B, C, H, T = (3.4, -18), (20, -18.6), (19.7, -16.8), (19.8, -17.6), (2.5, -17.3), (-1.1, -32)   # inner corner, front edge above and below, underside, heel, top of the back
-        face(strip(I, A), (0, 0, 1), top); face(strip(A, B), (0, 1, 0), lip); face(strip(C, H), (0, 0, -1), under); face(strip(I, T), (0, 1, 0), rest); face(strip(H, T), (0, -1, 0), shell)
-        c = (a+b)/2; both(h, [h.at(c-1.7, y, d+10.3), h.at(c+1.7, y, d+13.7), h.at(c, y-17, d+12)], h.dark)
-        for x, to in ends:
-            for w in ((I, A, (19.6, -16.1), (1.8, -16.4)), (I, (1.8, -16.4), (-1.8, -32), T)): face([h.at(x, y+v, d+e) for e, v in w], (to, 0, 0), edge)
-    for k, ((x, up), (e, y)) in enumerate(zip(steps_, steps_[1:-1])):
+    # One stepped bench per block. Keep the individual seat outlines from the
+    # back drawing on the backrests and repeat the plan view on the pans.
+    foot = lambda x: next(y for e, y in steps_ if x <= e)
+    pic = picture('buildings/stadium_back.webp')
+    pan = picture('buildings/top_2.webp')[615:641, 925:949].copy()
+    pan[(pan[..., 0] > pan[..., 2]-.03) & (pan.max(2) > .2)] = (.07, .1, .17)
+    pan[:, :2] *= .35
+    for n, l, r in ((8, 88, 281), (7, 330, 521)):
+        spare(h, f'backs{n}', pic[397:414, l:r], 1)
+        spare(h, f'pans{n}', np.tile(pan, (1,n,1)), 1)
+    for (x, up), (e, y) in zip(steps_, steps_[1:-1]):
         d = x-D
-        for a, b in aisles: slab(h, a, b, (up+y)/2, y+.3, d-.3, d+(e-x)/2, riser, None, dim, short, top=tread, skip='fu')
+        for a, b in ((276, 329.5), (521.5, 575)):
+            slab(h, a, b, (up+y)/2, y+.3, d-.3, d+(e-x)/2, riser, None, dim, short, top=tread, skip='fu')
         for l, r, n in ((82, 276, 8), (329.5, 521.5, 7), (575, 769, 8)):
-            w = (r-l+2.6)/n
-            for i in range(n): seat(l+w*i, l+w*(i+1)-2.6, d, y, wear(h, 0, 0, 28, 16, ('rest', 'rest2')[(i*5+k*3) % 7 > 3]), ([(l, -1)] if i == 0 else [])+([(r, 1)] if i == n-1 else []))
+            back = wear(h, 0, 0, h.A.at[f'backs{n}'][6], 17, f'backs{n}')
+            seat = wear(h, 0, 0, 24*n, 26, f'pans{n}')
+            # The lower edge meets the concrete tread along its entire length.
+            section = [(d+.5,y), (d+.5,y-32), (d+4,y-18), (d+20,y-18), (d+20,y)]
+            def point(x,i): return h.at(x,section[i][1],section[i][0])
+            for i, paint in enumerate((dim,back,seat,short)):
+                h.m.face([point(l,i),point(r,i),point(r,i+1),point(l,i+1)],paint,True)
+            for end, order in ((l,1),(r,-1)):
+                h.m.face([point(end,i) for i in range(5)][::order],dim,True)
     for x in (54, 797):
-        for a, b, y, f in ((957, 995, 332, 381), (1458, 1496, 718, 768)): handrail(h, [(x, y, a-D), (x, y, b-D)], 4, steel); [flatbar(h, (x, f, e-D), (x, y, e-D), 4, steel, (0, 1, 0)) for e in (a+2, b-2)]
+        for a, b, y, f in ((957, 995, 332, 381), (1458, 1496, 718, 768)): flatbar(h, (x, y, a-D), (x, y, b-D), 4, steel); [flatbar(h, (x, f, e-D), (x, y, e-D), 4, steel, (0, 1, 0)) for e in (a+2, b-2)]
         for (a, t), (b, u), posts in (((1012, 340), (1165, 468), (1015, 1051, 1083, 1117, 1163)), ((1183, 488), (1442, 712), (1185, 1241, 1297, 1341, 1389, 1440))):
             handrail(h, [(x, t, a-D), (x, u, b-D)], 4, steel); [flatbar(h, (x, foot(e), e-D), (x, t+(u-t)*(e-a)/(b-a), e-D), 3, steel, (0, 1, 0)) for e in posts]
     # Gate rails before the side doors.
@@ -3256,7 +3260,13 @@ def stadium():
         h.m.face([P(o[k], 203), P(o[j], 203), P(i[j], 203), P(i[k], 203)], roof, True); h.m.face([P(i[j], 207), P(i[k], 207), P(i[k], 203), P(i[j], 203)], steel, True)
     h.m.face([P(c, 207) for c in i], roof, True); h.m.face([P(c, low(c[1])) for c in o][::-1], wear(h, 861, 693, 1443, 992, 'top'), True)
     # Trusses: four that carry the roof over the stand, three between the posts.
-    bar = lambda a, b, w=5: handrail(h, [a, b], w, steel); under = 221
+    # Flat steel web braces keep their width perpendicular to each diagonal.
+    def bar(a, b, w=5):
+        start, end = h.at(*a), h.at(*b)
+        normal = V((1,0,0) if a[0]==b[0] else (0,1,0))
+        offset = (end-start).cross(normal).normalized()*(w*h.s/2)
+        both(h, [start-offset,end-offset,end+offset,start+offset], steel)
+    under = 221
     for x in (68, 306, 546, 784):
         bar((x, 303, 24), (x, 224, 577), 8)
         for a, b, c in ((948, 1080, 0), (1085, 1180, 1), (1190, 1262, 1), (1275, 1338, 1), (1345, 1400, 1)):

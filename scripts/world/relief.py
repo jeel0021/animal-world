@@ -172,7 +172,13 @@ def check_export():
     pins = [[name,*map(round,pixels(tx,tz))] for name,_,_,_,tx,tz in data['places']]
     assert dict(metresPerPixel=METRES_PER_PIXEL,places=pins)==json.loads(Path('app/src/places.json').read_text())
     assert {'mahal','fort_gate','fort_tower','terminal','port_crane','dam','stadium','cricket_ground','lighthouse','control_tower'} <= set(kind)
-    assert sum(kind=='stadium')==14 and sum(kind=='city_gate')==4
+    assert sum(kind=='stadium')==31 and sum(kind=='city_gate')==4
+    # Every bay except the south entrance faces the centre from the same radius.
+    stands, pitch = kind=='stadium', kind=='cricket_ground'
+    angles = np.arange(1,32)*np.pi/16
+    assert np.allclose(np.sort(yaw[stands] % (2*np.pi)), angles)
+    assert np.allclose(x[stands]-102*si[stands], x[pitch])
+    assert np.allclose(z[stands]-102*co[stands], z[pitch])
     assert 'runway' in {r['name'] for r in data['roads']}
     def clearance(px,pz):
         dx,dz = px-cx,pz-cz
