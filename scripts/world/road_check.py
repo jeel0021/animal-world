@@ -223,7 +223,7 @@ def check_counters():
     whd = np.array([data['sizes'][name] for name in names])
     c,s = np.cos(houses[:,4]),np.sin(houses[:,4])
     checked = 0
-    tight = {}
+    minimum = np.inf
     for i,name in enumerate(names):
         if name not in SHOPS or name not in SOCKETS: continue
         assert set(SOCKETS[name])=={'keeper','customer'},name
@@ -234,13 +234,12 @@ def check_counters():
                 if hi[1]<=p[1]+.08 or lo[1]>=p[1]+1.8: continue
                 gap = np.maximum(np.maximum(lo-p,p-hi),0)
                 clearance = np.hypot(gap[0],gap[2])
-                assert clearance>0,(name,role,lo,hi)
-                if clearance<.34:
-                    tight[str(name),role] = min(tight.get((name,role),1),round(float(clearance),3))
+                minimum = min(minimum,clearance)
+                assert clearance>=.39-1e-6,(name,role,lo,hi,clearance)
             point = houses[i,[1,3]]+np.array([c[i]*p[0]+s[i]*p[2],c[i]*p[2]-s[i]*p[0]])
             dx,dz = (point-houses[:,[1,3]]).T
             front = np.array([{'cricket_ground':87,'round_dome':11,'red_temple':12.765}.get(k,FRONTS.get(k,0)) for k in names])
-            blocked = (abs(dx*c-dz*s)<whd[:,0]/2+.3)&(abs(dx*s+dz*c-front+whd[:,1]/2)<whd[:,1]/2+.3)
+            blocked = (abs(dx*c-dz*s)<whd[:,0]/2+.39)&(abs(dx*s+dz*c-front+whd[:,1]/2)<whd[:,1]/2+.39)
             blocked[i] = False
             assert not blocked.any(),(name,role,names[blocked])
             for k,x,y,z,yaw,size in props[np.linalg.norm(point-props[:,[1,3]],axis=1)<15]:
@@ -253,7 +252,7 @@ def check_counters():
                 a,b = np.cos(yaw),np.sin(yaw)
                 local = np.array([[a,-b],[b,a]])@(point-[x,z])
                 gap = np.maximum(np.maximum(lo*size-local,local-hi*size),0)
-                assert np.linalg.norm(gap)>.24,(name,role,prop,point)
+                assert np.linalg.norm(gap)>=.39-1e-6,(name,role,prop,point)
             for kind,bx,_,bz,angle,_,*span in data['boards']:
                 if math.hypot(point[0]-bx,point[1]-bz)>15: continue
                 half = {'HighwayGantry':span[0]/2 if span else 8,
@@ -263,7 +262,7 @@ def check_counters():
                     assert math.dist(pole,point)>.95,(name,role,kind)
             checked += 1
     assert checked==2*np.isin(names,list(SHOPS)).sum()
-    print('Clear shop sockets',checked,'model gaps below 34 cm',tight)
+    print('Clear shop sockets',checked,'minimum model clearance',round(float(minimum),3))
 
 
 def check_fittings():
