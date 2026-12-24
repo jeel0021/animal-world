@@ -527,7 +527,7 @@ def dress(name, C, arm, verts, wts, faces, uvs, atlas, ground):
     """Put the hero's own head, hands, feet and tail on the new clothes. The hero's atlas is the left half, the cloth the right half."""
     hero = C['hero']; uvs = [[(.5+u/2, v) for u, v in f] for f in uvs]
     with bpy.data.libraries.load(str(root/f'blender/heroes/{hero}.blend')) as (a, b): b.objects = [hero]
-    ob = b.objects[0]; me = ob.data; names = [g.name for g in ob.vertex_groups]; uv = me.uv_layers[0].data; keep = [(6, 6, 500, 506), (590, 470, 424, 252), (590, 732, 350, 220), (950, 812, 60, 40), (950, 912, 60, 40)]; new = {}
+    ob = b.objects[0]; me = ob.data; names = [g.name for g in ob.vertex_groups]; uv = me.uv_layers[0].data; keep = [(6, 6, 500, 506), (590, 470, 424, 252), (946, 470, 68, 330), (590, 732, 350, 220), (950, 812, 60, 40), (950, 912, 60, 40)]; new = {}
     for f in me.polygons:
         q = [uv[k].uv for k in f.loop_indices]; x, y = sum(t.x for t in q)/len(q)*A, (1-sum(t.y for t in q)/len(q))*A
         if not any(a-1 <= x <= a+w+1 and b-1 <= y <= b+h+1 for a, b, w, h in keep) or 750 <= x and 836 <= y <= 958 and x < 945: continue

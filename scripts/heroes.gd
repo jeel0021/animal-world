@@ -56,6 +56,9 @@ const STRIDE := {
 	"Doe": {"walk": 1.43, "run": 3.49, "sprint": 4.83, "run_scared": 4.23, "fight_forward": 1.54, "fight_back": 1.54, "fight_left": 1.54, "fight_right": 1.54, "balance": 0.74, "charge": 3.38},
 }
 
+## The long tails grow from the belt, not from between the legs. Metres above the joint in the model. Clips only turn the tail, so this holds in all of them.
+const TAIL_LIFT := {"Tiger": 0.09, "TigerKurta": 0.09, "Tigress": 0.105, "TigressJacket": 0.105}
+
 static var _motion: Dictionary = {}
 
 
@@ -99,6 +102,8 @@ static func create(hero: String, street := false) -> Node3D:
 	var mesh := node.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var skeleton := mesh.get_node(mesh.skeleton)
 	skeleton.set_meta("body_size",size_of(hero))
+	if TAIL_LIFT.has(model):
+		_lift_tail(skeleton, TAIL_LIFT[model])
 	if mesh.find_blend_shape_by_name("TrainTuck") >= 0:
 		skeleton.set_meta("seat_train", true)
 	var paint := load(path + ".tres") as StandardMaterial3D
@@ -125,6 +130,15 @@ static func create(hero: String, street := false) -> Node3D:
 	if mesh.get_blend_shape_count() > 0:
 		player.animation_started.connect(_fold_clothing.bind(mesh))
 	return node
+
+
+static func _lift_tail(skeleton: Skeleton3D, lift: float) -> void:
+	var bone := skeleton.find_bone("Tail0")
+	var hips := skeleton.get_bone_global_rest(skeleton.get_bone_parent(bone)).basis.orthonormalized()
+	var rest := skeleton.get_bone_rest(bone)
+	rest.origin += hips.inverse() * Vector3(0.0, lift, 0.0)
+	skeleton.set_bone_rest(bone, rest)
+	skeleton.set_bone_pose_position(bone, rest.origin)
 
 
 ## Pose corrections shape the cloth and train while shared clips drive the joints.
