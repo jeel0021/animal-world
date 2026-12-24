@@ -1386,8 +1386,8 @@ func _prepare(tile: Vector2i) -> void:
 			faces.append_array([a, b, c, b, d, c])
 	var groups := {}
 	var foot_entries := []
-	var nat_buf := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]
-	var fld_buf := [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]
+	var nat_cells := {}  # Vector2i(cell) -> PackedArrays buffer
+	var fld_cells := {}  # Vector2i(cell) -> PackedArrays buffer
 	for i: int in _things.get(tile, PackedInt32Array()):
 		var sort: String = data.sorts[int(_plants[i * 6])]
 		var at := Vector3(_plants[i * 6 + 1], _plants[i * 6 + 2], _plants[i * 6 + 3])
@@ -1398,7 +1398,7 @@ func _prepare(tile: Vector2i) -> void:
 		var patch := _foot_for_thing(sort, i, at, turn)
 		if not patch.is_empty():
 			foot_entries.append(patch)
-			_dress_foot(nat_buf, fld_buf, sort, i, at, turn)
+			_dress_foot(nat_cells, fld_cells, sort, i, at, turn)
 	for i: int in _houses.get(tile, PackedInt32Array()):
 		var kind: String = data.kinds[int(_built[i * 5])]
 		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
@@ -1407,14 +1407,14 @@ func _prepare(tile: Vector2i) -> void:
 		var hpatch := _foot_for_house(kind, i, at, yaw)
 		if not hpatch.is_empty():
 			foot_entries.append(hpatch)
-			_dress_house_foot(nat_buf, kind, i, at, yaw)
+			_dress_house_foot(nat_cells, kind, i, at, yaw)
 	var ground: ConcavePolygonShape3D = null
 	if not faces.is_empty():
 		ground = ConcavePolygonShape3D.new()
 		ground.backface_collision = true
 		ground.set_faces(faces)
 	_lock.lock()
-	_ready_made[tile] = [ground, groups, foot_entries, nat_buf, fld_buf]
+	_ready_made[tile] = [ground, groups, foot_entries, nat_cells, fld_cells]
 	_lock.unlock()
 
 
@@ -1539,6 +1539,16 @@ func _append_scatter(buf: Array, what: String, xf: Transform3D) -> void:
 			di.append(base + si[j])
 
 
+const SCATTER_FAR := 89.0  ## 45 m on Low + half diagonal of a 62.5 m cell (44 m)
+
+
+func _scatter_cell_buf(cells: Dictionary, p: Vector3) -> Array:
+	var key := Vector2i(floori(p.x / CELL), floori(p.z / CELL))
+	if not cells.has(key):
+		cells[key] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedInt32Array()]
+	return cells[key]
+
+
 func _commit_scatter(buf: Array, mat: Material, node_name: String) -> MeshInstance3D:
 	var dv: PackedVector3Array = buf[0]
 	if dv.is_empty():
@@ -1556,13 +1566,13 @@ func _commit_scatter(buf: Array, mat: Material, node_name: String) -> MeshInstan
 	node.mesh = mesh
 	node.material_override = mat
 	node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	node.visibility_range_end = 180.0
+	node.visibility_range_end = SCATTER_FAR
 	return node
 
 
 ## Adds small grass tufts, fallen leaves and pebbles around feet from existing models.
-## Built off-thread into PackedArrays (nature: DryLeaves+Grass, field_bits: PebblePatch) -> at most 2 draws per tile.
-func _dress_foot(nat_buf: Array, fld_buf: Array, sort: String, idx: int, at: Vector3, turn: Basis) -> void:
+## Built off-thread into 62.5 m cell PackedArrays so each cell culls at 89 m on Low.
+func _dress_foot(nat_cells: Dictionary, fld_cells: Dictionary, sort: String, idx: int, at: Vector3, turn: Basis) -> void:
 	if at.x >= -150.0 and at.x < 150.0 and at.z >= -150.0 and at.z < 150.0:
 		return  # Old City and stunt park have their own paving and running lines
 	var is_tree := TRUNK.has(sort)
@@ -1584,15 +1594,15 @@ func _dress_foot(nat_buf: Array, fld_buf: Array, sort: String, idx: int, at: Vec
 		var sc := 0.42 + fmod(float(idx + k * 3) * 0.17, 0.38)
 		var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc)
 		if is_tree and k == 0:
-			_append_scatter(nat_buf, "DryLeaves", Transform3D(basis, p))
+			_append_scatter(_scatter_cell_buf(nat_cells, p), "DryLeaves", Transform3D(basis, p))
 		elif is_stone and k == 0:
 			var pbasis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * (0.38 + fmod(float(idx) * 0.11, 0.24)))
-			_append_scatter(fld_buf, "PebblePatch", Transform3D(pbasis, p))
+			_append_scatter(_scatter_cell_buf(fld_cells, p), "PebblePatch", Transform3D(pbasis, p))
 		elif _is_earth_or_grass(p):
-			_append_scatter(nat_buf, "Grass", Transform3D(basis, p))
+			_append_scatter(_scatter_cell_buf(nat_cells, p), "Grass", Transform3D(basis, p))
 
 
-func _dress_house_foot(nat_buf: Array, kind: String, idx: int, at: Vector3, yaw: float) -> void:
+func _dress_house_foot(nat_cells: Dictionary, kind: String, idx: int, at: Vector3, yaw: float) -> void:
 	if at.x >= -150.0 and at.x < 150.0 and at.z >= -150.0 and at.z < 150.0:
 		return
 	var room: Array = data.sizes[kind]
@@ -1610,7 +1620,7 @@ func _dress_house_foot(nat_buf: Array, kind: String, idx: int, at: Vector3, yaw:
 			continue
 		var gyaw := fmod(float(idx * 3 + k * 9) * 1.41, TAU)
 		var sc := 0.38 + fmod(float(idx + k) * 0.19, 0.28)
-		_append_scatter(nat_buf, "Grass", Transform3D(Basis(Vector3.UP, gyaw).scaled(Vector3.ONE * sc), p))
+		_append_scatter(_scatter_cell_buf(nat_cells, p), "Grass", Transform3D(Basis(Vector3.UP, gyaw).scaled(Vector3.ONE * sc), p))
 
 
 func _add(groups: Dictionary, what: String, at: Vector3, spot: Transform3D) -> void:
@@ -1650,13 +1660,17 @@ func _finish(tile: Vector2i, background := false) -> void:
 		if foot_batch != null:
 			body.add_child(foot_batch)
 	if made.size() > 3:
-		var nat := _commit_scatter(made[3], _scatter_mats.get("nature"), "FootScatterNature")
-		if nat != null:
-			body.add_child(nat)
+		var nat_mat: Material = _scatter_mats.get("nature")
+		for key: Vector2i in made[3]:
+			var nat := _commit_scatter(made[3][key], nat_mat, "FootScatterNature_%d_%d" % [key.x, key.y])
+			if nat != null:
+				body.add_child(nat)
 	if made.size() > 4:
-		var fld := _commit_scatter(made[4], _scatter_mats.get("field_bits"), "FootScatterField")
-		if fld != null:
-			body.add_child(fld)
+		var fld_mat: Material = _scatter_mats.get("field_bits")
+		for key: Vector2i in made[4]:
+			var fld := _commit_scatter(made[4][key], fld_mat, "FootScatterField_%d_%d" % [key.x, key.y])
+			if fld != null:
+				body.add_child(fld)
 	for key: Array in made[1]:
 		_steps.append(_place.bind(tile, body.get_instance_id(), key[0], made[1][key]))
 
