@@ -1345,6 +1345,11 @@ things = [obj for i,obj in enumerate(things) if not (
     ((i*2246822519)&65535)/65536 < .45*max(0.,1.-(any_road[round((obj[3]-Z0)/STEP),round((obj[1]-X0)/STEP)]-7)/17.))]
 
 markets.clear(roads,things,houses,kinds)
+# Keep sea rocks clear of the ring-road burger shop customer counter.
+things[:] = [obj for obj in things if not (
+    sorts[obj[0]] == 'SeaRock' and any(
+        kinds[k] == 'burger_shop' and math.hypot(obj[1]-hx, obj[3]-hz) < 10
+        for k, hx, _, hz, _ in houses))]
 fittings,tolls = markets.furnish(plaza_sites,roads,houses,kinds,SIZE,things,sorts,height)
 reuse.furnish(dict(kinds=kinds,sorts=sorts,sizes=SIZE,roads=roads,prop_ranges=RANGES,
                    rounds=[[*q['pos'],q['y'],q['radius']] for q in junctions if q['radius']>=12]),
