@@ -50,6 +50,8 @@ class Rider:
 	func cushion(car: Node3D) -> void:
 		var triangles := PackedVector3Array()
 		for m: MeshInstance3D in car.model.find_children("*","MeshInstance3D",true,false):
+			if m.material_override is ShaderMaterial and m.get_parent() is MeshInstance3D:
+				continue
 			if car.model.has_node("Seat") and car.vehicle_kind not in ["scooter","tractor"] and m.name!="Seat":
 				continue
 			var local: Transform3D = car.seat_driver.global_transform.affine_inverse()*m.global_transform
@@ -173,6 +175,21 @@ func _climb() -> void:
 	car.free()
 	print("CAB entry, exit and interruption passed")
 
+func _save_pose(actor: Node3D, label: String, kind: String) -> void:
+	var args := OS.get_cmdline_user_args()
+	if args.is_empty():
+		return
+	DirAccess.make_dir_recursive_absolute(args[0])
+	var skeleton := actor.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
+	var poses := {}
+	for b in skeleton.get_bone_count():
+		var q := skeleton.get_bone_pose_rotation(b)
+		var t := skeleton.get_bone_pose_position(b)
+		poses[skeleton.get_bone_name(b)] = [q.x,q.y,q.z,q.w,t.x,t.y,t.z]
+	var file := FileAccess.open(args[0]+"/"+label+"_"+kind+".json",FileAccess.WRITE)
+	file.store_string(JSON.stringify([actor.position.y,poses]))
+
+
 func _check() -> void:
 	var traffic := Traffic.new()
 	root.add_child(traffic)
@@ -199,8 +216,12 @@ func _check() -> void:
 		parked.parked = false
 		traffic._select_model(parked,true)
 		traffic._select_model(parked,false)
-		if Traffic.Vehicles.VEHICLES[kind].clip in ["drive_truck","drive_scooter"]:
-			assert(parked.station.find_child("Motion",true,false).current_animation==Traffic.Vehicles.VEHICLES[kind].clip)
+		assert(parked.station.find_child("Motion",true,false).current_animation==Traffic.Vehicles.VEHICLES[kind].clip)
+		assert((parked.glazing!=null)==parked.station.has_node("Window_Lower"))
+		var driver := parked.station.get_node("Socket_Seat_Driver").get_child(0) as Node3D
+		var driver_contact := driver.find_children("*","SkeletonModifier3D",true,false)[0] as Contact
+		driver_contact._process_modification_with_delta(.016)
+		_save_pose(driver,"Macaque",kind)
 		traffic._roll(parked)
 		var door := parked.body.to_global(parked.model.door)
 		assert(traffic.stopped_near(door,.1)==parked)
@@ -231,8 +252,6 @@ func _check() -> void:
 	assert(seen.size()==8)
 	print("BAYS ",Traffic.BAYS.size())
 	_climb()
-	if OS.get_cmdline_user_args().size():
-		DirAccess.make_dir_recursive_absolute(OS.get_cmdline_user_args()[0])
 	for hero in Heroes.HEROES:
 		var actor := Heroes.create(hero)
 		var skeleton := actor.find_children("*","Skeleton3D",true,false)[0] as Skeleton3D
@@ -267,14 +286,8 @@ func _check() -> void:
 					motion.seek(frame/24.0,true)
 					modifier._process_modification_with_delta(.016)
 					if turn==0:
-						if frame==0 and OS.get_cmdline_user_args().size():
-							var poses := {}
-							for b in skeleton.get_bone_count():
-								var q := skeleton.get_bone_pose_rotation(b)
-								var t := skeleton.get_bone_pose_position(b)
-								poses[skeleton.get_bone_name(b)] = [q.x,q.y,q.z,q.w,t.x,t.y,t.z]
-							var file := FileAccess.open(OS.get_cmdline_user_args()[0]+"/"+hero+"_"+kind+".json",FileAccess.WRITE)
-							file.store_string(JSON.stringify([actor.position.y,poses]))
+						if frame==0:
+							_save_pose(actor,hero,kind)
 						if kind=="scooter":
 							clearance = clearance.min(rider.scooter_clearance(car,skeleton))
 						var gap := rider.measure(car,skeleton)

@@ -91,6 +91,15 @@ def cab(d,root,mat,seat,window=None,reference_model='jeep/Jeep',lift=0):
                 mirror = V((sign*d.width*.557,stem.y-.16,stem.z))
                 chair.tube([stem,mirror],.016,6)
                 chair.box(mirror-V((.068,.035,.30)),mirror+V((.068,.035,.015)),bevel=.012)
+        if d.kind in ('van','taxi','tempo'):
+            # Their painted mirror surfaces are inside the glass cutout.
+            # Keep real mirror heads on short arms at the base of the pillars.
+            reach = (1.025 if d.kind=='taxi' else 1.13)*d.width/2
+            for sign in (-1,1):
+                stem = V((sign*half,bottom-d.length/2,low+.025))
+                mirror = V((sign*reach,stem.y+.05,stem.z+.055))
+                chair.tube([stem,mirror],.012,6)
+                chair.box(mirror-V((.039,.04,.027)),mirror+V((.039,.036,.045)),bevel=.008)
         if d.kind in ('taxi','tempo'):
             chair.box((-.37+seat.x,seat.y-.69,seat.z-.429),(.37+seat.x,seat.y+.1,seat.z-.405))
     controls = Mesh(d.rubber)
