@@ -1393,6 +1393,7 @@ func _prepare(tile: Vector2i) -> void:
 		var patch := _foot_for_thing(sort, i, at, turn)
 		if not patch.is_empty():
 			foot_entries.append(patch)
+			_dress_foot(groups, sort, i, at, turn)
 	for i: int in _houses.get(tile, PackedInt32Array()):
 		var kind: String = data.kinds[int(_built[i * 5])]
 		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
@@ -1401,6 +1402,7 @@ func _prepare(tile: Vector2i) -> void:
 		var hpatch := _foot_for_house(kind, i, at, yaw)
 		if not hpatch.is_empty():
 			foot_entries.append(hpatch)
+			_dress_house_foot(groups, kind, i, at, yaw)
 	var ground: ConcavePolygonShape3D = null
 	if not faces.is_empty():
 		ground = ConcavePolygonShape3D.new()
@@ -1473,6 +1475,72 @@ func _foot_for_house(kind: String, idx: int, at: Vector3, yaw: float) -> Array:
 	paint.a = 0.5
 	var xf := Shadows.slope_transform(at, _slope_normal(at), yaw, Vector2(room[0], room[1]) + Vector2.ONE * rim * 2.0)
 	return [xf, paint, Color(fmod(idx * 0.381966 + 0.17, 1.0), rim, 0.8, 0.55)]
+
+
+## Ground kind at a world point (masked to the 7-bit terrain kind).
+func _ground_kind(at: Vector3) -> int:
+	var i := clampi(roundi((at.x - origin.x) / step), 0, wide - 1)
+	var j := clampi(roundi((at.z - origin.y) / step), 0, deep - 1)
+	return kinds_of_ground[j * wide + i] & 127
+
+
+## True on natural grass/earth ground (not road, concrete, sand or water).
+func _is_earth_or_grass(at: Vector3) -> bool:
+	var k := _ground_kind(at)
+	return k in [0, 3, 5, 6, 7, 13, 14, 15]
+
+
+## Adds small grass tufts, fallen leaves and pebbles around feet from existing models.
+## Kept light for cheap phones: leaves only near trees, pebbles near stone/walls, tufts on earth/grass.
+func _dress_foot(groups: Dictionary, sort: String, idx: int, at: Vector3, turn: Basis) -> void:
+	if at.x >= -150.0 and at.x < 150.0 and at.z >= -150.0 and at.z < 150.0:
+		return  # Old City and stunt park have their own paving and running lines
+	var is_tree := TRUNK.has(sort)
+	var is_stone := sort in ["StoneWell", "StoneWall", "StoneCairn", "StoneLion", "Rocks", "Milestone"]
+	var is_bench := sort.contains("Bench")
+	if not is_tree and not is_stone and not is_bench:
+		return
+	var foot: Rect2 = _feet[sort]
+	var radius := maxf(foot.size.x, foot.size.y) * 0.5 * turn.x.length() + 0.35
+	var n := 1 + (idx % 3)  # 1..3 uneven scatter per foot
+	for k in n:
+		var ang := fmod(float(idx * 3 + k) * 2.39996, TAU)
+		var dist := radius + fmod(float(idx + k * 7) * 0.29, 0.75)
+		var p := Vector3(at.x + cos(ang) * dist, 0.0, at.z + sin(ang) * dist)
+		p.y = height(p.x, p.z)
+		if absf(p.y - at.y) > 0.35:
+			continue
+		var yaw := fmod(float(idx * 5 + k * 11) * 1.13, TAU)
+		var sc := 0.42 + fmod(float(idx + k * 3) * 0.17, 0.38)
+		var basis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * sc)
+		if is_tree and k == 0:
+			_add(groups, "DryLeaves", p, Transform3D(basis, p))
+		elif is_stone and k == 0:
+			var pbasis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * (0.38 + fmod(float(idx) * 0.11, 0.24)))
+			_add(groups, "PebblePatch", p, Transform3D(pbasis, p))
+		elif _is_earth_or_grass(p):
+			_add(groups, "Grass", p, Transform3D(basis, p))
+
+
+func _dress_house_foot(groups: Dictionary, kind: String, idx: int, at: Vector3, yaw: float) -> void:
+	if at.x >= -150.0 and at.x < 150.0 and at.z >= -150.0 and at.z < 150.0:
+		return
+	var room: Array = data.sizes[kind]
+	var hx := float(room[0]) * 0.5
+	var hz := float(room[1]) * 0.5
+	var hturn := Basis(Vector3.UP, yaw)
+	# Place 1-2 tufts in wall cracks on the side/back faces (never in front of the door at -z/+z center).
+	var n := 1 + (idx % 2)
+	for k in n:
+		var side := -1.0 if ((idx + k) % 2 == 0) else 1.0
+		var along := (fmod(float(idx * 7 + k * 3) * 0.37, 1.0) - 0.5) * hz * 1.3
+		var p := at + hturn * Vector3(side * (hx + 0.25), 0.0, along)
+		p.y = height(p.x, p.z)
+		if absf(p.y - at.y) > 0.35 or not _is_earth_or_grass(p):
+			continue
+		var gyaw := fmod(float(idx * 3 + k * 9) * 1.41, TAU)
+		var sc := 0.38 + fmod(float(idx + k) * 0.19, 0.28)
+		_add(groups, "Grass", p, Transform3D(Basis(Vector3.UP, gyaw).scaled(Vector3.ONE * sc), p))
 
 
 func _add(groups: Dictionary, what: String, at: Vector3, spot: Transform3D) -> void:
