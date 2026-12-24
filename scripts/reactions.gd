@@ -8,7 +8,6 @@ signal jolt(power: float)  ## this body gave or took a blow, for the camera
 
 enum Rank { FREE, EMOTE, ACTION, HIT, DOWN }
 
-const GRIT := 5.0  ## how much a body takes before it falls
 const REST := 4.0  ## seconds without a blow before grit comes back
 const BRAKE := 14.0  ## m/s² that ends a push
 const REACH := 1.55
@@ -27,7 +26,9 @@ const PARRY := 0.22  ## a guard raised this shortly before a blow throws the att
 
 var body: CharacterBody3D
 var rank := Rank.FREE
-var grit := GRIT
+var tough := 5.0  ## how much a body takes before it falls
+var strength := 1.0
+var grit := 5.0
 var push := Vector3.ZERO  ## speed added to the body by blows, lunges and dodges
 var guarding := false:
 	set(on):
@@ -87,7 +88,7 @@ func step(delta: float) -> void:
 	_combo_left -= delta
 	_calm -= delta
 	if _calm <= 0.0:
-		grit = minf(GRIT, grit + delta)
+		grit = minf(tough, grit + delta)
 	if rank == Rank.FREE:
 		return
 	_left -= delta
@@ -105,7 +106,7 @@ func step(delta: float) -> void:
 			var clip := _next
 			_next = ""
 			_start(clip, Rank.DOWN, 1.15, 0.2)
-			grit = GRIT
+			grit = tough
 
 
 func stop() -> void:
@@ -178,9 +179,7 @@ func hit(from: Vector3, power: float) -> bool:
 func climb(clip: String, time: float) -> void:
 	stop()
 	push = Vector3.ZERO
-	if not body.anim_player.has_animation(clip):  # TEMPORARY until the parkour clips are baked
-		clip = "jump_air"
-	_start(clip, Rank.ACTION, body.anim_player.get_animation(clip).length / time)
+	_start(clip, Rank.ACTION, body.anim_player.get_animation(clip).length / time, 0.06 if clip == "vault" else 0.0)
 	_open_in = time
 	_safe = time
 
@@ -188,7 +187,7 @@ func climb(clip: String, time: float) -> void:
 ## Comes down hard but keeps running.
 func roll(way: Vector3) -> void:
 	stop()
-	_start("land_roll" if body.anim_player.has_animation("land_roll") else "dodge", Rank.ACTION, 1.3)
+	_start("land_roll", Rank.ACTION, 1.3)
 	_open_in = 0.45
 	_safe = 0.45
 	push = way * 7.0
@@ -280,7 +279,7 @@ func _swing(heavy: bool) -> void:
 
 
 func _land_blow() -> void:
-	var power: float = _blow.power
+	var power: float = _blow.power * strength
 	for other in _targets(REACH, 0.4):
 		if other.reactions.fresh_guard() and other.reactions._side(_away(other.global_position)) == "front":
 			body.sound("block", -2.0)

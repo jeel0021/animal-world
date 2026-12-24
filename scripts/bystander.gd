@@ -33,6 +33,7 @@ var alone := false  ## a practice partner: nobody comes to help
 
 
 func _ready() -> void:
+	might = 0.6  # a fight with one of them should last
 	super()
 	add_to_group("bystanders")
 	home = position
@@ -46,7 +47,7 @@ func _ready() -> void:
 
 func reset() -> void:
 	reactions.stop()
-	reactions.grit = Reactions.GRIT
+	reactions.grit = reactions.tough
 	reactions.push = Vector3.ZERO
 	_falls = 0
 	velocity = Vector3.ZERO
@@ -88,7 +89,7 @@ func _on_struck(from: Vector3) -> void:
 		_mood_left = 9.0
 		_blows = 0
 		_pause = randf_range(0.25, 0.7)
-	elif reactions.grit < Reactions.GRIT * 0.5:
+	elif reactions.grit < reactions.tough * 0.5:
 		_feel(Mood.SURRENDER, 3.0)
 		_fear = from
 	else:
