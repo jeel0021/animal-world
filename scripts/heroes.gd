@@ -52,6 +52,20 @@ const STRIDE := {
 static var _motion: Dictionary = {}
 
 
+# Vertical fit in millimetres by saved clip and rig. The feet and hands
+# stay on their sockets via Contact after the seat adjustment.
+const FIT := {
+	"drive_bike":{"Male":43,"Female":26,"Bear":-26,"SheBear":35,"Stag":8,"Doe":10},
+	"drive_auto":{"Male":16,"Female":-6,"Bear":23,"SheBear":-8},
+	"drive_car":{"Male":9,"Female":-16,"Bear":25,"SheBear":-17,"Doe":6},
+	"drive_scooter":{"Bear":4},
+}
+
+static func seat_height(hero: String, clip: String) -> float:
+	var adjustment: int = FIT.get(clip,{}).get(size_of(hero),0)
+	return -.625 + adjustment*.001
+
+
 ## Body size of a hero, an outfit or a townsperson. Empty when there is no such model.
 static func size_of(who: String) -> String:
 	return HEROES.get(who, OUTFITS.get(who, PEOPLE.get(COLOURS.get(who, who), "")))
@@ -72,6 +86,7 @@ static func create(hero: String, street := false) -> Node3D:
 	var suffix := "Street" if street and PEOPLE.has(model) and ResourceLoader.exists(path + "Street.glb") else ""
 	var node := (load(path + suffix + ".glb") as PackedScene).instantiate() as Node3D
 	var mesh := node.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
+	mesh.get_node(mesh.skeleton).set_meta("body_size",size_of(hero))
 	var paint := load(path + ".tres") as StandardMaterial3D
 	if COLOURS.has(hero):
 		paint = paint.duplicate() as StandardMaterial3D

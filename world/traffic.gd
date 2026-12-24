@@ -149,7 +149,9 @@ func _seat_driver(car: Car) -> void:
 	car.body.material_override = car.model.windows
 	var actor := preload("res://scripts/heroes.gd").create("Macaque",true)
 	car.station.get_node("Socket_Seat_Driver").add_child(actor)
-	actor.position.y = -.625
+	car.station.set_meta("vehicle_kind",car.kind)
+	car.station.set_meta("ride",Vehicles.VEHICLES[car.kind].clip)
+	actor.position.y = preload("res://scripts/heroes.gd").seat_height("Macaque",Vehicles.VEHICLES[car.kind].clip)
 	var contact := preload("res://scripts/contact.gd").new()
 	actor.find_children("*","Skeleton3D",true,false)[0].add_child(contact)
 	var turner := car.station.find_child("Socket_Grip_L").get_parent() as Node3D

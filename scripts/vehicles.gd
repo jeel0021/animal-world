@@ -81,6 +81,8 @@ static func create(kind: String) -> Node3D:
 	if node.has_node("Window_Lower"):
 		var shell := node.get_node(VEHICLES[kind].part + "_Shell") as MeshInstance3D
 		shell.set_surface_override_material(0,windows(node,paint))
+	node.set_meta("vehicle_kind",kind)
+	node.set_meta("ride",VEHICLES[kind].clip)
 	node.name = "Model"
 	node.rotation.y = PI
 	return node

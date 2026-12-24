@@ -5,6 +5,8 @@ extends SkeletonModifier3D
 
 const FINGERS := ["Index", "Middle", "Ring", "Pinky"]
 
+var _ride := ""
+var _vehicle_kind := ""
 var rail: Node3D
 var rail_frame := 0.0
 var _grips := {}  # side -> Node3D
@@ -27,6 +29,8 @@ func _ready() -> void:
 
 
 func hold(model: Node3D, turner_rest: Basis) -> void:
+	_ride = model.get_meta("ride","")
+	_vehicle_kind = model.get_meta("vehicle_kind","")
 	for side in ["L", "R"]:
 		_grips[side] = model.find_child("Socket_Grip_" + side)
 		_pegs[side] = model.find_child("Socket_Peg_" + side)
@@ -52,9 +56,11 @@ func _process_modification_with_delta(_delta: float) -> void:
 			var fist := _fist("L")
 			var hand := skeleton.get_bone_global_pose(_bones.HandL)
 			var target := here * rail.global_position
-			target.y = clampf(fist.y,target.y+.72,target.y+1.99)
+			var top := rail.get_node("../Cab_Top") as Node3D
+			target.y = clampf(fist.y,target.y+.94,(here*top.global_position).y-.025)
 			_reach("UpperArmL","LowerArmL","HandL",hand.origin+(target-fist)*weight,hand.basis)
 		return
+	_place_tail(skeleton)
 	var column := (here * (_turner.get_parent() as Node3D).global_transform).basis.orthonormalized()
 	var turn := column * _turner.basis * _turner_rest.inverse() * column.inverse()
 	miss = 0.0
@@ -64,6 +70,58 @@ func _process_modification_with_delta(_delta: float) -> void:
 		var hand := skeleton.get_bone_global_pose(_bones["Hand" + side])
 		var fist := _fist(side) - hand.origin
 		_reach("UpperArm" + side, "LowerArm" + side, "Hand" + side, here * _grips[side].global_position - turn * fist, turn * hand.basis)
+
+
+# First direction through each coat vent, number of bones before the
+# bend, then direction around the edge of the saddle. In skeleton space.
+const SADDLE := {
+	"Male":[Vector3(0,.4,-1),1,Vector3(-1,.2,-.52)],
+	"Female":[Vector3(0,0,-1),1,Vector3(-1,.06,-.12)],
+	"Doe":[Vector3(-.15,-.4,-1),6,Vector3(-1,.28,.15)],
+	"Stag":[Vector3(-.15,-.4,-1),5,Vector3(-1,.28,-.52)],
+	"Bear":[Vector3(-.36,-1.4,-1),4,Vector3(-1,-.2,.15)],
+	"SheBear":[Vector3(-.36,-1.4,-1),4,Vector3(-1,-.2,.15)],
+}
+
+# Vent direction, number of bones before the bend and direction across the seat.
+const CAB_TAIL := {
+	"Male": [Vector3(-3,0,-1),1,Vector3(1,.4,.38)],
+	"Female": [Vector3(-3,.5,-1),1,Vector3(1,-.2,0)],
+	"Doe": [Vector3(-3,-.5,-1),1,Vector3(1,-.2,.38)],
+	"Stag": [Vector3(-3,-.5,-1),1,Vector3(1,-.2,.38)],
+	"Bear": [Vector3(.85,.32,.55),8,Vector3.ZERO],
+	"SheBear": [Vector3(-3,-.5,-1),1,Vector3(1,-.2,.38)],
+}
+
+# Preserve each bone length. In a cab the tail turns over the next seat.
+func _place_tail(skeleton: Skeleton3D) -> void:
+	if not _bones.has("Tail0") or _ride == "drive_bike":
+		return
+	var size: String = skeleton.get_meta("body_size","Male")
+	var curve: Array = SADDLE[size] if _ride == "drive_scooter" else CAB_TAIL[size]
+	if size=="Female" and _ride=="drive_car":
+		curve = [Vector3(-3,0,-1),1,Vector3(1,.4,.38)]
+	elif size=="Bear" and _vehicle_kind=="tractor":
+		curve = [Vector3(-3,1,-1),1,Vector3(1,.4,.38)]
+	for i in 8:
+		var index: int = _bones["Tail"+str(i)]
+		var bone := skeleton.get_bone_global_pose(index)
+		var aim := Vector3(1,.15,-.08)
+		if _ride == "drive_scooter":
+			aim = curve[0] if i<curve[1] else curve[2]
+			if curve[1]==1 and i>=3:
+				aim = Vector3(-.65,-1,.22) if i==3 else Vector3(-.05,-1,.08)
+		elif i<curve[1]:
+			aim = curve[0]
+		elif i<4:
+			aim = curve[2]
+		elif i<6:
+			aim = Vector3(.20,1,.30)
+		else:
+			aim = Vector3(-.95,.4,.18)
+		var rest := skeleton.get_bone_global_rest(index).basis.orthonormalized()
+		bone.basis = Basis(Quaternion(rest.y,aim.normalized()))*rest
+		skeleton.set_bone_global_pose(index,bone)
 
 
 ## Middle of the bar that the closed fingers go round. The bar touches the first two joints of every finger.
