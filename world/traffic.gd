@@ -48,6 +48,7 @@ class Lane:
 	var junction: int
 	var next: int
 	var zone: String
+	var turn_limit := INF
 
 class Car extends CharacterBody3D:
 	var half_size := Vector3(.86,.85,1.84)
@@ -86,7 +87,7 @@ func build(game: Node, nearby: Array[CharacterBody3D]) -> void:
 	for place: Array in game.island.data.places:
 		if place[0] == "Wetlands":
 			_wetlands = Vector3(place[1],place[2],place[3])
-	read_lanes(game.island.data.lanes)
+	read_lanes(game.island.data.lanes,game.island.data.junctions)
 	game.island.data.erase("lanes")
 	var scene := (load("res://assets/traffic/Traffic.glb") as PackedScene).instantiate()
 	var paint := load("res://assets/traffic/Traffic.tres") as Material
@@ -135,7 +136,7 @@ func _roll(car: Car) -> void:
 		var turn := car.steer if car.model.steering[i] else 0.0
 		car.wheels[i].basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, car.spin / hub.y)
 
-func read_lanes(rows: Array) -> void:
+func read_lanes(rows: Array, junctions: Array = []) -> void:
 	for entry: Dictionary in rows:
 		var lane := Lane.new()
 		lane.mouth = int(entry.mouth)
@@ -153,6 +154,62 @@ func read_lanes(rows: Array) -> void:
 				_cells[key] = []
 			_cells[key].append([lane,j])
 		lanes.append(lane)
+	if not junctions.is_empty():
+		for lane in lanes:
+			_measure_turn(lane,junctions[lane.junction])
+
+# Limit the rigid body length by the swept kerb clearance, including the
+# approach and departure overhangs. A point on the lane alone is insufficient.
+func _measure_turn(lane: Lane, node: Dictionary) -> void:
+	var exit := lanes[lane.next]
+	var route := lane.points.slice(maxi(lane.mouth-4,0))
+	route.append_array(exit.points.slice(1,5))
+	var edges := PackedVector2Array()
+	for arc: Array in node.arcs:
+		for i in range(0,arc.size()-4,4):
+			edges.append(Vector2(arc[i],arc[i+1]))
+			edges.append(Vector2(arc[i+4],arc[i+5]))
+	var centre := Vector2(node.pos[0],node.pos[1])
+	var radius := float(node.radius)*.4
+	for j in range(1,route.size()-2):
+		var a := route[j]
+		var b := route[j+1]
+		var before := (b-route[j-1]).normalized()
+		var after := (route[j+2]-a).normalized()
+		var steps := ceili(a.distance_to(b)/.6)
+		for k in steps:
+			var t := float(k)/steps
+			var pos := a.lerp(b,t)
+			var dir := before.lerp(after,t)
+			var local := Transform2D(Vector2(dir.x,dir.z).angle(),Vector2(pos.x,pos.z)).inverse()
+			var island := local*centre
+			var half := minf(5.45,lane.turn_limit*.5+.2)
+			var box := Rect2(-half,-1.39,half*2,2.78)
+			if radius>0 and island.distance_to(island.clamp(box.position,box.end)) < radius:
+				lane.turn_limit = 4.32
+				return
+			for i in range(0,edges.size(),2):
+				var u := local*edges[i]
+				var v := local*edges[i+1]
+				if minf(u.y,v.y)>1.39 or maxf(u.y,v.y)<-1.39:
+					continue
+				if minf(u.x,v.x)>half or maxf(u.x,v.x)<-half:
+					continue
+				var n := (v-u).orthogonal()
+				if absf(n.dot(u)) <= half*absf(n.x)+1.39*absf(n.y):
+					lane.turn_limit = 4.32
+					return
+
+func _long_route(lane: Lane, distance: float) -> bool:
+	# Normally recycled off camera within 150 m. Check both sides of that range.
+	var remaining := 320.0
+	while lane.run[lane.mouth]-distance < remaining:
+		if lane.turn_limit < 6.8:
+			return false
+		remaining -= lane.run[-1]-distance
+		lane = lanes[lane.next]
+		distance = 0.0
+	return true
 
 func quality(level: int) -> void:
 	var count := 4 + level * 2
@@ -241,7 +298,10 @@ func _spawn(car: Car, at: Vector3, planes: Array[Plane], obstacles: Array) -> vo
 			car.distance = lane.run[car.segment]
 			var wet := Vector2(p.x-_wetlands.x,p.z-_wetlands.y).length_squared() < _wetlands.z*_wetlands.z
 			var fleet: Array = FLEET.get("Wetlands" if wet else lane.zone, FLEET.Coast)
-			_assign(car, fleet[_rng.randi_range(0,fleet.size()-1)])
+			var kind: String = fleet[_rng.randi_range(0,fleet.size()-1)]
+			if SIZE[kind].z>4.32 and not _long_route(lane,car.distance):
+				kind = "van" if _rng.randf()<.5 else "scooter"
+			_assign(car,kind)
 			car.speed = minf(6.0,car.cruise)
 			car.wait = 0.0
 			car.position = p
@@ -273,12 +333,15 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 		_owners.erase(car.owner_id)
 		car.owner_id=-1
 	var room := 100.0
+	# A player following a heavy vehicle can keep it alive beyond the spawn horizon.
+	if car.half_size.z*2 > lane.turn_limit:
+		room = maxf(0,to_cross-car.half_size.z-car.gap)
 	var leader := true
 	for other in pool:
 		if other.visible and other.lane == lane and other.distance > car.distance:
 			leader = false
 			break
-	if to_cross < 16 and car.owner_id!=lane.junction:
+	if to_cross < 16 and car.owner_id!=lane.junction and car.half_size.z*2 <= lane.turn_limit:
 		if not leader or _owners.has(lane.junction) or car.owner_id>=0:
 			room = maxf(0,to_cross-car.half_size.z-car.gap)
 		else:
