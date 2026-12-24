@@ -701,7 +701,7 @@ func _lay(road: Dictionary) -> void:
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var used := false
 		# Reuse the first road surface and its collision for the hand-built
-		# block. Its asphalt is 12 m wide, with a clear run to the ramp.
+		# block. Its asphalt is 12 m wide.
 		if from == 0 and road.name == "north_south":
 			_bank(tool, [[Vector3(40, 0, 30), Vector3.LEFT, 0.0, -0.1, -0.1, false, 682],
 					[Vector3(40, 0, 150), Vector3.LEFT, 120.0, -0.1, -0.1, false, 682]], 6.0)

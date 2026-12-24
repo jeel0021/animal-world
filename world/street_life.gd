@@ -11,7 +11,7 @@ const HABITS := {
 	"Hill fort": ["look_around"], "Stadium": ["look_around"],
 	"Macaque": ["sell"], "Island road": ["idle", "emote_wave", "phone", "laugh", "look_around"],
 }
-# Gate, then corners of the pavement. Leave the square, stunt strip and patrol lane clear.
+# Gate, then corners of the pavement. Leave the square, Main road and patrol lane clear.
 const STREETS := [
 	[Vector3(33, 0.12, 150), Vector3(33, 0.12, 32), Vector3(33, 0, 28), Vector3(33, 0, -14.7)],
 	[Vector3(47, 0.12, 150), Vector3(47, 0.12, 32), Vector3(46.6, 0, 28), Vector3(46.6, 0, -14.7)],

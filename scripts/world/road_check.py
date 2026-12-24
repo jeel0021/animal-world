@@ -79,17 +79,16 @@ def check_lanes():
     print('Traffic lanes',len(lines),'kerb clearance',clearance,'Low triangles',cost,'draws',calls)
 
 
-def check_stunt():
-    """The flat slab and the inclined ramp are the only two solid surfaces here."""
+def check_main_road():
+    """Main road through the hand-built block has nothing standing on it."""
     from pathlib import Path
     import re
     from streets import old_city,props,houses
     source = Path('world/old_city.gd').read_text()
-    assert 'Vector3(40.0, 0.1, 40.0)' in source
-    assert 'Vector3(40.0, 1.0, 10.0), Vector3(6.0, 0.4, 12.0), "Tin", deg_to_rad(15.0)' in source
     assert 'x >= 34.0 and x < 46.0' in source
     def clear(x,z,r):
         return abs(x-40)>5+r or z < -60-r or z > 60+r
+    for x,z in re.findall(r'_block\(Vector3\(([-.0-9]+), [-.0-9]+, ([-.0-9]+)\)',source): assert clear(float(x),float(z),4),(x,z)
     for x,z in old_city(): assert clear(x,z,.5),(x,z)
     for _,x,_,z,_,_ in props: assert clear(x,z,1.5),(x,z)
     for k,x,_,z,_ in houses:
@@ -107,7 +106,7 @@ def check_stunt():
             assert clear(*((a+b)/2),road['wide']/2+2.6+np.linalg.norm(b-a)/2),road['name']
     for row in data['footpaths']:
         for x,_,z in np.array(row).reshape(-1,3): assert clear(x,z,.5)
-    print('Stunt strip clear x 35..45, z -60..60')
+    print('Main road clear x 35..45, z -60..60')
 
 def check_walks():
     gaps=np.concatenate([np.linalg.norm(np.diff(np.array(row).reshape(-1,3),axis=0),axis=1)
@@ -369,7 +368,7 @@ if __name__=='__main__':
     check_counters()
     check_lanes()
     check_shore_and_airport()
-    check_stunt()
+    check_main_road()
     check_walks()
     check_details()
     import relief

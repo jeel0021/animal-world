@@ -307,8 +307,8 @@ func _connect_commands() -> void:
 		commands.say("Start point")
 	)
 	commands.teleport_stunt_requested.connect(func():
-		_teleport_actor(Ground.STUNT, 0.0)
-		commands.say("Stunt ramp, go north!")
+		_teleport_actor(Ground.STUNT, PI / 2.0)
+		commands.say("Stunt park, ride straight on!")
 	)
 	commands.practice_requested.connect(func():
 		_teleport_actor(Ground.PRACTICE, 0.0)
