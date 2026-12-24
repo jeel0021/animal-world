@@ -65,6 +65,8 @@ func carry(item: String, clip := "") -> void:
 	_item.visible = false
 	_item.mesh = null
 	_palms.clear()
+	_hangs = false
+	_hang_bit = false
 	if item in ["CrateWood", "CrateFish"]:
 		_turns.clear()
 		_box_pose(get_skeleton())
