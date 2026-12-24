@@ -8,7 +8,6 @@ const CAST := ["Rhino", "Peahen", "Macaque", "Nilgai", "Fox", "Goat", "Buffalo",
 	"Fox", "Goat", "Lioness", "Peahen", "Langur", "Buffalo", "Wolf", "Lion", "Fox", "Goat", "Macaque"]
 const CARRIED := {0: "ToolBag", 1: "VegBasket", 2: "TeaGlass", 3: "Sickle", 4: "Briefcase", 5: "Newspaper", 7: "TeaGlass", 8: "Briefcase", 9: "MobilePhone",
 	10: "Umbrella", 11: "ShoppingBag", 12: "WaterPot", 14: "TiffinBox", 13: "ShoppingBag", 15: "Clipboard", 17: "CameraSmall", 18: "FishBasket", 19: "Broom"}
-const HELD := {}  # clip -> PackedScene aligned to Socket_HandR
 # People on Low, chance of starting a pair (two slots), favoured occupations.
 const DISTRICTS := {
 	"Old City": [8, 0.34, ["Peahen", "Macaque", "Fox", "Langur"]],
@@ -42,23 +41,17 @@ class Walker extends "res://scripts/bystander.gd":
 	var pause := 0.0
 	var dodge := Vector3.ZERO
 	var hand: Held
-	var props := {}
 	var seat_offset := Vector3.ZERO
 
-	func prepare() -> void:
+	func prepare(colours: Dictionary) -> void:
 		if current_char in ["Fox", "Goat", "Langur", "Buffalo"]:
 			var mesh: MeshInstance3D = char_instance.find_children("*", "MeshInstance3D", true, false)[0]
-			var paint := mesh.get_surface_override_material(0).duplicate() as StandardMaterial3D
-			paint.albedo_texture = load("res://assets/people/colours/%s_%d.webp" % [current_char, randi_range(1, 2)])
-			mesh.set_surface_override_material(0, paint)
-		for clip: String in HELD:
-			if anim_player.has_animation(clip):
-				var holder := BoneAttachment3D.new()
-				char_instance.find_children("*", "Skeleton3D", true, false)[0].add_child(holder)
-				holder.bone_name = "Socket_HandR"
-				holder.add_child(HELD[clip].instantiate())
-				holder.hide()
-				props[clip] = holder
+			var key := "%s_%d" % [current_char, randi_range(1, 2)]
+			if not colours.has(key):
+				var paint := mesh.get_surface_override_material(0).duplicate() as StandardMaterial3D
+				paint.albedo_texture = load("res://assets/people/colours/%s.webp" % key)
+				colours[key] = paint
+			mesh.set_surface_override_material(0, colours[key])
 
 	func free_to_move() -> bool:
 		return not assigned and free_for_job()
@@ -71,8 +64,6 @@ class Walker extends "res://scripts/bystander.gd":
 			speed *= 1.48 if rain else pace
 		super(delta, dir, speed)
 		visual_root.position = seat_offset if _current_anim == "sit_bench" else Vector3.ZERO
-		for clip: String in props:
-			props[clip].visible = _current_anim == clip
 
 	# Follow each bend without resting at every four-metre road sample.
 	func _stroll(delta: float) -> Vector3:
@@ -114,6 +105,8 @@ class Walker extends "res://scripts/bystander.gd":
 			_rest = 0.0
 		_rest -= delta
 		if _rest > 0.0:
+			if work == "Mall":
+				watching = Vector3.FORWARD.rotated(Vector3.UP, home_yaw)
 			return global_position
 		_stuck = _stuck + delta if _walk.length() < 0.4 else 0.0
 		if global_position.distance_to(route[_stop]) < 0.25 or (_stuck > 1.2 and not crossing):
@@ -206,13 +199,14 @@ func build(game: Node3D) -> void:
 				crossings[curb]=arm
 	game.island.footpaths.clear()
 	_last = game.player.global_position
+	var colours := {}
 	for i in 12 + 4 * game.weather_mgr.current_quality:
 		var body := Walker.new()
 		body.signals = game.island.signals
 		body.crossings = crossings
 		var who: String = CAST[i]
 		game._add_person("Street%d" % i, who, who in ["Lion", "Lioness", "Wolf"], Vector3.DOWN * 100, 0.0, "idle", null, body)
-		body.prepare()
+		body.prepare(colours)
 		if i in CARRIED:
 			Held.attach(body.char_instance, who, CARRIED[i])
 			body.hand = body.char_instance.find_child("Held", true, false)
