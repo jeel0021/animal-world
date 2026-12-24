@@ -51,6 +51,14 @@ var _contact_id := 0
 var _beat := 0.0
 
 
+func _enter_tree() -> void:
+	preload("res://scripts/road_users.gd").revision += 1
+
+
+func _exit_tree() -> void:
+	preload("res://scripts/road_users.gd").revision += 1
+
+
 func _ready() -> void:
 	data = Vehicles.VEHICLES[vehicle_kind]
 	collision_layer = 4

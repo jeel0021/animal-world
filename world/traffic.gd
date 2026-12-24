@@ -2,6 +2,7 @@ extends Node
 ## Cars travel along directed lane polylines. Each crossing has a single owner
 ## from the approach until the back wheels clear the exit.
 const Signals := preload("res://world/signals.gd")
+var _users := preload("res://scripts/road_users.gd").new()
 var signals := Signals.new()
 const Driver := preload("res://scripts/patrol.gd")
 const FLEET := {
@@ -238,11 +239,10 @@ func _pose(car: Car, dt: float) -> void:
 	car.velocity = dir*car.speed
 	car.body.rotation.z = clampf(before.cross(after).y*car.speed*.035,-.07,.07)
 	car.spin = fmod(car.spin+car.speed*dt/car.radius,TAU)
+	var spin := Basis(Vector3.RIGHT,-car.spin)
+	var opposite := spin * Basis(Vector3.UP,PI)
 	for i in car.hubs.size():
-		var spin := Basis(Vector3.RIGHT,-car.spin)
-		if car.hubs[i].x<0:
-			spin = spin*Basis(Vector3.UP,PI)
-		car.wheels.set_instance_transform(i,Transform3D(spin,car.hubs[i]))
+		car.wheels.set_instance_transform(i,Transform3D(opposite if car.hubs[i].x<0 else spin,car.hubs[i]))
 
 func _drive(car: Car, dt: float, obstacles: Array) -> void:
 	var lane := car.lane
@@ -251,12 +251,12 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 		_owners.erase(car.owner_id)
 		car.owner_id=-1
 	var room := 100.0
-	var leader := true
-	for other in pool:
-		if other.visible and other.lane == lane and other.distance > car.distance:
-			leader = false
-			break
 	if to_cross < 16 and car.owner_id!=lane.junction:
+		var leader := true
+		for other in pool:
+			if other.visible and other.lane == lane and other.distance > car.distance:
+				leader = false
+				break
 		var stop := lane.line - car.distance - car.half_size.z
 		var controlled := lane.offset >= 0
 		var closed := controlled and signals.phase(lane.offset) >= Signals.GREEN
@@ -280,11 +280,10 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 		elif gap.length_squared()<324 and gap.dot(forward)>0 and absf(gap.dot(car.basis.x))<2.1:
 			room=minf(room,gap.dot(forward)-5)
 	var pull_over := false
+	var here := car.position
 	for other: Node3D in obstacles:
-		if not other.is_visible_in_tree() or other==car:
-			continue
-		var gap := other.global_position-car.position
-		if gap.length_squared()>400 or absf(gap.y)>2.5:
+		var gap := other.global_position-here
+		if gap.length_squared()>400 or absf(gap.y)>2.5 or other==car or not other.is_visible_in_tree():
 			continue
 		var ahead := gap.dot(forward)
 		var vehicle := other.get("half_size")!=null
@@ -368,4 +367,4 @@ func _physics_process(delta: float) -> void:
 		return
 	var actor: Node3D = _game.active_vehicle if _game.active_vehicle!=null else _game.player
 	tick(delta,actor.global_position,_game.cam_rig.camera.get_frustum(),
-		get_tree().get_nodes_in_group("characters")+_game.vehicles)
+		_users.members(get_tree(), &"characters", _game.vehicles))

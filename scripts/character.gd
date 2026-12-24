@@ -42,6 +42,14 @@ var _was_on_floor := true
 var _col := CollisionShape3D.new()
 
 
+func _enter_tree() -> void:
+	preload("res://scripts/road_users.gd").revision += 1
+
+
+func _exit_tree() -> void:
+	preload("res://scripts/road_users.gd").revision += 1
+
+
 func _ready() -> void:
 	add_to_group("characters")
 	add_to_group("grounded")

@@ -4,6 +4,7 @@ extends Node
 const CRUISE := 7.5  ## m/s
 const LOOK := 7.0  ## metres ahead that must be free
 
+var _users := preload("res://scripts/road_users.gd").new()
 var vehicle: CharacterBody3D
 var officer: CharacterBody3D
 var route: Array[Vector3]
@@ -82,7 +83,7 @@ func _physics_process(delta: float) -> void:
 
 
 func _blocked() -> bool:
-	for other: CharacterBody3D in get_tree().get_nodes_in_group("characters") + vehicles:
+	for other: CharacterBody3D in _users.members(get_tree(), &"characters", vehicles):
 		if (target != Vector3.INF and (other == listener or other == listener.in_vehicle)) or other == vehicle or other == officer or other.get("in_vehicle") != null:
 			continue
 		var gap := (other.global_position - vehicle.global_position) * vehicle.global_basis

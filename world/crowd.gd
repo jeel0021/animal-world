@@ -235,6 +235,7 @@ func _link(a: Vector3, b: Vector3) -> void:
 
 
 func _awake(body: CharacterBody3D, on: bool) -> void:
+	preload("res://scripts/road_users.gd").revision += 1
 	body.visible = on
 	body.process_mode = Node.PROCESS_MODE_INHERIT if on else Node.PROCESS_MODE_DISABLED
 	for group: StringName in [&"characters", &"grounded", &"bystanders"]:
