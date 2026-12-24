@@ -9,6 +9,22 @@ from roadside import district
 # has a fascia 89.5 cm in front of the shutter. The tiled porch has a
 # separate beam. Use the masonry strips beside the recessed windows.
 FACADES = {
+    'city_shops': [
+        ('GlassCanopy',0,2.8,-.068), ('ShopSignLong',4,3.2,-.068),
+        ('IntercomPanel',-1.91,1.4,.068), ('WallSpot',2.02,3,.068),
+        ('SecurityCam',-5.97,3.2,.068)],
+    'office': [
+        ('GlassCanopy',0,2.8,0), ('SecurityCam',10.42,3.2,0),
+        ('IntercomPanel',2.2,1.4,0), ('WallSpot',-10.45,3,0)],
+    'mall': [('SecurityCam',-4.6,3.2,.57), ('IntercomPanel',3.7,1.4,.57)],
+    'warehouse': [
+        ('RollShutter',4.4,0,-.303), ('FireHose',-.55,1,0),
+        ('PipeRun',-8.45,0,0), ('LoadingLight',.08,3,-.03),
+        ('VentGrille',8.25,2.4,-.121)],
+    'factory': [
+        ('RollShutter',3,0,-.453), ('LoadingLight',5.87,3,-.06),
+        ('PipeRun',-11.21,0,-.06), ('VentGrille',-5.04,2.4,-.181)],
+
     'shop_house': [
         ('WallLamp',-2.38,2.8,.097), ('ShopAwning',-.48,2.6,.895),
         ('DrainPipe',-2.38,0,.097),

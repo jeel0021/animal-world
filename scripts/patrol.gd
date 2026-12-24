@@ -33,6 +33,14 @@ func give_up(world: Node3D) -> void:
 	queue_free()
 
 
+static func cruise_speed(speed: float, bend: float) -> float:
+	return lerpf(speed, 3.0, clampf(absf(bend) / 0.7, 0.0, 1.0))
+
+
+static func approach(pace: float, goal: float, delta: float) -> float:
+	return move_toward(pace, goal, delta * (12.0 if goal < pace else 3.0))
+
+
 func _physics_process(delta: float) -> void:
 	var at := vehicle.global_position
 	var way := route[_next] - at
@@ -41,8 +49,8 @@ func _physics_process(delta: float) -> void:
 		_next = (_next + 1) % route.size()
 	var bend := wrapf(atan2(-way.x, -way.z) - vehicle.rotation.y, -PI, PI)
 	var blocked := _blocked()
-	var goal := 0.0 if blocked else lerpf(CRUISE, 3.0, clampf(absf(bend) / 0.7, 0.0, 1.0))
-	_pace = move_toward(_pace, goal, delta * (12.0 if goal < _pace else 3.0))
+	var goal := 0.0 if blocked else cruise_speed(CRUISE, bend)
+	_pace = approach(_pace, goal, delta)
 	vehicle.steer_input = clampf(bend * 2.2, -1.0, 1.0)
 	vehicle.throttle_input = _pace / vehicle.data.top
 	vehicle.brake_input = blocked

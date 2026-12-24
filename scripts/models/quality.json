@@ -549,6 +549,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "TrafficHatchback": {
+  "mark": "887c1ccb07e7663e",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.5%, leaning 0.0%, inwards 0.3%, open edge 2.74 m, plain 16%"
+ },
  "TugBoat": {
   "mark": "56e612eb0543f0b1",
   "passed": true,

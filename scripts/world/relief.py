@@ -214,7 +214,7 @@ def check_export():
     ids = np.flatnonzero(np.isin(names,list(walls)))
     for idx in ids:
         _,px,py,pz,angle,_ = props[idx]
-        candidates = np.flatnonzero((abs(yaw-angle)<.001)&(np.hypot(x-px,z-pz)<4))
+        candidates = np.flatnonzero((abs(yaw-angle)<.001)&(np.hypot(x-px,z-pz)<width/2+1))
         assert any(np.hypot(x[j]+u*co[j]+v*si[j]-px,z[j]-u*si[j]+v*co[j]-pz)<.001
                    and abs(py-(y[j]+h if h else ground(px,pz)))<.001
                    for j in candidates for name,u,h,v in FACADES.get(kind[j],[]) if name==names[idx]),names[idx]

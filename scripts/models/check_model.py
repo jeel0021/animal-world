@@ -21,7 +21,8 @@ for o in list(bpy.data.objects):
 obs = [o for o in bpy.data.objects if o.type == 'MESH' and o.name != 'Glass' and o.data.uv_layers and not o.name.startswith('Icosphere')]; bpy.context.view_layer.update()
 if built: im = bpy.data.images[name]
 else:
-    paint = next(p for p in (root/f'assets/{folder}/textures/{name}.webp', root/f'assets/{folder}/{name}.webp', *sorted((root/f'assets/{folder}/textures').glob('*.webp')), *sorted((root/f'assets/{folder}').glob('*.png'))) if p.exists()); im = bpy.data.images.load(str(paint))
+    atlas = quality.paint_name(name)
+    paint = next(p for p in (root/f'assets/{folder}/textures/{atlas}.webp', root/f'assets/{folder}/{atlas}.webp', *sorted((root/f'assets/{folder}/textures').glob('*.webp')), *sorted((root/f'assets/{folder}').glob('*.png'))) if p.exists()); im = bpy.data.images.load(str(paint))
     for o in obs:
         m = bpy.data.materials.new('Paint'); m.use_nodes = True; c = m.node_tree.nodes.new('ShaderNodeTexImage'); c.image = im; m.node_tree.links.new(c.outputs[0], m.node_tree.nodes['Principled BSDF'].inputs['Base Color']); o.data.materials.clear(); o.data.materials.append(m)
 n, m_ = im.size; ground = np.zeros((m_, n), bool)

@@ -5,6 +5,44 @@ from network import length, radii, radius
 from streets import data,roads
 from details import PLANTS
 
+def check_lanes():
+    from budget import ASSETS,visuals
+    mesh = dict(visuals(ASSETS/'hatchback/TrafficHatchback.glb'))
+    cost = 4*(mesh['Body'][0]+4*mesh['Wheel_FL'][0])
+    calls = 4*(mesh['Body'][1]+mesh['Wheel_FL'][1])
+    assert cost<=6000 and calls<=8
+    lines = [np.array(lane['xyz']).reshape(-1,3)/[10,100,10] for lane in data['lanes']]
+    clearance = np.inf
+    for lane,p in zip(data['lanes'],lines):
+        assert np.array_equal(p[-1],lines[lane['next']][0])
+        assert data['lanes'][lane['next']]['start']==lane['end']
+        assert np.linalg.norm(np.diff(p,axis=0),axis=1).min()>.1
+        road,line = next((r,q) for r,q in roads if r['name']==lane['road'])
+        node = data['junctions'][lane['end']]
+        j = lane['mouth']
+        i = next(i for n,i,s in data['junctions'][lane['start']]['arms']
+                 if n==lane['road'] and np.linalg.norm(line[i]-p[0,[0,2]])<5)
+        sign = 1 if np.linalg.norm(line[i+j if i+j<len(line) else i]-p[j,[0,2]])<5 else -1
+        samples = line[i+sign*np.arange(j+1)]
+        dx,dz = np.gradient(samples,axis=0).T
+        left = np.stack([dz,-dx],1)/np.hypot(dx,dz)[:,None]
+        offset = ((p[:j+1][:,[0,2]]-samples)*left).sum(1)
+        assert (offset>1.35).all() and (offset<road['wide']/2-1.25).all()
+        # Sample each turn against every kerb segment and raised centre.
+        turn = p[j:][:,[0,2]]
+        q = np.linspace(turn[:-1],turn[1:],9).reshape(-1,2)
+        if node['radius']>=12:
+            clearance=min(clearance,np.linalg.norm(q-node['pos'],axis=1).min()-node['radius']*.4)
+        for arc in node['arcs']:
+            a=np.array(arc).reshape(-1,4)[:,:2]
+            d=np.diff(a,axis=0)
+            gap=q[:,None,:]-a[:-1]
+            t=np.clip((gap*d).sum(2)/np.maximum((d*d).sum(1),1e-8),0,1)
+            clearance=min(clearance,np.linalg.norm(gap-d*t[:,:,None],axis=2).min())
+    assert clearance>1.2,clearance
+    print('Traffic lanes',len(lines),'kerb clearance',clearance,'Low triangles',cost,'draws',calls)
+
+
 def check_stunt():
     """The flat slab and the inclined ramp are the only two solid surfaces here."""
     from pathlib import Path
@@ -193,6 +231,7 @@ def check():
     assert not issues
 if __name__=='__main__':
     check()
+    check_lanes()
     check_stunt()
     check_walks()
     check_details()

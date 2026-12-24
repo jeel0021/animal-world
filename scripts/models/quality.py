@@ -9,10 +9,13 @@ ROOT = Path(__file__).resolve().parents[2]; BOOK = ROOT/'scripts/models/quality.
 SKIP = ('assets/heroes/motion/',)   # clips only, no surface; check_motion.py inspects them
 RIDDEN = ('motorcycle/Motorcycle', 'auto_rickshaw/AutoRickshaw', 'jeep/Jeep', 'hatchback/Hatchback', 'police_car/PoliceCar')   # what those clips must touch
 def models(): return [p for p in sorted((ROOT/'assets').rglob('*.glb')) if not str(p.relative_to(ROOT)).startswith(SKIP)]
+def paint_name(name):
+    # Both hatchback meshes use the same material and UV atlas.
+    return 'Hatchback' if name == 'TrafficHatchback' else name
 def mark(p):
     """Fingerprint of the model and of the paint it wears."""
     h = hashlib.sha256(p.read_bytes())
-    for t in sorted([*p.parent.glob(p.stem+'*.webp'), *p.parent.glob(f'textures/{p.stem}*.webp')]): h.update(t.read_bytes())
+    for t in sorted([*p.parent.glob(paint_name(p.stem)+'*.webp'), *p.parent.glob(f'textures/{paint_name(p.stem)}*.webp')]): h.update(t.read_bytes())
     return h.hexdigest()[:16]
 def motions(): return sorted((ROOT/SKIP[0]).glob('*.glb'))
 def touch_mark(p):
