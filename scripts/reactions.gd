@@ -2,6 +2,7 @@ extends Node
 ## Everything a body does besides moving: attacks, dodges, flinches, falls and emotes.
 ## Only this script plays those clips. A higher rank interrupts a lower one.
 
+signal landed_blow(at: Vector3)
 signal struck(from: Vector3)  ## a blow landed on this body
 signal scared(from: Vector3)  ## something frightening happened at this place
 signal jolt(power: float)  ## this body gave or took a blow, for the camera
@@ -300,12 +301,14 @@ func _land_blow() -> void:
 	var power: float = _blow.power * strength
 	for other in _targets(REACH, 0.4):
 		if other.reactions.fresh_guard() and other.reactions._side(_away(other.global_position)) == "front":
+			landed_blow.emit(other.global_position)
 			body.sound("block", -2.0)
 			other.reactions.jolt.emit(1.0)
 			other.upper.play(other.anim_player.get_animation("parry"))
 			parried(other.global_position)
 			return
 		if other.reactions.hit(body.global_position, power):
+			landed_blow.emit(other.global_position)
 			body.sound("block" if other.reactions.guarding else "punch", -4.0)
 			jolt.emit(power)
 			hold(power)
