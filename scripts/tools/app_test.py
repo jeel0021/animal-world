@@ -240,7 +240,7 @@ def flight():
     during("tap", *right, *free, "--hold-ms", "1250")
     check("banked turn", abs((state()["yaw"] - yaw + 180) % 360 - 180) > 25, str(state()["yaw"]))
     a = state()["at"]
-    seen = during("tap", *stick, *free, "--hold-ms", "20000")
+    seen = during("tap", *stick, *free, "--hold-ms", "10000") + during("tap", *stick, *free, "--hold-ms", "10000")
     b = state()["at"]
     check("level glide for 20 s", "fly_glide" in clips(seen) and abs(a[1] - b[1]) <= 4 and
           (b[0]-a[0])**2 + (b[2]-a[2])**2 > 200**2, str((a, b, clips(seen))))
@@ -254,11 +254,11 @@ def flight():
     expect("back on foot", hero="Tiger", screen="play")
 
 def climb():
-    """Run the first line of the parkour course: over the box, over the wall, on to the beam."""
+    """Run the first line of the parkour course: over the box, over the wall, on to the beam. Sprinting climbs without a button."""
     on_foot()
     if visit("climb"):
         before = state()["at"]
-        seen = during("tap", *stick, *free, "--hold-ms", "6000")
+        seen = during("tap", *stick, *spot("Sprint"), "--hold-ms", "6000")
         check("climbs over the box", max(q["at"][1] for q in seen) > before[1] + .7, str([q["at"] for q in seen]))
         check("climbing clip", bool(clips(seen) & {"vault", "climb_low", "climb_up"}), str(clips(seen)))
         check("gets past the wall", min(q["at"][2] for q in seen) < 3.5, str(seen[-1]["at"]))
