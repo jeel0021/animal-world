@@ -28,11 +28,11 @@ def plumage(name, label, street):
         width = 216 if tail else 404
         u,v = np.meshgrid(np.linspace(0,1,width),np.linspace(0,1,len(cloth)))
         if tail:
-            px = 384+u*35
-            py = 184+v*50-u*16
+            px = 389+u*18
+            py = 193+v*39-u*10
         else:
-            px = 407+u*234
-            py = off+v*(56 if name=='Parrot' else 61)-u*8
+            px = 413+u*185
+            py = off+v*(44 if name=="Parrot" else 51)-u*8
         part = source[(py*h/720).astype(int),(px*w/720).astype(int)]
         bg = np.median(source[:8].reshape(-1,3),axis=0)
         keep = np.abs(part-bg).max(2)>.07
@@ -108,7 +108,13 @@ def build(name, street=False):
             f.smooth=True
             for loop,(_,t,d) in zip(f.loops,points):
                 x = 815+192*t if tail else (404 if under else 0)+7+386*t
-                loop[uv].uv=(x/1024,1-(BODY+6+205*d)/1024)
+                if tail:
+                    x = 910+(t-.5)*(38+156*d)
+                    chord = .98-.17*(2*t-1)**2
+                else:
+                    chord = .74+.25*math.sin(math.pi*t)-.53*t**5
+                    if round(t*count)%2: chord *= .95-.23*ease(.50,.84,t)
+                loop[uv].uv=(x/1024,1-(BODY+6+205*d*chord)/1024)
         for a,b in zip(rows,rows[1:]):
             for j in range(4):
                 k=(j+1)%4
@@ -140,21 +146,23 @@ def build(name, street=False):
             q = wrist+Matrix.Rotation(angle,3,axis)@(q-wrist)
             p = shoulder+axis*(length*(.04+.93*t))+down*(.013+d*(.052+.056*math.sin(math.pi*t))*(1-notch))+back*(.051+.014*z)
             return p,q,w
-        surface(14 if street else 30,wing,sign)
+        surface(6 if street else 30,wing,sign)
     base=bones['Tail0'].head_local
     def fan(t,d,z,i):
         x=2*t-1
         reach=(1-.20*x*x)*(.92 if i%2 else 1)
-        p=base+V((x*(.038+.032*d),.026+.096*d+z*.011,-.24*d*reach))
-        q=base+V((x*(.053+.43*d),.038+.17*d+z*.023,-.74*d*reach))
+        p=base+V((x*(.038+.032*d),-.01+.11*d+z*.011,-.24*d*reach))
+        q=base+V((x*(.053+.43*d),-.018+.82*d*reach+z*.018,-.72*d*reach+z*.019))
         return p,q,mix('Tail0','Tail1',d*.64)
-    surface(10 if street else 22,fan,1,True)
+    surface(6 if street else 22,fan,1,True)
     bm.verts.index_update()
     opened = {v.index:q for v,q in targets.items()}
     bm.to_mesh(me)
     bm.free()
+    me.validate()
     body.shape_key_add(name='Basis')
     key=body.shape_key_add(name='Wings',from_mix=False)
+    key.value=0.0
     for index,q in opened.items(): key.data[index].co=q
     # Retract the spread toe fan in flight. Keep the ankle hinge in place.
     for v in me.vertices:
@@ -163,6 +171,13 @@ def build(name, street=False):
         ankle=bones['Foot'+side].head_local
         factor=ease(.16,.035,v.co.z)
         toe=ease(.025,.155,ankle.y-v.co.y)
+        # Blend across the ball instead of hinging the entire toe fan as
+        # one slab. The upper shaft keeps the original leg weights.
+        if v.co.z<.085 and all(body.vertex_groups[g.group].name.startswith(("Foot","Toes")) for g in v.groups):
+            hinge=bones["Toes"+side].head_local.y
+            curl=ease(-.045,.033,hinge-v.co.y)*ease(.085,.035,v.co.z)
+            body.vertex_groups["Foot"+side].add([v.index],1-curl,"REPLACE")
+            body.vertex_groups["Toes"+side].add([v.index],curl,"REPLACE")
         delta=v.co-ankle
         delta.x*=1-.44*factor
         delta.y*=1-.26*factor

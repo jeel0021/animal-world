@@ -159,6 +159,16 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
+ "Eagle": {
+  "mark": "8642cdf2caf90738",
+  "passed": true,
+  "note": "background 0.08%, pulled 1.7%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+ },
+ "EagleStreet": {
+  "mark": "57436b9f442cd1ac",
+  "passed": true,
+  "note": "background 0.08%, pulled 2.4%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
  "Factory": {
   "mark": "f927a6aa4bcf5783",
   "passed": true,
@@ -478,6 +488,16 @@
   "mark": "18c6d4a7f3ac9ac3",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "Parrot": {
+  "mark": "a5edc46f6abb99dd",
+  "passed": true,
+  "note": "background 0.12%, pulled 0.9%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+ },
+ "ParrotStreet": {
+  "mark": "a03ca05562e123af",
+  "passed": true,
+  "note": "background 0.11%, pulled 1.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "Peahen": {
   "mark": "ebfd4fff3d87194c",
