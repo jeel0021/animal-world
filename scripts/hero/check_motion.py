@@ -23,9 +23,12 @@ tail = [p.vertices[:] for p in h.data.polygons if all(own[v].startswith('Tail') 
 part = {n+s: idx(n+s, n+'2'+s, n+'3'+s) for n in ('Index', 'Middle', 'Ring', 'Pinky') for s in 'LR'}
 def pts():
     e = h.evaluated_get(bpy.context.evaluated_depsgraph_get()); return [e.matrix_world @ v.co for v in e.data.vertices]
+def feather_ease(x):
+    t = max(0,min(1,x))
+    return t*t*(3-2*t)
 travel = dict(fight_forward=(0, 1), fight_back=(0, -1), fight_left=(-1, 0), fight_right=(1, 0))
 bird = Path(bpy.data.filepath).stem.startswith('BirdRig_')
-assert len(bpy.data.actions) == ((10 if size=='Male' else 9) if bird else 103)
+assert len(bpy.data.actions) == (10 if bird else 103)
 prefix = 'Bird' if bird else 'Hero'
 feet = set(sole['L']+sole['R'])
 hands = {s: [i for i, n in enumerate(own) if n.endswith(s) and n.startswith(('Hand', 'Index', 'Middle', 'Ring', 'Pinky'))] for s in 'LR'}
@@ -78,7 +81,11 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
     for f in range(1, N+1):
         for bone, channel, keys in tracks[clip]: setattr(bone, channel, keys[f-1])
         if bird and h.data.shape_keys:
-            amount = max(0,min(1,(f-2)/3)) if clip=='fly_takeoff' else max(0,min(1,(22-f)/5)) if clip=='fly_land' else 1
+            # Match the wing and fan timing in flight.gd.
+            if clip=='fly_takeoff': amount = feather_ease((f-2)/3)
+            elif clip=='fly_land': amount = feather_ease((22-f)/5)
+            elif clip=='fan_show': amount = feather_ease((f-1)/18)*(1-feather_ease((f-54)/19))
+            else: amount = 1
             for key in h.data.shape_keys.key_blocks[1:]:
                 key.value = amount if key.name == ('Fan' if clip=='fan_show' else 'Wings') else 0
         bpy.context.view_layer.update()
