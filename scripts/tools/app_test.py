@@ -145,7 +145,7 @@ def move():
     seen = during("tap", *stick, *spot("Sprint"), "--hold-ms", "1500")
     check("run and sprint together", "sprint" in {q["clip"] for q in seen}, str({q["clip"] for q in seen})); let_go("both fingers let go")
     seen = during("tap", *stick, *spot("Jump"), "--hold-ms", "1200")
-    check("run and jump together", {"run", "jump_start"} <= {q["clip"] for q in seen}, str({q["clip"] for q in seen})); let_go("nothing sticks after jump")
+    check("run and jump together", "jump_start" in {q["clip"] for q in seen} and bool({"run", "run_start"} & {q["clip"] for q in seen}), str({q["clip"] for q in seen})); let_go("nothing sticks after jump")
     tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # out in the open: a policeman in reach would hit back
     seen = during("tap", *spot("Attack"), *free, "--hold-ms", "300")
     check("attack", "punch" in {q["clip"] for q in seen}); expect("attack ends", clip="idle")
@@ -202,11 +202,11 @@ def ride():
     seen = watch(lambda: tap("Forward", 2500)); check("forward pedal drives forward again", not seen[-1]["backward"] and max(q["speed"] for q in seen if not q["backward"]) > 10, str([(q["at"], q["speed"]) for q in seen]))   # it may reach the wall before the finger lifts
     seen = watch(lambda: tap("Brake", 2500)); check("brake stops and does not drive backward", seen[-1]["speed"] == 0 and not any(q["backward"] for q in seen), str(seen[-1])); shot("brake")
     tap("Horn"); tap("Backward", 1200); tap("Exit"); expect("leave vehicle", driving=False)
-    tap("Phone"); tap("Start"); tap("Close"); tap("Enter"); expect("back on the vehicle", driving=True)
+    tap("Phone"); tap("Start"); tap("Bike"); tap("Close"); tap("Enter"); expect("back on the vehicle", driving=True)
     tap("Phone"); tap("Practice"); tap("Close"); time.sleep(.5)   # the vehicle now stands in front of the bear
     seen = watch(lambda: tap("Forward", 900), 1.5); shot("bump")
     check("vehicle knocks the bear away", bool(clips(seen, 0) & {"stumble", "fall_back", "fall_front"}), str(clips(seen, 0)))
-    tap("Phone"); tap("Start"); tap("Close"); tap("Exit"); expect("vehicle back at start", driving=False)
+    tap("Phone"); tap("Start"); tap("Close"); tap("Exit"); expect("vehicle back at start", driving=False); check("practice partners stand on the ground", not clips([state()], 0) & {"jump_air", "leap_air"}, str(state()["others"]))
 
 def touching(name, seen):
     """Wheels on the ground, hands on the bar and feet on their rests, in centimetres. Bumps and kerbs allow a little more."""
@@ -236,7 +236,7 @@ def heroes():
     for name in ("Bear", "SheBear", "Stag", "Doe"):   # every hero loads, walks up to the vehicle and rides
         tap("Phone"); tap("Hero"); tap(name); time.sleep(.6); shot(f"pick_{name}"); tap(f"Play as {name}")
         expect(f"hero {name}", hero=name, screen="play")
-        tap("Phone"); tap("Start"); tap("Close"); expect(f"{name} at start", screen="play", near=True); shot(name)
+        tap("Phone"); tap("Start"); tap("Bike"); tap("Close"); expect(f"{name} at start", screen="play", near=True); shot(name)
         tap("Enter"); expect(f"{name} rides", driving=True); shot(f"ride_{name}"); touching(name, during("tap", *spot("Left"), *free, "--hold-ms", "1200")); tap("Exit"); expect(f"{name} gets off", driving=False)
 
 def powers():

@@ -12,6 +12,7 @@ const Things := preload("res://scripts/things.gd")
 const Cover := preload("res://world/cover.gd")
 const PATH := "res://assets/island/"
 const TILE := 250.0
+const SOLID_REACH := 60.0  ## metres of solid ground at once after a start or a journey, more than people stay awake
 const CHUNK := 500.0  ## far ground pieces
 const CELL := 62.5  ## near things are grouped per cell, so the ones behind the camera cost nothing
 const MEAN := ["#60841b", "#edc77f", "#305a21", "#525024", "#756e66", "#55753c", "#745e48", "#634326", "#45413e", "#9fa09d", "#9f694d", "#7e6c55", "#a99017", "#578438", "#566f14", "#3d6230"]
@@ -1230,7 +1231,7 @@ func _city_treads(tool: SurfaceTool, from: Array, to: Array, length: float) -> v
 func follow(at: Vector3, now := false) -> void:
 	var tile := _tile_of(at.x, at.z)
 	if now:
-		_finish(tile)
+		_finish_near(at)
 	if tile != _centre:
 		_centre = tile
 		_covered = -1
@@ -1253,6 +1254,23 @@ func follow(at: Vector3, now := false) -> void:
 					if _waiting.size() >= 2:
 						return
 	_covered = reach
+
+
+## False while the solid ground of a place is still being loaded.
+func ground_ready(at: Vector3) -> bool:
+	return _tiles.has(_tile_of(at.x, at.z))
+
+
+## People and vehicles close by may stand on the next tile, so every tile within their reach is needed at once.
+func _finish_near(at: Vector3) -> void:
+	var need := {_tile_of(at.x, at.z): true}
+	for side: Vector2 in [Vector2(-1, -1), Vector2(1, -1), Vector2(-1, 1), Vector2(1, 1)]:
+		need[_tile_of(at.x + side.x * SOLID_REACH, at.z + side.y * SOLID_REACH)] = true
+	for tile: Vector2i in need:
+		if not _tiles.has(tile) and not _waiting.has(tile) and _inside(tile):
+			_waiting[tile] = WorkerThreadPool.add_task(_prepare.bind(tile))
+	for tile: Vector2i in need:
+		_finish(tile)
 
 
 func _drop(tile: Vector2i) -> void:

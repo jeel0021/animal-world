@@ -117,7 +117,7 @@ func _ready() -> void:
 			_return_vehicle()
 		for v in vehicles:
 			if v != active_vehicle:
-				v.process_mode = PROCESS_MODE_INHERIT if v.global_position.distance_to(player.global_position) < SLEEP_REACH else PROCESS_MODE_DISABLED
+				v.process_mode = PROCESS_MODE_INHERIT if v.global_position.distance_to(player.global_position) < SLEEP_REACH and island.ground_ready(v.global_position) else PROCESS_MODE_DISABLED
 		_keep_dry())
 	add_child(clock)
 	clock.start(1.0)
