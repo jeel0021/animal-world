@@ -125,7 +125,60 @@ def milk(d):
         d.tube([(16+s*x,y,z) for x,y,z in ((12,9,25),(15,9,33),(15,17,33),(12,17,25))],1,4,steel)
 
 
-BUILDERS = [crate,fish_crate,parcels,bag,milk]
+def sack(d):
+    levels = [(0,19,8),(3,20,12),(14,18,14),(29,17,13),(37,15,11),
+              (42,11,9),(45,5,5),(48,5,5),(54,9,7)]
+    d.m.loft([[d.p(20+a*math.cos(t),14+b*math.sin(t),z+(i%2 if z==54 else 0))
+               for i in range(16) for t in [math.tau*i/16]] for z,a,b in levels])
+
+
+def case(d):
+    red = d.name=='ToolBox'
+    w,y,z = d.w,d.d,d.h-(6 if red else 8)
+    seam = z*(.64 if red else .81)
+    d.shell([(0,.4,1,w-.4,y,1),(seam,.4,1,w-.4,y,1)])
+    d.shell([(seam-.2,0,.6,w,y,1),(z-2,0,.6,w,y,1),(z,1,2,w-1,y-1,1)])
+    d.handle(w/2,y/2,z-1,w*.17,1.25,d.strip('T',.36,.43,.64,.54))
+    for x in (.21*w,.79*w):
+        d.box(x-2,x+2,0,1.5,seam-4,seam+2,bevel=.35)
+
+
+def spare(d):
+    rings = []
+    for r,y in ((17,2),(20,0),(28,0),(32,3),(32,16),(28,19),(20,19),(17,17)):
+        rings.append([d.p(32+r*math.cos(i*math.pi/8),y,32+r*math.sin(i*math.pi/8))
+                      for i in range(16)])
+    def rubber(pts,q):
+        if abs(q.y)>.6:
+            return d.paint(pts,q)
+        if max(math.hypot(p.x,p.z-.32) for p in pts)<.23:
+            return d.strip('F',.14,.35,.21,.65)(pts,q)
+        return d.paint(pts,q)
+    for a,b in zip(rings,rings[1:]+rings[:1]):
+        for i in range(16):
+            d.m.face([a[i],a[i-1],b[i-1],b[i]],rubber)
+
+
+def fuel(d):
+    d.shell([(0,1,1,33,15,2),(2,0,0,34,16,2),(33,0,0,34,16,2),(35,2,1,33,15,2)])
+    d.tube([(10,8,33),(16,8,40.5),(29,8,40.5),(32,8,38),(32,8,33)],1.5,8,
+           d.strip('F',.47,.02,.76,.05))
+    d.m.lathe(d.p(7,8,33),(-.33,0,.94),[(0,.045),(.045,.045),(.046,.049),(.065,.049)],16,None,True)
+
+
+def board(d):
+    d.box(6,139,16,26,37,110)
+    wood = d.strip('B',.12,.09,.84,.23)
+    for x in (10,135):
+        d.box(x-10,x+10,0,42,0,8,wood)
+        d.box(x-4,x+4,17,25,7,39,wood)
+        d.box(x-4,x+4,25,29,37,89,wood)
+    for z in (43,78):
+        d.box(13,132,25,27,z,z+6,wood)
+
+
+BUILDERS = [crate,fish_crate,parcels,bag,milk,
+            sack,case,spare,fuel,board]
 
 
 def build():
