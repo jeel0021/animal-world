@@ -1,0 +1,123 @@
+extends RefCounted
+## Street destinations are indexed once, including props whose tile is not loaded yet.
+
+const Ground := preload("res://world/old_city.gd")
+const Things := preload("res://scripts/things.gd")
+const HABITS := {
+	"Bench": ["sit_bench"], "ViewBench": ["sit_bench"], "BusStop": ["wait"],
+	"ChaiTapri": ["talk"], "PaanStall": ["talk"], "CoconutStall": ["talk"],
+	"FruitStand": ["talk"], "NewsStand": ["talk"], "Shop": ["talk"],
+	"Port Bandar": ["clap", "wait", "carry"], "Farmland": ["sweep", "stretch"],
+	"Hill fort": ["look_around"], "Stadium": ["look_around"],
+	"Macaque": ["sell"], "Island road": ["idle", "emote_wave", "phone", "laugh", "look_around"],
+}
+# Gate, then corners of the pavement. Leave the square, stunt strip and patrol lane clear.
+const STREETS := [
+	[Vector3(33, 0.12, 150), Vector3(33, 0.12, 32), Vector3(33, 0, 28), Vector3(33, 0, -14.7)],
+	[Vector3(47, 0.12, 150), Vector3(47, 0.12, 32), Vector3(46.6, 0, 28), Vector3(46.6, 0, -14.7)],
+	[Vector3(33.5, 0, -150), Vector3(33.5, 0, -25.3), Vector3(30, 0, -25.3)],
+	[Vector3(46.6, 0, -150), Vector3(46.6, 0, -25.3)],
+	[Vector3(-150, 0, -25.3), Vector3(-6, 0, -25.3)],
+	[Vector3(-150, 0, -14.7), Vector3(-34, 0, -14.7)],
+	[Vector3(150, 0, -25.3), Vector3(46.6, 0, -25.3)],
+	[Vector3(150, 0, -14.7), Vector3(46.6, 0, -14.7)],
+]
+
+var stops := {}
+
+
+func build(island: Node3D, ground: Node3D) -> void:
+	var plants: PackedFloat32Array = island._plants
+	for i in int(island.data.things):
+		var kind: String = island.data.sorts[int(plants[i * 6])]
+		if HABITS.has(kind):
+			var at := Vector3(plants[i * 6 + 1], plants[i * 6 + 2], plants[i * 6 + 3])
+			_stop(kind, Transform3D(island._plant_basis(i, kind, at), at))
+	for group: Array in ground._cells.values():
+		for item: Array in group:
+			if HABITS.has(item[0]):
+				_stop(item[0], item[1])
+	for house: Array in ground.houses:
+		if house[0] in ["chai_tapri", "shop_house", "sweet_shop"]:
+			_stop("Shop", house[1])
+	for i in int(island.data.houses):
+		var k := i * 5
+		var built: PackedFloat32Array = island._built
+		if island.data.kinds[int(built[k])] in ["shop_house", "sweet_shop", "city_shops"]:
+			_stop("Shop", Transform3D(Basis(Vector3.UP, built[k + 4]), Vector3(built[k + 1], built[k + 2], built[k + 3])))
+
+
+func _stop(kind: String, spot: Transform3D) -> void:
+	var seat: bool = "sit_bench" in HABITS[kind]
+	var front := spot.basis.z.normalized()
+	var depth := 0.0 if kind == "Shop" else Things.mesh(kind).get_aabb().end.z * spot.basis.z.length()
+	var p := spot.origin + front * (depth + (0.4 if seat else 0.95))
+	if inside(p) and not allowed(p):
+		return
+	var cell := Vector2i(floori(p.x / 32), floori(p.z / 32))
+	if not stops.has(cell):
+		stops[cell] = []
+	# Keep the capsule in front of the solid bench. The seated hips are over its slats.
+	var offset := Vector3.ZERO
+	if seat:
+		var top := (0.5 if kind == "Bench" else 0.393) * spot.basis.y.length()
+		offset = Vector3(0, top - 0.45, depth + 0.4)
+	stops[cell].append([kind, p, front if seat else -front, offset])
+
+
+func nearby(p: Vector3) -> Array:
+	var cell := Vector2i(floori(p.x / 32), floori(p.z / 32))
+	var best := 8.0
+	var found := []
+	for x in range(-1, 2):
+		for z in range(-1, 2):
+			for stop: Array in stops.get(cell + Vector2i(x, z), []):
+				var gap := p.distance_to(stop[1])
+				if gap < best:
+					best = gap
+					found = stop
+	return found
+
+
+static func clip(place: String, motion: AnimationPlayer) -> String:
+	var choices: Array = HABITS.get(place, []).filter(func(name): return motion.has_animation(name))
+	return choices.pick_random() if not choices.is_empty() else ""
+
+
+static func inside(p: Vector3) -> bool:
+	return maxf(absf(p.x), absf(p.z)) <= Ground.HALF
+
+
+static func allowed(p: Vector3) -> bool:
+	if p.distance_to(Ground.SPAWN) < 10 or p.distance_to(Ground.PRACTICE) < 8:
+		return false
+	if absf(p.x - Ground.STUNT.x) <= 5.5 and absf(p.z - Ground.STUNT.z) <= 60:
+		return false
+	if absf(p.x) < 30 and p.z > -25:
+		return false
+	for i in Ground.PATROL.size():
+		if Geometry3D.get_closest_point_to_segment(p, Ground.PATROL[i - 1], Ground.PATROL[i]).distance_to(p) < 1.8:
+			return false
+	return true
+
+
+## Join to the exact bank vertices used in the island graph, not rounded map coordinates.
+static func connect_gates(paths: PackedVector3Array) -> void:
+	var gates := {}
+	for path: Array in STREETS:
+		gates[path[0]] = Vector3.INF
+	for p in paths:
+		if inside(p) or maxf(absf(p.x), absf(p.z)) > 160:
+			continue
+		for gate: Vector3 in gates:
+			if gate.distance_to(p) < minf(9, gate.distance_to(gates[gate])):
+				gates[gate] = p
+	for path: Array in STREETS:
+		var a: Vector3 = gates[path[0]]
+		for b: Vector3 in path:
+			if a != Vector3.INF:
+				var steps := ceili(a.distance_to(b) / 3.0)
+				for i in steps:
+					paths.append(a.lerp(b, float(i) / steps))
+					paths.append(a.lerp(b, float(i + 1) / steps))
+			a = b

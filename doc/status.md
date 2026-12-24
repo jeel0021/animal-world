@@ -8,7 +8,7 @@ Updated 2026-12-23. Progress on the 47 pictures is in the [asset checklist](asse
 - Bear, SheBear, Stag and Doe are built, animated and added to the hero picker. All six heroes can be picked, stand at the start point and ride the rickshaw in the app.
 - The game opens in one Old City block (`world/old_city.gd`) with houses, shops, trees and street things, a launch ramp and a small wall. Weather, three quality levels and saving work there.
 - Motorcycle, rickshaw, car and jeep from the pictures, with rocket and monster tyres. Three pedals: brake, backward, forward.
-- The original ten townspeople stay in the Old City block. On the island, 12, 16 or 20 more load with the game. They follow road edges, talk in pairs or stand alone. Low allows eight awake people and fewer than 25,000 triangles, including practice and patrol.
+- The original ten townspeople stay in the Old City block. On the island, 12, 16 or 20 more load with the game. The crowd crosses the Old City gates, visits stalls, waits at stops and sits on benches. Walkers watch fights, step aside for runners and hurry home in rain. Half as many come out at night. Low allows eight awake people and fewer than 25,000 triangles, including practice and patrol.
 - A police car patrols the cross road and the main road (`scripts/patrol.gd`). It stops for people and vehicles. Take it, or call it from the phone, and the officer steps out and comes after you on foot. He does not go back on patrol until the game restarts.
 - Hands, feet and wheels really touch: fists close round the bar and follow it, feet stand on the pegs, wheels follow the ground, and everything has a soft ground shadow at every quality level. See Contact in [workflow](workflow.md).
 - A slim status strip shows health, place, speed and the health of a rival.
@@ -48,7 +48,7 @@ The emulator (Pixel 8 Pro), 2026-12-23, this version: every part of `app_test.py
 
 Also checked by hand: a 640 × 360 dp screen, and leaving the app while running (the hero stands still on return).
 
-Godot 4.7.2 headless on Low, 2026-12-24. Across 21 road trips of 200 m, 387 crowd placements were outside the camera at 45–70 m. The largest ground error was 9.1 cm. The runway stayed clear. The scene logged missing building sizes for apartment, garage, haveli and sweet_shop. Phone performance with the crowd is untested.
+Godot 4.7.2 headless on Low, 2026-12-24. Across 21 road trips of 200 m, 209 placements during travel passed the distance and camera checks. The largest ground error was 10.8 cm. Peak counts were eight awake and 21,443 triangles. In 500 arrivals looking north from (40, 0, 90), at least five people were in view. Phone performance with the new cast is untested.
 
 ## Not tested
 
