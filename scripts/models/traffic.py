@@ -282,8 +282,8 @@ def car(d):
 
 def commercial(d):
     tanker = d.kind=='tanker'
-    end = 698 if tanker else 685
-    d.box(36,end-29,63,127 if tanker else 116,.46,paint=lambda p,q: d.project("U",p) if q.z<-.95 else d.dark(p,q))
+    end = 661 if tanker else 685
+    d.box(36,end-(14 if tanker else 29),63,127 if tanker else 116,.46,paint=lambda p,q: d.project("U",p) if q.z<-.95 else d.dark(p,q))
     for y in (d.axles[0][1],525):
         d.rod((-.90,y,65),(.90,y,65),.175,n=3)
     d.arch(11,193 if tanker else 178,51,122,d.axles[:1],.96)
@@ -295,7 +295,7 @@ def commercial(d):
         d.box(16,54,47,59,.14,.8*sign)
         d.box(end-9,end,87,101,.13,.79*sign)
     d.box(end-52,end-3,68,108,.97)
-    d.mirrors(19,216,46)
+    d.mirrors(48 if tanker else 19,216,46)
     for s in (-1,1):
         d.box(235,355,50,101,.19,.72*s)
         d.box(587,592,32,132,.24,.76*s,d.dark)
@@ -310,17 +310,27 @@ def commercial(d):
         return
     # Elliptical tank sections, rolled end caps, hatch and top handrails.
     rings = []
-    for y,r in ((191,.78),(220,1),(650,1),(675,.78)):
-        rings.append([d.pt(.91*r*math.cos(i*math.pi/5),y,199+68*r*math.sin(i*math.pi/5))
-                      for i in range(10)])
-    d.m.loft(rings)
+    for y,r in ((191,.32),(198,.78),(219,1),(644,1),(665,.78),(673,.32)):
+        rings.append([d.pt(.91*r*math.cos(i*math.pi/8),y,199+68*r*math.sin(i*math.pi/8))
+                      for i in range(16)])
+    def metal(pts,q):
+        if abs(q.y)>.54:
+            return d.project('B',pts)
+        return d.project('R' if q.x>0 else 'L',pts) if abs(q.x)>.56 else d.project('T',pts)
+    d.m.loft(rings,metal)
     d.box(209,655,117,140,.72)
-    d.rod((0,429,257),(0,429,295),.31,n=5)
+    d.m.lathe(d.pt(0,429,257),(0,0,1),[(0,.26),(.29,.26),(.30,.33),(.38,.33)],10,d.paint,caps=True)
     for s in (-1,1):
         d.rod((s*.42,234,282),(s*.42,634,282),.025,n=3)
         for y in (234,634):
             d.rod((s*.42,y,246),(s*.42,y,282),.026,n=3)
-    d.rod((0,646,142),(0,698,142),.09,n=3)
+    d.rod((0,646,142),(0,698,142),.09,n=6)
+    for sign in (-1,1):
+        d.rod((.17*sign,677,127),(.17*sign,677,278),.022)
+        d.rod((.17*sign,677,278),(.17*sign,634,263),.022)
+        d.box(207,453,47,60,.052,.95*sign)
+    for z in range(140,275,24):
+        d.rod((-.17,677,z),(.17,677,z),.017,n=3)
 
 
 def tempo(d):
@@ -446,6 +456,17 @@ def far(d):
         for sign in (-1,1):
             d.profile([(380,74),(405,120),(483,120),(507,74),(478,112),(410,112)],.18,.82*sign)
             d.profile([(121,217),(144,221),(132,249)],.06,1.10*sign,d.dark)
+
+
+    elif d.kind=='tanker':
+        d.profile([(0,65),(9,175),(46,275),(176,275),(190,61),
+                   (153,108),(100,108),(70,65)],.96)
+        d.m.loft([[d.pt(.92*math.cos(i*math.pi/4),y,199+68*math.sin(i*math.pi/4))
+                   for i in range(8)] for y in (197,669)])
+        d.box(188,658,65,136,.48,paint=d.dark)
+        d.box(205,454,51,127,.91)
+        d.box(613,661,68,134,.95)
+        d.box(400,456,260,295,.25)
 
 
 def wheel_names():

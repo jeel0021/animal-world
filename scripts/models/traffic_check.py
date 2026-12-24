@@ -134,6 +134,8 @@ def overlay(tri):
         # Include mirrors outside the body box, stopping at sheet dividers.
         left,right = (4,764) if l<768 else (772,1532)
         top,bottom = (3,340) if key in 'RL' else (688,1021) if key=='T' else (346,681)
+        if kind=='tanker':
+            top,bottom = (3,327) if key in 'RL' else (696,1021) if key=='T' else (334,689)
         left,right = max(left,-x),min(right,840-x)
         panel[top+y:bottom+y,left+x:right+x] = source[top:bottom,left:right]
         _,sil = project(tri,axes,scale,[0,0,height/2],panel.shape[:2])
