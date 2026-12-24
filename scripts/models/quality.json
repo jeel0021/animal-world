@@ -715,9 +715,9 @@
   "note": "background 0.00%, pulled 2.4%, leaning 0.0%, inwards 0.1%, open edge 0.00 m"
  },
  "TigerKurta": {
-  "mark": "38c5ea39ba4b4193",
+  "mark": "4a1b371c05d8bfa3",
   "passed": true,
-  "note": "background 0.34%, pulled 0.8%, leaning 0.0%, inwards 0.4%, open edge 0.14 m"
+  "note": "background 0.34%, pulled 0.8%, leaning 0.0%, inwards 0.1%, open edge 0.14 m, plain 0%"
  },
  "Tigress": {
   "mark": "2485142422fa87cf",
@@ -725,9 +725,9 @@
   "note": "background 0.00%, pulled 1.9%, leaning 0.0%, inwards 0.2%, open edge 0.00 m"
  },
  "TigressJacket": {
-  "mark": "24aa7d947807d888",
+  "mark": "a04fae908c595146",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.5%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.4%, open edge 0.00 m, plain 3%"
  },
  "TileHouseA": {
   "mark": "8cdc3650b46d105c",
