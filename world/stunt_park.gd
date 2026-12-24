@@ -129,18 +129,19 @@ func _solid(kind: String, mesh: Mesh) -> void:
 		"KickRamp", "LongRamp", "LandingRamp", "QuarterPipe":
 			_track(kind, size)
 		"BankTurn":
-			# A bank changes pitch and roll together. Preserve its diagonal so
-			# a convex hull cannot bridge over the lower half of a twisted quad.
+			# The first centimetre of the visual shell is a raised base.
+			# Take only its ride surface and set the ends flush with the square.
 			var faces := mesh.get_faces()
+			var ride := PackedVector3Array()
 			for j in range(0, faces.size(), 3):
-				if minf(faces[j].y, minf(faces[j + 1].y, faces[j + 2].y)) < 0.005:
+				var normal := (faces[j + 2] - faces[j]).cross(faces[j + 1] - faces[j])
+				if normal.y <= 0.0:
 					continue
-				var wedge := PackedVector3Array()
 				for k in range(j, j + 3):
-					var p := faces[k]
-					wedge.append(p)
-					wedge.append(Vector3(p.x, 0, p.z))
-				_hull(wedge)
+					ride.append(faces[k] - Vector3.UP * 0.01)
+			var bank := ConcavePolygonShape3D.new()
+			bank.set_faces(ride)
+			_shape(bank)
 		"RoofBlock":
 			_box(Vector3(0, 1.1, 0), Vector3(3, 2.2, 3))
 			_round(Vector3(0.9, 2.6, -0.9), 0.4, 0.8)

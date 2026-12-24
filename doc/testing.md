@@ -15,6 +15,8 @@ We test the real app on the Android emulator, by touch. Do not open Godot or run
 
 After changing anything that is removed during play (jobs, cars, people, map tiles, held things), run `sh scripts/world/check_lifetimes.sh`. A phone build closes when a removed thing is still used.
 
+For the stunt ramp, run `sh scripts/world/check_stunt_ramp.sh`. It checks the parked bike from the normal Stunt Park entry and a recorded shallow-rise stall. The longer check in `scripts/world/check_drive_grades.gd` covers all five ramp profiles and five hill grades with five vehicle types. Run it with `godot --headless --fixed-fps 30 --script scripts/world/check_drive_grades.gd` and again with `--fixed-fps 60`.
+
 For heroes and clips, also run the Blender checks in [hero](hero.md).
 
 ## Reading the game
