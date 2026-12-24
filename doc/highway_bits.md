@@ -8,8 +8,7 @@ Use `preload("res://world/highway_bits.gd").new().board(kind, rows, far, span)`.
 Rows are arrays such as `["Old City", "ahead", 9]`. Supply four rows at most on
 HighwayGantry, three on DistanceBoard and one on PlaceBoard. The keys are in
 PLACES and ARROWS. Use integer kilometres from 0 to 999. SpeedLimit accepts a
-first row beginning with "30", "40", "50" or "60". Empty destination slots are
-green. Templates have a Far suffix for optional distant use. The island merges
+first row beginning with "30", "40", "50" or "60". Gantry panels are centred and distance boards shorten to fit the supplied rows. Templates have a Far suffix for optional distant use. The island merges
 fixed boards per 62.5 m cell, uses signal instances per tile and hides distant groups.
 SignalArm takes over the existing traffic light at the same foot.
 
