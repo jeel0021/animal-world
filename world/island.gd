@@ -11,6 +11,7 @@ var _windows := {}
 const NO_WALL_BAND := ["tower_glass", "tower_round", "tower_spire", "tower_slant", "tower_fins", "tower_slab", "cargo_ship", "airliner", "small_plane", "tug_boat", "jet_bridge", "port_crane", "cricket_ground", "sea_wall", "fish_pier", "storage_tank", "chimney", "control_tower"]
 const Things := preload("res://scripts/things.gd")
 const Cover := preload("res://world/cover.gd")
+const Shadows := preload("res://scripts/ground_shadows.gd")
 const PATH := "res://assets/island/"
 const TILE := 250.0
 const SOLID_REACH := 60.0  ## metres of solid ground at once after a start or a journey, more than people stay awake
@@ -1364,6 +1365,7 @@ func _prepare(tile: Vector2i) -> void:
 			var d := Vector3(x + step, heights[at + wide + 1], z + step)
 			faces.append_array([a, b, c, b, d, c])
 	var groups := {}
+	var foot_entries := []
 	for i: int in _things.get(tile, PackedInt32Array()):
 		var sort: String = data.sorts[int(_plants[i * 6])]
 		var at := Vector3(_plants[i * 6 + 1], _plants[i * 6 + 2], _plants[i * 6 + 3])
@@ -1371,17 +1373,74 @@ func _prepare(tile: Vector2i) -> void:
 		if _rock_points.has(sort):
 			_rock_hull(sort, turn.x.length())
 		_add(groups, sort, at, Transform3D(turn, at))
+		var patch := _foot_for_thing(sort, i, at, turn)
+		if not patch.is_empty():
+			foot_entries.append(patch)
 	for i: int in _houses.get(tile, PackedInt32Array()):
+		var kind: String = data.kinds[int(_built[i * 5])]
 		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
-		_add(groups, data.kinds[int(_built[i * 5])], at, Transform3D(Basis(Vector3.UP, _built[i * 5 + 4]), at))
+		var yaw: float = _built[i * 5 + 4]
+		_add(groups, kind, at, Transform3D(Basis(Vector3.UP, yaw), at))
+		var hpatch := _foot_for_house(kind, i, at, yaw)
+		if not hpatch.is_empty():
+			foot_entries.append(hpatch)
 	var ground: ConcavePolygonShape3D = null
 	if not faces.is_empty():
 		ground = ConcavePolygonShape3D.new()
 		ground.backface_collision = true
 		ground.set_faces(faces)
 	_lock.lock()
-	_ready_made[tile] = [ground, groups]
+	_ready_made[tile] = [ground, groups, foot_entries]
 	_lock.unlock()
+
+
+func _slope_normal(at: Vector3) -> Vector3:
+	var hx := height(at.x + 1.0, at.z) - height(at.x - 1.0, at.z)
+	var hz := height(at.x, at.z + 1.0) - height(at.x, at.z - 1.0)
+	return Vector3(-hx, 2.0, -hz).normalized()
+
+
+func _foot_for_thing(sort: String, idx: int, at: Vector3, turn: Basis) -> Array:
+	if sort in ["Grass", "Fern", "Weed", "Flower", "Tuft", "Reeds", "GrassFar"]:
+		return []
+	var sc := maxf(turn.x.length(), 0.2)
+	var size := Vector2.ONE * (1.2 * sc)
+	var shape := 0.0
+	var strength := 0.56
+	var soil := 0.85
+	var yaw := fmod(float(idx) * 2.39996, TAU)
+	if TRUNK.has(sort) or sort in ["Neem", "Palm", "Gulmohar", "Banyan", "Coconut", "Mango", "Peepal", "Bamboo"]:
+		size = Vector2.ONE * clampf(2.4 * sc, 1.4, 5.2)
+		shape = 0.0
+		strength = 0.62
+	elif sort.contains("Pole") or sort.contains("Lamp") or sort.contains("Post") or sort.contains("Sign") or sort.contains("Light"):
+		size = Vector2.ONE * clampf(1.1 * sc, 0.7, 1.8)
+		shape = 0.0
+		strength = 0.52
+	elif sort.contains("Rock") or sort.contains("Boulder") or sort.contains("Well"):
+		size = Vector2.ONE * clampf(2.2 * sc, 1.1, 4.8)
+		shape = 0.0
+		strength = 0.60
+	elif sort.contains("Bench") or sort.contains("Stall") or sort.contains("Cart") or sort.contains("Kiosk") or sort.contains("Table") or sort.contains("Wall"):
+		size = Vector2(2.6, 1.6) * sc
+		shape = 1.0
+		strength = 0.58
+		yaw = atan2(-turn.z.x, -turn.z.z)
+	var normal := _slope_normal(at)
+	var xf := Shadows.slope_transform(at, normal, yaw, size)
+	var seed := fmod(float(idx) * 0.6180339, 1.0)
+	return [xf, Color(0.05, 0.035, 0.02, strength), Color(seed, shape, soil, 0.65)]
+
+
+func _foot_for_house(kind: String, idx: int, at: Vector3, yaw: float) -> Array:
+	if not data.sizes.has(kind):
+		return []
+	var s = data.sizes[kind]
+	var size := Vector2(float(s[0]) + 1.8, float(s[2]) + 1.8)
+	var normal := _slope_normal(at)
+	var xf := Shadows.slope_transform(at, normal, yaw, size)
+	var seed := fmod(float(idx) * 0.381966 + 0.17, 1.0)
+	return [xf, Color(0.045, 0.03, 0.018, 0.55), Color(seed, 1.0, 0.80, 0.55)]
 
 
 func _add(groups: Dictionary, what: String, at: Vector3, spot: Transform3D) -> void:
@@ -1416,6 +1475,10 @@ func _finish(tile: Vector2i, background := false) -> void:
 	_highway.place(self, body, tile)
 	if made[0] != null:
 		body.shape_owner_add_shape(body.create_shape_owner(body), made[0])
+	if made.size() > 2:
+		var foot_batch := Shadows.make_batch(made[2])
+		if foot_batch != null:
+			body.add_child(foot_batch)
 	for key: Array in made[1]:
 		_steps.append(_place.bind(tile, body.get_instance_id(), key[0], made[1][key]))
 
