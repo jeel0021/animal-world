@@ -408,7 +408,13 @@ h[block] = 0; slope = np.hypot(*np.gradient(h, STEP))
 # ---------- surfaces
 # Let the reserve break into fingers and glades before it meets the foothills.
 # The broad fringe follows the painted greens, with isolated trees beyond it.
-canopy = forest + .23*noise(46, 207) + .13*ripple + .10*(g>r+15)
+# Open clearings along the eastern curve and bays under the northern
+# bluffs. Interior glades follow the stream and the two hill saddles.
+glade = np.maximum.reduce([hill(x,z,a,b_,tilt) for x,z,a,b_,tilt in [
+    (464,485,56,36,.6),(471,356,43,29,-.6),(404,280,46,29,.6),
+    (224,283,35,42,-.7),(175,454,46,20,.2),(293,490,27,30,.7),
+    (337,398,25,13,-.5),(207,365,18,24,.45),(384,332,30,16,.25)]])
+canopy = forest+.37*noise(46,207)+.19*ripple+.1*(g>r+15)-.93*glade
 reserve = (forest>.015)&(canopy>.51)&~built
 s = np.full((NZ, NX), S['grass'], np.uint8)
 s[reserve] = S['jungle']
@@ -904,8 +910,8 @@ grow(meadow, .33, 'Bracken Hibiscus Fern Boulder Bracken', 3, low=True)
 density = step(.21,.86,canopy)*step(.03,.37,forest)
 grow(J, (.36+.24*dark)*density, 'JungleTree Neem JungleTree Banyan Neem Banyan Neem JungleTree Gulmohar Neem Gulmohar JungleTree', 7, (.8, 1.35)); grow(J, .31*density, 'Bracken Bracken Fern Banana Bracken Hibiscus', 3, low=True)
 fringe = wild & ~J & (forest>.002) & (slope<.66)
-grow(fringe, .035+.16*step(0,.54,canopy), 'Neem JungleTree Banyan Coconut JungleTree', 7)
-grow(wild & north & ~J, .24*dark, 'Pine Neem JungleTree Pine Banyan Neem JungleTree Gulmohar'); grow(wild & north & ~J, .07, 'Bracken Fern Hibiscus Grass Boulder Fern', 3, low=True)
+grow(fringe, .012+.14*step(.03,.56,canopy), 'Neem JungleTree Banyan Coconut Gulmohar', 7)
+grow(wild & north & ~J & ~fringe, .24*dark, 'Pine Neem JungleTree Pine Banyan Neem JungleTree Gulmohar'); grow(wild & north & ~J, .07, 'Bracken Fern Hibiscus Grass Boulder Fern', 3, low=True)
 tufts = step(-.28,.58,noise(15,211)+.46*ripple)
 bank = wet & (h>SEA+.22) & (h<SEA+2.7)
 grow(bank, .035+.44*tufts, 'Mangrove Mangrove Mangrove Coconut JungleTree', 6, (.84,1.34))
@@ -1033,8 +1039,8 @@ s[grassland & (PZ<265) & (slope>.39) & (stony>.14)] = S['rock']
 s[grassland & (falls<55) & (slope<.45)] = S['moss']
 s[grassland & (to_lake<60) & (slope<.4) & (r>g-15)] = S['gravel']
 s[grassland & (below_dam<32) & (dam_axis>0)] = S['stone']
-s[grassland & area['jungle'] & (stream<25)] = S['moss']
-s[grassland & area['jungle'] & (canopy>.63) & (stream>25)] = S['jungle']
+s[grassland & (forest>.08) & (stream<25)] = S['moss']
+s[grassland & reserve & (canopy>.63) & (stream>25)] = S['jungle']
 s[grassland & area['tea'] & (slope<.4)] = S['tea']
 s[open_ground & field & (bund>.54)] = S['soil']
 s[open_ground & field & (bund<.4) & (course%3<1) & (s==S['green'])] = S['tea']
@@ -1074,8 +1080,10 @@ for index,(k,x,y,z,yaw,scale) in enumerate(things):
             k = N['Neem']
         else: continue
         scale = .9
-    if area['jungle'][j,i]:
-        scale *= 1.19 if canopy[j,i]>.66 else .97
+    if forest[j,i]>.05:
+        if reserve[j,i] and index%9==0:
+            k = N['Gulmohar'] if ripple[j,i]>.22 else N['Neem']
+        scale *= 1.24 if canopy[j,i]>.66 else .95
     elif sandbar[j,i]:
         k = N['Coconut'] if v<690 else N['Palm']
         scale *= 1.12 if d[j,i]>24 else .85
