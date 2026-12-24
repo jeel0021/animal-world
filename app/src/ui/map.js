@@ -2,21 +2,58 @@ const React = require('react');
 const {Image, ScrollView, View} = require('react-native');
 const {h, fill, color, row, label, round, pill} = require('./theme');
 const {command} = require('../bridge');
-const {places, metresPerPixel} = require('../places.json');   // name and place in picture pixels, written by scripts/world/island.py
-const WIDE = 1024, HIGH = 1536;
+const {places, metresPerPixel} = require('../places.json');   // name and place in map units, written by scripts/world/island.py
+const WIDE = 1024, HIGH = 1536, NEAR = 2.4;   // the drawn map in map units, and the largest zoom in dp for one of them
+const names = places.filter(([name], i) => places.findIndex(p => p[0] === name) === i);
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
-/** The island with the player on it, and a list of places to travel to. */
+/** Middle of the fingers and their distance. */
+const grip = touches => {
+  const [a, b = a] = touches;
+  return {x:(a.pageX + b.pageX) / 2, y:(a.pageY + b.pageY) / 2, wide:Math.hypot(a.pageX - b.pageX, a.pageY - b.pageY), count:touches.length};
+};
+
+/** The game's own map: drag to move, two fingers to zoom. Drawn by scripts/world/game_map.py. */
+function Chart({at, yaw}) {
+  const me = [(at[0] - 40) / metresPerPixel + 491, (at[2] + 20) / metresPerPixel + 684.5];
+  const [box, setBox] = React.useState(null);
+  const [view, setView] = React.useState({x:me[0], y:me[1], k:0});   // the map place in the middle, and the zoom
+  const last = React.useRef(null);
+  const keep = ({x, y, k}) => {
+    k = clamp(k, box.height / HIGH, NEAR);
+    const side = (v, all, seen) => seen >= all ? all / 2 : clamp(v, seen / 2, all - seen / 2);
+    return {x:side(x, WIDE, box.width / k), y:side(y, HIGH, box.height / k), k};
+  };
+  const move = ({nativeEvent:{touches}}) => {
+    if (!touches.length) return;
+    const now = grip(touches), was = last.current;
+    last.current = now;
+    if (!was || was.count !== now.count) return;
+    setView(v => keep({x:v.x - (now.x - was.x) / v.k, y:v.y - (now.y - was.y) / v.k, k:v.k * (was.wide > 20 ? now.wide / was.wide : 1)}));
+  };
+  const shown = box && keep(view.k ? view : {...view, k:box.width / WIDE});
+  const on = (x, y) => ({left:box.width / 2 + (x - shown.x) * shown.k, top:box.height / 2 + (y - shown.y) * shown.k});
+  return h(View, {style:{flex:1, borderRadius:28, overflow:'hidden', borderWidth:1, borderColor:color.line, backgroundColor:'#265C7A'},
+      accessibilityLabel:'Island map', onLayout:event => { const {width, height} = event.nativeEvent.layout; setBox({width, height}); setView(v => ({...v, k:v.k || width / WIDE})); },
+      onStartShouldSetResponder:() => true, onResponderGrant:event => { last.current = grip(event.nativeEvent.touches); },
+      onResponderMove:move, onResponderRelease:() => { last.current = null; }},
+    shown && h(Image, {source:require('../../assets/island.jpg'), resizeMode:'stretch', fadeDuration:0,
+      style:{position:'absolute', ...on(0, 0), width:WIDE * shown.k, height:HIGH * shown.k}}),
+    shown && names.map(([name, x, y]) => h(View, {key:name, pointerEvents:'none', style:{position:'absolute', ...on(x, y), width:0, height:0, alignItems:'center', justifyContent:'center'}},
+      label(name, {width:140, textAlign:'center', fontSize:11, textShadowColor:'#0D1011', textShadowRadius:5}))),
+    shown && h(View, {pointerEvents:'none', style:{position:'absolute', ...on(...me), width:0, height:0, alignItems:'center', justifyContent:'center'}},
+      h(View, {style:{width:26, height:26, borderRadius:13, backgroundColor:color.solid, borderWidth:1, borderColor:color.cream, alignItems:'center', justifyContent:'center',
+          transform:[{rotate:-yaw + 'deg'}]}},
+        h(View, {style:{width:0, height:0, borderLeftWidth:6, borderRightWidth:6, borderBottomWidth:13, borderLeftColor:'transparent', borderRightColor:'transparent',
+          borderBottomColor:color.marigold, marginBottom:3}}))));
+}
+
+/** The map, and a list of places to travel to. */
 module.exports = function Island({state:s}) {
-  const [high, setHigh] = React.useState(0), k = high / HIGH;
-  const x = ((s.at[0] - 40) / metresPerPixel + 491) * k, y = ((s.at[2] + 20) / metresPerPixel + 684.5) * k;
-  return h(View, {style:{...fill, flexDirection:'row', justifyContent:'center', gap:14}},
-    h(View, {style:{height:'100%', width:WIDE * k || 1, borderRadius:20, overflow:'hidden', borderWidth:1, borderColor:color.line},
-        onLayout:event => setHigh(event.nativeEvent.layout.height)},
-      h(Image, {source:require('../../assets/island.jpg'), resizeMode:'stretch', fadeDuration:0, style:{width:WIDE * k, height:high}}),
-      h(View, {style:{position:'absolute', left:x - 7, top:y - 7, width:14, height:14, borderRadius:7,
-        backgroundColor:color.marigold, borderWidth:2, borderColor:color.solid}})),
+  return h(View, {style:{...fill, flexDirection:'row', gap:14}},
+    h(Chart, {at:s.at, yaw:s.yaw || 0}),
     h(View, {style:{width:328, gap:10, padding:14, backgroundColor:color.solid, borderWidth:1, borderColor:color.line, borderRadius:28}},
       h(View, {style:row}, label('Map', {flex:1, fontSize:18, marginLeft:8}), round('Close', 'close', () => command('screen', 'play'), 'small')),
       h(ScrollView, {contentContainerStyle:{gap:8, flexDirection:'row', flexWrap:'wrap'}},
-        ...places.map(([name], i) => places.findIndex(p => p[0] === name) === i && pill(name, null, () => command('go', i))))));
+        ...names.map(place => pill(place[0], null, () => command('go', places.indexOf(place)))))));
 };

@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.view.Display;
 import android.view.Surface;
 import android.view.SurfaceView;
+import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -88,6 +89,9 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         splash.setScaleType(ImageView.ScaleType.CENTER_CROP);
         splash.setImageResource(R.drawable.splash);
         root.addView(splash, 1, new FrameLayout.LayoutParams(-1, -1));
+        // Over a 3D surface Android skips every part of the window that had nothing on it at the last layout. React adds
+        // buttons without a new layout, so they were cut off after a quality change. An empty view keeps the whole window drawn.
+        root.addView(new View(this), 2, new FrameLayout.LayoutParams(-1, -1));
         // Starting the engine holds this thread for a second or two. Two frames later the picture is on the screen.
         root.postOnAnimation(() -> root.postOnAnimation(() -> root.post(() -> {
             if (isFinishing() || isDestroyed()) return;
