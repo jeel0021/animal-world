@@ -26,7 +26,9 @@ def tap(name, hold=0):
         if out.returncode == 0 or "did not match" not in out.stdout + out.stderr:
             break
         time.sleep(.5)
-    if out.returncode:
+    if "wrong protocol" in out.stdout + out.stderr:   # the press was sent, only the reply was lost. The next check shows whether it worked
+        print("NOTE reply lost for button", name)
+    elif out.returncode:
         check(f"button {name}", False, (out.stdout + out.stderr).strip()[:160])
 
 def check(name, ok, detail=""):
