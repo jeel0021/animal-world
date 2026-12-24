@@ -16,6 +16,10 @@ const OUTFITS := {
 }
 ## Townspeople. They have their own joints and borrow the clips of the body size whose hips stand as high.
 const PEOPLE := {
+	"Rhino": "Bear",
+	"Peahen": "Female",
+	"Macaque": "Male",
+	"Nilgai": "Male",
 	"Buffalo": "Bear",
 	"Fox": "Female",
 	"Goat": "Male",
