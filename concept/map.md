@@ -121,7 +121,7 @@ Read in travel order. The reference exaggerates vertical scale and landmark size
 | Jungle reserve | Mixed crowns, open saddles and moss beside the stream | Larger clearings |
 | Port Bandar | Cool concrete, stone quay edge, smaller yard trees | Fewer container rows and a straight quay |
 | Farmland | Gold plots, darker bunds, alternating green crops | Larger plots |
-| Old City | Terraces along stone lanes and a round wall with a temple entrance | Wider gaps in the centre |
+| Old City | Red shared roofs, stone lanes and a stepped well court | Straighter lanes and more regular roofs |
 | Suryanagar | Cooler slabs, greener frontages, stronger lawn colour | Wider tower spacing |
 | Stadium | Radial roof, sloping seats, green centre at distance | Cricket oval with an open gate as designed |
 | Beach island north | Wider pale sand, coconut spine, turquoise surf | Fewer beachfront premises |
@@ -155,7 +155,7 @@ The outer lip of each ring-road parking apron follows the shop pad. Its crown st
 
 The fishing village, beach and reservoir each have a boat, a canoe, a buoy and a jetty aligned to the shoreline. The larger eastern roundabout has a fountain. The farm roads carry village lamps and the runway lights stand outside the aircraft lanes.
 
-The outer Old City lanes have 41 terraced rows. Each shares one foundation and one solid across two to seven six-metre bays. The tiled façades stay in the skyline mesh even at walking distance. The circular wall follows the street to the four gates, leaving the temple forecourt open.
+Old City roof footprints cover 65.3% of the circle inside the wall. Each terrace shares a foundation and collision box. The existing tiled façades merge by 96 m cell, use one atlas and hide scenery behind the masonry. The circular wall follows the street to the four gates. The temple forecourt, stepped well court, roads and stunt course remain open.
 
 Three winding channels drain the wetland. Six shallow ponds sit on the outside of bends. Lotus mats grow in small groups away from the deep channel and mangroves gather on the higher silt banks. The village plots allow 225 m² per dwelling including shared yards.
 

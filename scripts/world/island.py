@@ -550,92 +550,11 @@ for q, r_ in zip(laid, ROADS):   # a gate where the two main roads cross the wal
     if r_[0] not in ('west_east', 'north_south'): continue
     far = np.hypot(q[0][:, 0]-ox, q[0][:, 1]-oz)-(WALL_RADIUS)
     for k in np.flatnonzero(np.sign(far[1:]) != np.sign(far[:-1])): p = q[0][k]; t = q[0][min(k+3, len(far)-1)]-q[0][max(k-3, 0)]; t = t*np.sign(t @ (p-np.array([ox, oz])))/np.linalg.norm(t); put('city_gate', *(p+t*5), math.atan2(*t), force=True)
-MIX = 'shop_house tile_house_a shop_house tile_house_low shop_house tile_house_a'.split()
-# A block has two continuous frontages separated by a walking lane.
-# Test against earlier blocks, not the coarse grid of the adjoining house.
-# Reserve the main street frontage first. Set the door four metres
-# behind the kerb and face the local tangent even on the curved approach.
-city_start = len(houses)
-for road in roads:
-    if road['name'] not in ('north_south', 'west_east'): continue
-    line = road['p']
-    run = np.r_[0., np.linalg.norm(np.diff(line, axis=0),axis=1).cumsum()]
-    for sign in (-1,1):
-        reservations = taken.copy()
-        last = -100
-        for pos in np.arange(0,run[-1],.75):
-            if pos < last+5: continue
-            index = min(len(line)-2,max(1,np.searchsorted(run,pos)))
-            tangent = line[index+1]-line[index-1]
-            face = sign*np.array([-tangent[1], tangent[0]])/np.linalg.norm(tangent)
-            x,z = np.array([np.interp(pos, run, axis) for axis in line.T])-face*(road['wide']/2+4)
-            if math.hypot(x-ox,z-oz)>WALL_RADIUS-21 or max(abs(x),abs(z))<164: continue
-            name = MIX[int(pos//11+sign)%len(MIX)]
-            w,dep,_ = SIZE[name]
-            if pos < last+w/2+2.5: continue
-            mx,mz = np.array([x,z])-face*dep/2
-            angle = math.atan2(*face)
-            if not claim(mx,mz,w,dep,angle): continue
-            put(name,x,z,angle,force=True)
-            last = pos+w/2
-# Leave the original practice area and the approach to the ramp clear.
-# The stalls and trees on the southern extension sit 9 to 11 m off axis.
+# Keep detailed street houses on the southern extension.
 for side in (-1,1):
     for z in range(48,148,7):
         put('shop_house',40+12.5*side,z,-side*math.pi/2,force=True)
-print('Frontage houses', len(houses)-city_start)
-reservations = taken.copy()
-# Repeat compact blocks with a narrow passage between their gables.
-# Use the smaller tiled houses for infill and leave a tree court at intervals.
-courts = []
-# Contiguous tiled bays share a single foundation and collision box.
-for bays in range(2,8):
-    SIZE[f'terrace_{bays}'] = (6*bays,6,8)
-for row, z in enumerate(range(-224, 195, 30)):
-    for col, left in enumerate(range(-191+row%2*21, 245, 50)):
-        # Paired terraces share a six-metre pedestrian lane. Keep the
-        # square, bazaar, patrol loop and hand-built shops reserved.
-        # Each pedestrian lane bends around a court, independent of the next row.
-        bend = 3.4*math.sin(left/47+row*.7)
-        slope_angle = -math.atan(.072*math.cos(left/47+row*.7))
-        for yaw, front in ((slope_angle, z+bend-3.5), (math.pi+slope_angle, z+bend+3.5)):
-            if abs(front)>161 or left>154 or left+42<-154:
-                # Work inward from the gables near the curved wall. The
-                # remaining eight metres connect the lanes across rows.
-                for bays in range(7,1,-1):
-                    w = bays*6
-                    for start in range(0,43-w,3):
-                        x = left+start+w/2
-                        door = front-(x-left)*math.tan(slope_angle)
-                        mx,mz = x-3*math.sin(yaw),door-3*math.cos(yaw)
-                        if abs(mx-40)<w/2+16 or abs(mz+20)<18: continue
-                        if math.hypot(abs(mx-ox)+w/2+1,abs(mz-oz)+5)>WALL_RADIUS-12: continue
-                        if not claim(mx,mz,w,6,yaw): continue
-                        put(f'terrace_{bays}',x,door,yaw,force=True)
-                        lane = (abs(gx-x)<w/2+2)&(abs(gz-z-bend+(gx-left)*math.tan(slope_angle))<3)
-                        s[lane] = S['stone']
-                        break
-                    else: continue
-                    break
-                continue
-            x = left
-            # Shorter east-side rows open a forecourt around the mahal.
-            count = 3 if left>62 else 4
-            for slot in range(count):
-                kind = 'shop_house' if left>62 and abs(z)<85 else MIX[(row+col+slot)%len(MIX)]
-                w,dep,_ = SIZE[kind]
-                door_z = front-(x+w/2-left)*math.tan(slope_angle)
-                mx,mz = x+w/2-math.sin(yaw)*dep/2, door_z-math.cos(yaw)*dep/2
-                if (math.hypot(mx-ox,mz-oz)<WALL_RADIUS-17 and
-                    not (-78<mx<80 and -133<mz<76) and
-                    abs(mx-40)>19 and abs(mz+20)>16 and
-                    claim(mx,mz,w,dep,yaw)):
-                    put(kind,x+w/2,door_z,yaw,force=True)
-                x += w+.6
-        if math.hypot(left+37-ox,z-oz)<WALL_RADIUS-15:
-            courts.append((left+37,z))
-print('Old City houses', len(houses)-city_start)
-reservations = taken
+claim(-103,104,13,13,0,False)
 def terraces():
     # Reserve the actual street line before infill consumes corner sites.
     # Keep full depth behind each shop and the same door setback on bends.
@@ -847,6 +766,11 @@ PLACES = [[n, *f(W(*c)), r*METRES_PER_PIXEL, *f(on_road(*t))] for n, c, r, t in 
 reuse.buildings(houses,kinds,SIZE)
 FRONT.update(markets.FRONTS)
 markets.place(roads,junctions,houses,kinds,SIZE,(gx,gz),h,np.where(lake,LAKE,SEA),PLACES)
+from quarters import blocks
+for x,z,w,depth in blocks((ox,oz),WALL_RADIUS,roads,houses,kinds,SIZE,FRONT):
+    name = f'terrace_{w}_{depth}'
+    SIZE[name] = (w,depth,8)
+    put(name,x,z,force=True)
 blend_plots()
 # Keep the service stands level between the individual aircraft pads.
 h[apron & (near>9) & (gx>-70) & (gx<109)] = 1.
@@ -898,12 +822,9 @@ def grow(where, density, names, road=6.0, sizes=(.8, 1.25), low=False):
         x, z = gx[j, i]+rnd.uniform(-2.4, 2.4), gz[j, i]+rnd.uniform(-2.4, 2.4)
         if full[int((z-Z0)/5), int((x-X0)/5)] or (not low and taken[int((z-Z0)/5)-1:int((z-Z0)/5)+2, int((x-X0)/5)-1:int((x-X0)/5)+2].any()): continue
         done[j, i] = True; things.append((N[names[rnd.integers(len(names))]], x, float(height(x, z))-.06, z, rnd.random()*6.28, rnd.uniform(*sizes)))
-for x, z in courts:
-    j, i = round((z-Z0)/STEP), round((x-X0)/STEP)
-    if free[j,i] and any_road[j,i]>10 and claim(x,z,9,9,0):
-        s[j-1:j+2,i-1:i+2] = S['grass']
-        things.append((N['Neem'], x, float(height(x,z))-.05, z, 0, .85))
-        done[j,i] = True
+# The well sits at the foot of the reused sandstone court steps.
+sorts.append('StoneWell')
+things.append((sorts.index('StoneWell'),-103,0,104,0,1))
 # Break the paving into shaded courts between the gates and houses.
 wall_edge = abs(np.hypot(gx-ox, gz-oz)-WALL_RADIUS)<9
 courtyard = old & free & (any_road>8) & (from_block<65) & ~taken[:NZ,:NX]

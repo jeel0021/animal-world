@@ -166,7 +166,23 @@ def check_cascade():
     print('Three drops and three pools, centre line above the bed')
 
 
+def check_old_city_roofs():
+    centre_x, centre_z = world((487,683))
+    radius = 128*METRES_PER_PIXEL-30
+    z, x = np.mgrid[-radius:radius:.5,-radius:radius:.5]+.25
+    circle = x*x+z*z<radius*radius
+    covered = np.zeros_like(circle)
+    for i in np.flatnonzero(np.hypot(cx-centre_x,cz-centre_z)<radius+30):
+        if kind[i] in ('city_wall','city_gate','city_wall_tower'): continue
+        dx, dz = x+centre_x-cx[i], z+centre_z-cz[i]
+        covered |= (abs(dx*co[i]-dz*si[i])<width[i]/2)&(abs(dx*si[i]+dz*co[i])<depth[i]/2)
+    share = (covered&circle).sum()/circle.sum()
+    print(f'Old City roof footprint {share:.1%} inside the wall')
+    assert share>=.65
+
+
 def check_export():
+    check_old_city_roofs()
     check_cascade()
     props = np.fromfile(root/'things.bin','<f4',count=data['things']*6).reshape(-1,6)
     total = sum(f.stat().st_size for f in [*root.glob('*.bin'), root/'island.json'])

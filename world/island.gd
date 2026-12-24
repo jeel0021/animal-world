@@ -148,7 +148,7 @@ func _ready() -> void:
 	_far_ground()
 	_far_things()
 	var cover := Cover.new()
-	cover.build(_built, data.kinds)
+	cover.build(_built, data.kinds, data.sizes)
 	add_child(cover)
 	_water()
 	_power_lines()
@@ -383,17 +383,37 @@ func _far_things() -> void:
 		_far_looks[str(part.name)] = part.mesh.surface_get_arrays(0)
 	scene.free()
 	_far_looks["stadium"] = _stand()
-	_far_looks["terrace_bay"] = _far_looks["tile_house_a"]
+	# Fit the tiled house to a unit plot once. Shared walls meet exactly,
+	# including the outside edge of each block and its collision box.
+	var bay_mesh: Array = _far_looks["tile_house_a"].duplicate()
+	var vertices: PackedVector3Array = bay_mesh[Mesh.ARRAY_VERTEX]
+	for j in vertices.size():
+		var v := vertices[j]
+		vertices[j] = Vector3(signf(v.x) * .5, v.y, clampf((v.z - .01) / 5.52, -1, 0))
+	bay_mesh[Mesh.ARRAY_VERTEX] = vertices
+	_far_looks["terrace_bay"] = bay_mesh
 	var list := []
 	for i in int(data.houses):
 		var kind: String = data.kinds[int(_built[i * 5])]
 		if not kind in ["fort_wall", "fort_wall_broken", "jet_bridge", "cricket_ground", "sea_wall", "fish_pier", "tug_boat"]:
 			var site := Transform3D(Basis(Vector3.UP, _built[i * 5 + 4]), Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3]))
 			if kind.begins_with("terrace_"):
-				# Retain the shared atlas at street level as well.
-				var bays := int(kind.trim_prefix("terrace_"))
-				for bay in bays:
-					list.append(["terrace_bay", site.translated_local(Vector3.RIGHT * (bay * 6 + 3 - bays * 3))])
+				var size: Array = data.sizes[kind]
+				var columns := maxi(1, roundi(size[0] / 10.0))
+				var rows := maxi(1, roundi(size[1] / 14.0))
+				var w := float(size[0]) / columns
+				var d := float(size[1]) / rows
+				for row in rows:
+					for column in columns:
+						var shift := Vector3((column + .5) * w - size[0] / 2.0, 0, -row * d)
+						var variation := posmod(i * 13 + row * 7 + column * 11, 9)
+						var height_scale := .95 + .05 * float(variation)
+						var shape := site.translated_local(shift).scaled_local(Vector3(w, height_scale, d))
+						if variation in [2, 5, 7]:
+							shape = shape.translated_local(Vector3(-.5, 0, -.5)).rotated_local(Vector3.UP, PI * .5)
+						elif row >= rows * .5:
+							shape = shape.translated_local(Vector3.FORWARD).rotated_local(Vector3.UP, PI)
+						list.append(["terrace_bay", shape])
 			else:
 				list.append([kind, site])
 	join_far(list)
@@ -412,6 +432,8 @@ func join_far(list: Array) -> void:
 		var place_: Transform3D = list[i][1]
 		var at := place_.origin
 		var key := Vector2i(floori(at.x / 500.0), floori(at.z / 500.0))
+		if kind == "terrace_bay":
+			key = Vector2i(100 + floori(at.x / 96.0), floori(at.z / 96.0))
 		if not cells.has(key):
 			cells[key] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
 		var cell: Array = cells[key]
@@ -419,7 +441,7 @@ func join_far(list: Array) -> void:
 		var start: int = cell[0].size()
 		var count: int = look[Mesh.ARRAY_VERTEX].size()
 		cell[0].append_array(place_ * (look[Mesh.ARRAY_VERTEX] as PackedVector3Array))
-		cell[1].append_array(Transform3D(place_.basis, Vector3.ZERO) * (look[Mesh.ARRAY_NORMAL] as PackedVector3Array))
+		cell[1].append_array(Transform3D(place_.basis.inverse().transposed(), Vector3.ZERO) * (look[Mesh.ARRAY_NORMAL] as PackedVector3Array))
 		cell[2].append_array(look[Mesh.ARRAY_TEX_UV])
 		var middle := PackedVector2Array()
 		middle.resize(count)
@@ -428,6 +450,8 @@ func join_far(list: Array) -> void:
 		var tint := PackedColorArray()
 		tint.resize(count)
 		var shade := (Color.WHITE if look[Mesh.ARRAY_TEX_UV][0].x >= 0.0 else Color(COLORS.get(kind, "#c9a27a"))).darkened((i * 7 % 10) * 0.016)
+		if kind == "terrace_bay":
+			shade *= [Color("#ffcaa3"), Color("#f5ac8e"), Color("#ffe0bd"), Color("#d49075")][(i * 7 + i / 9) % 4]
 		shade.a = real_reach(kind) / 1000.0 if _made(kind) else 0.0
 		tint.fill(shade)
 		cell[4].append_array(tint)
@@ -726,6 +750,9 @@ func _lay(road: Dictionary) -> void:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var used := false
+		if road.name == "west_east" and from + piece > 142 and from <= 142:
+			_well_steps(tool)
+			used = true
 		if road.name == "fort_road" and from + piece >= count - 1:
 			_court_steps(tool)
 			used = true
@@ -875,6 +902,25 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 				var point: Vector3 = rows[row][start if k % 2 == 0 else band + 1]
 				var distance: float = (point - ends[row][0]).dot(ends[row][1]) * sign_ - half
 				_corner(tool, point, Vector2(distance, ends[row][2]), Vector2(half * 2.0, bands[band]), normal)
+
+
+## A stepped court around the well, using the arcade's sandstone treads.
+func _well_steps(tool: SurfaceTool) -> void:
+	var base := Vector3(-103, 0, 104)
+	for direction: Vector3 in [Vector3.RIGHT, Vector3.LEFT, Vector3.FORWARD, Vector3.BACK]:
+		var across := Vector3.UP.cross(direction)
+		for i in 6:
+			var radius := 1.5 + i * .5
+			var rise := (i + 1 if i < 3 else 6 - i) * .13
+			var edge := base + direction * radius
+			var ends := [[edge, across, radius], [edge + direction * .5, across, radius + .5]]
+			_strip(tool, ends, [-radius, radius], [rise, rise], 11, 5)
+			_strip(tool, ends, [-radius, -radius], [rise, 0], 11, 5, -across)
+			_strip(tool, ends, [radius, radius], [0, rise], 11, 5, across)
+			for sign_: float in [-1.0, 1.0]:
+				var at := edge + direction * (.5 if sign_ > 0 else 0.0)
+				var face := [[at - across * radius * sign_, direction, 0], [at + across * radius * sign_, direction, 2 * radius]]
+				_strip(tool, face, [0, 0], [rise, 0], 11, 5, direction * sign_)
 
 
 ## Three low sandstone treads outside the north arcade.

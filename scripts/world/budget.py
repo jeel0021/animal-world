@@ -132,7 +132,8 @@ def scan(data, plants, houses, looks, far):
                              a//500, b//500))
             if rows is houses and name not in NO_FAR:
                 if name.startswith('terrace_'):
-                    skyline['houses'] += int(name.split('_')[1])*far['tile_house_a'][0]
+                    w,d,_ = data['sizes'][name]
+                    skyline['houses'] += max(1,int(w/10+.5))*max(1,int(d/14+.5))*far['tile_house_a'][0]
                 else:
                     skyline['houses'] += 14 if name == 'stadium' else far.get(name, (12,))[0]
                 distant.add(('houses', a//500, b//500))

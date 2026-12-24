@@ -163,9 +163,12 @@ def check_main_road():
     for x,z in re.findall(r'_block\(Vector3\(([-.0-9]+), [-.0-9]+, ([-.0-9]+)\)',source): assert clear(float(x),float(z),4),(x,z)
     for x,z in old_city(): assert clear(x,z,.5),(x,z)
     for _,x,_,z,_,_ in props: assert clear(x,z,1.5),(x,z)
-    for k,x,_,z,_ in houses:
+    for k,x,_,z,yaw in houses:
         w,d,_ = data['sizes'][data['kinds'][int(k)]]
-        assert clear(x,z,np.hypot(w/2,d)),(x,z)
+        if yaw==0:
+            assert abs(x-40)>5+w/2 or z<-60 or z-d>60,(x,z)
+        else:
+            assert clear(x,z,np.hypot(w/2,d)),(x,z)
     loose = source.split('func _loose()')[1].split('func _row')[0]
     for x,z in re.findall(r'\["\w+", ([-.0-9]+), ([-.0-9]+)\]',loose):
         assert clear(float(x),float(z),.7),(x,z)

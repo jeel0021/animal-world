@@ -11,7 +11,12 @@ static var _boxes: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(
 
 
 ## houses: five numbers each, as in things.bin. kinds: the names of the first number.
-func build(houses: PackedFloat32Array, kinds: Array) -> void:
+func build(houses: PackedFloat32Array, kinds: Array, sizes := {}) -> void:
+	# Only the masonry below the eaves can hide another building.
+	for kind: String in sizes:
+		if kind.begins_with("terrace_"):
+			var half := float(sizes[kind][0]) * .5
+			_boxes[kind] = [-half + .3, half - .3, 5.6, .3 - sizes[kind][1], -.3]
 	var points := PackedVector3Array()
 	var index := PackedInt32Array()
 	_land(points, index)
