@@ -182,7 +182,7 @@ Save in concept/props/:
    2 m / surfboard standing, 2 m
 7. jungle_props.webp, SHEET: broken stone pillar with vines, 3 m / fallen mossy log,
    3 m / rope bridge piece, 3 m / camp tent, 2 m
-8. hill_props.webp, SHEET: wooden view bench, 1.5 m / coin telescope on a post, 1.5 m /
+8. hill_props.webp, SHEET: wooden view bench, 1.5 m / viewing telescope on a post, 1.5 m /
    low stone wall piece, 2 m / tea basket, 60 cm
 ```
 

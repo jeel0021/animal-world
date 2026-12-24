@@ -66,8 +66,8 @@ def build_set(name, folder, sheets, open_set=(), deep_set=(), tops=None, size=20
     drawings = drawings or {}
     repaint = repaint or {}
     for sname, row in sheets.items():
-        s = Sheet(f'props/{sname}.webp', 2, limit)
-        assert [len(q) for q in s.boxes] == [4, 4], (sname, s.boxes)
+        s = Sheet(f'props/{sname}.webp', 2, limit, columns=len(row))
+        assert [len(q) for q in s.boxes] == [len(row)]*2, (sname, s.boxes)
         for i, (n, height, shapes) in enumerate(row):
             if n in drawings:
                 for key,(rgb,mask) in views(sname,i):
