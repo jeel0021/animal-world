@@ -6,6 +6,7 @@ const Abilities := preload("res://scripts/abilities.gd")
 const Heroes := preload("res://scripts/heroes.gd")
 const Reactions := preload("res://scripts/reactions.gd")
 const UpperBody := preload("res://scripts/upper_body.gd")
+const ArmClearance := preload("res://scripts/arm_clearance.gd")
 const Contact := preload("res://scripts/contact.gd")
 const WALK_SPEED := 1.6
 const RUN_SPEED := 4.2
@@ -62,18 +63,27 @@ func _ready() -> void:
 	set_character(current_char)
 
 
+func _street_model() -> bool:
+	return false
+
+
 func set_character(hero: String) -> void:
 	current_char = hero if Heroes.size_of(hero) != "" else "Tiger"
 	if char_instance != null:
 		visual_root.remove_child(char_instance)
 		char_instance.queue_free()
-	char_instance = Heroes.create(current_char)
+	char_instance = Heroes.create(current_char, _street_model())
 	visual_root.add_child(char_instance)
 	anim_player = char_instance.get_node("Motion")
 	upper = UpperBody.new()
 	contact = Contact.new()
 	var skeleton := char_instance.find_children("*", "Skeleton3D", true, false)[0]
 	skeleton.add_child(upper)
+	if ArmClearance.TURNS.has(current_char):
+		var clearance := ArmClearance.new()
+		clearance.who = current_char
+		clearance.motion = anim_player
+		skeleton.add_child(clearance)
 	skeleton.add_child(contact)
 	if in_vehicle != null:
 		contact.hold(in_vehicle.model, in_vehicle.turner_rest)

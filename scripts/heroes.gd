@@ -14,7 +14,7 @@ const OUTFITS := {
 	"TigerKurta": "Male",
 	"TigressJacket": "Female",
 }
-## Townspeople. They have their own joints and borrow the clips of the body size whose hips stand as high.
+## Townspeople. Each uses the joints and clips of its listed size.
 const PEOPLE := {
 	"Rhino": "Bear",
 	"Peahen": "Female",
@@ -64,10 +64,11 @@ static func stride(hero: String, clip: String) -> float:
 
 
 ## Returns the hero scene with its material and an AnimationPlayer child named "Motion".
-static func create(hero: String) -> Node3D:
+static func create(hero: String, street := false) -> Node3D:
 	var model: String = COLOURS.get(hero, hero)
 	var path := "res://assets/%s/%s" % ["heroes" if HEROES.has(hero) else "outfits" if OUTFITS.has(hero) else "people", model]
-	var node := (load(path + ".glb") as PackedScene).instantiate() as Node3D
+	var suffix := "Street" if street and PEOPLE.has(model) and ResourceLoader.exists(path + "Street.glb") else ""
+	var node := (load(path + suffix + ".glb") as PackedScene).instantiate() as Node3D
 	var mesh := node.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var paint := load(path + ".tres") as StandardMaterial3D
 	if COLOURS.has(hero):

@@ -50,6 +50,8 @@ A green check alone never means done. For buildings run `sh scripts/models/exam.
 
 Never raise a limit or edit `quality.json` to get past the check.
 
+For every hero, townsperson and outfit, run `blender -b --factory-startup --python-exit-code 1 -P scripts/hero/silhouette.py -- Name`. In rest pose both shoulder joints must lie inside the painted shoulders, and the front and side body outlines (excluding hands) must stay within 2% of the height on every row.
+
 ## Contact, for everything a body uses or stands on
 
 Nothing floats and nothing only looks close. This holds for every hero, townsperson, vehicle and thing, without being asked.
