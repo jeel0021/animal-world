@@ -19,6 +19,8 @@ var upgrades := Upgrades.new()
 var half_size := Vector3.ONE
 var has_driver := false
 var is_boosting := false
+var fuel_left := 0.0
+var service_left := 0.0
 
 var throttle_input := 0.0
 var steer_input := 0.0
@@ -122,6 +124,12 @@ func _physics_process(delta: float) -> void:
 	var wet: bool = weather_mgr.current_mood == "monsoon"
 	var grip := 0.72 if wet else 1.0
 	var top: float = data.top * (1.18 if upgrades.monster else 1.0)
+	if fuel_left > 0:
+		fuel_left -= delta
+		top *= 1.2
+	if service_left > 0:
+		service_left -= delta
+		grip *= 1.25
 	is_boosting = upgrades.boost(delta, boost_held and has_driver)
 	if is_boosting:
 		top *= 1.62

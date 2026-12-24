@@ -11,6 +11,10 @@ var _socket: int
 var _offset: Transform3D
 var _item: MeshInstance3D
 var _motion: AnimationPlayer
+var _who := ""
+var _name := ""
+var _normal := ""
+var _clip := ""
 
 
 static func attach(model: Node3D, who: String, item: String) -> void:
@@ -28,15 +32,30 @@ static func attach(model: Node3D, who: String, item: String) -> void:
 		source.free()
 	var holder := new()
 	holder.name = "Held"
-	holder._setup(skeleton, model.get_node("Motion"), who, item)
+	holder._who = who
+	holder._normal = item
+	holder._motion = model.get_node("Motion")
+	holder._item = MeshInstance3D.new()
+	holder._item.material_override = load(PATH + ".tres") as Material
+	holder.add_child(holder._item)
 	var body := model.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	holder._item.visibility_range_end = body.visibility_range_end
 	skeleton.add_child(holder)
+	holder.carry(item)
 
 
-func _setup(skeleton: Skeleton3D, motion: AnimationPlayer, who: String, item: String) -> void:
-	_motion = motion
-	var row: Array = Grips.HOLDS[who][item]
+func carry(item: String, clip := "") -> void:
+	_clip = clip
+	if item == _name:
+		return
+	_name = item
+	_item.visible = false
+	_item.mesh = null
+	if not Grips.HOLDS[_who].has(item):
+		return
+	var skeleton := get_skeleton()
+	_turns.clear()
+	var row: Array = Grips.HOLDS[_who][item]
 	var groups: Array = row[0]
 	for key: String in groups:
 		var turns: Dictionary = Grips.TURNS[key]
@@ -49,15 +68,15 @@ func _setup(skeleton: Skeleton3D, motion: AnimationPlayer, who: String, item: St
 	# glTF converts the mesh to Y up. The socket's own axes stay bone-local.
 	var turn := Basis.from_euler(Vector3(a[0], a[1], a[2]) * (PI / 180.0), EULER_ORDER_ZYX)
 	_offset = Transform3D(turn * Basis(Vector3.RIGHT, PI / 2), Vector3(p[0], p[1], p[2]))
-	_item = MeshInstance3D.new()
 	_item.mesh = _meshes[item]
-	_item.material_override = load(PATH + ".tres") as Material
-	_item.visible = false
-	add_child(_item)
+
+
+func restore() -> void:
+	carry(_normal)
 
 
 func _process_modification_with_delta(_delta: float) -> void:
-	_item.visible = _motion.current_animation in ["idle", "walk"]
+	_item.visible = _item.mesh != null and (_motion.current_animation in ["idle", "walk"] or (_clip != "" and _motion.current_animation == _clip))
 	if not _item.visible:
 		return
 	var skeleton := get_skeleton()
