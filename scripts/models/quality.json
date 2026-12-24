@@ -299,6 +299,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "Macaque": {
+  "mark": "c3c6c2ba3512bdea",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "Mahal": {
   "mark": "4131e00084f07335",
   "passed": true,
@@ -324,6 +329,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 138.59 m, plain 6%"
  },
+ "Nilgai": {
+  "mark": "93757cbff973bd1b",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.5%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+ },
  "Office": {
   "mark": "ebfe62807ec05241",
   "passed": true,
@@ -338,6 +348,11 @@
   "mark": "8803069086e38e5c",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "Peahen": {
+  "mark": "986248163371e60d",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "PipeYard": {
   "mark": "40eda5da16ea684e",
@@ -373,6 +388,11 @@
   "mark": "154a2d41c793be49",
   "passed": true,
   "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "Rhino": {
+  "mark": "b5c78bbfecaa634e",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "RoadMarks": {
   "mark": "7d884c2b8682eb92",
