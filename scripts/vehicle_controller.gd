@@ -42,6 +42,7 @@ var _front: Array[Node] = []
 var _wheels: Array[Node] = []
 var _hand_wheel: Node3D
 var _hand_basis: Basis
+var _ground_ray := PhysicsRayQueryParameters3D.create(Vector3.ZERO, Vector3.DOWN, 1)
 var _slope := 0.0
 var _sink := 0.0
 var _settling := 0.5  # seconds until a dropped vehicle has come to rest
@@ -132,25 +133,28 @@ func _physics_process(delta: float) -> void:
 	var gas := throttle_input if driven else 0.0
 	var turn := steer_input if driven else 0.0
 	var brake := driven and brake_input or gas < 0.0 and _speed > 0.3  # the backward pedal stops first, then drives backward
+	var fuel := fuel_left > 0
+	var service := service_left > 0
+	if fuel:
+		fuel_left -= delta
+	if service:
+		service_left -= delta
+	is_boosting = upgrades.boost(delta, boost_held and has_driver)
+	# Keep cooling, fuel and service clocks running. A parked car only needs
+	# to recheck support at 10 Hz. Input, a push or a respawn wakes it now.
+	if not driven and not pursuit and not is_boosting and is_on_floor() and _speed == 0.0 and _settling <= 0.0 and absf(_steer) < 0.001 and velocity.length_squared() < 0.000001:
+		if (Engine.get_physics_frames() + get_instance_id()) % 6 != 0:
+			return
 	var wet: bool = weather_mgr.current_mood == "monsoon"
 	var grip := 0.72 if wet else 1.0
 	var top: float = data.top * (1.18 if upgrades.monster else 1.0)
-	if fuel_left > 0:
-		fuel_left -= delta
+	if fuel:
 		top *= 1.2
-	if service_left > 0:
-		service_left -= delta
+	if service:
 		grip *= 1.25
-	is_boosting = upgrades.boost(delta, boost_held and has_driver)
 	if is_boosting:
 		top *= 1.62
 		_speed = move_toward(_speed, top, delta * 28.0)
-
-	# Keep cooling, fuel and service clocks running. A parked car only needs
-	# to recheck support at 10 Hz. Input, a push or a respawn wakes it now.
-	if not driven and not pursuit and is_on_floor() and _speed == 0.0 and _settling <= 0.0 and absf(_steer) < 0.001 and velocity.length_squared() < 0.000001:
-		if (Engine.get_physics_frames() + get_instance_id()) % 6 != 0:
-			return
 	var forward := -global_basis.z
 	var grounded := is_on_floor()
 	if grounded:
@@ -159,7 +163,8 @@ func _physics_process(delta: float) -> void:
 		elif not is_boosting:
 			var wanted := gas * (top if gas > 0.0 else REVERSE)
 			_speed = move_toward(_speed, wanted, delta * (data.accel * grip if absf(gas) > 0.01 else 8.5))
-		rotation.y += turn * data.turn * clampf(absf(_speed) / 5.5, 0.0, 1.0) * (1.0 if _speed >= -0.2 else -1.0) * delta
+		if turn != 0.0:
+			rotation.y += turn * data.turn * clampf(absf(_speed) / 5.5, 0.0, 1.0) * (1.0 if _speed >= -0.2 else -1.0) * delta
 		var up := get_floor_normal()
 		var along := (forward - up * forward.dot(up)).normalized()
 		velocity.x = lerpf(velocity.x, along.x * _speed, minf(1.0, delta * 9.5 * grip))
@@ -242,7 +247,9 @@ func _sit_on_ground(delta: float) -> void:
 			set_meta("ground", Plane(global_basis * Vector3(0.0, cos(_slope), sin(_slope)), global_position + Vector3.UP * _sink))
 	else:
 		_settling = 0.5
-		var below := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.5, global_position + Vector3.DOWN * 12.0, 1))
+		_ground_ray.from = global_position + Vector3.UP * 0.5
+		_ground_ray.to = global_position + Vector3.DOWN * 12.0
+		var below := get_world_3d().direct_space_state.intersect_ray(_ground_ray)
 		if below:
 			set_meta("ground", Plane(below.normal, below.position))
 		if _air_time > 0.3:  # a jump, not a small drop
@@ -266,7 +273,9 @@ func wheel_gap() -> float:
 
 func _height_at(z: float) -> float:
 	var from := global_position + global_basis * Vector3(0.0, 0.9, z)
-	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.DOWN * 2.0, 1))
+	_ground_ray.from = from
+	_ground_ray.to = from + Vector3.DOWN * 2.0
+	var hit := get_world_3d().direct_space_state.intersect_ray(_ground_ray)
 	return hit.position.y - global_position.y if hit else 0.0
 
 

@@ -75,6 +75,7 @@ var _centre := Vector2i(9999, 9999)
 var _steps: Array[Callable] = []
 var _head := 0
 var _covered := -1  # reach already scheduled around _centre
+var _rock_hulls := {}  # shared across tile workers, guarded by _lock
 var _rock_points := {}  # original hull points before size rounding
 var _solids := {}  # kind of building -> [[shape, transform], ...]
 var _meshes := {}
@@ -100,7 +101,9 @@ var _far_paint: ShaderMaterial
 var _share: float = HOUSE_SHARE[0]
 var _less := false
 var _level := 0
-var _asked := {}  # models being read on another thread
+var _asked := {}  # outstanding threaded requests by file path
+var _paints := {}  # shared prop materials retained by the tiles using them
+var _prop_path := {}
 
 
 var _walks: Array[PackedVector3Array] = []
@@ -145,6 +148,11 @@ func _ready() -> void:
 	_open_shops()
 	_paint(raw)
 	_sort()
+	if not _highway.tiles.is_empty():
+		_highway._load_set()
+	for what: String in data.sorts:
+		if not TRUNK.has(what) and not ROCKS.has(what):
+			_prop_path[what] = Things.SETS[Things.set_of(what)] + ".tres"
 	_far_ground()
 	_far_things()
 	var cover := Cover.new()
@@ -1026,11 +1034,12 @@ func _let_go() -> void:
 			_meshes.erase(what)
 			_solids.erase(what)
 			_windows.erase(what)
-	for what: String in _asked.keys():
-		if not needed.has(what) and _has_arrived(what):
-			for end: String in [".glb", ".tres"]:
-				_take(_path(what) + end)
-			_asked.erase(what)
+	for path: String in _paints.keys():
+		if not needed.has(path):
+			_paints.erase(path)
+	for path: String in _asked.keys():
+		if not needed.has(path) and _arrived(path):
+			_take(path)
 
 
 func _inside(tile: Vector2i) -> bool:
@@ -1093,7 +1102,10 @@ func _prepare(tile: Vector2i) -> void:
 	for i: int in _things.get(tile, PackedInt32Array()):
 		var sort: String = data.sorts[int(_plants[i * 6])]
 		var at := Vector3(_plants[i * 6 + 1], _plants[i * 6 + 2], _plants[i * 6 + 3])
-		_add(groups, sort, at, Transform3D(_plant_basis(i, sort, at), at))
+		var turn := _plant_basis(i, sort, at)
+		if _rock_points.has(sort):
+			_rock_hull(sort, turn.x.length())
+		_add(groups, sort, at, Transform3D(turn, at))
 	for i: int in _houses.get(tile, PackedInt32Array()):
 		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
 		_add(groups, data.kinds[int(_built[i * 5])], at, Transform3D(Basis(Vector3.UP, _built[i * 5 + 4]), at))
@@ -1147,7 +1159,16 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
 	if not _used.has(tile):
 		_used[tile] = {}
 	_used[tile][what] = true
-	if what in MODELS and not _meshes.has(what) and _made(what) and not _read(what):
+	if _prop_path.has(what):
+		var path: String = _prop_path[what]
+		_used[tile][path] = true
+		if not _paints.has(path):
+			if not _arrived(path):
+				return false
+			_paints[path] = _take(path)
+		if not _paints[path]:
+			_meshes[what] = []
+	elif what in MODELS and not _meshes.has(what) and _made(what) and not _read(tile, what):
 		return false
 	var solid := RID()
 	for spot: Transform3D in spots:
@@ -1235,18 +1256,22 @@ func _draw_static(scenery: Scenery, mesh: Mesh, paint: Material, spots: Array, d
 
 
 ## Reads a building on another thread, so the picture never waits for it. True when look and solid parts are ready.
-func _read(what: String) -> bool:
+func _read(tile: Vector2i, what: String) -> bool:
 	var path := _path(what)
-	if not _asked.has(what):
-		_asked[what] = true
-		for end: String in [".glb", ".tres"]:
-			ResourceLoader.load_threaded_request(path + end)
+	var model := path + ".glb"
+	var paint := path + ".tres"
+	_used[tile][model] = true
+	_used[tile][paint] = true
+	var ready := _arrived(model)
+	if not _arrived(paint) or not ready:
 		return false
-	if not _has_arrived(what):
-		return false
-	_asked.erase(what)
-	var scene := (_take(path + ".glb") as PackedScene).instantiate()
-	_meshes[what] = [(scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, _take(path + ".tres"), real_reach(what) + 70.0]
+	var packed := _take(model) as PackedScene
+	var material := _take(paint) as Material
+	if not packed or not material:
+		_meshes[what] = []
+		return true
+	var scene := packed.instantiate()
+	_meshes[what] = [(scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh, material, real_reach(what) + 70.0]
 	var solids := []
 	for solid: CollisionShape3D in scene.find_children("*", "CollisionShape3D", true, false):
 		var spot := Transform3D.IDENTITY
@@ -1260,15 +1285,32 @@ func _read(what: String) -> bool:
 	return true
 
 
-func _has_arrived(what: String) -> bool:
-	return [".glb", ".tres"].all(func(end: String) -> bool: return ResourceLoader.load_threaded_get_status(_path(what) + end) != ResourceLoader.THREAD_LOAD_IN_PROGRESS)
+## Request each file once, including atlases shared by several kinds of prop.
+func _arrived(path: String) -> bool:
+	if not _asked.has(path):
+		_asked[path] = ResourceLoader.load_threaded_request(path)
+		return _asked[path] != OK
+	return ResourceLoader.load_threaded_get_status(path) != ResourceLoader.THREAD_LOAD_IN_PROGRESS
 
 
-static func _take(path: String) -> Resource:
-	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
-		return load(path)  # nobody asked for it
-	var got := ResourceLoader.load_threaded_get(path)  # also collects a failed request, or it stays in memory
-	return got if got != null else load(path)
+## Keep procedural mesh creation separate from threaded mesh registration.
+## A material can still be loading while the next sign is built.
+func loading_mesh() -> bool:
+	for path: String in _asked:
+		if path.ends_with(".glb") and not _arrived(path):
+			return true
+	return false
+
+
+## Only collect completed requests. Never retry a failed texture on the driving thread.
+func _take(path: String) -> Resource:
+	var result: Resource
+	if _asked[path] == OK:
+		result = ResourceLoader.load_threaded_get(path)
+	_asked.erase(path)
+	if result == null:
+		push_error("Could not stream " + path)
+	return result
 
 
 ## Metres to which a building is drawn as its full model.
@@ -1312,14 +1354,36 @@ func _look_of(what: String) -> Array:
 			_meshes[what] = []
 			if what in data.sorts and not ROCKS.has(what):
 				var kind := Things.set_of(what)
-				_meshes[what] = [Things.mesh(what), _leaf[kind] if TRUNK.has(what) else Things.paint(kind), float(data.prop_ranges.get(what, 60.0))]
+				_meshes[what] = [Things.mesh(what), _leaf[kind] if TRUNK.has(what) else _paints[_prop_path[what]], float(data.prop_ranges.get(what, 60.0))]
 	return _meshes[what]
 
 
+## Building a scaled hull can take several milliseconds. Do this in _prepare,
+## outside the lock. Two neighbouring tiles may discover the same size together.
+func _rock_hull(what: String, size: float) -> Array:
+	var scale_by := snappedf(size, 0.25)
+	var key := what + str(scale_by)
+	_lock.lock()
+	var found: Array = _rock_hulls.get(key, [])
+	_lock.unlock()
+	if not found.is_empty():
+		return found
+	var points := PackedVector3Array()
+	for point: Vector3 in _rock_points[what]:
+		points.append(point * scale_by)
+	var hull := ConvexPolygonShape3D.new()
+	hull.points = points
+	_lock.lock()
+	var result: Array = _rock_hulls.get_or_add(key, [[hull, Transform3D.IDENTITY]])
+	_lock.unlock()
+	return result
+
+
 func _solids_of(what: String, size: float) -> Array:
-	var key := what + str(snappedf(size, 0.25)) if ROCKS.has(what) or what == "Boulder" else what
-	if _solids.has(key):
-		return _solids[key]
+	if _rock_points.has(what):
+		return _rock_hull(what, size)
+	if _solids.has(what):
+		return _solids[what]
 	var out := []
 	if data.sizes.has(what):
 		var room: Array = data.sizes[what]
@@ -1344,7 +1408,7 @@ func _solids_of(what: String, size: float) -> Array:
 			box.size = Vector3(0.23, 2.1, 0.23)
 			for x: float in [-1.87, 1.87]:
 				out.append([box, Transform3D(Basis.IDENTITY, Vector3(x, 1.05, 0.0))])
-			_solids[key] = out
+			_solids[what] = out
 			return out
 		if what in ["HighwayLamp", "StreetLamp", "PowerPole", "TrafficLight", "Billboard", "StrawUmbrella"]:
 			box.size = Vector3(0.28, bounds.size.y, 0.28)
@@ -1352,19 +1416,13 @@ func _solids_of(what: String, size: float) -> Array:
 		if what == "Billboard":
 			box.size = Vector3(0.94, bounds.size.y, 0.55)
 		out.append([box, Transform3D(Basis.IDENTITY, centre)])
-	elif key != what:
-		var hull := ConvexPolygonShape3D.new()
-		var points := PackedVector3Array()
-		var scale_by := snappedf(size, 0.25)
-		for point: Vector3 in _rock_points[what]:
-			points.append(point * scale_by)
-		hull.points = points
-		out.append([hull, Transform3D.IDENTITY])
-	_solids[key] = out
+	_solids[what] = out
 	return out
 
 
 func _exit_tree() -> void:
+	for path: String in _asked.keys():
+		_take(path)
 	for scenery: Scenery in _scenery.values():
 		scenery.clear()
 	_scenery.clear()
