@@ -320,9 +320,14 @@
   "note": "background 0.00%, pulled 0.3%, leaning 0.1%, inwards 0.0%, open edge 0.00 m"
  },
  "Mall": {
-  "mark": "5a386a2fc5e014b2",
+  "mark": "4804be8d4ec54f01",
   "passed": true,
-  "note": "background 0.00%, pulled 0.3%, leaning 0.5%, inwards 0.1%, open edge 0.00 m"
+  "note": "background 0.00%, pulled 0.3%, leaning 0.5%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "Mart": {
+  "mark": "2209d600fafaf0e1",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "MetroStation": {
   "mark": "673b04a3825d2d27",
@@ -368,6 +373,11 @@
   "mark": "986248163371e60d",
   "passed": true,
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+ },
+ "PetrolPump": {
+  "mark": "97626d70bca6d0b4",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "PipeYard": {
   "mark": "40eda5da16ea684e",
