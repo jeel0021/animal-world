@@ -35,8 +35,8 @@ def block(root, looks, sets, sizes, share, reach):
     for i in range(4): put('StreetLamp',-5.4 if i%2 else 5.4,-36-i*22)
     for i in range(5): put('PowerPole',-5.6,-26-i*21)
     for i in range(7):
-        put('StreetLamp',33.2,60-i*30)
-        put('PowerPole',47,62-i*28)
+        put('StreetLamp',33.85,60-i*30)
+        put('PowerPole',47,55-i*28)
     for side,key in [(-1,'WEST_STREET'),(1,'EAST_STREET')]:
         for kind,d,z in json.loads(source.split(key+' := ')[1].split('\n\n')[0]):
             put(kind,40+side*d,z)
@@ -48,7 +48,7 @@ def block(root, looks, sets, sizes, share, reach):
                 if row[0]==-146:
                     k = ['Planter','BushPot','LeafPot','Bollard','MarigoldPot','TulsiPot'][(pos//9+(3 if side>0 else 0))%6]
                 if axis=='x': put(k,pos,-20+side*7)
-                else: put(k,40+side*7,pos)
+                else: put(k,40+side*(7-2*np.clip((abs(pos)-126)/18,0,1) if k=="Bollard" else 6.65),pos)
     for i in range(9): put('Palm',20,-34-i*9.5)
     for (atlas,i,j,distance),items in groups.items():
         # Mesh centre can lie anywhere within the cell plus an overhang.

@@ -279,7 +279,9 @@ def rate():
 
 def closing():
     """After a crash the next start says so, and Report opens the share sheet with the reason."""
-    run(*ADB, "shell", "am", "crash", "com.multicodegenius.junglecity"); time.sleep(1)
+    # A real engine crash. "am crash" keeps the process alive behind a dialog, and closing that counts as the user's wish.
+    run(*ADB, "root"); time.sleep(2); run(*ADB, "wait-for-device")
+    run(*ADB, "shell", "kill -SEGV $(pidof com.multicodegenius.junglecity)"); time.sleep(4)
     launch("opens after a crash"); time.sleep(1); check("says that it closed", "closed last time" in log("JungleCity")); shot("closed")
     note = run(*ADB, "shell", "dumpsys", "activity", "exit-info", "com.multicodegenius.junglecity").stdout
     check("notes what the game was doing", "state=empty" not in note.split("ApplicationExitInfo #1")[0], note[:600])

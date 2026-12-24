@@ -154,7 +154,14 @@ func _ready() -> void:
 	_power_lines()
 	for road: Dictionary in data.roads:
 		_lay(road)
+	_old_roads()
 	_roundabouts()
+
+
+func _old_roads() -> void:
+	var block := _show(preload("res://world/old_roads.gd").build(self), _road)
+	block.visibility_range_end = 1500.0
+	_solid(block)
 
 
 # ---------- questions others ask
@@ -711,12 +718,6 @@ func _lay(road: Dictionary) -> void:
 		var tool := SurfaceTool.new()
 		tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 		var used := false
-		# Reuse the first road surface and its collision for the hand-built
-		# block. Its asphalt is 12 m wide.
-		if from == 0 and road.name == "north_south":
-			_bank(tool, [[Vector3(40, 0, 30), Vector3.LEFT, 0.0, -0.1, -0.1, false, 682],
-					[Vector3(40, 0, 150), Vector3.LEFT, 120.0, -0.1, -0.1, false, 682]], 6.0)
-			used = true
 		if road.name == "fort_road" and from + piece >= count - 1:
 			_court_steps(tool)
 			used = true
@@ -803,9 +804,14 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 				top *= float(end[7])
 			var width := 2.25 if raised else 1.05
 			var out: Vector3 = end[1] * sign_
-			var extra := float(end[8]) if end.size() > 8 else 0.0
+			# Nine entries add width for a toll plaza. Ten give an Old City pavement its own width and foot.
+			var extra := float(end[8]) if end.size() == 9 else 0.0
 			var edge: Vector3 = end[0] + out * (half + extra)
-			var foot := edge + out * 2.6
+			var toe := 2.6
+			if end.size() > 9:
+				width = end[8]
+				toe = end[9]
+			var foot := edge + out * toe
 			foot.y = height(foot.x, foot.z) - .25 if extra > 0.0 else end[3 + side]
 			var kerb := edge
 			if pull_in:
@@ -834,7 +840,7 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 				var point: Vector3 = seam if k % 2 == 0 else rows[j][0]
 				var uv := Vector2(seam.distance_to(point), (bay[1] + j) * 4.0)
 				_corner(tool, point, uv, Vector2(5.8, 8.0 if truck else 38.0), Vector3.UP)
-		if half <= 6.0 and not truck:  # leave the runway and taxiways clear
+		if half <= 6.0 and not truck and ends[0].size() <= 9:  # leave the runway, taxiways and Old City's own walking routes clear
 			for row: Array in rows:
 				footpaths.append(row[2].lerp(row[3], 0.5))
 		var soil := (int(ends[0][6]) >> (6 * side)) & 15
