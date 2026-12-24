@@ -18,6 +18,8 @@ const DISTRICTS := {
 	"Industrial area": [5, 0.10, ["Goat", "Wolf"]],
 	"Port Bandar": [6, 0.18, ["Rhino", "Goat"]],
 	"Farmland": [4, 0.14, ["Nilgai", "Buffalo"]],
+	"Airport": [7, 0.23, ["Fox", "Peahen", "Goat"]],
+	"Beach island": [6, 0.25, ["Macaque", "Goat", "Fox"]],
 	"Pahadi Hills": [2, 0.05, []],
 	"Hill fort": [3, 0.08, []],
 	"Jungle reserve": [2, 0.05, []],
@@ -29,6 +31,9 @@ const CELL := 72.0
 class Walker extends "res://scripts/bystander.gd":
 	var crossings: Dictionary
 	var signals: RefCounted
+	var work := ""
+	var rounds: Array[Vector3] = []
+	var crossing := false
 	var pace := randf_range(0.85, 1.15)
 	var partner: Walker
 	var direction := 1
@@ -74,7 +79,7 @@ class Walker extends "res://scripts/bystander.gd":
 		watching = Vector3.ZERO
 		var gap := global_position - player.global_position
 		pause -= delta
-		if not assigned and gap.length_squared() < 225 and player.in_vehicle == null:
+		if not assigned and not crossing and gap.length_squared() < 225 and player.in_vehicle == null:
 			if player.reactions.winding_up() or player.reactions.rank == Reactions.Rank.HIT:
 				pause = 1.4
 				dodge = Vector3.ZERO
@@ -100,7 +105,7 @@ class Walker extends "res://scripts/bystander.gd":
 			return home
 		if assigned and _stop == route.size() - 1 and global_position.distance_to(route[_stop]) < 0.3:
 			return global_position
-		if rain:
+		if rain and not crossing:
 			if direction > 0:
 				_stop = maxi(0, _stop - 1)
 			direction = -1
@@ -111,7 +116,8 @@ class Walker extends "res://scripts/bystander.gd":
 		if _rest > 0.0:
 			return global_position
 		_stuck = _stuck + delta if _walk.length() < 0.4 else 0.0
-		if global_position.distance_to(route[_stop]) < 0.25 or _stuck > 1.2:
+		if global_position.distance_to(route[_stop]) < 0.25 or (_stuck > 1.2 and not crossing):
+			crossing = false
 			if _stuck > 1.2:
 				direction *= -1
 			if _stop + direction < 0 or _stop + direction >= route.size():
@@ -120,14 +126,22 @@ class Walker extends "res://scripts/bystander.gd":
 			_stop += direction
 			_stuck = 0.0
 		var prev := _stop - direction
-		if not assigned and prev >= 0 and prev < route.size() and crossings.has(route[_stop]):
+		if not crossing and prev >= 0 and prev < route.size() and crossings.has(route[_stop]):
 			var arm = crossings[route[_stop]]
-			if route[prev] in arm.ends and global_position.distance_to(route[prev]) < .35 and not signals.may_cross(arm):
+			if route[prev] in arm.ends:
+				_rest = 0.0
 				_stuck = 0
-				return global_position
+				if global_position.distance_to(route[prev]) > 0.35:
+					return route[prev]
+				if not signals.may_cross(arm):
+					rest_clip = "wait"
+					return global_position
+				rest_clip = habit
+				crossing = true
 		return route[_stop]
 
 
+var night := false
 var streets := Streets.new()
 var shops := preload("res://world/shops.gd").new()
 var pool: Array[Walker] = []
@@ -167,7 +181,7 @@ func build(game: Node3D) -> void:
 	var crossings := {}
 	for arms: Array in game.island.signals.junctions.values():
 		for arm in arms:
-			if not arm.marked:
+			if not arm.marked or arm.control != "Light":
 				continue
 			var near := PackedVector3Array()
 			for end: Vector3 in arm.ends:
@@ -280,7 +294,9 @@ func tick(game: Node3D) -> void:
 	var level: int = game.weather_mgr.current_quality
 	var style: Array = DISTRICTS.get(_district(at), DEFAULT)
 	var target: int = style[0] + level * 3
-	if game.weather_mgr.current_mood == "night":
+	var changed: bool = night != (game.weather_mgr.current_mood == "night")
+	night = game.weather_mgr.current_mood == "night"
+	if night:
 		target = ceili(target * 0.5)
 	var left := 8 + 4 * level - int(_reserve)
 	var triangles := (24999 if level == 0 else 100000) - (3400 if _reserve else 0)
@@ -312,6 +328,8 @@ func tick(game: Node3D) -> void:
 	var count := 0
 	pool.sort_custom(func(a, b): return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
 	for body in pool:
+		if changed and body.visible and body.work != "" and body.free_to_move():
+			streets.districts.shift(body, night)
 		body.rain = not body.assigned and game.weather_mgr.current_mood == "monsoon"
 		var far := body.global_position.distance_to(at)
 		if body.visible and body.free_to_move() and (count >= target or far > 95.0 or (far > 52.0 and _hidden(body.global_position, planes)) or left <= 0 or triangles < _cost[body]):
@@ -325,7 +343,7 @@ func tick(game: Node3D) -> void:
 			if body.partner != null and _ticks % 4 == 0 and body.free_to_move() and body.partner.free_to_move():
 				body.habit = "talk" if body.habit == "idle" else "idle"
 				body.rest_clip = body.habit
-			elif not body.anim_player.is_playing() and body.free_to_move():
+			elif body.work == "" and not body.anim_player.is_playing() and body.free_to_move():
 				body.rest_clip = "idle"
 		else:
 			available.append(body)
@@ -344,8 +362,12 @@ func _recruit(available: Array[Walker], style: Array, triangles: int, slots: int
 		_waiting = null
 		if friend.visible and friend.free_to_move() and _valid(_seat, at, planes) and _clear(_seat):
 			_place(body, _seat, friend.home, "talk")
+			streets.districts.carry(body, _district(_seat))
 			body.partner = friend
 			friend.partner = body
+			return
+	if body.hand and body.current_char not in ["Lion", "Lioness", "Wolf", "Langur"] and _ticks % 3 != 0:
+		if streets.districts.recruit(self, body, at, planes):
 			return
 	var start := _find(at, forward, planes)
 	if start == Vector3.INF:
@@ -360,12 +382,13 @@ func _recruit(available: Array[Walker], style: Array, triangles: int, slots: int
 	if not _valid(start, at, planes) or not _clear(start):
 		return
 	path[0] = start
+	var district := _district(start)
 	var roll := randf()
 	if roll < style[1] and slots >= 2 and start.distance_to(path[1]) > 1.6:
 		_seat = start.move_toward(path[1], 1.45)
 		_waiting = body
 		_place(body, start, _seat, "idle")
-	elif body.current_char == "Macaque" or (roll >= style[1] and roll < style[1] + 0.16):
+	elif (body.current_char == "Macaque" and not streets.districts.STREET.has(district)) or (roll >= style[1] and roll < style[1] + 0.16):
 		var stop := streets.nearby(start)
 		if not stop.is_empty():
 			var clip := Streets.clip(stop[0], body.anim_player)
@@ -375,8 +398,9 @@ func _recruit(available: Array[Walker], style: Array, triangles: int, slots: int
 			if clip != "" and _valid(p, at, planes) and _clear(p) and not _occupied(p):
 				_place(body, p, p + stop[2], clip)
 				body.seat_offset = stop[3]
+				streets.districts.carry(body, district)
 				return
-		var habit := Streets.clip(body.current_char if body.current_char == "Macaque" else _district(at), body.anim_player)
+		var habit := Streets.clip("Macaque" if body.current_char == "Macaque" and district == "Market" else district, body.anim_player)
 		if habit.is_empty():
 			habit = Streets.clip("Island road", body.anim_player)
 		_place(body, start, start + (path[1] - start).cross(Vector3.UP), habit)
@@ -384,6 +408,7 @@ func _recruit(available: Array[Walker], style: Array, triangles: int, slots: int
 		_place(body, start, path[1], "idle")
 		body.route = path
 		body._rest = randf_range(0.0, 1.5)
+	streets.districts.carry(body, district)
 
 
 func _choose(available: Array[Walker], favoured: Array, budget: int) -> Walker:
@@ -443,6 +468,14 @@ func _clear(p: Vector3) -> bool:
 	return not floor_hit.is_empty() and absf(floor_hit.position.y - p.y) < 0.15 and _space.intersect_shape(_room, 1).is_empty()
 
 
+func clear_way(p: Vector3, q: Vector3) -> bool:
+	_room.transform.origin = p + Vector3.UP * 0.75
+	_room.motion = q - p
+	var safe := _space.cast_motion(_room)[0] == 1.0
+	_room.motion = Vector3.ZERO
+	return safe
+
+
 func _route(start: Vector3) -> Array[Vector3]:
 	var path: Array[Vector3] = [start]
 	for i in 12:
@@ -453,11 +486,7 @@ func _route(start: Vector3) -> Array[Vector3]:
 			q = next[0] if q != next[0] else next[-1]
 		if q in path or not _clear(q):
 			break
-		_room.transform.origin = p + Vector3.UP * 0.75
-		_room.motion = q - p
-		var safe := _space.cast_motion(_room)[0] == 1.0
-		_room.motion = Vector3.ZERO
-		if not safe:
+		if not clear_way(p, q):
 			break
 		path.append(q)
 	return path
@@ -474,6 +503,9 @@ func _leave(body: Walker) -> void:
 func _place(body: Walker, p: Vector3, facing: Vector3, habit: String) -> void:
 	if body.hand and not body.assigned:
 		body.hand.restore()
+	body.work = ""
+	body.rounds.clear()
+	body.crossing = false
 	body.seat_offset = Vector3.ZERO
 	body.visual_root.position = Vector3.ZERO
 	body.home = p
