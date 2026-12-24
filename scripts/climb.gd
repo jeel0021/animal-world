@@ -1,11 +1,10 @@
 extends RefCounted
 ## Parkour: finds an edge in front of a body and takes the body over it or up onto it.
-## Up to STEP a runner hops, up to LOW it is a vault or a low climb, up to HIGH the hands pull the body up.
+## Up to STEP a runner hops, up to LOW it is a vault or a low climb, up to the reach of the animal the hands pull the body up.
 
 const WALLS := 1
 const STEP := 0.5
 const LOW := 1.25
-const HIGH := 2.35
 const PAST := 0.46  ## the climbing clips end with the feet this far behind the edge
 const HANG := 0.75  ## and begin with the feet this far in front of where they end
 const RAIL := 1.0  ## edge height the vault clip is made for
@@ -48,13 +47,14 @@ func start(way: Vector3, speed: float, high: bool) -> bool:
 		return false
 	_way = -Vector3(wall.normal.x, 0.0, wall.normal.z).normalized()
 	var edge: Vector3 = wall.position + _way * 0.2
-	var over := _ray(Vector3(feet.x, feet.y + HIGH + 0.2, feet.z), Vector3(edge.x, feet.y + HIGH + 0.2, edge.z))
-	var top := _ray(Vector3(edge.x, feet.y + HIGH + 0.2, edge.z), Vector3(edge.x, feet.y + 0.2, edge.z))
+	var most: float = body.gifts.climb
+	var over := _ray(Vector3(feet.x, feet.y + most + 0.2, feet.z), Vector3(edge.x, feet.y + most + 0.2, edge.z))
+	var top := _ray(Vector3(edge.x, feet.y + most + 0.2, edge.z), Vector3(edge.x, feet.y + 0.2, edge.z))
 	if not over.is_empty() or top.is_empty() or top.normal.y < 0.8:
 		return false
 	_top = top.position.y
 	var height := _top - feet.y
-	if height > (HIGH if high else LOW) or not _ray(feet + Vector3.UP, Vector3(feet.x, _top + 1.0, feet.z)).is_empty():
+	if height > (most if high else LOW) or not _ray(feet + Vector3.UP, Vector3(feet.x, _top + 1.0, feet.z)).is_empty():
 		return false
 	if height <= STEP:
 		if speed > 2.0 and body.is_on_floor():

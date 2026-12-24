@@ -30,6 +30,7 @@ func _screen(next: String) -> void:
 	if next not in ["play", "phone", "map", "creator", "pause"]:
 		return
 	screen = next
+	world.missions.dirty = true
 	host.call("clearControls")
 	_apply(0)
 	get_tree().paused = screen != "play"
@@ -52,6 +53,10 @@ func _command(cmd: Dictionary) -> void:
 	var value: Variant = cmd.get("value")
 	match cmd.get("action"):
 		"screen": _screen(str(value))
+		"mission":
+			_screen("play")
+			world.missions.select(str(value))
+		"mission_end": world.missions.end()
 		"spawn":
 			if world.Vehicles.VEHICLES.has(value):
 				commands.spawn_vehicle_requested.emit(value)
@@ -201,9 +206,13 @@ func _publish() -> void:
 	var p: Node = world.player
 	var driving: bool = world.active_vehicle != null
 	var v: Node = world.active_vehicle if driving else world._nearest_vehicle(12.0)
+	if world.missions.dirty:
+		host.call("publish", "jobs", JSON.stringify(world.missions.menu))
+		world.missions.dirty = false
 	var state := {
+		"mission": world.missions.state(),
 		"screen": screen, "driving": driving,
-		"foe": not driving and world.foe_near(), "grit": snappedf(maxf(0.0, p.reactions.grit) / p.Reactions.GRIT, 0.05),
+		"foe": not driving and world.foe_near(), "grit": snappedf(maxf(0.0, p.reactions.grit) / p.reactions.tough, 0.05),
 		"place": _place(p.global_position), "at": [roundi(p.global_position.x), roundi(p.global_position.y), roundi(p.global_position.z)], "rival": world.rival(),
 		"others": world.bystanders.map(func(person): return person._current_anim),
 		"near": not driving and world._nearest_vehicle(world.ENTER_REACH) != null,
@@ -211,7 +220,7 @@ func _publish() -> void:
 		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.upgrades.heat if driving else 0, "gap": snappedf(v.wheel_gap() * 100.0, 0.1) if driving else 0.0, "miss": snappedf(p.contact.miss * 100.0, 0.1) if driving else 0.0, "backward": driving and v._speed < -0.3,
 		"weather": world.weather_mgr.current_mood, "quality": world.weather_mgr.current_quality,
 		"fps": Engine.get_frames_per_second(), "hero": p.current_char, "loading": world.loading,
-		"clip": p._current_anim, "first": world.cam_rig.first, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),
+		"clip": p._current_anim, "power": p.gifts.move, "charge": snappedf(p.special.ready(), 0.1), "first": world.cam_rig.first, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),
 		"patrol": [roundi(world.patrol.vehicle.position.x), roundi(world.patrol.vehicle.position.z)] if world.patrol != null else null, "objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
 		"draws": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), "tris": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
 		"pictures": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),  # MB

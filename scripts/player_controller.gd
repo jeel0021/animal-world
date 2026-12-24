@@ -13,6 +13,7 @@ var sprint_held := false
 var guard_held := false
 var foe: CharacterBody3D  ## an angry person close by, or null
 var climb := preload("res://scripts/climb.gd").new()
+var special := preload("res://scripts/special.gd").new()
 var _step_timer := 0.0
 var _air := 0.0
 
@@ -23,16 +24,22 @@ func _ready() -> void:
 	reactions.quick = true
 	reactions.pace = 1.45
 	climb.body = self
+	special.body = self
 
 
 func set_character(hero: String) -> void:
 	super(hero)
+	if special.body != null:
+		special.stop()
+		special.rested()
 	if in_vehicle != null:
 		_play_anim(in_vehicle.get_drive_anim())
 
 
 func trigger_jump() -> void:
-	if in_vehicle == null:
+	if in_vehicle == null and not is_on_floor() and _air > LEDGE and gifts.move == "Fly":
+		special.flap()  # a flier beats its wings with the jump button too
+	elif in_vehicle == null:
 		reactions.ask(_jump)
 
 
@@ -41,17 +48,24 @@ func _jump() -> bool:
 		return false
 	if climb.start(reactions.aim if reactions.aim != Vector3.ZERO else -global_basis.z, _walk.length(), true):
 		return true
-	reactions.stop()
-	_air = 1.0
-	velocity.y = JUMP_VEL
-	_play_anim("jump_run" if _walk.length() > 3.0 else "jump_start", 0.05)
+	spring(JUMP_VEL * gifts.jump, "jump_run" if _walk.length() > 3.0 else "jump_start")
 	sound("jump", -8.0)
 	return true
 
 
-func trigger_roar() -> void:
-	if in_vehicle != null or reactions.rank > Reactions.Rank.EMOTE:
-		return
+func spring(speed: float, clip: String) -> void:
+	reactions.stop()
+	_air = 1.0
+	velocity.y = speed
+	_play_anim(clip, 0.05)
+
+
+func trigger_special() -> void:
+	if in_vehicle == null:
+		special.use()
+
+
+func roar() -> void:
 	reactions.emote("emote_roar")
 	sound("roar", -6.0)
 	get_tree().call_group("bystanders", "hear", global_position, ROAR_REACH)
@@ -103,8 +117,14 @@ func _physics_process(delta: float) -> void:
 			return
 	rest_clip = "block" if reactions.guarding else "fight_idle" if foe != null else "idle"
 	var way := Vector3.ZERO if reactions.guarding else reactions.aim
+	var rush: Vector3 = special.step(delta)
+	if rush != Vector3.ZERO:
+		if way != Vector3.ZERO:
+			rush = rush.slerp(way, minf(1.0, delta * 2.0)).normalized() if rush.dot(way) > -0.9 else rush
+		move(delta, rush, special.CHARGE)
+		return
 	watching = (foe.global_position - global_position).slide(Vector3.UP).normalized() if foe != null and way == Vector3.ZERO else Vector3.ZERO
-	move(delta, way, SPRINT_SPEED if sprint_held else (RUN_SPEED if move_input.length() > 0.6 else WALK_SPEED))
+	move(delta, way, special.GLIDE if special.flying else SPRINT_SPEED if sprint_held else (RUN_SPEED if move_input.length() > 0.6 else WALK_SPEED))
 	_footsteps(delta)
 
 

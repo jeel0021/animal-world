@@ -3,8 +3,11 @@ extends RefCounted
 
 const Island := preload("res://world/island.gd")
 const Streets := preload("res://world/street_life.gd")
+const Held := preload("res://scripts/held.gd")
 const CAST := ["Rhino", "Peahen", "Macaque", "Nilgai", "Fox", "Goat", "Buffalo", "Langur", "Wolf",
 	"Fox", "Goat", "Lioness", "Peahen", "Langur", "Buffalo", "Wolf", "Lion", "Fox", "Goat", "Macaque"]
+const CARRIED := {0: "ToolBag", 1: "VegBasket", 2: "TeaGlass", 3: "Sickle", 4: "Briefcase", 5: "Newspaper", 7: "TeaGlass", 8: "Briefcase", 9: "MobilePhone",
+	10: "Umbrella", 11: "ShoppingBag", 12: "WaterPot", 14: "TiffinBox", 13: "ShoppingBag", 15: "Clipboard", 17: "CameraSmall", 18: "FishBasket", 19: "Broom"}
 const HELD := {}  # clip -> PackedScene aligned to Socket_HandR
 # People on Low, chance of starting a pair (two slots), favoured occupations.
 const DISTRICTS := {
@@ -24,9 +27,12 @@ const DEFAULT := [6, 0.22, []]
 const CELL := 72.0
 
 class Walker extends "res://scripts/bystander.gd":
+	var crossings: Dictionary
+	var signals: RefCounted
 	var pace := randf_range(0.85, 1.15)
 	var partner: Walker
 	var direction := 1
+	var assigned := false
 	var rain := false
 	var pause := 0.0
 	var dodge := Vector3.ZERO
@@ -49,6 +55,9 @@ class Walker extends "res://scripts/bystander.gd":
 				props[clip] = hand
 
 	func free_to_move() -> bool:
+		return not assigned and free_for_job()
+
+	func free_for_job() -> bool:
 		return mood == Mood.CALM and reactions.rank == Reactions.Rank.FREE
 
 	func move(delta: float, dir: Vector3, speed: float) -> void:
@@ -64,7 +73,7 @@ class Walker extends "res://scripts/bystander.gd":
 		watching = Vector3.ZERO
 		var gap := global_position - player.global_position
 		pause -= delta
-		if gap.length_squared() < 225 and player.in_vehicle == null:
+		if not assigned and gap.length_squared() < 225 and player.in_vehicle == null:
 			if player.reactions.winding_up() or player.reactions.rank == Reactions.Rank.HIT:
 				pause = 1.4
 				dodge = Vector3.ZERO
@@ -88,6 +97,8 @@ class Walker extends "res://scripts/bystander.gd":
 				watching = Vector3.FORWARD.rotated(Vector3.UP, home_yaw)
 				return global_position
 			return home
+		if assigned and _stop == route.size() - 1 and global_position.distance_to(route[_stop]) < 0.3:
+			return global_position
 		if rain:
 			if direction > 0:
 				_stop = maxi(0, _stop - 1)
@@ -107,6 +118,12 @@ class Walker extends "res://scripts/bystander.gd":
 				_rest = randf_range(1.0, 3.0)
 			_stop += direction
 			_stuck = 0.0
+		var prev := _stop - direction
+		if not assigned and prev >= 0 and prev < route.size() and crossings.has(route[_stop]):
+			var arm = crossings[route[_stop]]
+			if route[prev] in arm.ends and global_position.distance_to(route[prev]) < .35 and not signals.may_cross(arm):
+				_stuck = 0
+				return global_position
 		return route[_stop]
 
 
@@ -119,6 +136,7 @@ var _last := Vector3.ZERO
 var _waiting: Walker
 var _seat := Vector3.ZERO
 var _ticks := 0
+var _reserve := false
 var _arriving := false  # the player has just travelled, so people may appear in view
 var _space: PhysicsDirectSpaceState3D
 var _floor := PhysicsRayQueryParameters3D.new()
@@ -142,13 +160,45 @@ func build(game: Node3D) -> void:
 		if _dry(a) and _dry(b):
 			_link(a, b)
 			_link(b, a)
+	# Add only painted crossings. Keep the ends as separate route points so
+	# walkers can wait at either kerb without blocking the pavement.
+	var crossings := {}
+	for arms: Array in game.island.signals.junctions.values():
+		for arm in arms:
+			if not arm.marked:
+				continue
+			var near := PackedVector3Array()
+			for end: Vector3 in arm.ends:
+				var best := 3.0
+				var match_at := Vector3.INF
+				var low := _cell(end-Vector3.ONE*3)
+				var high := _cell(end+Vector3.ONE*3)
+				for x in range(low.x,high.x+1):
+					for z in range(low.y,high.y+1):
+						for p: Vector3 in _cells.get(Vector2i(x,z),PackedVector3Array()):
+							if p.distance_to(end)<best:
+								best=p.distance_to(end)
+								match_at=p
+				near.append(match_at)
+			if Vector3.INF in near:
+				continue
+			for i in 2:
+				var curb: Vector3 = arm.ends[i]
+				_link(near[i],curb)
+				_link(curb,near[i])
+				_link(curb,arm.ends[1-i])
+				crossings[curb]=arm
 	game.island.footpaths.clear()
 	_last = game.player.global_position
 	for i in 12 + 4 * game.weather_mgr.current_quality:
 		var body := Walker.new()
+		body.signals = game.island.signals
+		body.crossings = crossings
 		var who: String = CAST[i]
 		game._add_person("Street%d" % i, who, who in ["Lion", "Lioness", "Wolf"], Vector3.DOWN * 100, 0.0, "idle", null, body)
 		body.prepare()
+		if i in CARRIED:
+			Held.attach(body.char_instance, who, CARRIED[i])
 		pool.append(body)
 		_awake(body, false)
 	for body: CharacterBody3D in game.people + game.bystanders + pool + [game.patrol.officer]:
@@ -225,8 +275,8 @@ func tick(game: Node3D) -> void:
 	var target: int = style[0] + level * 3
 	if game.weather_mgr.current_mood == "night":
 		target = ceili(target * 0.5)
-	var left := 8 + 4 * level
-	var triangles := 24999 if level == 0 else 100000
+	var left := 8 + 4 * level - int(_reserve)
+	var triangles := (24999 if level == 0 else 100000) - (3400 if _reserve else 0)
 	# A reaction must finish even if the player leaves or changes quality.
 	for body in pool:
 		if body.visible and not body.free_to_move():
@@ -254,7 +304,7 @@ func tick(game: Node3D) -> void:
 	var count := 0
 	pool.sort_custom(func(a, b): return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
 	for body in pool:
-		body.rain = game.weather_mgr.current_mood == "monsoon"
+		body.rain = not body.assigned and game.weather_mgr.current_mood == "monsoon"
 		var far := body.global_position.distance_to(at)
 		if body.visible and body.free_to_move() and (count >= target or far > 95.0 or (far > 52.0 and _hidden(body.global_position, planes)) or left <= 0 or triangles < _cost[body]):
 			_leave(body)
@@ -271,7 +321,7 @@ func tick(game: Node3D) -> void:
 				body.rest_clip = "idle"
 		else:
 			available.append(body)
-	if left <= 0 or count >= target:
+	if _reserve or left <= 0 or count >= target:
 		_waiting = null
 		return
 	_recruit(available, style, triangles, mini(left, target - count), at, forward, planes)
@@ -296,6 +346,8 @@ func _recruit(available: Array[Walker], style: Array, triangles: int, slots: int
 	if path.size() < 2:
 		return
 	# Stand inside a segment. A downward ray can miss both triangles on a shared seam.
+	if body.crossings.has(start):
+		return
 	start = start.move_toward(path[1], 0.15)
 	if not _valid(start, at, planes) or not _clear(start):
 		return
@@ -428,3 +480,29 @@ func _place(body: Walker, p: Vector3, facing: Vector3, habit: String) -> void:
 	body._play_anim(habit, 0.0)
 	body.anim_player.seek(randf() * body.anim_player.current_animation_length, true)
 	_awake(body, true)
+
+
+## Borrow a sleeping walker. Leave its slot and triangle budget free before waking it.
+func contact(game: Node3D, at: Vector3, facing: Vector3, kind: String) -> Walker:
+	_reserve = true
+	tick(game)
+	_reserve = false
+	for body in pool:
+		if body.visible:
+			continue
+		body.assigned = true
+		body.alone = true
+		body.rain = false
+		body.brave = kind == "fight"
+		_place(body, at, facing, "idle")
+		return body
+	return null
+
+
+func release_contact(body: Walker) -> void:
+	body.reset()
+	body.assigned = false
+	body.alone = false
+	body.brave = body.current_char in ["Lion", "Lioness", "Wolf"]
+	body.route.clear()
+	_awake(body, false)

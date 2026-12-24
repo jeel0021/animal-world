@@ -45,7 +45,7 @@ def expect(name, wait=4, **want):
         time.sleep(.2)
 
 def box(name):
-    for _ in range(6):   # a new screen may still be opening
+    for _ in range(16):   # a new screen may still be opening
         out = run(DEVICE, "get", "attrs", f'label="{name}"', "--json").stdout
         found = re.search(r'"rect":\s*(\{[^}]*\})', out)
         if found:
@@ -198,6 +198,17 @@ def heroes():
         tap("Phone"); tap("Start"); tap("Close"); expect(f"{name} at start", screen="play", near=True); shot(name)
         tap("Enter"); expect(f"{name} rides", driving=True); shot(f"ride_{name}"); touching(name, during("tap", *spot("Left"), *free, "--hold-ms", "1200")); tap("Exit"); expect(f"{name} gets off", driving=False)
 
+def powers():
+    for name, title, *clip in (("Bear", "Slam", "heavy"), ("Tigress", "Pounce", "leap_air"), ("Doe", "Leap", "jump_run"), ("Stag", "Charge", "sprint")):   # every animal has its own special move
+        tap("Phone"); tap("Hero"); tap(name); tap(f"Play as {name}"); tap("Phone"); tap("Practice"); tap("Close"); expect("practice", screen="play", foe=True)
+        before = state()["at"]; seen = watch(lambda: tap(title), 2.5); check(f"{name} can {title}", clip[0] in clips(seen), str(sorted(clips(seen)))); shot(title)
+        if title in ("Slam", "Pounce", "Charge"):
+            check(f"{title} hits somebody", bool((clips(seen, 0) | clips(seen, 1)) & {"hit_front", "hit_back", "hit_heavy", "fall_back", "fall_front"}), str(clips(seen, 0) | clips(seen, 1)))
+        if title == "Leap":
+            check("Doe jumps high", max(q["at"][1] for q in seen) >= before[1] + 3, str([q["at"][1] for q in seen]))
+        check(f"{title} needs a rest", min(q["charge"] for q in seen) < .7, str(seen[-1]["charge"]))
+    tap("Phone"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
+
 def outfits():
     for name, cloth, look in (("Tiger", "Kurta", "TigerKurta"), ("Tigress", "Zip jacket", "TigressJacket")):   # new clothes load, walk, ride and stay
         tap("Phone"); tap("Hero"); tap(name); tap(cloth); time.sleep(.6); shot(f"pick_{look}"); tap(f"Play as {name}")
@@ -294,7 +305,7 @@ def soak():
             return
     check("memory stays level", used[-1]["TOTAL PSS"] < used[4]["TOTAL PSS"] * 1.1, str(used))
 
-parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, police=police, soak=soak)
+parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, police=police, soak=soak)
 for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
     print("--", part)
     parts[part]()

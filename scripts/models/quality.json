@@ -189,6 +189,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "HandBits": {
+  "mark": "e02dcd0344f241b1",
+  "passed": true,
+  "note": "background 0.04%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
+ },
  "Hangar": {
   "mark": "ad378b58a8d7739d",
   "passed": true,
@@ -205,32 +210,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.80 m, plain 0%"
  },
  "HeroMotion_Bear": {
-  "mark": "1dbf7f44d6d3f702",
+  "mark": "cd780d7adeee21e0",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Doe": {
-  "mark": "8029405682d3bbc0",
+  "mark": "4bd4d3b96ff7de4c",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Female": {
-  "mark": "aae7fd6d0f0c016f",
+  "mark": "c00915ae32f936cc",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Male": {
-  "mark": "ad098f39d6024435",
+  "mark": "a6bfa715fcd7e4a9",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_SheBear": {
-  "mark": "1606b64d17102612",
+  "mark": "647c72cae05ab00e",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Stag": {
-  "mark": "e8c6d53a038a3442",
+  "mark": "3a1dd66582c64adf",
   "passed": true,
   "note": "touches every vehicle"
  },
@@ -479,6 +484,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.8%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
+ "StuntPark": {
+  "mark": "831b9be9e8ed3802",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "SweetShop": {
   "mark": "39a620fb4bc9d659",
   "passed": true,
@@ -573,6 +583,11 @@
   "mark": "798dcdc20a028e7f",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
+ },
+ "Traffic": {
+  "mark": "fd40f242cf4efc1f",
+  "passed": true,
+  "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
  },
  "TrafficHatchback": {
   "mark": "887c1ccb07e7663e",
