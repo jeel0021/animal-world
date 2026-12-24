@@ -6,6 +6,7 @@ const HEIGHT := 0.008  ## above the ground, so the two surfaces do not flicker
 const MOST := 64
 const FAR := 45.0
 
+var _users := preload("res://scripts/road_users.gd").new()
 static var _paint: StandardMaterial3D
 
 
@@ -53,7 +54,7 @@ func _process(_delta: float) -> void:
 	if eye == null:
 		return
 	var count := 0
-	for thing: Node3D in get_tree().get_nodes_in_group("grounded"):
+	for thing: Node3D in _users.members(get_tree(), &"grounded"):
 		if count == MOST:
 			break
 		if not thing.is_visible_in_tree() or thing.get("in_vehicle") != null:

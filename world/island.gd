@@ -73,6 +73,9 @@ var _ready_made := {}  # tile -> prepared parts
 var _lock := Mutex.new()
 var _centre := Vector2i(9999, 9999)
 var _steps: Array[Callable] = []
+var _head := 0
+var _covered := -1  # reach already scheduled around _centre
+var _rock_points := {}  # original hull points before size rounding
 var _solids := {}  # kind of building -> [[shape, transform], ...]
 var _meshes := {}
 var _reaching: Array[ShaderMaterial] = []
@@ -528,6 +531,11 @@ func _plant_basis(i: int, sort: String, at: Vector3) -> Basis:
 
 ## Cliffs are part of the shape of the land, so they are never hidden.
 func _far_rocks() -> void:
+	# Decomposing the same mesh for each new quarter-metre size stalls a
+	# drive. Do it once per model while loading, then scale those points.
+	for kind: String in ROCKS + ["Boulder"]:
+		var hull := Things.mesh(kind).create_convex_shape(true, true) as ConvexPolygonShape3D
+		_rock_points[kind] = hull.points
 	var cells := {}
 	for i in int(data.things):
 		var sort: String = data.sorts[int(_plants[i * 6])]
@@ -947,16 +955,26 @@ func follow(at: Vector3, now := false) -> void:
 		_finish(tile)
 	if tile != _centre:
 		_centre = tile
+		_covered = -1
 		_move_ground()
+		var dropped := false
 		for old: Vector2i in _tiles.keys():
 			if maxi(absi(old.x - tile.x), absi(old.y - tile.y)) > reach + 1:
 				_drop(old)
+				dropped = true
+		if dropped:
+			_let_go()
+	if _covered == reach or _waiting.size() >= 2:
+		return
 	for ring in reach + 1:
 		for j in range(-ring, ring + 1):
 			for i in range(-ring, ring + 1):
 				var next := tile + Vector2i(i, j)
-				if not _tiles.has(next) and not _waiting.has(next) and _waiting.size() < 2 and _inside(next):
+				if not _tiles.has(next) and not _waiting.has(next) and _inside(next):
 					_waiting[next] = WorkerThreadPool.add_task(_prepare.bind(next))
+					if _waiting.size() >= 2:
+						return
+	_covered = reach
 
 
 func _drop(tile: Vector2i) -> void:
@@ -968,7 +986,6 @@ func _drop(tile: Vector2i) -> void:
 	_tiles[tile].queue_free()
 	_tiles.erase(tile)
 	_used.erase(tile)
-	_let_go()
 
 
 ## RenderingServer instances hold RIDs, so keep the resources until the last tile releases them.
@@ -993,17 +1010,28 @@ func _inside(tile: Vector2i) -> bool:
 
 
 func _process(_delta: float) -> void:
+	if _waiting.is_empty() and _steps.is_empty():
+		return
+	var until := Time.get_ticks_usec() + (850 if _level == 0 else 1500)
 	for tile: Vector2i in _waiting.keys():
 		if WorkerThreadPool.is_task_completed(_waiting[tile]):
-			_finish(tile)
+			_finish(tile, true)
 			break
-	var until := Time.get_ticks_usec() + (850 if _level == 0 else 1500)
-	for i in _steps.size():
-		if Time.get_ticks_usec() >= until:
-			break
-		var next: Callable = _steps.pop_front()
+	# Never shift a whole tile of work for each prop. Retry pending reads
+	# at most once per frame and release completed callables immediately.
+	var end := _steps.size()
+	while _head < end and Time.get_ticks_usec() < until:
+		var next := _steps[_head]
+		_steps[_head] = Callable()
+		_head += 1
 		if not next.call():
-			_steps.append(next)  # its model is still being read
+			_steps.append(next)
+	if _head == _steps.size():
+		_steps.clear()
+		_head = 0
+	elif _head >= 512 and _head * 2 >= _steps.size():
+		_steps = _steps.slice(_head)
+		_head = 0
 
 
 func _move_ground() -> void:
@@ -1059,7 +1087,7 @@ func _add(groups: Dictionary, what: String, at: Vector3, spot: Transform3D) -> v
 	groups[key].append(spot)
 
 
-func _finish(tile: Vector2i) -> void:
+func _finish(tile: Vector2i, background := false) -> void:
 	if _tiles.has(tile) or not _inside(tile):
 		return
 	if _waiting.has(tile):
@@ -1071,6 +1099,8 @@ func _finish(tile: Vector2i) -> void:
 	var made: Array = _ready_made[tile]
 	_ready_made.erase(tile)
 	_lock.unlock()
+	if background and maxi(absi(tile.x - _centre.x), absi(tile.y - _centre.y)) > reach + 1:
+		return  # a teleport overtook this request
 	var body := StaticBody3D.new()
 	add_child(body)
 	_tiles[tile] = body
@@ -1297,8 +1327,9 @@ func _solids_of(what: String, size: float) -> Array:
 	elif key != what:
 		var hull := ConvexPolygonShape3D.new()
 		var points := PackedVector3Array()
-		for point: Vector3 in (Things.mesh(what).create_convex_shape(true, true) as ConvexPolygonShape3D).points:
-			points.append(point * snappedf(size, 0.25))
+		var scale_by := snappedf(size, 0.25)
+		for point: Vector3 in _rock_points[what]:
+			points.append(point * scale_by)
 		hull.points = points
 		out.append([hull, Transform3D.IDENTITY])
 	_solids[key] = out

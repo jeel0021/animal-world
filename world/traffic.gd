@@ -2,6 +2,7 @@ extends Node
 ## Cars travel along directed lane polylines. Each crossing has a single owner
 ## from the approach until the back wheels clear the exit.
 const Signals := preload("res://world/signals.gd")
+var _users := preload("res://scripts/road_users.gd").new()
 var signals := Signals.new()
 const Driver := preload("res://scripts/patrol.gd")
 const FLEET := {
@@ -72,6 +73,7 @@ var _owners := {}
 var _near: Array[CharacterBody3D]
 var _game: Node
 var _rng := RandomNumberGenerator.new()
+var _no_planes: Array[Plane] = []
 var _retry := 0.0
 var _models := {}
 var _wetlands := Vector3.ZERO
@@ -390,12 +392,12 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 	# A player following a heavy vehicle can keep it alive beyond the spawn horizon.
 	if car.half_size.z*2 > lane.turn_limit:
 		room = maxf(0,to_cross-car.half_size.z-car.gap)
-	var leader := true
-	for other in pool:
-		if other.visible and other.lane == lane and other.distance > car.distance:
-			leader = false
-			break
 	if to_cross < 16 and car.owner_id!=lane.junction and car.half_size.z*2 <= lane.turn_limit:
+		var leader := true
+		for other in pool:
+			if other.visible and other.lane == lane and other.distance > car.distance:
+				leader = false
+				break
 		var stop := lane.line - car.distance - car.half_size.z
 		var controlled := lane.offset >= 0
 		var closed := controlled and signals.phase(lane.offset) >= Signals.GREEN
@@ -419,11 +421,10 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 		elif gap.length_squared()<324 and gap.dot(forward)>0 and absf(gap.dot(car.basis.x))<car.half_size.x+other.half_size.x+.35:
 			room=minf(room,gap.dot(forward)-car.half_size.z-other.half_size.z-car.gap)
 	var pull_over := false
+	var here := car.position
 	for other: Node3D in obstacles:
-		if not other.is_visible_in_tree() or other==car:
-			continue
-		var gap := other.global_position-car.position
-		if gap.length_squared()>400 or absf(gap.y)>2.5:
+		var gap := other.global_position-here
+		if gap.length_squared()>400 or absf(gap.y)>2.5 or other==car or not other.is_visible_in_tree():
 			continue
 		var ahead := gap.dot(forward)
 		var vehicle := other.get("half_size")!=null
@@ -536,7 +537,10 @@ func tick(dt: float, at: Vector3, planes: Array[Plane], obstacles: Array) -> voi
 	var nearest := INF
 	var next := INF
 	for car in pool:
-		if car.visible and (car.position.distance_squared_to(at)>150*150 or car.wait>90) and _hidden(car.position,planes):
+		var check := car.visible and (car.position.distance_squared_to(at)>150*150 or car.wait>90)
+		if (check or (not car.visible and _retry<=0)) and planes.is_empty() and _game!=null:
+			planes = _game.cam_rig.camera.get_frustum()
+		if check and _hidden(car.position,planes):
 			_hide(car)
 		if not car.visible and _retry<=0:
 			_spawn(car,at,planes,obstacles)
@@ -573,5 +577,5 @@ func _physics_process(delta: float) -> void:
 	if _game==null or _game.loading<1:
 		return
 	var actor: Node3D = _game.active_vehicle if _game.active_vehicle!=null else _game.player
-	tick(delta,actor.global_position,_game.cam_rig.camera.get_frustum(),
-		get_tree().get_nodes_in_group("characters")+_game.vehicles)
+	tick(delta,actor.global_position,_no_planes,
+		_users.members(get_tree(), &"characters", _game.vehicles))
