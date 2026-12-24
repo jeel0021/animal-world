@@ -1,6 +1,6 @@
 extends RefCounted
 ## One clock. Offsets are baked into lane records and pole instances.
-const MODELS := ["TrafficLight", "SignalArm"]
+const MODELS := ["TrafficLight", "SignalPole", "SignalArm"]
 const HALF := 22.0
 const CYCLE := 2.0 * HALF
 const GREEN := 16.0
