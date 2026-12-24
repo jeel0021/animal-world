@@ -654,6 +654,12 @@ func _lay(road: Dictionary) -> void:
 	var steps: Array = road.steps
 	var slopes := {}
 	var marks := {}
+	var give_way := {}
+	for junction: Dictionary in data.junctions:
+		if junction.radius >= 12:
+			for arm: Array in junction.arms:
+				if arm[0] == road.name:
+					give_way[int(arm[1]) + mini(0, int(arm[2]))] = true
 	var clear := {}
 	for entry: Array in road.marks:
 		var first := int(entry[0]) + mini(0, int(entry[1]))
@@ -712,6 +718,8 @@ func _lay(road: Dictionary) -> void:
 					paint = 37.0
 				elif marks.has(i):
 					paint = 33.0 if marks[i] == 1 else 34.0
+					if give_way.has(i):
+						paint += 0.25
 				elif clear.has(i):
 					paint = 8.0  # bare asphalt between the last dash and the stop line
 				elif closed and line[i].x > 600.0 and line[i].z > -215.0 and line[i].z < 265.0:
@@ -894,7 +902,11 @@ func _roundabouts() -> void:
 		var triangles := Geometry2D.triangulate_polygon(polygon)
 		for index in triangles:
 			var v := polygon[index]
-			_corner(tool, Vector3(v.x, h, v.y), v, Vector2(0, 8), Vector3.UP)
+			if junction.radius >= 12:
+				var uv := v - Vector2(junction.pos[0], junction.pos[1])
+				_corner(tool, Vector3(v.x, h, v.y), uv, Vector2(junction.radius * .4, 39), Vector3.UP)
+			else:
+				_corner(tool, Vector3(v.x, h, v.y), v, Vector2(0, 8), Vector3.UP)
 		if junction.radius >= 12:
 			var centre := Vector3(junction.pos[0], h, junction.pos[1])
 			var r := float(junction.radius) * 0.4
