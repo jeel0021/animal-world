@@ -183,6 +183,7 @@ def ride():
     tap("Enter"); expect("enter vehicle", driving=True); shot("ride")
     seen = during("tap", *spot("Forward"), *spot("Left"), "--hold-ms", "1500")
     check("drive and steer together", max(q["speed"] for q in seen) > 15 and abs(seen[-1]["yaw"]) > 5, str(seen[-1])); let_go("pedals let go")
+    tap("Phone"); tap("Start"); tap("Close"); time.sleep(.6)   # the bend may end at a house
     tap("Forward", 2000); fast = state().get("speed", 0)
     check("vehicle drives", fast > 20, f"{fast} km/h"); shot("drive")
     seen = watch(lambda: tap("Backward", 4000)); shot("backward")

@@ -13,6 +13,10 @@ BIRDS = {'Eagle':(2.60,81,352), 'Parrot':(2.12,78,351), 'Peahen':(2.10,69,337), 
 BODY = 804
 
 
+def tail_arc(t):
+    return math.sqrt(max(0,1-(2*t-1)**2))
+
+
 def plumage(name, label, street):
     """Use separate dorsal and ventral paint. Keep the original body UV islands together."""
     _,top,bottom = BIRDS[name]
@@ -108,6 +112,16 @@ def build(name, street=False):
     bm = bmesh.new()
     bm.from_mesh(me)
     uv = bm.loops.layers.uv.active
+    if name == 'Peacock':
+        # The side painting includes feathers at the hip. Follow the body
+        # beneath them and raise the center of the cloth into a shallow vent.
+        for vertex in bm.verts:
+            p = vertex.co
+            rear = ease(.070,.18,p.y)
+            coat = ease(.61,.685,p.z)*(1-ease(.96,1.15,p.z))
+            vent = (1-ease(.016,.052,abs(p.x)))*(1-ease(.70,.82,p.z))
+            p.y -= .063*rear*coat
+            p.z += .077*rear*coat*vent
     deform = bm.verts.layers.deform.verify()
     for f in bm.faces:
         for l in f.loops: l[uv].uv.y = 1-(1-l[uv].uv.y)*BODY/1024
@@ -125,9 +139,12 @@ def build(name, street=False):
         # A closed lenticular section. Both sides share every leading and
         # trailing edge, including across the elbow and wrist.
         rows=[]
+        ring = ((0,0),(.42,1),(1,0),(.42,-1))
+        if tail and name == 'Peacock':
+            ring = ((0,0),(.24,.73),(.69,.83),(1,0),(.69,-.83),(.24,-.73))
         for i in range(count+1):
             row=[]
-            for d,z in [(0,0),(.42,1),(1,0),(.42,-1)]:
+            for d,z in ring:
                 p,q,weights=section(i/count,d,z,i)
                 vert = vertex(p,q,weights)
                 if tail and name == 'Peahen':
@@ -146,20 +163,17 @@ def build(name, street=False):
             for corner,(loop,(_,t,d)) in enumerate(zip(f.loops,points)):
                 x = 815+192*t if tail else (404 if under else 0)+7+386*t
                 if tail:
-                    x = 910+(t-.5)*((12+26*d) if name == 'Peacock' else (38+156*d))
-                    chord = .98-.17*(2*t-1)**2
-                    if name == 'Peacock':
-                        chord = (1-.22*(2*t-1)**2)*(.93 if round(t*count)%2 else 1)
+                    x = 910+(t-.5)*((12+26*d) if name == 'Peacock' else (29+165*d))
+                    chord = .98-.17*(2*t-1)**2 if name == 'Peacock' else .53+.45*tail_arc(t)
                 else:
                     chord = .74+.25*math.sin(math.pi*t)-.53*t**5
-                    if round(t*count)%2: chord *= .95-.23*ease(.50,.84,t)
                 if cap and name == 'Peacock':
                     x += (1 if corner==1 else -1 if corner==3 else 0)*8
                 loop[uv].uv=(x/1024,1-(BODY+6+205*d*chord)/1024)
         for a,b in zip(rows,rows[1:]):
-            for j in range(4):
-                k=(j+1)%4
-                face([a[j],b[j],b[k],a[k]],j>=2)
+            for j in range(len(ring)):
+                k=(j+1)%len(ring)
+                face([a[j],b[j],b[k],a[k]],j>=len(ring)//2)
         face(rows[0],False,True)
         face(rows[-1][::-1],False,True)
 
@@ -171,40 +185,73 @@ def build(name, street=False):
         back=V((0,1,0))
         length=(wrist-shoulder).length
         span=height*BIRDS[name][0]/2-abs(shoulder.x)
+        elbow = (bones[lo].head_local-shoulder).dot(axis)
+        forearm = length-elbow
+
         def wing(t,d,z,i):
-            # The leading edge follows the bones. Past the wrist the long
-            # primaries radiate outwards, leaving shallow gaps at their tips.
-            a=t*span
-            feather = ease(.50,.84,t)
-            notch = (1 if i%2 else 0)*(.047+.26*feather)
-            chord = height*(.28+.10*math.sin(t*math.pi)-.235*t**5)
-            trail = chord*(1-notch)
-            reach = a + feather*min(span-a,.19)*d
-            w = mix(up,lo,(a/length-.36)/.32) if a<.68*length else mix(lo,hand,(a/length-.68)/.38)
-            q = shoulder+axis*reach+down*(d*trail-.024)+back*(.033+.028*z+.038*math.sin(math.pi*t))
-            # The articulated palm is turned out in the bind pose.
-            angle = math.radians(54*sign)*w.get(hand,0)
-            q = wrist+Matrix.Rotation(angle,3,axis)@(q-wrist)
+            a = t*span
+            root_blend = ease(-.012,.38*elbow,a)
+            lower = ease(elbow-.40*elbow,elbow+.42*forearm,a)
+            palm = ease(length-.42*forearm,length+.40*forearm,a)
+            weights = {
+                'Shoulder'+sd:1-root_blend,
+                up:root_blend*(1-lower),
+                lo:root_blend*lower*(1-palm),
+                hand:root_blend*lower*palm,
+            }
+            # The shoulder carries the biggest section. From the wrist the
+            # leading edge turns aft and the primaries taper into rounded tips.
+            outer = ease(length/span,.86,t)
+            finger = 0 if street else (.5-.5*math.cos(math.tau*3*(t-.67)/.33))*ease(.66,.75,t)
+            taper = math.sqrt(max(.002,1-t**6))
+            breadth = .82 if name == 'Parrot' else 1 if name == 'Eagle' else .92
+            chord = height*breadth*(.225+.14*math.sin(math.pi*t*.96))*taper
+            chord *= 1-.12*finger
+            sweep = -.087*math.sin(math.pi*min(1,a/length)*.72)+.24*outer**1.65+.071*ease(.87,1,t)
+            reach = a-.049*(1-ease(0,.22,t))+outer*min(.18,span-a)*d
+            fullness = (.062+.031*math.sin(math.pi*t))*taper
+            camber = (.049+.026*outer)*math.sin(math.pi*d)
+            q = shoulder+axis*reach+down*(sweep+d*chord)+back*(.042+camber+fullness*z+.042*outer*d*d)
+            # Match the palm's bind roll so the dorsal banks follow the same
+            # arc as the shoulder and forearm in the flight actions.
+            roll = math.radians(54*sign)*weights[hand]
+            q = wrist+Matrix.Rotation(roll,3,axis)@(q-wrist)
+            notch = (i%2)*(.047+.26*ease(.50,.84,t))
             p = shoulder+axis*(length*(.04+.93*t))+down*(.013+d*(.052+.056*math.sin(math.pi*t))*(1-notch))+back*(.051+.014*z)
             if name == "Peacock":
                 p = shoulder + axis*(length*(.04+.84*t)) + down*(.008+.028*d) + back*(.024+.012*z)
-            return p,q,w
+            return p,q,weights
         surface((4 if street else 20) if name == 'Peacock' else (6 if street else 30),wing,sign)
     base=bones['Tail0'].head_local
     def fan(t,d,z,i):
         x=2*t-1
-        reach=(1-.20*x*x)*(.92 if i%2 else 1)
-        p=base+V((x*(.038+.032*d),-.01+.11*d+z*.011,-.24*d*reach))
-        q=base+V((x*(.053+.43*d),-.018+.82*d*reach+z*.018,-.72*d*reach+z*.019))
-        return p,q,mix('Tail0','Tail1',d*.64)
+        reach = .53+.47*tail_arc(t)
+        p = base+V((x*(.038+.032*d),-.01+.11*d+z*.011,-.24*d*reach))
+        q = base+V((
+            x*(.053+.33*d),
+            .016+.86*d*reach+z*.032,
+            -.62*d*reach+.091*d*x*x+.025*math.sin(math.pi*d)+z*.026,
+        ))
+        return p,q,mix('Tail0','Tail1',d*.52)
+
     def train_section(t,d,z,i):
         across = 2*t-1
-        length = (1-.22*across**2)*(.93 if i%2 else 1)
-        folded = base+V((across*(.034+.060*d),-.005+.040*d+.012*z,-.60*d*length))
-        flight = base+V((across*(.034+.118*d),.027+1.06*d*length+.021*z,-.65*d*length))
-        return folded,flight,mix('Tail0','Tail1',d*.26)
+        round_end = .86+.14*math.sqrt(max(0,1-across**2))
+        drop = (base.z-.055)*d*round_end
+        width = .034+.095*math.sin(math.pi*d*.80)
+        clearance = .046+.194*math.sin(math.pi*d*.48)+.151*d
+        folded = base+V((
+            across*width,clearance-.041*across**2+z*.025,-drop,
+        ))
+        # The train follows the pelvis in every pose. When the bird pitches
+        # forwards, the swept, rounded tip streams behind the hips.
+        flight = base+V((
+            across*(.034+.110*d),.027+.47*d*round_end+.021*z,
+            -1.15*d*round_end+.026*z,
+        ))
+        return folded,flight,{'Hips':1}
     if name == 'Peacock':
-        surface(5 if street else 9,train_section,1,True)
+        surface(3 if street else 5,train_section,1,True)
         # The display plumes fold into the root of the compact train. Each
         # plume has its own UV island in the open pose and a separate reverse.
         arcs = [(4,.57),(6,.86),(8,1.24)] if street else [(5,.55),(7,.77),(9,1.01),(12,1.25)]

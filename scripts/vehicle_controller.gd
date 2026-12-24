@@ -33,6 +33,7 @@ var audio_mgr: Node
 var weather_mgr: Node
 
 var _speed := 0.0
+var _road_speed := 0.0
 var _steer := 0.0
 var _air_time := 0.0
 var _launch_pos := Vector3.ZERO
@@ -99,7 +100,7 @@ func get_drive_anim() -> String:
 
 
 func get_speed_kmh() -> float:
-	return absf(_speed) * 3.6
+	return _road_speed * 3.6
 
 
 func set_driver_active(active: bool) -> void:
@@ -119,6 +120,7 @@ func set_monster_tyres(on: bool) -> void:
 ## After it was put somewhere else.
 func stand_still() -> void:
 	_speed = 0.0
+	_road_speed = 0.0
 	velocity = Vector3.ZERO
 	_settling = 0.5
 	reset_physics_interpolation()
@@ -171,6 +173,12 @@ func _physics_process(delta: float) -> void:
 		velocity.z = lerpf(velocity.z, along.z * _speed, minf(1.0, delta * 9.5 * grip))
 		if along.y > 0.08 and _speed > 4.0:
 			velocity.y = maxf(velocity.y, along.y * _speed * 1.05)
+		elif along.y > 0.001 and gas > 0.0 and _speed > 0.0 and _road_speed < _speed * 0.25 and not _blocked_at(forward):
+			# When the nose stops on a shallow rise, use the slope's tangent
+			# for this step. Floor recovery alone can put the nose back on
+			# the same edge each frame.
+			var rise := -(velocity.x * up.x + velocity.z * up.z) / up.y
+			velocity.y = maxf(velocity.y, rise + 0.03)
 		_land()
 	else:
 		if not _airborne:
@@ -179,6 +187,8 @@ func _physics_process(delta: float) -> void:
 		_air_time += delta
 		velocity.y -= 17.5 * delta
 	move_and_slide()
+	var traveled := get_real_velocity()
+	_road_speed = Vector2(traveled.x, traveled.z).length()
 	if grounded and not is_on_floor():
 		apply_floor_snap()  # climb the ramp, do not bounce off it. Past its end there is nothing to hold on to
 	if has_driver:
@@ -200,6 +210,15 @@ func _physics_process(delta: float) -> void:
 	if has_driver:
 		var skid := is_on_floor() and absf(_speed) > 6.5 and (brake or (wet and absf(turn) > 0.5))
 		audio_mgr.drive_vehicle(data, absf(_speed) / top, is_boosting, skid)
+
+
+func _blocked_at(forward: Vector3) -> bool:
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var normal := hit.get_normal()
+		if normal.y < cos(floor_max_angle) and normal.dot(forward) < -0.15:
+			return true
+	return false
 
 
 func _land() -> void:

@@ -138,7 +138,7 @@ const CAB_TAIL := {
 
 # Preserve each bone length. In a cab the tail turns over the next seat.
 func _place_tail(skeleton: Skeleton3D) -> void:
-	if not _bones.has("Tail0"):
+	if not _bones.has("Tail0") or skeleton.has_meta("seat_train"):
 		return
 	var size: String = skeleton.get_meta("body_size","Male")
 	if _ride=="drive_bike" and size in ["Male","Female"]:
