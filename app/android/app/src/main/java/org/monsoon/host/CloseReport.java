@@ -85,20 +85,26 @@ final class CloseReport {
         return reason >= 0 && reason < names.length ? names[reason] : "reason " + reason;
     }
 
-    /** The readable words of the system's crash note. A native note is binary, so only its text pieces are kept. */
+    /** Memory of the phone in MB. */
+    static int phoneMemory() {
+        ActivityManager.MemoryInfo memory = new ActivityManager.MemoryInfo();
+        app.getSystemService(ActivityManager.class).getMemoryInfo(memory);
+        return (int) (memory.totalMem / 1048576);
+    }
+
+    static void graphics(String name) { notes().edit().putString("graphics", name).apply(); }
+
+    /** The system's crash note: for an engine crash the thread that crashed, else its first lines. */
     private static String trace(ApplicationExitInfo exit) {
         try (InputStream in = exit.getTraceInputStream()) {
             if (in == null) return "";
-            StringBuilder text = new StringBuilder("\n"), word = new StringBuilder();
-            int c;
-            while ((c = in.read()) >= 0 && text.length() < TRACE) {
-                if (c >= 32 && c < 127 || c == '\t') word.append((char) c);
-                else {
-                    if (word.length() > 5) text.append(word).append('\n');
-                    word.setLength(0);
-                }
-            }
-            return text.append(word).toString();
+            java.io.ByteArrayOutputStream all = new java.io.ByteArrayOutputStream();
+            byte[] part = new byte[65536];
+            int n;
+            while ((n = in.read(part)) > 0 && all.size() < 8 << 20) all.write(part, 0, n);
+            String text = exit.getReason() == ApplicationExitInfo.REASON_CRASH_NATIVE ? CrashNote.read(all.toByteArray())
+                    : new String(all.toByteArray(), StandardCharsets.UTF_8);
+            return "\n" + (text.length() > TRACE ? text.substring(0, TRACE) : text);
         } catch (Exception error) { return ""; }
     }
 
@@ -150,7 +156,8 @@ final class CloseReport {
         String version = "?";
         try { version = app.getPackageManager().getPackageInfo(app.getPackageName(), 0).versionName; } catch (Exception ignored) { }
         String head = "Animal World " + version + "\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
-                + ", " + memory.totalMem / 1048576 + " MB, free " + memory.availMem / 1048576 + " MB, " + Build.SUPPORTED_ABIS[0] + "\n\n";
+                + ", " + memory.totalMem / 1048576 + " MB, free " + memory.availMem / 1048576 + " MB, " + Build.SUPPORTED_ABIS[0]
+                + ", " + notes().getString("graphics", "graphics unknown") + "\n\n";
         try { return head + (file.isFile() ? read() : "No closing noted yet."); } catch (Exception error) { return head + error; }
     }
 }

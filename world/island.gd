@@ -29,9 +29,9 @@ const MODELS := [
 ]  ## each is assets/<name>/<Name>.glb, a missing one stands as a plain box
 const COLORS := {"dome_hall": "#e3d3ae", "red_temple": "#b75a3b", "round_dome": "#58534b", "city_wall": "#b08a63", "city_wall_tower": "#a98460", "temple_tower": "#b0764a", "tile_house_c": "#c9824f", "plant_block": "#b5ab9a", "pipe_yard": "#a9a59c", "grey_hall": "#8f9296", "shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
 const SETS := ["nature", "wild"]  ## trees far away are pictures from these
-const REACH := [55.0, 85.0, 120.0]  ## metres to which trees are real, for Low, Medium and High
-const HOUSE_REACH := 150.0  ## metres to which small buildings are full models
-const HOUSE_SHARE := [0.65, 0.85, 1.0]  ## of that distance, for Low, Medium and High
+const REACH := [45.0, 85.0, 120.0]  ## metres to which trees are real, for Low, Medium and High
+const HOUSE_REACH := 110.0  ## metres to which small buildings are full models
+const HOUSE_SHARE := [0.5, 0.8, 1.0]  ## of that distance, for Low, Medium and High
 const ROCKS := ["CliffTall", "CliffWide", "SeaRock"]  ## seen from everywhere
 ## size of the solid trunk
 const TRUNK := {"Banyan": 1.6, "Neem": 0.6, "Palm": 0.5, "Gulmohar": 0.6, "JungleTree": 1.6, "Pine": 0.6, "Mangrove": 1.0, "Coconut": 0.5}
@@ -73,6 +73,8 @@ var _used := {}  # tile -> the building models it needs
 var _far_looks := {}  # kind of building -> its light copy
 var _far_paint: ShaderMaterial
 var _share: float = HOUSE_SHARE[0]
+var _less := false
+var _level := 0
 var _asked := {}  # models being read on another thread
 
 
@@ -417,27 +419,37 @@ func _far_rocks() -> void:
 			item[0].origin -= middle
 		var part := _group(Things.mesh(key[0]), Things.paint("wild"), cells[key], false)
 		part.position = middle
-		part.lod_bias = 0.6
+		part.lod_bias = 0.35
 		add_child(part)
+
+
+## The phone is short of memory: keep fewer real things from now on.
+func keep_less() -> void:
+	if not _less:
+		_less = true
+		set_quality(_level)
 
 
 ## Low, Medium or High: how far trees are real.
 func set_quality(level: int) -> void:
-	_reach = REACH[clampi(level, 0, 2)]
+	_level = clampi(level, 0, 2)
+	_reach = REACH[_level] * (0.7 if _less else 1.0)
 	for paint: ShaderMaterial in _reaching:
 		paint.set_shader_parameter("reach", _reach)
 	for part: GeometryInstance3D in get_tree().get_nodes_in_group("near_plants"):
-		part.visibility_range_end = _reach + CELL
-	_share = HOUSE_SHARE[clampi(level, 0, 2)]
+		part.visibility_range_end = _reach + float(part.get_meta("room"))
+	_share = HOUSE_SHARE[_level] * (0.7 if _less else 1.0)
 	_far_paint.set_shader_parameter("share", _share)
 	for part: GeometryInstance3D in get_tree().get_nodes_in_group("near_houses"):
-		part.visibility_range_end = float(part.get_meta("reach")) * _share + 70.0
+		part.visibility_range_end = float(part.get_meta("reach")) * _share + float(part.get_meta("room"))
 
 
 ## A real house. It is drawn a little longer than its light copy is hidden, so there is never a gap.
-func near_house(part: GeometryInstance3D, kind: String) -> void:
+## room: metres from the middle of the part to its furthest house.
+func near_house(part: GeometryInstance3D, kind: String, room := 70.0) -> void:
 	part.set_meta("reach", real_reach(kind))
-	part.visibility_range_end = real_reach(kind) * _share + 70.0
+	part.set_meta("room", room)
+	part.visibility_range_end = real_reach(kind) * _share + room
 	part.add_to_group("near_houses")
 
 
@@ -813,11 +825,15 @@ func _place(tile: Vector2i, body: Variant, what: String, spots: Array) -> bool:
 	var part := _group(look[0], look[1], items, false)
 	part.position = middle
 	part.visibility_range_end = look[2]
+	var room := 0.0  # metres from the first of the group to the furthest
+	for spot: Transform3D in spots:
+		room = maxf(room, spot.origin.distance_to(middle))
 	if TRUNK.has(what):
-		part.visibility_range_end = _reach + CELL
+		part.set_meta("room", room + 4.0)
+		part.visibility_range_end = _reach + room + 4.0
 		part.add_to_group("near_plants")
 	elif data.sizes.has(what) and what != "fort_wall":
-		near_house(part, what)
+		near_house(part, what, room + maxf(12.0, float(data.sizes[what][1])))
 	body.add_child(part)
 	return true
 
@@ -853,12 +869,15 @@ func _has_arrived(what: String) -> bool:
 
 
 static func _take(path: String) -> Resource:
-	return ResourceLoader.load_threaded_get(path) if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_LOADED else load(path)
+	if ResourceLoader.load_threaded_get_status(path) == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
+		return load(path)  # nobody asked for it
+	var got := ResourceLoader.load_threaded_get(path)  # also collects a failed request, or it stays in memory
+	return got if got != null else load(path)
 
 
 ## Metres to which a building is drawn as its full model.
 func real_reach(kind: String) -> float:
-	return HOUSE_REACH if float(data.sizes[kind][2]) < 15.0 else 300.0
+	return HOUSE_REACH if float(data.sizes[kind][2]) < 15.0 else 200.0
 
 
 static func _path(kind: String) -> String:

@@ -28,6 +28,10 @@ public final class JungleCityPlugin extends GodotPlugin {
     /** Test only: "x y z tx ty tz" places the camera, to compare the island with its picture. */
     @UsedByGodot public String view() { String at = activity.getIntent().getStringExtra("jc_view"); return at == null ? "" : at; }
     @UsedByGodot public int highestRate() { return activity.highestRate(); }
+    /** Memory of the phone in MB. */
+    @UsedByGodot public int memory() { return CloseReport.phoneMemory(); }
+    @UsedByGodot public void graphics(String name) { CloseReport.graphics(name); }
+    @UsedByGodot public void renderPixels(int pixels) { activity.runOnUiThread(() -> activity.renderPixels(pixels)); }
     @UsedByGodot public void setTargetFrameRate(int fps) {
         activity.runOnUiThread(() -> activity.requestRate(fps));
     }

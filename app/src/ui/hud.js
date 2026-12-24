@@ -45,7 +45,7 @@ module.exports = function Hud({state:s}) {
       act('Pause', 'screen', 'pause', 'small', 'pause'),
       label(s.fps + ' FPS', {fontSize:11}),
       h(View, {style:{flex:1}}),
-      act('Reset camera', 'reset', 'camera', 'small'),
+      act('Change view', 'view', 'camera', 'small'),
       act('Phone', 'screen', 'phone', 'small', 'phone')),
     ...(s.driving ? driving(s) : walking(s, sprint)));
 };

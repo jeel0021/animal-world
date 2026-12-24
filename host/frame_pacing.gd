@@ -1,32 +1,41 @@
 extends Node
-## Picture rate and 3D pixel budget. Low aims at the highest rate the screen can show, 120 or more on a fast screen.
-## If the phone cannot hold it, the picture first loses pixels, then the target falls to a steady lower rate.
+## Picture rate and size. The phone itself draws the 3D picture smaller and stretches it over the screen, see
+## MainActivity.renderPixels. Never use scaling_3d_scale: together with smooth edges it leaks memory in every frame
+## on Android (Godot 4.7, issue 126228), which closed the game on real phones.
+## Low aims at the highest rate the screen can show. If the phone cannot hold it, the picture first loses pixels,
+## then the target falls to a steady lower rate.
 
-# Low ~960x540 (520k px), Med ~1160x653 (760k px), High ~1280x720 (921.6k px).
-const PIXELS := [520000.0, 760000.0, 921600.0]
-const MIN_SCALE := [0.64, 0.72, 0.80]
+const PIXELS := [520000.0, 760000.0, 921600.0]  ## Low about 1070x480 on a long screen
+const STRONG_PIXELS := [800000.0, 1100000.0, 1500000.0]  ## for phones with much memory
+const STRONG := 5500  ## MB
+const MENU_PIXELS := 1200000.0  ## the hero turntable is looked at closely
+const SMALLEST := 0.6
 const ROUGH := [3.0, 1.5, 1.0]  ## points a simpler version of a model may differ from the full one
 const MENU_RATE := 30
 const STEADY := [120, 90, 60]  ## targets to fall back to
 var _level := 0
 var _target := 60
-var _low := 0  ## bad readings in a row at the smallest picture
+var _low := 0  ## bad readings in a row
 var _factor := 1.0
-var _stable := 0
 var _frames := 0
 var _start := 0
+var _host: Object = Engine.get_singleton("JungleCityHost") if Engine.has_singleton("JungleCityHost") else null
 
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
-	get_viewport().size_changed.connect(_resize)
-	get_viewport().msaa_3d = Viewport.MSAA_2X
 	set_playing(false)
+
+
+## Memory of the phone in MB.
+func memory() -> int:
+	return _host.call("memory") if _host != null else 4000
 
 
 func set_quality(level: int) -> void:
 	_level = level if level in [0, 1, 2] else 0
 	_factor = 1.0
+	get_viewport().msaa_3d = Viewport.MSAA_DISABLED if _level == 0 else Viewport.MSAA_2X
 	get_viewport().mesh_lod_threshold = ROUGH[_level]
 	_target = highest() if _level == 0 else 60
 	if is_processing():
@@ -41,28 +50,37 @@ func set_playing(playing: bool) -> void:
 	_reset()
 
 
+## The hero turntable is open.
+func set_close_look(on: bool) -> void:
+	if on:
+		_ask(MENU_PIXELS)
+	else:
+		_resize()
+
+
 func highest() -> int:
-	return maxi(60, Engine.get_singleton("JungleCityHost").call("highestRate")) if Engine.has_singleton("JungleCityHost") else 60
+	return maxi(60, _host.call("highestRate")) if _host != null else 60
 
 
 func _request(rate: int) -> void:
 	Engine.max_fps = rate
-	if Engine.has_singleton("JungleCityHost"):
-		Engine.get_singleton("JungleCityHost").call("setTargetFrameRate", rate)
+	if _host != null:
+		_host.call("setTargetFrameRate", rate)
 
 
 func _reset() -> void:
-	_stable = 0
 	_low = 0
 	_frames = 0
 	_start = Time.get_ticks_usec()
 
 
 func _resize() -> void:
-	var size := DisplayServer.window_get_size()
-	var pixels := maxf(1.0, size.x * size.y)
-	var target_scale := sqrt(PIXELS[_level] * _factor / pixels)
-	get_viewport().scaling_3d_scale = clampf(target_scale, MIN_SCALE[_level], 1.0)
+	_ask((STRONG_PIXELS if memory() >= STRONG else PIXELS)[_level] * _factor)
+
+
+func _ask(pixels: float) -> void:
+	if _host != null:
+		_host.call("renderPixels", roundi(pixels))
 
 
 func _process(_delta: float) -> void:
@@ -74,20 +92,13 @@ func _process(_delta: float) -> void:
 	var fps := _frames * 1000000.0 / elapsed
 	_start = now
 	_frames = 0
-	var previous := _factor
-	_stable = _stable + 1 if fps >= _target * 0.93 else 0
-	if fps < _target * 0.8:
-		if _factor <= 0.72:
-			_low += 1
-			if _low >= 5 and _target > 60:
-				_target = STEADY.filter(func(rate: int) -> bool: return rate < _target)[0]
-				_request(_target)
-				_low = 0
-		_factor = maxf(0.72, _factor - 0.1)
-	elif _stable >= 4:
-		_factor = minf(1.0, _factor + 0.1)
-		_stable = 0
-	if fps >= _target * 0.8:
-		_low = 0
-	if previous != _factor:
+	_low = _low + 1 if fps < _target * 0.8 else 0
+	if _low < 3:
+		return
+	_low = 0  # six slow seconds: a new size costs one frame, so it changes rarely and only downwards
+	if _factor > SMALLEST:
+		_factor = maxf(SMALLEST, _factor - 0.2)
 		_resize()
+	elif _target > 60:
+		_target = STEADY.filter(func(rate: int) -> bool: return rate < _target)[0]
+		_request(_target)
