@@ -6,7 +6,7 @@ The author approved the look and layout on 2026-12-22. Names can still change.
 
 ## Layout
 
-About 3 km east to west and 4 km north to south, with sea on every side. Driving across takes roughly three minutes.
+About 2 km east to west and 3 km north to south, with sea on every side. The approved picture uses 2 m per pixel. Its crossroads at (491, 684.5) stays at (40, −20) m. North is negative Z. The scale and both conversions live in `scripts/world/layout.py`.
 
 ```text
                      N
@@ -43,10 +43,19 @@ A ring highway joins every region. Two roads cross the middle. Every region has 
 
 ## Building it for phones
 
-- The world is a grid of 250 × 250 m tiles, saved as `world/tiles/x_y.tscn`. About 100 of the 192 squares contain land.
+- The terrain spans 9 × 13 tiles of 250 m, including sea. Its 451 × 651 vertices start at (−1000, −1500) m and lie 5 m apart. The game builds tiles from `assets/island/ground.bin`.
+- The hand-built square stays flat at height zero from −150 to 150 m on both axes. The main road outside it is 8 m wide. Four level approaches line up with the two streets inside.
+- Heights follow the painted relief. Sea and lake stay at −3 and 14 m. All road grades, including the fort climb, must stay at or below 12%.
+- Buildings, vehicles and trees keep their model sizes. The stadium has 32 stands around an 87 m radius cricket ground. The airport has a 720 × 48 m runway and nine terminal sections.
 - Only the tile you are on and its neighbours load in full. Farther land is one simple low-detail island mesh plus the landmarks.
 - Each region shares one atlas and one kit of buildings and props.
 - Roads, ground height and water edges must match on every shared tile border.
+
+## Regenerating and checking the island
+
+Run `scripts/world/island.py` with Blender's bundled Python and ffmpeg available, then run `scripts/world/relief.py` with the same interpreter. The generator writes the terrain, occlusion grid, objects and road data, plus the 21 arrival pins in picture pixels in `app/src/places.json`. Compare `tmp/island.png` and the district views with `concept/map/island_map.webp`. These previews omit the hand-built block.
+
+The three binary files and `island.json` must total less than 2,500,000 bytes. The generated island allows up to 1,700 building records and 20,000 plants and rocks. Any circle of radius 150 m may contain at most 45 building origins. Any circle of radius 85 m may contain at most 900 plants and rocks. The check adds half a grid diagonal to each radius so it covers centres between samples too.
 
 ## Order
 
