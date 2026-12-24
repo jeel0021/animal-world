@@ -722,10 +722,8 @@ for lane in [
 rural_walks[-1] = np.vstack([np.linspace(W(582,768),rural_walks[-1][0],8,endpoint=False),rural_walks[-1]])   # over the open verge to the street
 claim(*round_court,22,22,0,False)
 village_courts.append(round_court)
-for kind, spots in dict(plant_block=[(712, 876), (738, 878)], grey_hall=[(700, 962), (752, 1030), (795, 1022)], pipe_yard=[(775, 945), (756, 905), (800, 968)], tower_spire=[(741, 550)], tower_slant=[(686, 575), (714, 584)], tower_fins=[(790, 558), (779, 592), (641, 610)], tower_slab=[(646, 718), (640, 574)], office_wing=[(690, 812)],
-        tower_glass=[(714, 552), (804, 588)], tower_round=[(775, 640), (672, 640)], tower_flats=[(684, 712), (806, 640), (806, 716)], office_small=[(724, 655), (742, 604), (800, 622), (816, 630), (660, 770), (655, 796), (672, 545), (766, 530), (690, 640), (650, 640), (700, 612)],
+for kind, spots in dict(plant_block=[(712, 876), (738, 878)], grey_hall=[(700, 962), (752, 1030), (795, 1022)], pipe_yard=[(775, 945), (756, 905), (800, 968)], office_wing=[(690, 812)],
         plant_tower=[(762, 880), (806, 857), (744, 872), (790, 940)], keeper_house=[(842, 1398)], air_cargo=[(530, 903)], air_service=[(448, 908), (393, 943), (597, 942), (378, 1078), (418, 1085), (502, 856)],
-        office=[(742, 588), (640, 573), (670, 545), (766, 530), (806, 612), (640, 775), (648, 812), (640, 655)],
         mall=[(760, 652)], city_shops=[(690, 612), (712, 612), (752, 612), (770, 612), (810, 655), (650, 742), (682, 744), (690, 688), (800, 688), (650, 692), (632, 692), (725, 826), (745, 826)], factory=[(705, 885), (728, 890), (760, 888), (712, 940), (800, 890), (765, 930)], blue_shed=[(755, 958), (782, 962), (712, 980), (770, 1000), (800, 1000), (838, 890)], storage_tank=[(812, 930), (824, 930), (836, 930), (812, 945), (824, 945)],
         chimney=[(782, 915), (795, 960)], control_tower=[(566, 938)], lighthouse=[(857, 1385)], hill_lodge=[(505, 292), (560, 262), (640, 240), (590, 145)], watch_hut=[(300, 330), (200, 400), (420, 400), (330, 460), (240, 300)], hideout=[(870, 1395)]).items():
     for x, y in spots:
@@ -741,19 +739,10 @@ def fill(name, tries, names, road, turn=True):
     for _ in range(tries): j, i = where[rnd.integers(len(where))]; put(names[rnd.integers(len(names))], gx[j, i], gz[j, i], math.atan2(-gx_r[j,i],-gz_r[j,i]), road=road)
 # Real tower blocks occupy the broad plots north of the cross street,
 # placed organically and turned to face the nearest street.
-city_rng = np.random.default_rng(735)
-gz_r, gx_r = np.gradient(any_road, STEP)
-for _ in range(90):
-    px = float(city_rng.uniform(638, 821))
-    pz = float(city_rng.uniform(538, 667))
-    j, i = cell(px, pz)
-    if area['city'][j, i]:
-        yaw = math.atan2(-gx_r[j, i], -gz_r[j, i]) + float(city_rng.uniform(-.22, .22))
-        kind = 'tower_round' if px < 735 + city_rng.uniform(-18, 18) else 'tower_glass'
-        w, dep, _ = SIZE[kind]; x, z = W(px, pz)
-        # Room for its own level plot, so it never shares one with a neighbour.
-        if claim(x-math.sin(yaw)*dep/2, z-math.cos(yaw)*dep/2, w+22, dep+22, yaw):
-            put(kind, x, z, yaw, road=9)
+import sys
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skyline import place_skyline
+place_skyline(W, cell, area, any_road, STEP, SIZE, claim, put)
 fill('city', 1900, 'tower_round tower_glass tower_flats office office city_shops', 3)
 del houses[-6:]   # open plots between the towers
 fill('industry', 600, 'factory blue_shed storage_tank warehouse', 3)
