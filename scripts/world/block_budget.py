@@ -52,7 +52,8 @@ def block(root, looks, sets, sizes, share, reach):
     for i in range(9): put('Palm',20,-34-i*9.5)
     park = (root/'world/stunt_park.gd').read_text()
     def rows(key):
-        return json.loads(park.split('const '+key+' := ')[1].split('\n]')[0]+']')
+        table = park.split('const '+key+' := ')[1].split('\n]')[0]+']'
+        return json.loads(re.sub(r'(?m)^\s*#.*$', '', table))
     dressing_cell = float(re.search(r'const DRESSING_CELL := ([\d.]+)', park)[1])
     dressing_sizes = {
         tree: float(re.search(r'const DRESSING_'+('TREE_' if tree else '')+r'REACH := ([\d.]+)', park)[1])
@@ -60,14 +61,15 @@ def block(root, looks, sets, sizes, share, reach):
     }
     dressing = defaultdict(list)
     def dress(kind, x, z, yaw, _elevation=0, scale=1):
-        tree = kind in ('Neem', 'Banyan')
+        tree = kind in ('Neem', 'Banyan', 'Gulmohar')
         rotation = np.deg2rad(yaw)
         c, s = np.cos(rotation)*scale, np.sin(rotation)*scale
         turn = np.array([[c,s],[-s,c]])
         cost, _, lo, hi = looks[kind]
         centre = (turn @ ((lo+hi)/2)) + [x,z]
         extent = abs(turn) @ ((hi-lo)/2)
-        key = sets[kind], x//dressing_cell, z//dressing_cell, tree
+        cell = (0, 0) if tree else (x//dressing_cell, z//dressing_cell)
+        key = sets[kind], cell, tree
         dressing[key].append((centre-extent, centre+extent, cost))
 
     for row in rows('DRESSING'):
@@ -78,11 +80,15 @@ def block(root, looks, sets, sizes, share, reach):
             angle = yaw + 2 * np.pi * i / stones
             dress('PathStones', x + np.sin(angle) * radius, z + np.cos(angle) * radius, np.rad2deg(angle), 0, radius*.75)
     # Godot measures visibility from the centre of the merged group's AABB.
-    for (atlas, _, _, tree), props in dressing.items():
+    for (atlas, _, tree), props in dressing.items():
         low = np.min([lo for lo, _, _ in props], axis=0)
         high = np.max([hi for _, hi, _ in props], axis=0)
         x, z = (low+high)/2
         yield 'park '+atlas,x,z,dressing_sizes[tree],sum(cost for _, _, cost in props),1,False
+
+    ground = rows('GROUND_PATCHES')
+    segments = int(re.search(r'const PATCH_SEGMENTS := (\d+)', park)[1])
+    yield 'park ground',0,0,10000,len(ground)*segments*3,len({row[0] for row in ground}),False
 
     for (atlas,i,j,distance),items in groups.items():
         # Mesh centre can lie anywhere within the cell plus an overhang.
