@@ -56,6 +56,59 @@ const ARROWS := [
 	[-12, 65, -90], [-4, 65, -90], [4, 65, -90], [12, 65, -70], [19, 60, 20], [18, 55, 70]
 ]
 
+# Market pockets and spectators' seats outside the swept width of both routes.
+# Name, x, z, yaw in degrees, optional elevation, optional scale.
+const DRESSING := [
+	["PaanStall", -59.0, 28.5, -81], ["VegMat", -55.3, 25.5, 141],
+	["Bench", -58.8, 25.1, -103], ["CycleRickshaw", -57.4, 21.1, -43],
+	["PostBox", -59.6, 26.6, -104], ["HandCart", -58.3, 32.0, -64],
+	["StreetLamp", -59.0, 23.0, -72], ["ClayPots", -57.3, 29.0, -26],
+	["Neem", -57.4, 37.3, 19, 0, 0.73], ["Bench", -56.2, 38.9, -158],
+	["Bench", -59.0, 36.7, -68], ["WaterPot", -59.1, 38.7, -15],
+	["StoneWell", -56.2, 41.1, 30], ["Bucket", -55.3, 41.2, 3],
+	["NoticeWall", -59.1, 42.0, -68], ["ShoeRepair", -57.3, 43.9, -120],
+	["MarigoldPot", -56.2, 44.4, 12],
+	["BarberCorner", -41.2, 45.4, 170], ["Scooter", -39.4, 43.8, 125],
+	["Bench", -41.2, 47.0, 166], ["LeafPot", -42.9, 46.0, -20],
+	["StreetLamp", -42.4, 48.2, 134], ["VegMat", -30.3, 43.9, -35],
+	["Crack", -38.2, 47.0, -31, 0.006], ["DryLeaves", -43, 43.5, -27, 0.006],
+	["Grass", -43.7, 45.9, 40, 0, 0.38], ["Slab", -39.4, 47.9, 31, 0.006],
+	["Banyan", -30.7, 34.2, -24, 0, 0.68], ["Bench", -32.2, 35.5, 140],
+	["RuinedPillar", -33.1, 32.0, -29, 0, 0.24],
+	["TulsiPot", -33.1, 32.0, -29, 0.72, 0.82],
+	["MarigoldPot", -33.7, 32.3, 3, 0, 0.75],
+	["DryLeaves", -33.4, 34.4, 45, 0.006], ["Grass", -29.6, 35.5, 72, 0, 0.38],
+	["Bench", -67.6, 15.9, 74], ["Bench", -68.0, 18.6, 88],
+	["StrawUmbrella", -68.3, 21.2, 23], ["Fern", -68.1, 23.9, -26, 0, 0.54],
+	["Bench", -39.0, 14.6, 7], ["Bench", -37.7, 15.7, -19],
+	["BushPot", -38.7, 16.8, -21], ["Crack", -40.3, 10.3, 67, 0.006],
+	["PaanStall", 4.7, 21.9, 74], ["Stool", 5.4, 23.7, 5],
+	["ClayPots", 3.2, 22.4, -28], ["Scooter", 5.8, 19.3, 91],
+	["LeafPot", 3.6, 23.8, -23], ["DryLeaves", 4.0, 25.0, 40, 0.006],
+	["MudWall", -20.3, 0.8, 63], ["Bench", -18.5, 2.6, 85],
+	["DryLeaves", -17.8, 1.0, 24, 0.006], ["Grass", -21.3, 1.8, -31, 0, 0.4],
+	["ShopAwning", 4.2, 22.4, 74, 2.24, 0.74],
+	["ClothesLine", -59.12, 41.55, -68, 1.1, 0.83],
+	["BushPot", -8.8, 28.8, 45], ["Slab", -7.2, 28.55, -11, 0.006],
+	["StreetLamp", -69.7, 52.6, -102], ["NoticeWall", -69.5, 55.9, -99],
+	["Bench", -69.4, 58.2, -95], ["MarigoldPot", -69.8, 57.0, 21],
+	["Bench", -19.2, 68.5, 15], ["WaterPot", -20.3, 68.8, 18],
+	["Bench", 1.4, 68.7, -18], ["DryLeaves", 2.6, 68.9, 0, 0.006]
+]
+
+const TREE_RINGS := [
+	[-57.4, 37.3, 1.1, 0.2], [-30.7, 34.2, 1.3, -0.3]
+]
+const RING_STONES := 6
+const DRESSING_CELL := 32.0
+const DRESSING_REACH := 32.0
+const DRESSING_TREE_REACH := 50.0
+const DRESSING_SOLIDS := ["PaanStall", "VegMat", "Bench", "CycleRickshaw", "PostBox", "HandCart",
+	"WaterPot", "StoneWell", "NoticeWall", "ShoeRepair", "BarberCorner", "Scooter", "MudWall"]
+
+const Things := preload("res://scripts/things.gd")
+
+
 var _body: StaticBody3D
 var _place: Transform3D
 
@@ -92,6 +145,54 @@ func build(city: Node3D, body: StaticBody3D, patches: SurfaceTool) -> void:
 		part.visibility_range_end = 40.0 + part.mesh.get_aabb().size.length() / 2.0
 		city.add_child(part)
 	scene.free()
+	_dress(city, patches)
+
+
+func _dress(city: Node3D, patches: SurfaceTool) -> void:
+	var groups := {}
+	for row: Array in DRESSING:
+		_dress_spot(city, patches, groups, row)
+	for ring: Array in TREE_RINGS:
+		for i in RING_STONES:
+			var angle: float = ring[3] + TAU * i / RING_STONES
+			var x: float = ring[0] + sin(angle) * ring[2]
+			var z: float = ring[1] + cos(angle) * ring[2]
+			_dress_spot(city, patches, groups, ["PathStones", x, z, rad_to_deg(angle), 0, ring[2] * 0.75])
+	for key: Array in groups:
+		var part := Things.merge(groups[key], key[0])
+		part.visibility_range_end = DRESSING_TREE_REACH if key[3] else DRESSING_REACH
+		city.add_child(part)
+
+
+func _dress_spot(city: Node3D, patches: SurfaceTool, groups: Dictionary, row: Array) -> void:
+	var kind: String = row[0]
+	var yaw := deg_to_rad(row[3])
+	var y: float = row[4] if row.size() > 4 else 0.0
+	var scale: float = row[5] if row.size() > 5 else 1.0
+	var at := Vector3(row[1], y, row[2])
+	var basis := Basis(Vector3.UP, yaw)
+	var place := Transform3D(basis.scaled(Vector3.ONE * scale), at)
+	var tree := kind in ["Neem", "Banyan"]
+	var key := [Things.set_of(kind), floori(at.x / DRESSING_CELL), floori(at.z / DRESSING_CELL), tree]
+	if not groups.has(key):
+		groups[key] = []
+	groups[key].append([kind, place])
+	var bounds := Things.mesh(kind).get_aabb()
+	_place = Transform3D(basis, at)
+	if kind in DRESSING_SOLIDS:
+		_box(bounds.get_center() * scale, bounds.size * scale)
+	elif tree:
+		var trunk := 1.7 if kind == "Banyan" else 0.6
+		_box(Vector3.UP * 2.0 * scale, Vector3(trunk, 4.0, trunk) * scale)
+		city._air.crown(kind, bounds, place)
+	elif kind == "StreetLamp":
+		_box(Vector3(0, 2.0, -0.79), Vector3(0.3, 4.0, 0.3))
+		city.lamps.append(place * Vector3(0, 5.49, 0.72))
+	elif kind == "StrawUmbrella":
+		_box(Vector3.UP * 0.9, Vector3(0.15, 1.8, 0.15))
+	if y == 0.0 and bounds.size.y > 0.45 and kind != "Grass":
+		var size := Vector2(bounds.size.x, bounds.size.z) * scale
+		Shadows.patch(patches, at, size * (0.22 if tree else 1.15), yaw, 0.44)
 
 
 func _arrow(tool: SurfaceTool, row: Array, scale: float) -> void:
@@ -100,7 +201,7 @@ func _arrow(tool: SurfaceTool, row: Array, scale: float) -> void:
 			Vector2(-0.14, 0.1), Vector2(0.14, 0.1), Vector2(0.14, 0.5),
 			Vector2(-0.14, 0.1), Vector2(0.14, 0.5), Vector2(-0.14, 0.5)]:
 		tool.set_normal(Vector3.UP)
-		tool.set_uv(Vector2(0.714, 0.8354) + p * Vector2(0.04, 0.006))
+		tool.set_uv(Vector2(0.9570, 0.1190) + p * Vector2(0.024, 0.029))
 		tool.add_vertex(at * (Vector3(p.x, 0, p.y) * scale))
 
 
