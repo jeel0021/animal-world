@@ -10,7 +10,6 @@ LINKS = dict(north_south=('ring','terminal_access'),west_east=('ring','ring'),
     industry_west=('industry_north','ring'),farm_north=('ring','old_city_north'),
     farm_south=('west_east','old_city_south'),port_road=('ring','ring'),
     city_1=('old_city_north','ring'),city_2=('city_1','industry_north'),
-    city_3=('city_1','west_east'),city_4=('city_1','west_east'),
     city_5=('city_2','ring'),city_6=('old_city_south','city_2'),
     industry_1=('industry_west','ring'),industry_2=('industry_1','ring'),
     south_bridge=('ring','square'),terminal_access=('north_south','square'))

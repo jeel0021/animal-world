@@ -154,7 +154,7 @@ def plan(roads, nodes, houses, kinds, sizes, grid, h, water, places):
         ('fort_road north_south',-20,-850,'tyre_shop pan_shop kirana'),
         ('beach_road',980,-125,'juice_stall burger_shop'),
         ('beach_road',980,90,'cafe juice_stall'),
-        ('city_5 city_4 city_2',548,200,'burger_shop juice_stall cafe')]
+        ('city_5 city_2',548,200,'burger_shop juice_stall cafe')]
     occupied = [ring['p'][q[2]] for q in selected]
     for streets,x,z,names in rows:
         choices = []
