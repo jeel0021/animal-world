@@ -2,6 +2,7 @@ extends RefCounted
 ## One reusable objective and one held load, scoped to the active mission.
 const Held := preload("res://scripts/held.gd")
 const Things := preload("res://scripts/things.gd")
+const Users := preload("res://scripts/road_users.gd")
 const SET := Things.SETS.mission_props
 const SOURCES := {
 	"CameraSmall": Held.PATH, "Newspaper": Held.PATH, "TeaGlass": Held.PATH,
@@ -123,8 +124,10 @@ func mark(game: Node3D, job: Dictionary, index: int, at: Vector3, previous: Vect
 		_part = MeshInstance3D.new()
 		_part.visibility_range_end = 100
 		_place.add_child(_part)
-		game.add_child(_place)
 		_place.add_to_group("grounded")
+		_place.tree_entered.connect(Users.changed)
+		_place.tree_exited.connect(Users.changed)
+		game.add_child(_place)
 	if item != _object:
 		_load(item)
 		if not _meshes.has(item):
