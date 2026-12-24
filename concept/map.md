@@ -142,3 +142,9 @@ Each arm of a public junction has a control on the incoming driver's left. Small
 In `island.json`, `boards` contains [kind, X, Y, Z, yaw, rows] with an optional seventh value for gantry span in metres. The front faces local +Z. Each destination row is [place, arrow, whole km]. One signed kilometre represents 100 m along the road graph. Directions use the outgoing arm at the junction. Speed limits store the number in the first column. Place names use the public approach to the arrival. A gantry requires room for both supports at nearly the same height. Bridge decks and the hand-built square are excluded. The board data awaits the HighwayBits meshes. No school is marked on this island.
 
 Run `scripts/world/road_check.py` to measure the gaps between actual lamp posts and roadside objects by projecting them onto the road centre lines. The test covers public road runs including bridges, excluding junction interiors, the hand-built block and airfield decks. It checks the control type, position and facing on each approach.
+
+## Shops and road access
+
+The ring has 19 stops spaced 283–395 m apart, measured along the centre line including the closing interval. Each entry in a road's `markets` list gives the centre sample, bank sign and shop names. On the ring the bank opens over eight metres at both ends of a 24 m apron. Three marked parallel bays leave 3.45 m clear to drive through. The road mesh supplies the collision. The promenade railings and walking routes break at the openings.
+
+Four shop plots opposite the mall carry seven businesses. Shorter groups occupy both Old City loops and its northern approach, the farm and fort roads, the two sides of the beach district and the stadium road. The shop origin is the front wall with +Z facing the road. Use the reserved bounds in `scripts/world/markets.py` until the meshes are measured. The budget reserves 900 triangles for a small shop and 1,600 for a large one while its model is absent.

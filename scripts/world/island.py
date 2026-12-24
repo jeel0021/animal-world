@@ -807,6 +807,12 @@ def blend_plots():
         average = sum(np.roll(h,n,axis) for n in (-1,1) for axis in (0,1))/4
         h[:] += edge*(average-h)
 
+f = lambda a, n=2: [round(float(v), n) for v in np.ravel(a)]
+def on_road(x, y): x, z = W(x, y); p = np.concatenate([p for p, _ in laid]); return p[np.hypot(p[:, 0]-x, p[:, 1]-z).argmin()]
+PLACES = [[n, *f(W(*c)), r*METRES_PER_PIXEL, *f(on_road(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (516, 116)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (800, 480)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
+    ('Suryanagar', (735, 660), 120, (720, 675)), ('Stadium', (748, 742), 50, (735, 812)), ('Beach island', (957, 640), 80, (957, 640)), ('Beach island', (957, 780), 80, (957, 740)), ('Industrial area', (770, 940), 100, (739, 960)), ('Airport', (485, 985), 130, (480, 915)), ('Runway', (488, 1039), 30, (330, 1039)), ('Wetlands', (210, 930), 130, (90, 895)), ('Fishing village', (822, 330), 45, (856, 330)), ('Southern islands', (460, 1265), 70, (447, 1275)), ('Southern islands', (600, 1335), 90, (562, 1325)), ('Lighthouse', (850, 1395), 70, (815, 1398)))]
+import markets
+markets.place(roads,junctions,houses,kinds,SIZE,(gx,gz),h,np.where(lake,LAKE,SEA),PLACES)
 blend_plots()
 # Keep the service stands level between the individual aircraft pads.
 h[apron & (near>9) & (gx>-70) & (gx<109)] = 1.
@@ -950,10 +956,6 @@ for index in sites[np.argsort(score.flat[sites])]:
         things.append(obj)
         added += 1
 print('Road and slope planting', moved, 'moved,', added, 'added')
-f = lambda a, n=2: [round(float(v), n) for v in np.ravel(a)]
-def on_road(x, y): x, z = W(x, y); p = np.concatenate([p for p, _ in laid]); return p[np.hypot(p[:, 0]-x, p[:, 1]-z).argmin()]
-PLACES = [[n, *f(W(*c)), r*METRES_PER_PIXEL, *f(on_road(*t))] for n, c, r, t in (('Hill fort', (535, 107), 70, (516, 116)), ('Pahadi Hills', (430, 160), 190, (462, 257)), ('Waterfall', (636, 190), 50, (606, 271)), ('Lake', (700, 350), 90, (858, 400)), ('Dam', (690, 445), 45, (800, 480)), ('Jungle reserve', (300, 400), 150, (170, 482)), ('Port Bandar', (125, 580), 75, (140, 540)), ('Farmland', (250, 670), 110, (250, 690)), ('Old City', (487, 684), 130, (491, 740)),
-    ('Suryanagar', (735, 660), 120, (720, 675)), ('Stadium', (748, 742), 50, (735, 812)), ('Beach island', (957, 640), 80, (957, 640)), ('Beach island', (957, 780), 80, (957, 740)), ('Industrial area', (770, 940), 100, (739, 960)), ('Airport', (485, 985), 130, (480, 915)), ('Runway', (488, 1039), 30, (330, 1039)), ('Wetlands', (210, 930), 130, (90, 895)), ('Fishing village', (822, 330), 45, (856, 330)), ('Southern islands', (460, 1265), 70, (447, 1275)), ('Southern islands', (600, 1335), 90, (562, 1325)), ('Lighthouse', (850, 1395), 70, (815, 1398)))]
 # Keep the taller jungle crowns along the roads and thin the interior.
 things = [item for i,item in enumerate(things) if not (i%5==0 and item[0]<8 and
           reserve[round((item[3]-Z0)/STEP),round((item[1]-X0)/STEP)])]
@@ -1065,6 +1067,7 @@ for index,(k,x,y,z,yaw,scale) in enumerate(things):
         scale *= .84
     things[index]=(k,x,y,z,yaw,scale)
 
+markets.clear(roads,things,houses,kinds)
 # ---------- write
 OUT.mkdir(parents=True, exist_ok=True); hi = np.where((np.abs(gx) < BLOCK) & (np.abs(gz) < BLOCK), h-3, h).astype('<f4'); (OUT/'ground.bin').write_bytes(hi.tobytes()+(s | np.where(blur(lake.astype(float), 14) > .06, 128, 0).astype(np.uint8)).tobytes()); order = sorted(things, key=lambda t: (int((t[1]-X0)//250), int((t[3]-Z0)//250)))
 # The land that hides things behind it (world/cover.gd): a point every 25 m, never above the ground the game shows, near (5 m) or far (50 m)
@@ -1086,7 +1089,7 @@ order = list(centre_first(order))
 houses = list(centre_first(houses))
 def skirt(q):   # how deep the bank of a road must reach on both sides
     t = np.gradient(q['p'], axis=0); t /= np.linalg.norm(t, axis=1)[:, None]; o = q['wide']/2+2.6; return [np.minimum(height(q['p'][:, 0]+n*t[:, 1]*o, q['p'][:, 1]-n*t[:, 0]*o)-.25, q['y']-.5) for n in (1, -1)]
-def pack(q): a, c = skirt(q); return dict(name=q['name'],steps=q.get('steps',[]),cuts=q['cuts'],marks=q['marks'], edges=q['edges'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c]),3), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
+def pack(q): a, c = skirt(q); return dict(name=q['name'],markets=q.get('markets',[]),steps=q.get('steps',[]),cuts=q['cuts'],marks=q['marks'], edges=q['edges'], wide=q['wide'], line=f(np.column_stack([q['p'][:, 0], q['y'], q['p'][:, 1], a, c]),3), bridge=[int(v) for v in np.flatnonzero(q['bridge'])], skip=[int(v) for v in np.flatnonzero(q['block'])])
 lv = lambda x, y: min((np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).min(), float(v[np.hypot(p[:, 0]-W(x, y)[0], p[:, 1]-W(x, y)[1]).argmin()])) for p, v in laid)[1]
 # Face down the carriageway towards the district. At a dead end look
 # back along the route, except for the fort courtyard and lighthouse.

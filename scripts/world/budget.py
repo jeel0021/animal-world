@@ -102,6 +102,10 @@ def inventory(data, uses, audit):
             if surfaces > 1:
                 flags.append('multiple')
             print(*row, ','.join(flags) or '-')
+    from markets import COST
+    for name,cost in COST.items():
+        w,d,_ = data['sizes'][name]
+        looks.setdefault(name,(cost,1,np.array([-w/2,-d]),np.array([w/2,0])))
     return looks, far
 
 

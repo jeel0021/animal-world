@@ -19,6 +19,8 @@ const STONE := 9  ## concrete, for bridges
 const BANK := 6
 ## kind of building: model, when it is made. The others stand as plain boxes until then.
 const MODELS := [
+	"pan_shop", "cafe", "pizza_shop", "burger_shop", "juice_stall", "dhaba", "salon",
+	"kirana", "mart", "medical_store", "mobile_shop", "petrol_pump", "tyre_shop",
 	"shop_house", "haveli", "apartment", "sweet_shop", "garage", "tower_glass", "tower_round",
 	"tower_flats", "office", "mall", "city_shops", "warehouse", "containers", "village_house", "village_hut",
 	"farm_barn", "lake_house", "beach_house", "beach_cafe", "hill_lodge", "watch_hut", "hideout",
@@ -621,6 +623,11 @@ func _lay(road: Dictionary) -> void:
 	for index: float in road.cuts:
 		cuts[int(index)] = true
 	var closed: bool = road.name == "ring"
+	var bays := {}
+	if closed:
+		for stop: Array in road.markets:
+			for j in range(-5, 5):
+				bays[int(stop[0]) + j] = [int(stop[1]), j]
 	var count := line.size()
 	var piece := 90
 	for from in range(0, count - 1, piece):
@@ -668,7 +675,7 @@ func _lay(road: Dictionary) -> void:
 				elif closed and line[i].x > 600.0 and line[i].z > -215.0 and line[i].z < 265.0:
 					paint = 35.0
 				_strip(tool, ends, [-half, half], [0.0, 0.0], paint, half * 2.0)
-				_bank(tool, ends, half, 0, steps.has(float(i)))
+				_bank(tool, ends, half, 0, steps.has(float(i)), bays.get(i, []))
 		if used:
 			var part := _show(tool.commit(), _road)
 			part.visibility_range_end = 1500.0
@@ -693,10 +700,11 @@ func _strip(tool: SurfaceTool, ends: Array, across: Array, up: Array, surface: f
 
 ## Both ends share a cross-section with the next segment. Lower the
 ## kerb to road height at junctions. UV2 tags 16..31 blend to local soil.
-func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := false) -> void:
+func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := false, bay: Array = []) -> void:
 	for side in range(first, 2):
 		var sign_ := -1.0 if side == 0 else 1.0
 		var rows := []
+		var pull_in: bool = not bay.is_empty() and bay[0] == sign_
 		var town := false
 		for end: Array in ends:
 			var raised := (int(end[6]) & 32) != 0
@@ -709,8 +717,27 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 			var edge: Vector3 = end[0] + out * half
 			var foot := edge + out * 2.6
 			foot.y = end[3 + side]
-			rows.append([edge, edge + out * 0.12 + Vector3.UP * top,
-					edge + out * 0.28 + Vector3.UP * top, edge + out * width + Vector3.UP * top, foot])
+			var kerb := edge
+			if pull_in:
+				# Two eight-metre tapers open the bank onto a 24 m parking apron.
+				var ramp := clampf((5 - absi(bay[1] + rows.size())) * .5, 0.0, 1.0)
+				kerb += out * (5.8 * ramp)
+				width = lerpf(width, 1.5, ramp)
+				top = lerpf(top, .10, ramp)
+				if ramp > 0.0:
+					town = true
+					kerb.y = maxf(height(kerb.x, kerb.z) + .035, edge.y - .45 * ramp)
+					foot = kerb + out * (width + .35)
+					foot.y = height(foot.x, foot.z) - .12
+			rows.append([kerb, kerb + out * 0.12 + Vector3.UP * top,
+					kerb + out * 0.28 + Vector3.UP * top, kerb + out * width + Vector3.UP * top, foot])
+		if pull_in:
+			for k: int in ([0, 1, 2, 1, 3, 2] if side == 1 else [0, 2, 1, 1, 2, 3]):
+				var j := k / 2
+				var seam: Vector3 = ends[j][0] + ends[j][1] * half * sign_
+				var point: Vector3 = seam if k % 2 == 0 else rows[j][0]
+				var uv := Vector2(seam.distance_to(point), (bay[1] + j) * 4.0)
+				_corner(tool, point, uv, Vector2(5.8, 38.0), Vector3.UP)
 		if half <= 6.0:  # leave the runway and taxiways clear
 			for row: Array in rows:
 				footpaths.append(row[2].lerp(row[3], 0.5))
