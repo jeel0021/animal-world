@@ -17,4 +17,8 @@ module.exports = {
   Peahen: {"move": "Fly", "power": 0.85, "run": 1.0, "jump": 1.1},
   Macaque: {"move": "Leap", "power": 0.85, "run": 1.08, "jump": 1.3},
   Nilgai: {"move": "Charge", "power": 1.0, "run": 1.15, "jump": 1.2},
+  BuffaloCow: {"move": "Charge", "power": 1.3, "run": 0.95, "jump": 0.9},
+  SheGoat: {"move": "Charge", "power": 1.0, "run": 1.05, "jump": 1.35},
+  LangurNurse: {"move": "Leap", "power": 0.85, "run": 1.08, "jump": 1.4},
+  SheWolf: {"move": "Pounce", "power": 1.0, "run": 1.15, "jump": 1.1},
 };

@@ -98,6 +98,9 @@ An outfit is a whole second model of the hero, and the player swaps complete out
 | Test shape and motion | Use the same command with `silhouette.py -- Rhino RhinoStreet`, then `check_person.py -- Rhino`. Inspect `people/Rhino` and `people/RhinoStreet` individually with `sh scripts/models/inspect.sh`. Review both corner sheets. |
 | Fit held objects | For a carrier in `scripts/models/check_hand_bits.py`, run `blender -b --factory-startup --python-exit-code 1 -P scripts/hero/fit_grips.py -- fit Rhino`. Check the packed offsets with `scripts/models/check_hand_bits.py -- verify Rhino`. |
 | Register | Add the size in `scripts/heroes.gd`, traits in `scripts/abilities.gd` and a portrait and clothes in `app/src/ui/looks.js`. Clothing names start with the wearer's name. |
+| Picker | Render with `blender -b blender/heroes/HeroRig_Bear.blend -P scripts/hero/preview.py -- --person Rhino idle:portrait:0` using the chosen size. Copy the portrait to `app/assets/Rhino.webp`. Run `python3 scripts/hero/picker.py` after changing abilities and add women to the filter in `looks.js`. |
+
+TigerKurta fits Tiger and TigressJacket fits Tigress. Fox, Goat, Buffalo and Langur each have two extra colours that use their own mesh. The other townspeople use their original clothes.
 
 ## Walking and running
 

@@ -27,6 +27,10 @@ const PEOPLE := {
 	"Lion": "Male",
 	"Lioness": "Female",
 	"Wolf": "Male",
+	"BuffaloCow": "SheBear",
+	"SheGoat": "Female",
+	"LangurNurse": "Female",
+	"SheWolf": "Female",
 }
 const COLOURS := {
 	"Fox_1": "Fox", "Fox_2": "Fox",
