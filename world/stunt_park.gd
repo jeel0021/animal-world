@@ -105,10 +105,9 @@ func _arrow(tool: SurfaceTool, row: Array, scale: float) -> void:
 
 
 func _shape(solid: Shape3D, at := Vector3.ZERO) -> void:
-	var node := CollisionShape3D.new()
-	node.shape = solid
-	node.transform = _place.translated_local(at)
-	_body.add_child(node)
+	var owner := _body.create_shape_owner(_body)
+	_body.shape_owner_set_transform(owner, _place.translated_local(at))
+	_body.shape_owner_add_shape(owner, solid)
 
 
 func _box(at: Vector3, size: Vector3) -> void:
