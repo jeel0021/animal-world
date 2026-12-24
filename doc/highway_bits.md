@@ -28,3 +28,21 @@ SignalArm takes over the existing traffic light at the same foot.
 Prepare lettering with Swift and encode the result as lossless lettering.webp.
 Run highway_views.py with Blender Python for the six elevations before running
 highway_bits.py in background Blender. Check with scripts/models/quality.py.
+
+## Shared roadside layouts
+
+Read FITTINGS in scripts/world/dressing.py. All four layouts use existing
+objects. Transform each offset by the site's yaw and add the two yaws.
+Use the normal prop solids for furniture and leave paint without collision.
+Emit HighwayGantry through the board list only, with TOLL_ROWS and TOLL_SPAN.
+The special row selects a single centred टोल / Toll panel. The gantry supplies
+its own five boxes. Keep ordinary through traffic off the booth dividers.
+
+| Key | Pad relative to origin | Use |
+|---|---|---|
+| toll_plaza | X ±11, Z −5.1 to 6.7 | Level three-lane approach, lane centres −6.7, 0, +6.7. Clear width at least 4.5, height 5.5. |
+| truck_bay | X ±7, Z −13 to 0 | Highway pull-in beside a dhaba or fuel stop. Allow a turning apron in front. |
+| bus_stop | X −4.25 to 3.61, Z −2.35 to 0 | Level passenger strip facing the road, beyond the pavement. The shelter already contains a bench. |
+| hoarding | X ±3.45, Z −2.6 to 0 | Clear sight lines on straight stretches, at least 3 from asphalt. Uses the existing blank billboard and lights. |
+
+The toll booths use HelpBooth. Do not substitute an older cash machine.

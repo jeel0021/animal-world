@@ -51,10 +51,11 @@ func board(kind: String, rows: Array = [], far := false, span := 16.0) -> Mesh:
 	var arrays := base.surface_get_arrays(0)
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var uv: PackedVector2Array = arrays[Mesh.ARRAY_TEX_UV]
+	var toll: bool = kind == "HighwayGantry" and not rows.is_empty() and rows[0][0] == "Toll"
 	var panels := clampi(rows.size(), 1, 4)
 	var lines := clampi(rows.size(), 1, 3)
 	if kind == "HighwayGantry" or kind == "DistanceBoard":
-		arrays[Mesh.ARRAY_INDEX] = _trim(arrays, kind, panels, lines)
+		arrays[Mesh.ARRAY_INDEX] = _trim(arrays, kind, panels, lines, toll)
 	for i in points.size():
 		var p := points[i]
 		var pixel := uv[i] * 1024.0
@@ -68,6 +69,11 @@ func board(kind: String, rows: Array = [], far := false, span := 16.0) -> Mesh:
 		if kind == "HighwayGantry" and (p.y < 5.499 or absf(p.x) > 8.31 or (p.y < 5.501 and absf(p.z) < .24)):
 			points[i].x += signf(p.x) * maxf(0, span - 16) * .5
 		if kind == "HighwayGantry" and p.y > 5.49 and p.z >= .269 and absf(p.x) < 8.31:
+			if toll:
+				points[i].x = clampf(p.x + 6.45, -1.85, 1.85)
+				if pixel.x > 200 and pixel.x < 380 and pixel.y > 568 and pixel.y < 664:
+					uv[i] = (Vector2(1,769) + (pixel - Vector2(201,569)) * Vector2(158.0/178,54.0/94)) / 1024
+				continue
 			# Centre the group, including the shield, on the unscaled beam.
 			var shift := (4 - panels) * 1.85
 			points[i].x = p.x - shift if p.x >= 6.499 else minf(p.x + shift, 6.5 - shift)
@@ -98,7 +104,7 @@ func board(kind: String, rows: Array = [], far := false, span := 16.0) -> Mesh:
 
 
 ## Discard unused faces before translating the surviving plates and legends.
-static func _trim(arrays: Array, kind: String, panels: int, lines: int) -> PackedInt32Array:
+static func _trim(arrays: Array, kind: String, panels: int, lines: int, toll: bool) -> PackedInt32Array:
 	var indices: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
 	var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
@@ -109,6 +115,8 @@ static func _trim(arrays: Array, kind: String, panels: int, lines: int) -> Packe
 		if kind == "HighwayGantry" and p.y > 5.49 and p.z >= .269 and absf(points[i].x) < 8.31:
 			# Nudge side faces into their own plate at a shared boundary.
 			var x := p.x - normals[i].x * .01
+			if toll and (p.z > .342 or x > -4.6):
+				continue
 			if x > -8.3 + panels * 3.7 and x < 6.5:
 				continue
 		elif kind == "DistanceBoard" and p.y > 2.19 and p.z > .082 and p.y < 5.5 - lines * 1.1 + .02:
