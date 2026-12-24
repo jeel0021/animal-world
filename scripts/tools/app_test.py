@@ -209,7 +209,10 @@ def heroes():
 def powers():
     for name, title, *clip in (("Bear", "Slam", "slam"), ("Tigress", "Pounce", "pounce"), ("Doe", "Leap", "leap_high"), ("Stag", "Charge", "charge")):   # every animal has its own special move
         tap("Phone"); tap("Hero"); tap(name); tap(f"Play as {name}"); tap("Phone"); tap("Practice"); tap("Close"); expect("practice", screen="play", foe=True)
-        before = state()["at"]; seen = watch(lambda: tap(title), 2.5); check(f"{name} can {title}", clip[0] in clips(seen), str(sorted(clips(seen)))); shot(title)
+        before = state()["at"]; seen = watch(lambda: tap(title), 2.5)
+        if clip[0] not in clips(seen) and clips(seen) & {"fall_back", "fall_front", "get_up", "hit_heavy"}:   # the practice bear was faster, once more
+            tap("Phone"); tap("Practice"); tap("Close"); before = state()["at"]; seen = watch(lambda: tap(title), 2.5)
+        check(f"{name} can {title}", clip[0] in clips(seen), str(sorted(clips(seen)))); shot(title)
         if title in ("Slam", "Pounce", "Charge"):
             check(f"{title} hits somebody", bool((clips(seen, 0) | clips(seen, 1)) & {"hit_front", "hit_back", "hit_heavy", "fall_back", "fall_front"}), str(clips(seen, 0) | clips(seen, 1)))
         if title == "Leap":
