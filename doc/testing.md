@@ -15,6 +15,8 @@ We test the real app on the Android emulator, by touch. Do not open Godot or run
 
 After changing anything that is removed during play (jobs, cars, people, map tiles, held things), run `sh scripts/world/check_lifetimes.sh`. A phone build closes when a removed thing is still used.
 
+For memory changes, run `sh scripts/world/check_memory.sh` after importing assets. It runs the real main scene through 100 repetitions of each isolated action and 60 combined rounds. It prints object, node, orphan and resource counts and static bytes every ten rounds. The garage checkpoints use the same hero, weather, quality and tile set. After checkpoint 20, the bounds are 120 extra objects, 48 nodes, 64 resources and 4 MiB of static memory, with zero orphan nodes. Godot headless cannot measure Android graphics driver or app memory. Use the phone soak for those.
+
 For the stunt ramp, run `sh scripts/world/check_stunt_ramp.sh`. It checks the parked bike from the normal Stunt Park entry and a recorded shallow-rise stall. The longer check in `scripts/world/check_drive_grades.gd` covers all five ramp profiles and five hill grades with five vehicle types. Run it with `godot --headless --fixed-fps 30 --script scripts/world/check_drive_grades.gd` and again with `--fixed-fps 60`.
 
 For heroes and clips, also run the Blender checks in [hero](hero.md).
