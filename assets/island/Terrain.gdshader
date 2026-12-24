@@ -43,9 +43,9 @@ vec3 sheet_coat(int kind, vec2 uv, vec2 dx, vec2 dy) {
 	dx *= scale;
 	dy *= scale;
 	float fast = max(length(dx), length(dy)) * 2048.0;  // stop at the third mip, the rim is not wider
-	float hold = min(1.0, 8.0 / max(fast, 0.001));
+	float hold = min(1.0, (kind == 10 || kind == 11 ? 12.0 : 8.0) / max(fast, 0.001));
 	// Fine stones are thinner than a pixel far away. Go over to their average colour, or they flicker.
-	float seen = kind > 8 && kind < 12 ? 1.0 - smoothstep(12.0, 44.0, fast) : 1.0;
+	float seen = kind == 10 || kind == 11 ? 1.0 - 0.85 * smoothstep(24.0, 110.0, fast) : 1.0;
 	vec3 close = textureGrad(paint, (vec2(ivec2(kind % 4, kind / 4)) * 512.0 + 16.0) / 2048.0 + fract(uv) * scale, dx * hold, dy * hold).rgb;
 	return mix(mean[kind], close, seen);
 }
