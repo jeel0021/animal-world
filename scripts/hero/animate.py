@@ -53,6 +53,10 @@ def pose(over):
         if isinstance(a, dict):
             Dh = frame(V((sg*a['dir'][0], *a['dir'][1:])), V((sg*a['thumb'][0], *a['thumb'][1:]))) @ frame(hd, wd).inverted(); hold, wrap = fist(sd, a['bar'])
             solve(put, D, P, UA, LA, V((sg*a['at'][0], *a['at'][1:]))-Dh @ hold, V((sg*a['pole'][0], *a['pole'][1:])), FWD, HA)
+        elif len(a) == 7:
+            x, y, z, out, back, down, _ = a
+            solve(put, D, P, UA, LA, V((sg*x, y, z)), V((sg*out, back, -down)), FWD, HA)
+            Dh = frame(V((0, -1, -.055)), V((-sg, 0, 0))) @ frame(hd, wd).inverted()
         elif len(a) == 6:
             x, y, z, out, back, down = a
             scale = 2*((H0[LA]-H0[UA]).length+(H0[HA]-H0[LA]).length)
@@ -363,10 +367,128 @@ CLIPS.update({
     (61, rb(armL=(105,65,31,0),armR=(96,62,36,0),shrug=7))),
  'clap': (48, applause, 1), 'sit_bench': (48, bench, 1), 'sweep': (36, broom, 1), 'sell': (60, hawk, 1)})
 
-LOCK = ('fall_back', 'fall_front', 'get_up', 'get_up_front')
-def lowest():
-    """Lowest point of the finished hero in the current pose, without tail and coat."""
-    m = BODY.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; return min(m.vertices[i].co.z for i in SOLID)
+# Parkour coordinates are metres. Feet specify the ball, with positive y behind.
+def move(hip, tilt, left, right, **kw):
+    p = dict(curl=0, thumb=0, abs=1, hips=(hip[0], hip[1], hip[2]-hipz), hipsR=tilt, tail=(-5, 3, 18, 43))
+    for sd, foot in zip('LR', (left, right)):
+        x, y, z, angle = foot
+        p['step'+sd] = ((x, y, z), angle, (.22, -1, .32))
+    return dict(p, **kw)
+
+def palm(x, y, z, back=.8):
+    return (x, y, z+(.054 if size == 'Bear' else .048), .72, back, -1, 0)
+
+def transition(a, b, t):
+    return ('mix', a, b, smooth(t))
+
+run_pose = CLIPS['run'][1]
+def vault(f):
+    # At 3 m/s the ledge passes the root by 125 mm per frame.
+    y = (f-8)*.125
+    k = keyed([
+        (2, rb(body=(0,0,.77), rot=(23,0,6), l=(.16,-.24,0,0), r=(.18,.26,.11,45))),
+        (5, rb(body=(0,0,1.03), rot=(27,5,40), l=(.11,.34,.38,53), r=(.55,-.04,1.04,25))),
+        (7, rb(body=(0,0,1.35), rot=(18,9,65), l=(-.34,.32,1.095,46), r=(.67,-.28,1.19,12))),
+        (9, rb(body=(0,0,1.33), rot=(4,-9,70), l=(-.42,.09,1.13,28), r=(.61,-.45,1.12,5))),
+        (11, rb(body=(0,0,1.04), rot=(7,-12,38), l=(-.19,-.12,.84,40), r=(.35,-.45,.44,8))),
+        (14, rb(body=(0,0,.76), rot=(23,-9,4), l=(.15,.28,.19,49), r=(.14,-.22,0,0)))])(max(2,min(14,f)))
+    m = move(k['body'], k['rot'], k['l'], k['r'], neck=(-6,0,-16), head=(-9,0,-20),
+             armR=(56+4*f,42,23,0), armL=(44,30,38,0), tailw=(8,.35*f))
+    # A narrow rail supports the palm before the fingertips of larger hands.
+    support = 1 - {'Bear': .010, 'Stag': .007}.get(size, 0)
+    brace = dict(m, armL=palm(.56, max(-.25, min(.17, y))+.055, support+.18*max(0, 6-f, f-9)))
+    if f<2: return transition(run_pose(f), m, f/2)
+    if f>14: return transition(m, run_pose(f-16), (f-14)/2)
+    if f<=3 or f>=12: return m
+    if f<6: return transition(m, brace, (f-3)/3)
+    if f>9: return transition(brace, m, (f-9)/3)
+    return brace
+
+def climb(high):
+    n = 30 if high else 18
+    # The lip is 46 cm behind the final stance. Both wrists stay over the top.
+    def at(f):
+        t = f if high else f+12
+        keys = [(0, (.61,-.71*K,1), (.64,-1.41), (.64,-1.48)), (5,(.66,-.63*K,8),(.65,-1.21),(.65,-1.36)),
+                (10,(.74,-.46,20),(.65,-.94),(.65,-1.18)), (12,(.74,-.31,27),(.65,-.82),(.65,-1.18)),
+                (15,(.79,-.06,41),(.65,-.42),(.62,-.86)), (18,(.73,.18,62),(.61,.085),(.65,-.55)),
+                (21,(.46,.32,74),(.20,.09),(.65,-.30)), (23,(.28,.43,79),(.08,0),(.61,.095)),
+                (26,(.10,.61,48),(.08,0),(-.09,.13)), (30,(0,hipz-.052,0),(.08,0),(-.09,0))]
+        k = keyed([(a, rb(body=b, l=l, r=r)) for a,b,l,r in keys])(t)
+        y,z,pitch = k['body']; reach = smooth((t-14)/6)*(1-smooth((t-21)/5))
+        m = move((.075*reach,y,z), (pitch,-8*reach,0), (.16+.18*reach,*k['l'], 42*(1-smooth((t-18)/5))),
+                 (.16,*k['r'], 48*(1-smooth((t-23)/4))), head=(-pitch*.32,6*reach,0), neck=(-pitch*.24,0,0),
+                 armL=(12,13,23,0), armR=(-8,14,18,0), tailw=(6,t*.21), ear=-10*reach)
+        hands = dict(m, armL=palm(.255,.39,.08*smooth((t-18)/2)), armR=palm(.255,.39,.08*smooth((t-18)/2)))
+        return hands if t<=18 else m if t>=23 else transition(hands, m, (t-18)/5)
+    return n, at, 0
+
+def leap(f):
+    t = pi*f/10
+    return dict(fly, hips=(0,0,-.05+.012*sin(t)), hipsR=(15,8,3), chest=(4,-18,2),
+                footL=(.02,.41,.49+.04*sin(t),18,6), footR=(.04,-.41,.31-.04*sin(t),56,11),
+                armL=(-34+6*sin(t),48,26,0), armR=(82,33+6*cos(t),45,0), head=(-14,12,0), tailw=(8,t))
+def jump_run(f):
+    take = dict(cr, footL=(0,.28,.23,22,6), footR=(0,-.22,0,14,10), armR=(62,16,54,0))
+    return transition(run_pose(f),take,f/4) if f<4 else transition(take,leap(0),(f-4)/6)
+
+def hard(f):
+    load = smooth(f/5)*(1-smooth((f-7)/11))
+    m = move((-.04*load,0,hipz-.04-load*(hipz-.44)), (76*load,8*load,-16*load),
+             (.20,-.34,0,0),(.21,-.27,0,0),spine=(17*load,0,0),head=(-23*load,0,0),
+             armL=(-46*load,14+24*load,16,0),armR=(48*load,13,32,0),ear=-20*load,tailw=(8,f*.31))
+    if f<=1 or f>=12: return m
+    return transition(m,dict(m,armR=palm(.26,-.54,.36*(1-load)**.5)),smooth((f-1)/4)*(1-smooth((f-7)/5)))
+
+def roll(f):
+    # Rotate the tucked body about the pelvis, then ground its lowest vertex.
+    tuck = dict(hips=(0,0,-.46), spine=(36,12,8), chest=(31,12,7), neck=(24,0,0), head=(26,-17,0),
+                footL=(.01,.36,.17,48,8),footR=(.03,.19,.1,55,12),armL=(64,-8,99,0),armR=(52,9,80,0),
+                tail=(12,16,23,43),taz=(84,93,97,99),ear=-26)
+    if f<4: return transition(cr,tuck,f/4)
+    if f>17: return transition(tuck,run_pose(f-22),(f-17)/5)
+    u = (f-4)/13
+    return dict(tuck,spin=(360*smooth(u),0,31*sin(2*pi*u)),tailw=(3,2*pi*u))
+
+def slide(f):
+    t = pi*f/10
+    return move((.04,0,.26),(-47,8,-36) if size == 'Bear' else (-53,8,-47),(.18,-.79,.015,-24),(.24,-.48,.04,0),
+                spine=(12+3*sin(t),0,0),head=(17,-12,9),armR=palm(.42,.38,0,-.3),
+                armL=(64+5*sin(t),31,32,0),tail=(8,14,6,37),taz=(70,84,90,97),tailw=(3,t))
+def rise(f):
+    return transition(slide(0),cr,f/5) if f<5 else transition(cr,run_pose(f-10),(f-5)/5)
+
+walk_beam = gait('walk',32,(-16,-26,7,36),reach=.69,wide=.16,crouch=.03)
+def balance(f):
+    t = pi*f/16; p = walk_beam(f)
+    return dict(p, armL=(12,73+10*sin(t),16,0), armR=(-4,76-9*sin(t),17,0),
+                head=(14,4*sin(t),-6*sin(t)),tailw=(9,t-.7))
+
+def stunt(kind):
+    def at(f):
+        t = pi*f/10; w = sin(t); p = bike(0)
+        if kind == 'cheer':
+            return dict(p, armL=(146+10*w,23,22+9*w,0), head=(-32,12,4), jaw=17, tailw=(4,t))
+        del p['pegs']
+        side = kind == 'side'
+        p.update(hips=(.15 if side else 0,.045 if side else .18,.94+.024*w-hipz),
+                 hipsR=(47 if side else 64,0,-12 if side else 0),spine=(13,0,0),chest=(5,0,0),
+                 neck=(-24,0,0),head=(-24,0,0),tail=(19,32,18,34),tailw=(5,t))
+        for sd,sg in SD:
+            foot=(sg*(.74+.06*sg),.27+.21*sg,.74+.055*w,38,22) if side else (.21,.82,.94+.09*sg+.06*w,71,8)
+            p['step'+sd]=(foot[:3],foot[3],(.23,-.25,-1))
+        return p
+    return at
+
+CLIPS.update(vault=(16,vault,0), climb_up=climb(True), climb_low=climb(False), jump_run=(10,jump_run,0),
+             leap_air=(20,leap,1), land_roll=(22,roll,0), land_hard=(18,hard,0), slide=(20,slide,1),
+             slide_end=(10,rise,0), balance=(32,balance,1), bike_trick_up=(20,stunt('up'),1),
+             bike_trick_side=(20,stunt('side'),1), bike_cheer=(20,stunt('cheer'),1))
+
+LOCK = ('jump_run', 'land_hard', 'land_roll', 'slide', 'slide_end', 'balance', 'fall_back', 'fall_front', 'get_up', 'get_up_front')
+def lowest(whole=False):
+    """Include the tail and coat when the body rolls or slides over them."""
+    m = BODY.evaluated_get(bpy.context.evaluated_depsgraph_get()).data; return min(v.co.z for v in m.vertices) if whole else min(m.vertices[i].co.z for i in SOLID)
 def bake():
     ad = rig.animation_data_create()
     for pb in rig.pose.bones: pb.rotation_mode = 'QUATERNION'
@@ -388,16 +510,24 @@ def bake():
         BENT.clear(); act = bpy.data.actions.new(name); act.use_fake_user = True; act.use_cyclic = bool(loop); ad.action = act; prev = {}; low = 9
         for f in range(N+1):
             o = fn(f % N if loop else f)
-            if isinstance(o, tuple): b, h = blended(*o[1:])
+            if isinstance(o, tuple) and o[0] == 'mix':
+                _, a, c, u = o; ba, ha, *_ = pose(a); bc, hc, *_ = pose(c)
+                b = {n: ba[n].slerp(bc[n], u) for n in ORDER}; h = ha.lerp(hc, u)
+            elif isinstance(o, tuple): b, h = blended(*o[1:])
             else: b, h, P, D = pose(o)
+            if isinstance(o, dict) and 'spin' in o:
+                # The tail trails across the floor while the pelvis turns.
+                q = D['Hips'].inverted() @ E(*o['spin']).inverted() @ D['Hips']
+                b['Tail0'] = RQ['Tail0'].inverted() @ q @ RQ['Tail0'] @ b['Tail0']
+                b['Hips'] = RQ['Hips'].inverted() @ E(*o['spin']) @ RQ['Hips'] @ b['Hips']
             for n in ORDER:
                 if n.startswith(('Socket', 'Eye')): continue
                 q = b[n]
                 if n in prev and q.dot(prev[n]) < 0: q = -q
                 prev[n] = q; pb = rig.pose.bones[n]; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=f+1, group=n)
             rig.pose.bones['Hips'].location = h; rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
-            if name in LOCK or name.startswith('fight_') or name in ('hook', 'heavy', 'uppercut', 'hit_heavy', 'parry'):
-                sc.frame_set(f+1); rig.pose.bones['Hips'].location = h-RQ['Hips'].inverted() @ V((0, 0, lowest())); rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
+            if name in LOCK or (name == 'vault' and f in (0, 2, 14, 15, 16)) or name.startswith('fight_') or name in ('hook', 'heavy', 'uppercut', 'hit_heavy', 'parry'):
+                sc.frame_set(f+1); rig.pose.bones['Hips'].location = h-RQ['Hips'].inverted() @ V((0, 0, lowest(name in ('land_roll', 'slide', 'slide_end', 'land_hard')))); rig.pose.bones['Hips'].keyframe_insert('location', frame=f+1, group='Hips')
         worst = max(BENT, key=lambda q: q[1], default=None); print('CLIP', name, N, 'loop' if loop else 'once', 'overreach', worst)
 if __name__ == '__main__':
     with bpy.data.libraries.load(str(root/f'blender/heroes/{S["name"]}.blend')) as (s, d): d.objects = [S['name']]
