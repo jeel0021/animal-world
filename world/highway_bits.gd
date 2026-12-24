@@ -204,16 +204,17 @@ func place(island: Node3D, body: StaticBody3D, tile: Vector2i) -> void:
 		pose.origin -= cell
 		cells[cell].append([kind, record[5], span, pose])
 	for cell: Vector3 in cells:
-		island._steps.append(_draw_cell.bind(island, body, cell, cells[cell]))
+		island._steps.append(_draw_cell.bind(island, tile, body.get_instance_id(), cell, cells[cell]))
 	if not lights.is_empty():
 		var mesh := board("SignalArm")
 		island._meshes["SignalArm"] = [mesh, _paint, 125.0]
-		island._place(tile, body, "SignalArm", lights)
+		island._place(tile, body.get_instance_id(), "SignalArm", lights)
 
 
 ## Board lettering and merging share the same frame budget as other tile scenery.
-func _draw_cell(island: Node3D, body: Variant, cell: Vector3, boards: Array) -> bool:
-	if not is_instance_valid(body) or body.is_queued_for_deletion():
+func _draw_cell(island: Node3D, tile: Vector2i, id: int, cell: Vector3, boards: Array) -> bool:
+	var body: StaticBody3D = island.tile_body(tile, id)
+	if body == null:
 		return true
 	if island.loading_mesh():
 		return false

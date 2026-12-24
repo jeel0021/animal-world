@@ -47,6 +47,7 @@ func _screen(next: String) -> void:
 		commands.rotate_preview(0.0)
 		world.pacing.set_close_look(true)
 	elif studio != null:
+		commands.close_turntable()
 		studio.queue_free()
 		studio = null
 		world.pacing.set_close_look(false)

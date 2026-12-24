@@ -3,6 +3,7 @@ extends Node3D
 ## Everything stands on a table of places. Things that never move are merged per 32 m cell, so a street costs few draws.
 ## North is -Z. A house stands at the middle of its front wall and looks along its yaw (0 is south, PI / 2 is east).
 
+const Users := preload("res://scripts/road_users.gd")
 const Roads := preload("res://world/old_roads.gd")
 const StuntPark := preload("res://world/stunt_park.gd")
 const Things := preload("res://scripts/things.gd")
@@ -384,6 +385,8 @@ func _toss(thing: String, at: Vector3, mass: float) -> void:
 	body.add_child(shape)
 	body.position = Vector3(at.x, Roads.foot(at.x, at.z) + 0.03, at.z)
 	body.add_to_group("grounded")
+	body.tree_entered.connect(func(): Users.changed())
+	body.tree_exited.connect(func(): Users.changed())
 	body.set_meta("patch", Vector2(bounds.size.x, bounds.size.z) * 1.4)
 	add_child(body)
 
