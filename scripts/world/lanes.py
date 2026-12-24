@@ -38,7 +38,7 @@ def lanes(roads,nodes):
         arms=sorted((i,s,k) for k,node in enumerate(nodes) for n,i,s in node['arms'] if n==name)
         for (a,s,start),(b,_,end) in zip(arms,arms[1:]):
             if s<0: continue
-            # The stunt ramp occupies both lanes. Keep this block for the
+            # Keep Main road through the hand-built block for the
             # police loop and vehicles controlled by the player.
             p=road['p'][a:b+1]
             if name=='north_south' and (abs(p[:,1])<150).any(): continue

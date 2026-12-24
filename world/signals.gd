@@ -99,7 +99,10 @@ func nearest(at: Vector3, reach := 42.0) -> Arm:
 	var cell := _cell(at)
 	for x in range(-1,2):
 		for y in range(-1,2):
-			for a: Arm in _cells.get(cell+Vector2i(x,y),[]):
+			var key := cell + Vector2i(x,y)
+			if not _cells.has(key):
+				continue
+			for a: Arm in _cells[key]:
 				var d := a.line.distance_squared_to(at)
 				if d < dist:
 					best = a

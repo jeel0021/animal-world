@@ -43,6 +43,14 @@ var _was_on_floor := true
 var _col := CollisionShape3D.new()
 
 
+func _enter_tree() -> void:
+	preload("res://scripts/road_users.gd").revision += 1
+
+
+func _exit_tree() -> void:
+	preload("res://scripts/road_users.gd").revision += 1
+
+
 func _ready() -> void:
 	add_to_group("characters")
 	add_to_group("grounded")
@@ -172,6 +180,12 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 	velocity.z = _walk.z + push.z
 	if not is_on_floor():
 		velocity.y = maxf(velocity.y - GRAVITY * delta, -sink)
+	# Resting on level ground needs no new sweep until the next support
+	# check. Animation, reactions and any movement still run every tick.
+	if speed == 0.0 and velocity == Vector3.ZERO and is_on_floor() and _was_on_floor and get_platform_velocity() == Vector3.ZERO and (Engine.get_physics_frames() + get_instance_id()) % 6 != 0:
+		if reactions.rank == Reactions.Rank.FREE:
+			_play_movement(transition, speed)
+		return
 	var falling := -velocity.y
 	move_and_slide()
 	_walk = Vector3(velocity.x, 0.0, velocity.z) - push

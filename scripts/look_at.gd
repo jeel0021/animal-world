@@ -26,9 +26,10 @@ func _process(delta: float) -> void:
 	if _scan_in > 0.0:
 		return
 	_scan_in = 0.2
+	var layers := get_tree().get_nodes_in_group("gaze_modifiers")
 	var near: Array[Node] = []
 	var distances: Array[float] = []
-	for layer in get_tree().get_nodes_in_group("gaze_modifiers"):
+	for layer in layers:
 		if layer == self:
 			continue
 		var other: CharacterBody3D = layer.body
@@ -44,7 +45,7 @@ func _process(delta: float) -> void:
 				distances.pop_back()
 	var people := get_tree().get_nodes_in_group("characters")
 	people.append_array(get_tree().get_nodes_in_group("danger"))
-	for layer in get_tree().get_nodes_in_group("gaze_modifiers"):
+	for layer in layers:
 		var enabled := layer == self or near.has(layer)
 		if enabled and not layer.active:
 			layer._previous = layer.body.velocity

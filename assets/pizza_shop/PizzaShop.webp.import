@@ -2,9 +2,9 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://d2r3koqjeltdp"
-path.s3tc="res://.godot/imported/Tin.webp-e590d1aaa77db23fd3467c2a6499f655.s3tc.ctex"
-path.etc2="res://.godot/imported/Tin.webp-e590d1aaa77db23fd3467c2a6499f655.etc2.ctex"
+uid="uid://dht4x07fc6u4s"
+path.s3tc="res://.godot/imported/PizzaShop.webp-12d3dc2031a2fbcf45254c4604e25147.s3tc.ctex"
+path.etc2="res://.godot/imported/PizzaShop.webp-12d3dc2031a2fbcf45254c4604e25147.etc2.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc", "etc2_astc"],
 "vram_texture": true
@@ -12,8 +12,8 @@ metadata={
 
 [deps]
 
-source_file="res://assets/surfaces/Tin.webp"
-dest_files=["res://.godot/imported/Tin.webp-e590d1aaa77db23fd3467c2a6499f655.s3tc.ctex", "res://.godot/imported/Tin.webp-e590d1aaa77db23fd3467c2a6499f655.etc2.ctex"]
+source_file="res://assets/pizza_shop/PizzaShop.webp"
+dest_files=["res://.godot/imported/PizzaShop.webp-12d3dc2031a2fbcf45254c4604e25147.s3tc.ctex", "res://.godot/imported/PizzaShop.webp-12d3dc2031a2fbcf45254c4604e25147.etc2.ctex"]
 
 [params]
 

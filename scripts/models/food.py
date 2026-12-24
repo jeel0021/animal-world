@@ -106,8 +106,6 @@ class Shop(House):
                 return self.paint(('b',665,391,695,426))(q,n)
             if axis[0] and abs(n.x)>.95:
                 return [self.uv(v,(l+r)/2+(a.y-y)*(r-l)/(2*radius),(t+b)/2-(a.z-z)*(b-t)/(2*radius)) for a in q]
-            if self.folder=='juice_stall' and count==7 and axis[2] and abs(n.z)>.95:
-                return self.paint(('f',l+8,t+20,r-8,b-3))(q,n)
             if abs(n.dot(V(axis)))>.57 or self.folder=='cafe' or axis[0] or (self.folder=='pizza_shop' and count==7):
                 return self.paint(p)(q,n)
             return [self.uv(v,(l+r)/2+(a.x-x if axis[2] and abs(n.y)>.7 else a.y-y)*(r-l)/(2*radius),
@@ -133,6 +131,9 @@ class Shop(House):
                 else:
                     self.m.loft([[(cx+i,a+j,b) for i,j in ((-.035,-.035),(.035,-.035),(.035,.035),(-.035,.035))]
                                  for b in (z,z+h-.04)],self.paint(legs),caps=False,flat=True)
+                    if self.folder=='juice_stall':
+                        self.m.face([(cx+i,a+j,z) for i,j in ((-.035,-.035),(-.035,.035),(.035,.035),(.035,-.035))],
+                                    self.paint(legs))
         if back:
             self.block(x,y+d-.06,z+h-.02,w,.06,.35,back,f=back)
 
@@ -233,12 +234,13 @@ class Shop(House):
                     self.m.lathe((cx,.53,z),(0,0,1),[(-.13,0),(-.074,.059),(0,0)],4,
                                  self.paint(('f',182,162,189,169)),True)
         for x in (-4.5,-2.92,3.55,2.14):
-            B(x,6.91,1.22,1.51,.33,1.46,wood,f=('f',167,176,254,229))
+            panel = ('f',167,176,254,229) if x in (-4.5,2.14) else ('f',618,175,697,225)
+            B(x,6.91,1.22,1.51,.33,1.46,wood,f=panel)
         for x,w in ((-3.02,4.29),(3.28,3.4)):
             B(x,5.82,.2,w,.73,1.07,('f',157,239,302,253),True)
             B(x,5.78,1.23,w+.08,.81,.08,wood)
-        B(-.18,5.86,.2,1.38,1.38,1.08,('f',401,235,467,281),True)
-        self.pot(-.18,6.52,1.27,[(0,.66),(.42,.52),(.65,.31),(.66,.23)],('f',404,202,468,230),10)
+        B(-.18,5.86,.2,1.38,1.38,1.08,('f',409,235,462,254),True)
+        self.pot(-.18,6.52,1.27,[(0,.66),(.42,.52),(.65,.31),(.66,.23)],('f',400,197,475,230),10)
         B(5.74,5.92,.2,1,1.05,.62,stone,True)
         self.pot(5.74,6.44,.82,[(0,.33),(.14,.39),(.78,.39),(.91,.25),(.96,.29)],('r',1360,203,1400,265),9)
         for x in (-5.19,-2.99):
@@ -292,7 +294,8 @@ class Shop(House):
         B(-.12,.51,.88,.62,.41,.405,steel,f=('f',198,359,300,420),b=('b',224,947,326,999))
         for x,h,l,r in [(-.95,.31,82,147),(-.53,.271,151,201)]:
             B(x,.52,.88,.43,.38,.063,steel)
-            self.pot(x,.71,.943,[(0,.205),(.068,.203),(h,.042)],('f',l-2,414-h*163,r+2,414),7)
+            fruit = ('f',100,395,133,414) if x<-.7 else ('f',164,397,190,414)
+            self.m.lathe((x,.71,.943),(0,0,1),[(0,.205),(.068,.203),(h,.042)],6,self.paint(fruit),True)
         green = ('f',353,355,402,399)
         for x in (.52,.895):
             B(x,.58,.88,.073,.32,.44,teal)
@@ -345,7 +348,7 @@ class Shop(House):
             return
         for x in (-2.32,2.32):
             self.solid(x-1.68,x+1.68,-3.49,1.54,1.69,-.25)
-            B(x,1.49,.81,3.27,.09,2.02,iron,f=('f',183,141,389,224) if x<0 else ('f',502,141,707,223))
+            B(x,1.49,.81,3.27,.09,2.02,iron,f=('f',183,141,389,222) if x<0 else ('f',551,141,706,223))
             B(x,1.46,.24,3.29,.13,.59,('f',407,235,432,258))
         B(0,1.51,.25,1.38,.07,2.47,iron,f=('f',398,141,493,270))
         self.solid(-4,4,-3.4,2.76,5.86,-.24)
@@ -384,7 +387,7 @@ class Shop(House):
 
     def pizza_shop(self):
         B = self.block
-        red = ('r',1084,165,1178,230)
+        red = ('r',1084,165,1178,230) if self.far else ('r',1085,167,1165,214)
         blue = ('b',369,429,554,453)
         stone = ('t',293,761,618,904)
         brick = ('b',647,571,716,658)
@@ -420,7 +423,7 @@ class Shop(House):
         for x in (-3.16,-.42):
             B(x,.76,.84,.1,1.13,1.59,brick)
         B(-1.78,.33,.789,2.98,.72,.109,stone,True,f=('f',212,259,438,266))
-        B(-1.78,1.85,.89,2.76,.045,1.44,brick,f=('f',256,183,380,255))
+        B(-1.78,1.85,.89,2.76,.045,1.27,brick,f=('f',267,200,383,257))
         B(.19,.638,.39,.94,.125,1.8,blue,f=('f',459,158,525,292))
         self.solid(-3.83,3.32,-2.5,1.86,4.06)
         for x in (-3.76,3.25):
@@ -504,10 +507,30 @@ class Shop(House):
             B(x,1.46,3.59,.15,5.42,.45,concrete)
 
 
-def painted_atlas(pair):
+# Lettering has its own UV region. Replacement paint never changes the shell.
+SIGN_PAINT = {
+    'pan_shop': (85,83,436,153),
+    'juice_stall': (132,445,418,506),
+    'dhaba': (194,107,745,143),
+    'cafe': (271,39,615,85),
+    'pizza_shop': (375,38,507,118),
+    'burger_shop': (259,166,600,224),
+}
+
+
+def sign_panel(atlas,name):
+    """Writable RGB view of the lettering only, in the packed colour atlas."""
+    shop = Shop(name,atlas)
+    l,t,r,b = SIGN_PAINT[name]
+    u,v = shop.uv('f',l,t)
+    a,c = shop.uv('f',r,b)
+    return atlas.rgb[round((1-v)*atlas.size):round((1-c)*atlas.size),
+                     round(u*atlas.size):round(a*atlas.size)]
+
+
+def painted_atlas(pair,signs=None):
     """Measure the returns before packing. Tile material samples at source density,
     keeping the faces of signs and the complete elevations intact."""
-    from kit import shrink
     data = crops(pair)
     masks = {}
     sources = {}
@@ -531,7 +554,13 @@ def painted_atlas(pair):
             rgb = np.tile(patch,(1+height//rows,1+width//cols,1))[:height,:width]
             data[key] = (rgb,0,0,width,height,1)
             masks[key] = np.abs(rgb-.5).max(2)>.055
-    return Atlas(data,masks=masks)
+    atlas = Atlas(data,masks=masks)
+    for name,paint in (signs or {}).items():
+        panel = sign_panel(atlas,name)
+        if paint.shape != panel.shape:
+            raise ValueError(f'{name} needs a sign of shape {panel.shape}')
+        panel[:] = paint
+    return atlas
 
 
 def density(shop,ob):
@@ -555,10 +584,10 @@ def density(shop,ob):
         print('TEXELS',at,round(low,1),round(high,1),'LOW' if low<ref*.5 else '')
 
 
-def build(name):
+def build(name,signs=None):
     pair = next(p for p in PAIRS if name in p)
     start()
-    atlas = painted_atlas(pair)
+    atlas = painted_atlas(pair,signs)
     title = name.title().replace('_','')
     owner = pair[0].title().replace('_','')
     mat = material(title,atlas,metal=.25)

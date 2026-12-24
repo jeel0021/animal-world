@@ -5,17 +5,24 @@ signal person_hit(vehicle: CharacterBody3D, at: Vector3)
 
 const WARN := 0.9  ## seconds ahead of a vehicle in which people notice it
 
+var _users := preload("res://scripts/road_users.gd").new()
 var traffic: Array[CharacterBody3D] = []
 var vehicles: Array[CharacterBody3D]
 
 
 func _physics_process(_delta: float) -> void:
-	for vehicle in vehicles + traffic:
+	var people := _users.members(get_tree(), &"characters")
+	_check(vehicles, people)
+	_check(traffic, people)
+
+
+func _check(cars: Array[CharacterBody3D], people: Array[Node]) -> void:
+	for vehicle in cars:
 		var speed := vehicle.velocity.length()
 		if speed < 1.0:
 			continue
 		var way := vehicle.velocity / speed
-		for person: CharacterBody3D in get_tree().get_nodes_in_group("characters"):
+		for person: CharacterBody3D in people:
 			if person.in_vehicle != null:
 				continue
 			var gap := person.global_position - vehicle.global_position

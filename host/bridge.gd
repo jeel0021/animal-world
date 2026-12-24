@@ -9,6 +9,8 @@ var studio: CanvasLayer
 var elapsed := 0.0
 var last_controls := 0
 var publishes := 0
+var _previous := {}
+var _patch := {}
 var eye: Camera3D  ## only in a test
 var seen := ""
 
@@ -230,7 +232,14 @@ func _publish() -> void:
 		"pictures": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),  # MB
 		"cpu": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.1), "phys": snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 0.1),
 	}
-	host.call("publish", "state", JSON.stringify(state))
+	# The first update is complete. Keep explicit nulls when a mission or patrol ends.
+	_patch.clear()
+	for key: String in state:
+		if not _previous.has(key) or typeof(state[key]) != typeof(_previous[key]) or state[key] != _previous[key]:
+			_patch[key] = state[key]
+	_previous = state
+	if not _patch.is_empty():
+		host.call("publish", "state", JSON.stringify(_patch, "", false))
 	publishes += 1
 	if publishes % 40 == 1:  # every five seconds, for the close report
 		host.call("doing", "%s %s %s %s q%d %dfps %dobj at %d,%d" % [screen, p.current_char, "drive" if driving else "walk",

@@ -35,7 +35,7 @@ module.exports = function Phone({state:s}) {
         line(item('Bike', 'bike', 'spawn', 'motorcycle'), item('Auto', 'auto', 'spawn', 'auto_rickshaw'),
           item('Car', 'car', 'spawn', 'hatchback'), item('Jeep', 'jeep', 'spawn', 'jeep'), item('Police', 'police', 'spawn', 'police_car')),
         line(item('Rocket', 'boost', 'rocket', null, s.rocket), item('Monster', 'wheel', 'monster', null, s.monster),
-          item('Start', 'home', 'garage'), item('Stunt road', 'ramp', 'stunt')),
+          item('Start', 'home', 'garage'), item('Stunt park', 'ramp', 'stunt')),
         line(item('Sun', 'sun', 'weather', 'sunny', s.weather === 'sunny'),
           item('Rain', 'rain', 'weather', 'monsoon', s.weather === 'monsoon'),
           item('Night', 'night', 'weather', 'night', s.weather === 'night'),
