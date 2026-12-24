@@ -68,8 +68,12 @@ const FIT := {
 	"drive_scooter":{"Bear":4},
 }
 
-static func seat_height(hero: String, clip: String) -> float:
-	var adjustment: int = FIT.get(clip,{}).get(size_of(hero),0)
+static func seat_height(hero: String, clip: String, vehicle := "") -> float:
+	var body_size := size_of(hero)
+	var adjustment: int = FIT.get(clip,{}).get(body_size,0)
+	if vehicle=="tempo":
+		# The shorter pedal reach changes where the thighs meet this seat.
+		adjustment += int({"Female":34,"SheBear":48,"Doe":10}.get(body_size,0))
 	return -.625 + adjustment*.001
 
 

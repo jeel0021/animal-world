@@ -135,6 +135,23 @@ class Rider:
 			gaps[i] = p.y-hit.position.y if not hit.is_empty() else 1
 		return gaps
 
+# The engine restores the pre-modifier skeleton after rendering. These
+# headless checks call the solver directly, so restore the pose explicitly.
+func save_bone_poses(skeleton: Skeleton3D) -> Array[Transform3D]:
+	var poses: Array[Transform3D] = []
+	for i in skeleton.get_bone_count():
+		poses.append(skeleton.get_bone_pose(i))
+	return poses
+
+
+func restore_bone_poses(skeleton: Skeleton3D, poses: Array[Transform3D]) -> void:
+	for i in poses.size():
+		var pose := poses[i]
+		skeleton.set_bone_pose_position(i,pose.origin)
+		skeleton.set_bone_pose_rotation(i,pose.basis.get_rotation_quaternion())
+		skeleton.set_bone_pose_scale(i,pose.basis.get_scale())
+
+
 func _initialize() -> void:
 	_check.call_deferred()
 
@@ -267,7 +284,7 @@ func _check() -> void:
 				assert(car._wheels.size()==traffic._models[kind].hubs.size())
 			rider.cushion(car)
 			car.seat_driver.add_child(actor)
-			actor.position = Vector3(0,Heroes.seat_height(hero,car.get_drive_anim()),0)
+			actor.position = Vector3(0,Heroes.seat_height(hero,car.get_drive_anim(),kind),0)
 			actor.rotation = Vector3.ZERO
 			var motion := actor.get_node("Motion") as AnimationPlayer
 			motion.play(car.get_drive_anim())
@@ -284,6 +301,7 @@ func _check() -> void:
 				await process_frame
 				for frame in 48:
 					motion.seek(frame/24.0,true)
+					var animated := save_bone_poses(skeleton)
 					modifier._process_modification_with_delta(.016)
 					if turn==0:
 						if frame==0:
@@ -297,6 +315,7 @@ func _check() -> void:
 						var foot := skeleton.get_bone_global_pose(modifier._bones["Foot"+side])
 						worst = maxf(worst,modifier._fist(side).distance_to(here*modifier._grips[side].global_position))
 						worst = maxf(worst,(foot*modifier._balls[side]).distance_to(here*modifier._pegs[side].global_position))
+					restore_bone_poses(skeleton,animated)
 
 			assert(low.x>=-.02 and low.y>=-.02 and high.x<=.01 and high.y<=.01)
 			if kind=="scooter":
