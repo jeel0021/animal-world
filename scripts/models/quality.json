@@ -49,6 +49,16 @@
   "passed": true,
   "note": "background 0.18%, pulled 0.5%, leaning 0.0%, inwards 0.0%, open edge 0.15 m"
  },
+ "BurgerShop": {
+  "mark": "efe9715cb3dc524f",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "Cafe": {
+  "mark": "61c65d0987916334",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "CargoShip": {
   "mark": "8f635314a9e67641",
   "passed": true,
@@ -110,7 +120,7 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.2%, inwards 0.0%, open edge 7.69 m"
  },
  "Dhaba": {
-  "mark": "e95700002cb28009",
+  "mark": "41ff110f8506a646",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
@@ -284,6 +294,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, leaning 0.8%, inwards 0.0%, open edge 0.00 m"
  },
+ "JuiceStall": {
+  "mark": "5b3ee3f23f1736fc",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 1.12 m, plain 0%"
+ },
  "KeeperHouse": {
   "mark": "1ad77853f3b7cd0f",
   "passed": true,
@@ -400,9 +415,9 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "PanShop": {
-  "mark": "ab0a430d8cacf5a8",
+  "mark": "96bfde3690fe7312",
   "passed": true,
-  "note": "background 0.00%, pulled 0.8%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Peahen": {
   "mark": "ebfd4fff3d87194c",
@@ -421,6 +436,11 @@
  },
  "PipeYard": {
   "mark": "40eda5da16ea684e",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
+ "PizzaShop": {
+  "mark": "87f7e1eb1a1a4bae",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },

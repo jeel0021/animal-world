@@ -1,6 +1,6 @@
 # Things we already have
 
-586 objects. Look here first: reuse, turn, recolour or combine these before asking for anything new.
+590 objects. Look here first: reuse, turn, recolour or combine these before asking for anything new.
 Take one in the game with `scripts/things.gd`, `node()` for things that move and `merge()` for things that do not. Place it on the island through the data in `scripts/world/`.
 Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
@@ -57,6 +57,18 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
 | Body | 20.09, 7.48, 8.82 | 948 |
+
+## assets/burger_shop/BurgerShop.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 11.00, 5.55, 7.30 | 656 |
+
+## assets/cafe/Cafe.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 8.99, 4.73, 6.00 | 1364 |
 
 ## assets/cargo_ship/CargoShip.glb
 
@@ -134,7 +146,7 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
-| Body | 14.00, 5.00, 8.00 | 1346 |
+| Body | 14.00, 5.00, 8.00 | 1368 |
 
 ## assets/dome_hall/DomeHall.glb
 
@@ -506,6 +518,12 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 |---|---|---:|
 | Body | 3.21, 5.99, 15.20 | 996 |
 
+## assets/juice_stall/JuiceStall.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 3.00, 2.90, 2.20 | 692 |
+
 ## assets/keeper_house/KeeperHouse.glb
 
 | Object | Width, height, depth (m) | Triangles |
@@ -651,7 +669,7 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
-| Body | 2.40, 2.95, 1.75 | 686 |
+| Body | 2.40, 2.95, 1.75 | 696 |
 
 ## assets/petrol_pump/PetrolPump.glb
 
@@ -664,6 +682,12 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
 | Body | 12.43, 5.98, 6.48 | 2492 |
+
+## assets/pizza_shop/PizzaShop.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| Body | 7.98, 3.95, 4.50 | 1004 |
 
 ## assets/plant_block/PlantBlock.glb
 
