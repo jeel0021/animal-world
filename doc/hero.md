@@ -78,6 +78,15 @@ An outfit is a whole second model of the hero, and the player swaps complete out
 
 Down beats hit, hit beats action, action beats emote. A body has `grit`. At zero it falls, away from the blow, and gets up again.
 
+How a fight works:
+
+- A press never gets lost. `ask()` keeps it for 0.25 s when the body is still busy. A dodge ends an own blow, and the stick works again as soon as the blow has landed.
+- The player's blows start three frames into the clip and land after about 0.17 s. Everyone else plays the whole wind-up, so the player can see it coming.
+- A blow that lands stops both bodies for a moment (`hold`), shakes the camera and pushes harder with more power.
+- A guard raised within 0.22 s before a blow throws the attacker off balance (`parried`).
+- An angry person keeps a distance of 2.3 m, circles, strikes one to three times when it is their turn, and steps back. They notice a blow after 0.04 to 0.14 s, and then block, hop away or are too slow.
+- Brave people within 12 m come to help. After two falls a person gives up. The practice partners always fight alone.
+
 Falls and getting up are baked with the body resting on the ground on every frame, so a new body size needs its own bake like any other clip.
 
 | Clips still to bake | When |
