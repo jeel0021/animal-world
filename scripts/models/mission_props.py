@@ -177,8 +177,73 @@ def board(d):
         d.box(13,132,25,27,z,z+6,wood)
 
 
+def stall(d):
+    blue = d.strip('B',.18,.68,.82,.92)
+    for x in (10,150):
+        for y in (18,82):
+            d.box(x-4,x+4,y-4,y+4,0,151+y*.23,blue)
+    d.box(9,151,15,85,5,71)
+    def counter(pts,q):
+        if q.z>.9: return d.strip('U',.14,.15,.85,.85)(pts,q)
+        return d.paint(pts,q)
+    d.box(3,157,10,88,69,75,counter)
+    d.section(0,160,[(0,142),(90,151),(90,180),(0,160)])
+
+
+def camera(d):
+    alloy = d.strip('F',.465,.53,.53,.86)
+    for x,y in ((3,67),(69,67),(36,3)):
+        # Horizontal end rings ensure a flat foot on all three slopes.
+        d.m.loft([[d.p(u+r*math.cos(i*math.pi/3),v+r*math.sin(i*math.pi/3),z)
+                   for i in range(6)] for u,v,r,z in
+                  ((x,y,3,0),(x,y,3,5),(36+(x-36)*.11,35+(y-35)*.11,3,76))],alloy)
+    black = d.strip('B',.22,.13,.78,.24)
+    d.turn([(72,8),(80,8),(81,5),(95,5)],10,black)
+    d.box(10,62,23,43,92,125,bevel=2)
+    d.box(28,44,25,38,124,132)
+    def lens(pts,q):
+        return d.project('F',pts) if q.y<-.9 else black(pts,q)
+    d.m.lathe(d.p(36,24,107),(0,-1,0),[(0,.11),(.22,.12)],14,lens,True)
+
+
+def barrier(d):
+    steel = d.strip('F',.089,.4,.119,.9)
+    for x in (17.5,162.5):
+        d.box(x-17.5,x+17.5,0,45,0,5,d.strip('T',.009,.08,.043,.88))
+        d.box(x-4,x+4,19,26,4,88,steel)
+    d.box(8,172,16,21,58,87)
+
+
+def megaphone(d):
+    cream = d.strip('R',.12,.27,.47,.45)
+    blue = d.strip('R',.69,.25,.88,.51)
+    def horn(pts,q):
+        if abs(q.y)>.92: return d.paint(pts,q)
+        if max(p.y for p in pts)<.035 and q.y<0: return cream(pts,q)
+        return d.paint(pts,q)
+    d.m.lathe(d.p(12,0,18),(0,1,0),[(z*.01,r*.01) for z,r in
+              ((15,2),(6,7),(0,11),(0,12),(1.6,12),(10,6),(18,5),
+               (19,5.6),(25,5.6),(28,3))],14,horn,True)
+    d.section(10,14,[(13,0),(18,0),(21,14),(16,14)],blue)
+    d.box(11,13,12,16,7,13,d.strip('R',.46,.63,.51,.72))
+
+
+def trophy(d):
+    d.box(6,19,1,14,0,1.5)
+    d.box(7,18,2,13,1.4,6.5)
+    gold = d.strip('F',.32,.14,.68,.34)
+    def bowl(pts,q):
+        if q.z>.35 or q.z<-.3: return gold(pts,q)
+        return d.paint(pts,q)
+    d.turn([(6,4),(9,2),(13,2),(17,6),(27,7.5),(27,6.6),(17,4.8)],14,bowl)
+    for s in (-1,1):
+        d.tube([(12.5+s*x,7.5,z) for x,z in
+                ((5,16),(10,20),(12,24),(11,27),(8,27),(7,24))],.5,3,gold)
+
+
 BUILDERS = [crate,fish_crate,parcels,bag,milk,
-            sack,case,spare,fuel,board]
+            sack,case,spare,fuel,board,
+            stall,camera,barrier,megaphone,trophy]
 
 
 def build():
