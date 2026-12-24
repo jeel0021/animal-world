@@ -1,0 +1,422 @@
+asset,type,width/vertices/Hz,height/triangles/channels,format,levels incl base,pack bytes before,pack bytes after,buffer bytes,use,spawn,city ring,note
+assets/air_cargo/AirCargo.glb,mesh,990,516,Godot scene,,14492,14481,26368,spawn,1,0,"11.1 px/m, 33.2% outside UV bounds"
+assets/air_cargo/AirCargo.webp,texture,1024,1024,ETC2_RGB8,11,699116,324121,699064,spawn,1,0,
+assets/air_cargo/AirCargo_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,54216,174776,spawn,1,0,"std dev R 45.04, G 23.08"
+assets/air_service/AirService.glb,mesh,724,406,Godot scene,,10551,10551,17384,spawn,1,0,"30.9 px/m, 39.7% outside UV bounds"
+assets/air_service/AirService.webp,texture,1024,1024,ETC2_RGB8,11,699116,334267,699064,spawn,1,0,
+assets/air_service/AirService_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,47265,174776,spawn,1,0,"std dev R 53.25, G 27.24"
+assets/airliner/Airliner.glb,mesh,3564,2330,Godot scene,,71695,71695,130284,later,0,0,"10.8 px/m, 85.6% outside UV bounds"
+assets/airliner/Airliner.webp,texture,1024,1024,ETC2_RGB8,11,699116,173985,699064,later,0,0,
+assets/airliner/Airliner_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,35966,174776,later,0,0,"std dev R 35.0, G 16.5"
+assets/apartment/Apartment.glb,mesh,6022,2930,Godot scene,,110582,110582,266140,always,1,1,"33.5 px/m, 22.7% outside UV bounds"
+assets/apartment/Apartment.webp,texture,1024,1024,ETC2_RGB8,11,699116,545864,699064,always,1,1,
+assets/apartment/Apartment_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,70867,174776,always,1,1,"std dev R 25.04, G 12.12"
+assets/audio_ambience/monsoon_rain.wav,sound,16000,1,QOA,,15303,15303,14920,weather or event,1,1,2.3 seconds
+assets/audio_ambience/night_crickets.wav,sound,16000,1,QOA,,15543,15543,15160,weather or event,1,1,2.34 seconds
+assets/audio_ambience/sunny_ambience.wav,sound,16000,1,QOA,,19231,19231,18848,default weather,1,1,2.91 seconds
+assets/audio_ambience/thunder.wav,sound,16000,1,QOA,,14639,14639,14256,weather or event,1,1,2.2 seconds
+assets/audio_ui_sfx/block.wav,sound,16000,1,QOA,,1183,1183,800,weather or event,1,1,0.12 seconds
+assets/audio_ui_sfx/crate_break.wav,sound,16000,1,QOA,,2207,2207,1824,weather or event,1,1,0.28 seconds
+assets/audio_ui_sfx/footstep_dry.wav,sound,16000,1,QOA,,1119,1119,736,weather or event,1,1,0.11 seconds
+assets/audio_ui_sfx/footstep_wet.wav,sound,16000,1,QOA,,1311,1311,928,weather or event,1,1,0.14 seconds
+assets/audio_ui_sfx/jump.wav,sound,16000,1,QOA,,1567,1567,1184,weather or event,1,1,0.18 seconds
+assets/audio_ui_sfx/land.wav,sound,16000,1,QOA,,1567,1567,1184,weather or event,1,1,0.18 seconds
+assets/audio_ui_sfx/punch.wav,sound,16000,1,QOA,,1567,1567,1184,weather or event,1,1,0.18 seconds
+assets/audio_ui_sfx/roar.wav,sound,16000,1,QOA,,6543,6543,6160,weather or event,1,1,0.95 seconds
+assets/audio_ui_sfx/stunt_ding.wav,sound,16000,1,QOA,,3959,3959,3576,weather or event,1,1,0.55 seconds
+assets/audio_ui_sfx/swing.wav,sound,16000,1,QOA,,1695,1695,1312,weather or event,1,1,0.2 seconds
+assets/audio_ui_sfx/ui_tap.wav,sound,16000,1,QOA,,799,799,416,weather or event,1,1,0.06 seconds
+assets/audio_ui_sfx/wrench_clank.wav,sound,16000,1,QOA,,1439,1439,1056,weather or event,1,1,0.16 seconds
+assets/audio_vehicles/auto_engine.wav,sound,16000,1,QOA,,9111,9111,8728,weather or event,1,1,1.34 seconds
+assets/audio_vehicles/auto_horn.wav,sound,16000,1,QOA,,3127,3127,2744,weather or event,1,1,0.42 seconds
+assets/audio_vehicles/bike_engine.wav,sound,16000,1,QOA,,9111,9111,8728,weather or event,1,1,1.34 seconds
+assets/audio_vehicles/bike_horn.wav,sound,16000,1,QOA,,2207,2207,1824,weather or event,1,1,0.28 seconds
+assets/audio_vehicles/crash.wav,sound,16000,1,QOA,,3127,3127,2744,weather or event,1,1,0.42 seconds
+assets/audio_vehicles/rocket_loop.wav,sound,16000,1,QOA,,7687,7687,7304,weather or event,1,1,1.12 seconds
+assets/audio_vehicles/skid.wav,sound,16000,1,QOA,,4039,4039,3656,weather or event,1,1,0.56 seconds
+assets/auto_rickshaw/AutoRickshaw.glb,mesh,4942,3922,Godot scene,,109613,109617,164772,always,1,1,"177.1 px/m, 67.8% outside UV bounds"
+assets/auto_rickshaw/AutoRickshaw.webp,texture,1024,1024,ETC2_RGB8,11,699116,283549,699064,always,1,1,
+assets/auto_rickshaw/AutoRickshaw_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,52096,174776,always,1,1,"std dev R 36.11, G 32.87"
+assets/beach_cafe/BeachCafe.glb,mesh,7857,4085,Godot scene,,125763,125763,316560,later,0,0,"41.6 px/m, 60.9% outside UV bounds"
+assets/beach_cafe/BeachCafe.webp,texture,1024,1024,ETC2_RGB8,11,699116,406654,699064,later,0,0,
+assets/beach_cafe/BeachCafe_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,79707,174776,later,0,0,"std dev R 31.72, G 4.85"
+assets/beach_house/BeachHouse.glb,mesh,4850,2540,Godot scene,,65640,65636,134760,later,0,0,"35.5 px/m, 58.4% outside UV bounds"
+assets/beach_house/BeachHouse.webp,texture,1024,1024,ETC2_RGB8,11,699116,359477,699064,later,0,0,
+assets/beach_house/BeachHouse_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,71420,174776,later,0,0,"std dev R 33.36, G 4.5"
+assets/blue_shed/BlueShed.glb,mesh,2088,1044,Godot scene,,24771,24769,52000,spawn,1,0,"29.3 px/m, 59.6% outside UV bounds"
+assets/blue_shed/BlueShed.webp,texture,1024,1024,ETC2_RGB8,11,699116,332677,699064,spawn,1,0,
+assets/blue_shed/BlueShed_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,72044,174776,spawn,1,0,"std dev R 39.54, G 9.41"
+assets/cargo_ship/CargoShip.glb,mesh,6802,3942,Godot scene,,117479,117481,281480,later,0,0,"6.7 px/m, 72.2% outside UV bounds"
+assets/cargo_ship/CargoShip.webp,texture,1024,1024,ETC2_RGB8,11,699116,247554,699064,later,0,0,
+assets/cargo_ship/CargoShip_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,49446,174776,later,0,0,"std dev R 34.32, G 5.82"
+assets/chai_tapri/ChaiTapri.glb,mesh,4266,2492,Godot scene,,72311,72310,121352,always,1,1,"137.7 px/m, 60.4% outside UV bounds"
+assets/chai_tapri/ChaiTapri.webp,texture,1024,1024,ETC2_RGB8,11,699116,331993,699064,always,1,1,
+assets/chai_tapri/ChaiTapri_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,68519,174776,always,1,1,"std dev R 32.9, G 13.57"
+assets/chimney/Chimney.glb,mesh,4525,2408,Godot scene,,77654,77654,198760,later,0,0,"19.7 px/m, 66.5% outside UV bounds"
+assets/chimney/Chimney.webp,texture,1024,1024,ETC2_RGB8,11,699116,367280,699064,later,0,0,
+assets/chimney/Chimney_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,71148,174776,later,0,0,"std dev R 34.74, G 12.13"
+assets/city_gate/CityGate.glb,mesh,9036,5256,Godot scene,,148271,148271,393384,both,1,1,"23.0 px/m, 38.2% outside UV bounds"
+assets/city_gate/CityGate.webp,texture,1024,1024,ETC2_RGB8,11,699116,461793,699064,both,1,1,
+assets/city_gate/CityGate_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,80801,174776,both,1,1,"std dev R 30.03, G 12.75"
+assets/city_shops/CityShops.glb,mesh,4524,1954,Godot scene,,91883,91883,203496,both,1,1,"28.1 px/m, 36.0% outside UV bounds"
+assets/city_shops/CityShops.webp,texture,1024,1024,ETC2_RGB8,11,699116,382277,699064,both,1,1,
+assets/city_shops/CityShops_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,57147,174776,both,1,1,"std dev R 24.8, G 10.26"
+assets/city_wall/CityWall.glb,mesh,1524,774,Godot scene,,17411,17410,35504,both,1,1,"49.2 px/m, 36.7% outside UV bounds"
+assets/city_wall/CityWall.webp,texture,1024,1024,ETC2_RGB8,11,699116,413109,699064,both,1,1,
+assets/city_wall/CityWall_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,77678,174776,both,1,1,"std dev R 21.34, G 1.74"
+assets/city_wall_tower/CityWallTower.glb,mesh,1955,1687,Godot scene,,28253,28254,44440,both,1,1,"49.0 px/m, 31.2% outside UV bounds"
+assets/city_wall_tower/CityWallTower.webp,texture,1024,1024,ETC2_RGB8,11,699116,428807,699064,both,1,1,
+assets/city_wall_tower/CityWallTower_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,85050,174776,both,1,1,"std dev R 30.88, G 2.49"
+assets/civic_hall/CivicHall.glb,mesh,6332,3168,Godot scene,,66569,66568,171008,both,1,1,"13.5 px/m, 40.6% outside UV bounds"
+assets/civic_hall/CivicHall.webp,texture,1024,1024,ETC2_RGB8,11,699116,231607,699064,both,1,1,
+assets/civic_hall/CivicHall_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,19572,174776,both,1,1,"std dev R 39.92, G 26.82"
+assets/containers/Containers.glb,mesh,1020,568,Godot scene,,12576,12577,27856,later,0,0,"64.7 px/m, 42.4% outside UV bounds"
+assets/containers/Containers.webp,texture,1024,1024,ETC2_RGB8,11,699116,359003,699064,later,0,0,
+assets/containers/Containers_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,77628,174776,later,0,0,"std dev R 36.51, G 30.36"
+assets/control_tower/ControlTower.glb,mesh,3789,2116,Godot scene,,64714,64712,113112,spawn,1,0,"18.4 px/m, 61.1% outside UV bounds"
+assets/control_tower/ControlTower.webp,texture,1024,1024,ETC2_RGB8,11,699116,332484,699064,spawn,1,0,
+assets/control_tower/ControlTower_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,59005,174776,spawn,1,0,"std dev R 24.83, G 6.61"
+assets/cricket_ground/CricketGround.glb,mesh,4832,2872,Godot scene,,55843,55844,110544,Suryanagar,0,1,"24.9 px/m, 17.2% outside UV bounds"
+assets/cricket_ground/CricketGround.webp,texture,1024,1024,ETC2_RGB8,11,699116,468265,699064,Suryanagar,0,1,
+assets/cricket_ground/CricketGround_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,26052,174776,Suryanagar,0,1,"std dev R 40.55, G 1.02"
+assets/dam/Dam.glb,mesh,4094,2292,Godot scene,,59871,59869,112960,Suryanagar,0,1,"17.2 px/m, 47.8% outside UV bounds"
+assets/dam/Dam.webp,texture,1024,1024,ETC2_RGB8,11,699116,419881,699064,Suryanagar,0,1,
+assets/dam/Dam_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,52876,174776,Suryanagar,0,1,"std dev R 22.7, G 5.23"
+assets/dome_hall/DomeHall.glb,mesh,8731,5356,Godot scene,,123516,123516,334060,both,1,1,"33.6 px/m, 65.4% outside UV bounds"
+assets/dome_hall/DomeHall.webp,texture,1024,1024,ETC2_RGB8,11,699116,284280,699064,both,1,1,
+assets/dome_hall/DomeHall_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,50757,174776,both,1,1,"std dev R 20.39, G 2.49"
+assets/factory/Factory.glb,mesh,2002,1054,Godot scene,,26149,26149,53584,spawn,1,0,"16.4 px/m, 45.5% outside UV bounds"
+assets/factory/Factory.webp,texture,1024,1024,ETC2_RGB8,11,699116,402861,699064,spawn,1,0,
+assets/factory/Factory_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,74193,174776,spawn,1,0,"std dev R 37.28, G 13.41"
+assets/far_houses/FarHouses.glb,mesh,3720,2016,Godot scene,,59591,59594,127408,always,1,1,"5.3 px/m, 35.7% outside UV bounds"
+assets/far_houses/FarHouses.webp,texture,2048,2048,ETC2_RGB8,12,2796268,1911484,2796216,always,1,1,
+assets/far_houses/FarHouses_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,0,43704,temporary,transient,transient,excluded
+assets/farm_barn/FarmBarn.glb,mesh,3524,1814,Godot scene,,50508,50508,100832,both,1,1,"42.1 px/m, 53.7% outside UV bounds"
+assets/farm_barn/FarmBarn.webp,texture,1024,1024,ETC2_RGB8,11,699116,420298,699064,both,1,1,
+assets/farm_barn/FarmBarn_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,83554,174776,both,1,1,"std dev R 42.85, G 3.92"
+assets/field_bits/FieldBits.glb,mesh,923,748,Godot scene,,23169,23170,32960,all sets,1,1,"91.2 px/m, 53.9% outside UV bounds"
+assets/field_bits/FieldBits.webp,texture,1024,1024,ETC2_RGBA8,11,1398180,590911,1398128,both,1,1,
+assets/field_bits/FieldBits_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,88704,174776,both,1,1,"std dev R 38.03, G 2.45"
+assets/fish_pier/FishPier.glb,mesh,3654,2018,Godot scene,,44239,44239,102560,later,0,0,"40.4 px/m, 80.1% outside UV bounds"
+assets/fish_pier/FishPier.webp,texture,1024,1024,ETC2_RGB8,11,699116,221996,699064,later,0,0,
+assets/fish_pier/FishPier_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,45526,174776,later,0,0,"std dev R 30.56, G 1.59"
+assets/fort_gate/FortGate.glb,mesh,6965,4648,Godot scene,,129527,129524,309416,later,0,0,"17.6 px/m, 40.6% outside UV bounds"
+assets/fort_gate/FortGate.webp,texture,1024,1024,ETC2_RGB8,11,699116,450483,699064,later,0,0,
+assets/fort_gate/FortGate_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,78050,174776,later,0,0,"std dev R 26.52, G 9.41"
+assets/fort_ruin/FortRuin.glb,mesh,6275,3536,Godot scene,,93126,93126,247280,later,0,0,"30.6 px/m, 72.2% outside UV bounds"
+assets/fort_ruin/FortRuin.webp,texture,1024,1024,ETC2_RGB8,11,699116,259510,699064,later,0,0,
+assets/fort_ruin/FortRuin_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,35568,174776,later,0,0,"std dev R 21.77, G 2.39"
+assets/fort_tower/FortTower.glb,mesh,4045,2545,Godot scene,,78313,78314,173632,later,0,0,"26.2 px/m, 67.9% outside UV bounds"
+assets/fort_tower/FortTower.webp,texture,1024,1024,ETC2_RGB8,11,699116,356293,699064,later,0,0,
+assets/fort_tower/FortTower_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,41407,174776,later,0,0,"std dev R 17.19, G 2.31"
+assets/fort_wall_broken/FortWallBroken.glb,mesh,2541,1600,Godot scene,,44563,44548,66088,not placed,0,0,"53.3 px/m, 48.9% outside UV bounds"
+assets/fort_wall_broken/FortWallBroken.webp,texture,1024,1024,ETC2_RGB8,11,699116,357832,699064,not placed,0,0,
+assets/fort_wall_broken/FortWallBroken_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,22854,174776,not placed,0,0,"std dev R 9.79, G 2.26"
+assets/garage/Garage.glb,mesh,2770,1500,Godot scene,,33816,33814,68280,always,1,1,"42.7 px/m, 32.0% outside UV bounds"
+assets/garage/Garage.webp,texture,1024,1024,ETC2_RGB8,11,699116,475451,699064,always,1,1,
+assets/garage/Garage_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,84708,174776,always,1,1,"std dev R 34.43, G 15.94"
+assets/grey_hall/GreyHall.glb,mesh,1866,938,Godot scene,,24883,24885,48112,later,0,0,"17.4 px/m, 45.1% outside UV bounds"
+assets/grey_hall/GreyHall.webp,texture,1024,1024,ETC2_RGB8,11,699116,380455,699064,later,0,0,
+assets/grey_hall/GreyHall_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,69202,174776,later,0,0,"std dev R 39.02, G 19.91"
+assets/hand_bits/HandBits.glb,mesh,2106,1384,Godot scene,,44665,44664,64488,always,1,1,"266.5 px/m, 51.8% outside UV bounds"
+assets/hand_bits/HandBits.webp,texture,1024,1024,ETC2_RGB8,11,699116,497380,699064,always,1,1,
+assets/hand_bits/HandBits_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,86452,174776,always,1,1,"std dev R 32.85, G 31.43"
+assets/hangar/Hangar.glb,mesh,3170,1764,Godot scene,,47492,47491,91976,later,0,0,"16.1 px/m, 47.0% outside UV bounds"
+assets/hangar/Hangar.webp,texture,1024,1024,ETC2_RGB8,11,699116,358726,699064,later,0,0,
+assets/hangar/Hangar_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,66772,174776,later,0,0,"std dev R 24.13, G 8.51"
+assets/hatchback/Hatchback.glb,mesh,5437,4386,Godot scene,,136562,136561,232568,always,1,1,"128.4 px/m, 59.5% outside UV bounds"
+assets/hatchback/Hatchback.webp,texture,1024,1024,ETC2_RGB8,11,699116,299943,699064,always,1,1,
+assets/hatchback/Hatchback_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,58867,174776,always,1,1,"std dev R 37.76, G 27.33"
+assets/hatchback/TrafficHatchback.glb,mesh,2094,1169,Godot scene,,56613,56613,91860,always,1,1,
+assets/haveli/Haveli.glb,mesh,3823,2048,Godot scene,,50905,50907,112080,always,1,1,"33.5 px/m, 28.6% outside UV bounds"
+assets/haveli/Haveli.webp,texture,1024,1024,ETC2_RGB8,11,699116,492256,699064,always,1,1,
+assets/haveli/Haveli_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,79565,174776,always,1,1,"std dev R 35.4, G 18.24"
+assets/heroes/Bear.glb,mesh,3478,5016,Godot scene,,119689,119689,211244,always,1,1,"505.3 px/m, 23.3% outside UV bounds"
+assets/heroes/Doe.glb,mesh,3204,4860,Godot scene,,116480,116481,197592,always,1,1,"815.0 px/m, 24.6% outside UV bounds"
+assets/heroes/SheBear.glb,mesh,3450,5024,Godot scene,,122628,122628,210936,selection,0,0,"702.2 px/m, 24.4% outside UV bounds"
+assets/heroes/Stag.glb,mesh,3320,5068,Godot scene,,121085,121091,205864,selection,0,0,"665.0 px/m, 22.9% outside UV bounds"
+assets/heroes/Tiger.glb,mesh,3462,5010,Godot scene,,121054,121053,210696,always,1,1,"605.4 px/m, 22.6% outside UV bounds"
+assets/heroes/Tigress.glb,mesh,3429,5014,Godot scene,,121525,121511,209904,selection,0,0,"711.3 px/m, 23.8% outside UV bounds"
+assets/heroes/motion/HeroMotion_Bear.res,motion,,,AnimationLibrary,,1085820,1085820,,always,1,1,engine allocation not measured
+assets/heroes/motion/HeroMotion_Doe.res,motion,,,AnimationLibrary,,1083857,1083857,,always,1,1,engine allocation not measured
+assets/heroes/motion/HeroMotion_Female.res,motion,,,AnimationLibrary,,1084478,1084478,,always,1,1,engine allocation not measured
+assets/heroes/motion/HeroMotion_Male.res,motion,,,AnimationLibrary,,1083160,1083160,,always,1,1,engine allocation not measured
+assets/heroes/motion/HeroMotion_SheBear.res,motion,,,AnimationLibrary,,1083185,1083185,,selection,0,0,engine allocation not measured
+assets/heroes/motion/HeroMotion_Stag.res,motion,,,AnimationLibrary,,1081644,1081644,,selection,0,0,engine allocation not measured
+assets/heroes/textures/Bear.webp,texture,1024,1024,ETC2_RGB8,11,699116,399078,699064,always,1,1,
+assets/heroes/textures/Bear_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,8021,43704,always,1,1,"std dev R 29.03, G 40.21"
+assets/heroes/textures/Doe.webp,texture,1024,1024,ETC2_RGB8,11,699116,421677,699064,always,1,1,
+assets/heroes/textures/Doe_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,6988,43704,always,1,1,"std dev R 27.82, G 37.95"
+assets/heroes/textures/SheBear.webp,texture,1024,1024,ETC2_RGB8,11,699116,429997,699064,selection,0,0,
+assets/heroes/textures/SheBear_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,7292,43704,selection,0,0,"std dev R 26.45, G 36.2"
+assets/heroes/textures/Stag.webp,texture,1024,1024,ETC2_RGB8,11,699116,445749,699064,selection,0,0,
+assets/heroes/textures/Stag_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,8510,43704,selection,0,0,"std dev R 31.07, G 38.08"
+assets/heroes/textures/Tiger.webp,texture,1024,1024,ETC2_RGB8,11,699116,481041,699064,always,1,1,
+assets/heroes/textures/Tiger_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,8338,43704,always,1,1,"std dev R 27.15, G 36.71"
+assets/heroes/textures/Tigress.webp,texture,1024,1024,ETC2_RGB8,11,699116,447880,699064,selection,0,0,
+assets/heroes/textures/Tigress_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,6637,43704,selection,0,0,"std dev R 24.73, G 33.37"
+assets/hideout/Hideout.glb,mesh,5937,4178,Godot scene,,145167,145167,272232,later,0,0,"50.2 px/m, 52.5% outside UV bounds"
+assets/hideout/Hideout.webp,texture,1024,1024,ETC2_RGB8,11,699116,517238,699064,later,0,0,
+assets/hideout/Hideout_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,71637,174776,later,0,0,"std dev R 34.74, G 6.29"
+assets/highway_bits/HighwayBits.glb,mesh,4486,2384,Godot scene,,61816,61819,124296,both,1,1,"87.6 px/m, 69.5% outside UV bounds"
+assets/highway_bits/HighwayBits.webp,texture,1024,1024,ETC2_RGB8,11,699116,471773,699064,both,1,1,
+assets/highway_bits/HighwayBits_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,87309,174776,both,1,1,"std dev R 31.34, G 39.48"
+assets/hill_lodge/HillLodge.glb,mesh,6142,3517,Godot scene,,93739,93737,257812,later,0,0,"40.4 px/m, 55.9% outside UV bounds"
+assets/hill_lodge/HillLodge.webp,texture,1024,1024,ETC2_RGB8,11,699116,356903,699064,later,0,0,
+assets/hill_lodge/HillLodge_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,70242,174776,later,0,0,"std dev R 34.65, G 4.57"
+assets/island/Ground.jpg,texture,2048,2048,ETC2_RGB8,12,2796268,2400600,2796216,always,1,1,
+assets/island_props/FloodlightMast.glb,mesh,2398,1184,Godot scene,,31167,31168,64768,reserved,0,0,"25.5 px/m, 89.3% outside UV bounds"
+assets/island_props/FloodlightMast.webp,texture,1024,1024,ETC2_RGB8,11,699116,284622,699064,reserved,0,0,kept for integration
+assets/island_props/FloodlightMast_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,55327,174776,reserved,0,0,"std dev R 54.81, G 34.25"
+assets/island_props/IslandRoad.glb,mesh,21757,12884,Godot scene,,338318,338318,653024,all sets,1,1,"27.7 px/m, 45.2% outside UV bounds"
+assets/island_props/IslandRoad.webp,texture,1024,1024,ETC2_RGBA8,11,1398180,506891,1398128,always,1,1,
+assets/island_props/IslandRoad_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,85067,174776,always,1,1,"std dev R 36.92, G 17.27"
+assets/island_props/IslandVillage.glb,mesh,7013,5082,Godot scene,,144186,144186,256284,all sets,1,1,"61.0 px/m, 56.3% outside UV bounds"
+assets/island_props/IslandVillage.webp,texture,1024,1024,ETC2_RGBA8,11,1398180,511778,1398128,always,1,1,
+assets/island_props/IslandVillage_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,84230,174776,always,1,1,"std dev R 32.8, G 3.14"
+assets/island_props/IslandWild.glb,mesh,5322,3538,Godot scene,,103901,103901,165968,all sets,1,1,"89.9 px/m, 52.0% outside UV bounds"
+assets/island_props/IslandWild.webp,texture,1024,1024,ETC2_RGBA8,11,1398180,439317,1398128,Suryanagar,0,1,
+assets/island_props/IslandWild_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,75037,174776,Suryanagar,0,1,"std dev R 33.53, G 2.05"
+assets/island_props/Scoreboard.glb,mesh,1056,528,Godot scene,,13535,13535,30512,reserved,0,0,"63.5 px/m, 60.4% outside UV bounds"
+assets/island_props/Scoreboard.webp,texture,1024,1024,ETC2_RGB8,11,699116,263137,699064,reserved,0,0,kept for integration
+assets/island_props/Scoreboard_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,43050,174776,reserved,0,0,"std dev R 42.64, G 26.61"
+assets/island_props/SightScreen.glb,mesh,704,416,Godot scene,,11924,11926,21440,reserved,0,0,"86.8 px/m, 68.5% outside UV bounds"
+assets/island_props/SightScreen.webp,texture,1024,1024,ETC2_RGB8,11,699116,234205,699064,reserved,0,0,kept for integration
+assets/island_props/SightScreen_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,38901,174776,reserved,0,0,"std dev R 57.45, G 35.91"
+assets/island_props/Wicket.glb,mesh,388,244,Godot scene,,7690,7672,10624,reserved,0,0,"1026.7 px/m, 72.1% outside UV bounds"
+assets/island_props/Wicket.webp,texture,1024,1024,ETC2_RGB8,11,699116,243209,699064,reserved,0,0,kept for integration
+assets/island_props/Wicket_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,42631,174776,reserved,0,0,"std dev R 44.91, G 1.53"
+assets/jeep/Jeep.glb,mesh,6242,4959,Godot scene,,138272,138273,216776,always,1,1,"149.8 px/m, 72.9% outside UV bounds"
+assets/jeep/Jeep.webp,texture,1024,1024,ETC2_RGB8,11,699116,257958,699064,always,1,1,
+assets/jeep/Jeep_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,48067,174776,always,1,1,"std dev R 27.4, G 24.42"
+assets/jet_bridge/JetBridge.glb,mesh,2178,1128,Godot scene,,34046,34046,78480,later,0,0,"35.7 px/m, 65.3% outside UV bounds"
+assets/jet_bridge/JetBridge.webp,texture,1024,1024,ETC2_RGB8,11,699116,222158,699064,later,0,0,
+assets/jet_bridge/JetBridge_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,31351,174776,later,0,0,"std dev R 54.55, G 27.98"
+assets/keeper_house/KeeperHouse.glb,mesh,2554,1394,Godot scene,,35435,35435,108640,later,0,0,"48.4 px/m, 48.8% outside UV bounds"
+assets/keeper_house/KeeperHouse.webp,texture,1024,1024,ETC2_RGB8,11,699116,291285,699064,later,0,0,
+assets/keeper_house/KeeperHouse_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,54556,174776,later,0,0,"std dev R 48.66, G 4.73"
+assets/lake_house/LakeHouse.glb,mesh,4098,2316,Godot scene,,64421,64421,169452,Suryanagar,0,1,"39.6 px/m, 65.2% outside UV bounds"
+assets/lake_house/LakeHouse.webp,texture,1024,1024,ETC2_RGB8,11,699116,337721,699064,Suryanagar,0,1,
+assets/lake_house/LakeHouse_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,72333,174776,Suryanagar,0,1,"std dev R 34.96, G 7.31"
+assets/lighthouse/Lighthouse.glb,mesh,3392,2184,Godot scene,,67369,67366,106984,later,0,0,"38.1 px/m, 65.1% outside UV bounds"
+assets/lighthouse/Lighthouse.webp,texture,1024,1024,ETC2_RGB8,11,699116,386094,699064,later,0,0,
+assets/lighthouse/Lighthouse_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,61654,174776,later,0,0,"std dev R 43.59, G 12.41"
+assets/mahal/Mahal.glb,mesh,14107,8367,Godot scene,,237314,237313,625024,both,1,1,"18.3 px/m, 58.4% outside UV bounds"
+assets/mahal/Mahal.webp,texture,1024,1024,ETC2_RGB8,11,699116,426483,699064,both,1,1,
+assets/mahal/Mahal_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,76956,174776,both,1,1,"std dev R 30.15, G 14.44"
+assets/mall/Mall.glb,mesh,2601,1108,Godot scene,,51575,51579,112584,Suryanagar,0,1,"18.0 px/m, 34.0% outside UV bounds"
+assets/mall/Mall.webp,texture,1024,1024,ETC2_RGB8,11,699116,386615,699064,Suryanagar,0,1,
+assets/mall/Mall_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,57580,174776,Suryanagar,0,1,"std dev R 28.64, G 6.93"
+assets/metro_station/MetroStation.glb,mesh,5382,2726,Godot scene,,78698,78699,205680,not placed,0,0,"28.3 px/m, 43.8% outside UV bounds"
+assets/metro_station/MetroStation.webp,texture,1024,1024,ETC2_RGB8,11,699116,408731,699064,not placed,0,0,
+assets/metro_station/MetroStation_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,54251,174776,not placed,0,0,"std dev R 20.07, G 6.81"
+assets/mission_props/MissionProps.glb,mesh,8495,5704,Godot scene,,162242,162242,258568,reserved,0,0,"79.5 px/m, 49.3% outside UV bounds"
+assets/mission_props/MissionProps.webp,texture,1024,1024,ETC2_RGB8,11,699116,519043,699064,reserved,0,0,kept for integration
+assets/mission_props/MissionProps_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,96119,174776,reserved,0,0,"std dev R 40.29, G 23.18"
+assets/motorcycle/Motorcycle.glb,mesh,5540,4655,Godot scene,,154862,154860,259972,always,1,1,"332.1 px/m, 73.8% outside UV bounds"
+assets/motorcycle/Motorcycle.webp,texture,1024,1024,ETC2_RGB8,11,699116,284644,699064,always,1,1,
+assets/motorcycle/Motorcycle_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,64355,174776,always,1,1,"std dev R 30.36, G 35.32"
+assets/nature/Nature.glb,mesh,1678,1863,Godot scene,,59684,59687,90324,all sets,1,1,"46.6 px/m, 43.0% outside UV bounds"
+assets/nature/Nature.webp,texture,1024,1024,ETC2_RGBA8,11,1398180,559454,1398128,always,1,1,
+assets/nature/Nature_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,76365,174776,always,1,1,"std dev R 41.56, G 1.78"
+assets/office/Office.glb,mesh,2520,1158,Godot scene,,47742,47743,108972,both,1,1,"15.4 px/m, 39.1% outside UV bounds"
+assets/office/Office.webp,texture,1024,1024,ETC2_RGB8,11,699116,322334,699064,both,1,1,
+assets/office/Office_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,46691,174776,both,1,1,"std dev R 21.57, G 7.9"
+assets/office_small/OfficeSmall.glb,mesh,3881,1972,Godot scene,,45070,45072,109952,both,1,1,"25.6 px/m, 37.0% outside UV bounds"
+assets/office_small/OfficeSmall.webp,texture,1024,1024,ETC2_RGB8,11,699116,314944,699064,both,1,1,
+assets/office_small/OfficeSmall_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,47231,174776,both,1,1,"std dev R 56.02, G 37.71"
+assets/office_wing/OfficeWing.glb,mesh,5772,2912,Godot scene,,80531,80534,164720,both,1,1,"24.0 px/m, 22.0% outside UV bounds"
+assets/office_wing/OfficeWing.webp,texture,1024,1024,ETC2_RGB8,11,699116,331846,699064,both,1,1,
+assets/office_wing/OfficeWing_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,26903,174776,both,1,1,"std dev R 43.46, G 29.27"
+assets/outfits/TigerKurta.glb,mesh,2996,4297,Godot scene,,110155,110155,182878,selection,0,0,"259.1 px/m, 72.0% outside UV bounds"
+assets/outfits/TigerKurta.webp,texture,1024,512,ETC2_RGB8,11,349596,243302,349544,selection,0,0,
+assets/outfits/TigerKurta_RMA.webp,texture,256,128,ETC2_RGB8,9,21916,3302,21864,selection,0,0,"std dev R 19.21, G 26.26"
+assets/outfits/TigressJacket.glb,mesh,2815,4010,Godot scene,,103117,103121,171476,selection,0,0,"306.6 px/m, 73.7% outside UV bounds"
+assets/outfits/TigressJacket.webp,texture,1024,512,ETC2_RGB8,11,349596,220331,349544,selection,0,0,
+assets/outfits/TigressJacket_RMA.webp,texture,256,128,ETC2_RGB8,9,21916,2789,21864,selection,0,0,"std dev R 17.53, G 23.82"
+assets/people/Buffalo.glb,mesh,2096,3311,Godot scene,,93292,93290,131098,always,1,1,"308.8 px/m, 56.8% outside UV bounds"
+assets/people/Buffalo.webp,texture,1024,1024,ETC2_RGB8,11,699116,347766,699064,always,1,1,
+assets/people/Buffalo_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,678,43704,always,1,1,"std dev R 8.17, G 0.0"
+assets/people/Fox.glb,mesh,1506,2329,Godot scene,,71497,71495,93294,always,1,1,"390.7 px/m, 62.2% outside UV bounds"
+assets/people/Fox.webp,texture,1024,1024,ETC2_RGB8,11,699116,307997,699064,always,1,1,
+assets/people/Fox_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,638,43704,always,1,1,"std dev R 7.08, G 0.0"
+assets/people/Goat.glb,mesh,1561,2408,Godot scene,,74313,74310,96668,always,1,1,"352.4 px/m, 61.2% outside UV bounds"
+assets/people/Goat.webp,texture,1024,1024,ETC2_RGB8,11,699116,324617,699064,always,1,1,
+assets/people/Goat_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,673,43704,always,1,1,"std dev R 8.12, G 0.0"
+assets/people/Langur.glb,mesh,1917,2837,Godot scene,,87723,87726,117066,always,1,1,"382.0 px/m, 58.8% outside UV bounds"
+assets/people/Langur.webp,texture,1024,1024,ETC2_RGB8,11,699116,339048,699064,always,1,1,
+assets/people/Langur_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,676,43704,always,1,1,"std dev R 7.35, G 0.0"
+assets/people/Lion.glb,mesh,1680,2630,Godot scene,,78029,78029,104412,always,1,1,"390.6 px/m, 53.1% outside UV bounds"
+assets/people/Lion.webp,texture,1024,1024,ETC2_RGB8,11,699116,368719,699064,always,1,1,
+assets/people/Lion_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,758,43704,always,1,1,"std dev R 8.44, G 3.78"
+assets/people/Lioness.glb,mesh,1422,2190,Godot scene,,67986,67982,88488,always,1,1,"382.8 px/m, 64.0% outside UV bounds"
+assets/people/Lioness.webp,texture,1024,1024,ETC2_RGB8,11,699116,294538,699064,always,1,1,
+assets/people/Lioness_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,807,43704,always,1,1,"std dev R 9.63, G 3.65"
+assets/people/Macaque.glb,mesh,1536,2355,Godot scene,,71384,71383,94926,always,1,1,"355.0 px/m, 62.0% outside UV bounds"
+assets/people/Macaque.webp,texture,1024,1024,ETC2_RGB8,11,699116,301876,699064,always,1,1,
+assets/people/Macaque_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,663,43704,always,1,1,"std dev R 7.06, G 0.0"
+assets/people/Nilgai.glb,mesh,1617,2428,Godot scene,,74867,74871,99288,always,1,1,"340.5 px/m, 68.1% outside UV bounds"
+assets/people/Nilgai.webp,texture,1024,1024,ETC2_RGB8,11,699116,279692,699064,always,1,1,
+assets/people/Nilgai_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,611,43704,always,1,1,"std dev R 6.29, G 0.0"
+assets/people/Peahen.glb,mesh,1560,2434,Godot scene,,73144,73148,97452,always,1,1,"329.5 px/m, 71.6% outside UV bounds"
+assets/people/Peahen.webp,texture,1024,1024,ETC2_RGB8,11,699116,236850,699064,always,1,1,
+assets/people/Peahen_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,664,43704,always,1,1,"std dev R 7.71, G 0.0"
+assets/people/Rhino.glb,mesh,1917,2904,Godot scene,,85314,85321,118566,always,1,1,"305.1 px/m, 58.6% outside UV bounds"
+assets/people/Rhino.webp,texture,1024,1024,ETC2_RGB8,11,699116,321248,699064,always,1,1,
+assets/people/Rhino_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,840,43704,always,1,1,"std dev R 11.75, G 0.0"
+assets/people/Wolf.glb,mesh,1740,2634,Godot scene,,79860,79859,107112,always,1,1,"352.0 px/m, 61.3% outside UV bounds"
+assets/people/Wolf.webp,texture,1024,1024,ETC2_RGB8,11,699116,296840,699064,always,1,1,
+assets/people/Wolf_RMA.webp,texture,256,256,ETC2_RGB8,9,43756,625,43704,always,1,1,"std dev R 7.24, G 0.0"
+assets/people/colours/Buffalo_1.webp,texture,1024,1024,ETC2_RGB8,11,699116,344313,699064,random,varies,varies,
+assets/people/colours/Buffalo_2.webp,texture,1024,1024,ETC2_RGB8,11,699116,341080,699064,random,varies,varies,
+assets/people/colours/Fox_1.webp,texture,1024,1024,ETC2_RGB8,11,699116,311553,699064,random,varies,varies,
+assets/people/colours/Fox_2.webp,texture,1024,1024,ETC2_RGB8,11,699116,309638,699064,random,varies,varies,
+assets/people/colours/Goat_1.webp,texture,1024,1024,ETC2_RGB8,11,699116,322069,699064,random,varies,varies,
+assets/people/colours/Goat_2.webp,texture,1024,1024,ETC2_RGB8,11,699116,322257,699064,random,varies,varies,
+assets/people/colours/Langur_1.webp,texture,1024,1024,ETC2_RGB8,11,699116,338536,699064,random,varies,varies,
+assets/people/colours/Langur_2.webp,texture,1024,1024,ETC2_RGB8,11,699116,338340,699064,random,varies,varies,
+assets/pipe_yard/PipeYard.glb,mesh,3876,2528,Godot scene,,67505,67504,115096,later,0,0,"40.6 px/m, 83.2% outside UV bounds"
+assets/pipe_yard/PipeYard.webp,texture,1024,1024,ETC2_RGB8,11,699116,371757,699064,later,0,0,
+assets/pipe_yard/PipeYard_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,49438,174776,later,0,0,"std dev R 52.38, G 26.89"
+assets/plant_block/PlantBlock.glb,mesh,6037,3116,Godot scene,,76159,76159,160744,spawn,1,0,"13.3 px/m, 51.8% outside UV bounds"
+assets/plant_block/PlantBlock.webp,texture,1024,1024,ETC2_RGB8,11,699116,326400,699064,spawn,1,0,
+assets/plant_block/PlantBlock_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,49856,174776,spawn,1,0,"std dev R 54.83, G 28.11"
+assets/plant_tower/PlantTower.glb,mesh,6148,3500,Godot scene,,82591,82586,253888,later,0,0,"36.2 px/m, 46.2% outside UV bounds"
+assets/plant_tower/PlantTower.webp,texture,1024,1024,ETC2_RGB8,11,699116,224393,699064,later,0,0,
+assets/plant_tower/PlantTower_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,35095,174776,later,0,0,"std dev R 45.91, G 30.72"
+assets/police_car/PoliceCar.glb,mesh,6455,5333,Godot scene,,164833,164833,278284,always,1,1,"120.8 px/m, 60.6% outside UV bounds"
+assets/police_car/PoliceCar.webp,texture,1024,1024,ETC2_RGB8,11,699116,291822,699064,always,1,1,
+assets/police_car/PoliceCar_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,44329,174776,always,1,1,"std dev R 41.54, G 20.4"
+assets/port_crane/PortCrane.glb,mesh,6985,3740,Godot scene,,116898,116908,294820,later,0,0,"14.4 px/m, 75.1% outside UV bounds"
+assets/port_crane/PortCrane.webp,texture,1024,1024,ETC2_RGB8,11,699116,266493,699064,later,0,0,
+assets/port_crane/PortCrane_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,60743,174776,later,0,0,"std dev R 35.37, G 4.89"
+assets/props/Props.glb,mesh,21609,17638,Godot scene,,506227,506226,866496,all sets,1,1,"84.4 px/m, 44.9% outside UV bounds"
+assets/props/Props.webp,texture,1024,1024,ETC2_RGB8,11,699116,505445,699064,always,1,1,
+assets/props/Props_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,95389,174776,always,1,1,"std dev R 39.37, G 20.14"
+assets/red_temple/RedTemple.glb,mesh,8982,5972,Godot scene,,174710,174710,394656,spawn,1,0,"12.9 px/m, 69.8% outside UV bounds"
+assets/red_temple/RedTemple.webp,texture,1024,1024,ETC2_RGB8,11,699116,263383,699064,spawn,1,0,
+assets/red_temple/RedTemple_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,51044,174776,spawn,1,0,"std dev R 31.58, G 1.46"
+assets/road_marks/RoadMarks.glb,mesh,84,42,Godot scene,,4070,4070,2328,all sets,1,1,"122.0 px/m, 47.8% outside UV bounds"
+assets/road_marks/RoadMarks.webp,texture,1024,1024,ETC2_RGBA8,11,1398180,337747,1398128,both,1,1,
+assets/road_marks/RoadMarks_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,6165,174776,both,1,1,"std dev R 20.24, G 35.78"
+assets/round_dome/RoundDome.glb,mesh,3450,3872,Godot scene,,100230,100231,165144,spawn,1,0,"14.2 px/m, 69.3% outside UV bounds"
+assets/round_dome/RoundDome.webp,texture,1024,1024,ETC2_RGB8,11,699116,266287,699064,spawn,1,0,
+assets/round_dome/RoundDome_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,24252,174776,spawn,1,0,"std dev R 10.48, G 0.58"
+assets/sea_wall/SeaWall.glb,mesh,1128,696,Godot scene,,14684,14685,28688,not placed,0,0,"208.0 px/m, 62.7% outside UV bounds"
+assets/sea_wall/SeaWall.webp,texture,1024,1024,ETC2_RGB8,11,699116,281828,699064,not placed,0,0,
+assets/sea_wall/SeaWall_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,55218,174776,not placed,0,0,"std dev R 25.9, G 1.42"
+assets/shop_house/ShopHouse.glb,mesh,1270,700,Godot scene,,18645,18647,36800,always,1,1,"48.3 px/m, 26.2% outside UV bounds"
+assets/shop_house/ShopHouse.webp,texture,1024,1024,ETC2_RGB8,11,699116,491418,699064,always,1,1,
+assets/shop_house/ShopHouse_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,90432,174776,always,1,1,"std dev R 26.72, G 9.28"
+assets/small_life/SmallLife.glb,mesh,1072,584,Godot scene,,25178,25178,35576,higher memory,0,0,"88.8 px/m, 77.2% outside UV bounds"
+assets/small_life/SmallLife.webp,texture,512,512,ETC2_RGB8,10,174828,103606,174776,higher memory,0,0,
+assets/small_plane/SmallPlane.glb,mesh,2562,1710,Godot scene,,50425,50425,87600,later,0,0,"49.3 px/m, 79.6% outside UV bounds"
+assets/small_plane/SmallPlane.webp,texture,1024,1024,ETC2_RGB8,11,699116,251355,699064,later,0,0,
+assets/small_plane/SmallPlane_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,37932,174776,later,0,0,"std dev R 21.17, G 9.59"
+assets/stadium/Stadium.glb,mesh,4960,2596,Godot scene,,52171,52171,129104,both,1,1,"19.2 px/m, 51.6% outside UV bounds"
+assets/stadium/Stadium.webp,texture,1024,1024,ETC2_RGB8,11,699116,316022,699064,both,1,1,
+assets/stadium/Stadium_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,57251,174776,both,1,1,"std dev R 35.04, G 17.44"
+assets/step_tower/StepTower.glb,mesh,2481,1343,Godot scene,,39025,39023,98184,not placed,0,0,"19.5 px/m, 53.5% outside UV bounds"
+assets/step_tower/StepTower.webp,texture,1024,1024,ETC2_RGB8,11,699116,326069,699064,not placed,0,0,
+assets/step_tower/StepTower_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,67298,174776,not placed,0,0,"std dev R 37.99, G 1.83"
+assets/storage_tank/StorageTank.glb,mesh,2994,1708,Godot scene,,50129,50132,73768,spawn,1,0,"28.3 px/m, 63.1% outside UV bounds"
+assets/storage_tank/StorageTank.webp,texture,1024,1024,ETC2_RGB8,11,699116,349039,699064,spawn,1,0,
+assets/storage_tank/StorageTank_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,68252,174776,spawn,1,0,"std dev R 39.24, G 19.38"
+assets/street_city/StreetCity.glb,mesh,2568,1460,Godot scene,,40056,40054,71184,all sets,1,1,"66.3 px/m, 61.1% outside UV bounds"
+assets/street_city/StreetCity.webp,texture,1024,1024,ETC2_RGBA8,11,1398180,533849,1398128,always,1,1,
+assets/street_city/StreetCity_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,93113,174776,always,1,1,"std dev R 33.4, G 17.51"
+assets/street_coast/StreetCoast.glb,mesh,2754,1680,Godot scene,,50230,50227,77536,all sets,1,1,"90.4 px/m, 66.2% outside UV bounds"
+assets/street_coast/StreetCoast.webp,texture,1024,1024,ETC2_RGB8,11,699116,490390,699064,both,1,1,
+assets/street_coast/StreetCoast_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,88252,174776,both,1,1,"std dev R 37.13, G 19.61"
+assets/street_old/StreetOld.glb,mesh,3476,1934,Godot scene,,52245,52240,98224,all sets,1,1,"72.7 px/m, 54.6% outside UV bounds"
+assets/street_old/StreetOld.webp,texture,1024,1024,ETC2_RGBA8,11,1398180,531962,1398128,always,1,1,
+assets/street_old/StreetOld_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,91091,174776,always,1,1,"std dev R 32.47, G 16.81"
+assets/street_wild/StreetWild.glb,mesh,2302,1468,Godot scene,,45838,45839,66664,all sets,1,1,"102.6 px/m, 51.7% outside UV bounds"
+assets/street_wild/StreetWild.webp,texture,1024,1024,ETC2_RGB8,11,699116,484718,699064,always,1,1,
+assets/street_wild/StreetWild_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,2032,174776,always,1,1,"std dev R 18.07, G 6.1"
+assets/stunt_park/StuntPark.glb,mesh,5212,3182,Godot scene,,73848,73847,146896,always,1,1,"64.3 px/m, 30.5% outside UV bounds"
+assets/stunt_park/StuntPark.webp,texture,1024,1024,ETC2_RGB8,11,699116,512471,699064,always,1,1,
+assets/stunt_park/StuntPark_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,80236,174776,always,1,1,"std dev R 30.06, G 10.13"
+assets/surfaces/Asphalt.webp,texture,512,512,ETC2_RGB8,10,174828,150243,174776,always,1,1,
+assets/surfaces/Brick.webp,texture,512,512,ETC2_RGB8,10,174828,161052,174776,always,1,1,
+assets/surfaces/Dirt.webp,texture,512,512,ETC2_RGB8,10,174828,148124,174776,always,1,1,
+assets/surfaces/Grass.webp,texture,512,512,ETC2_RGB8,10,174828,158270,174776,always,1,1,
+assets/surfaces/Paving.webp,texture,512,512,ETC2_RGB8,10,174828,152595,174776,always,1,1,
+assets/surfaces/PlasterGreen.webp,texture,512,512,ETC2_RGB8,10,174828,0,174776,unused,0,0,excluded
+assets/surfaces/PlasterYellow.webp,texture,512,512,ETC2_RGB8,10,174828,0,174776,unused,0,0,excluded
+assets/surfaces/Tin.webp,texture,512,512,ETC2_RGB8,10,174828,158740,174776,always,1,1,
+assets/sweet_shop/SweetShop.glb,mesh,1073,602,Godot scene,,14814,14813,29144,always,1,1,"50.9 px/m, 27.9% outside UV bounds"
+assets/sweet_shop/SweetShop.webp,texture,1024,1024,ETC2_RGB8,11,699116,448877,699064,always,1,1,
+assets/sweet_shop/SweetShop_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,76046,174776,always,1,1,"std dev R 27.59, G 7.65"
+assets/temple_props/TempleProps.glb,mesh,2193,2268,Godot scene,,74488,74488,119268,all sets,1,1,"168.6 px/m, 53.0% outside UV bounds"
+assets/temple_props/TempleProps.webp,texture,1024,1024,ETC2_RGB8,11,699116,429085,699064,both,1,1,
+assets/temple_props/TempleProps_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,68059,174776,both,1,1,"std dev R 37.89, G 1.73"
+assets/temple_tower/TempleTower.glb,mesh,5993,3091,Godot scene,,71158,71160,168340,spawn,1,0,"14.5 px/m, 41.0% outside UV bounds"
+assets/temple_tower/TempleTower.webp,texture,1024,1024,ETC2_RGB8,11,699116,381105,699064,spawn,1,0,
+assets/temple_tower/TempleTower_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,73340,174776,spawn,1,0,"std dev R 22.59, G 1.96"
+assets/terminal/Terminal.glb,mesh,2261,1220,Godot scene,,35114,35113,67816,later,0,0,"19.6 px/m, 36.1% outside UV bounds"
+assets/terminal/Terminal.webp,texture,1024,1024,ETC2_RGB8,11,699116,385763,699064,later,0,0,
+assets/terminal/Terminal_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,75618,174776,later,0,0,"std dev R 34.98, G 15.89"
+assets/tile_house_a/TileHouseA.glb,mesh,2161,1178,Godot scene,,28976,28977,61704,both,1,1,"37.4 px/m, 42.4% outside UV bounds"
+assets/tile_house_a/TileHouseA.webp,texture,1024,1024,ETC2_RGB8,11,699116,370899,699064,both,1,1,
+assets/tile_house_a/TileHouseA_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,51715,174776,both,1,1,"std dev R 32.55, G 1.64"
+assets/tile_house_b/TileHouseB.glb,mesh,3369,1953,Godot scene,,45611,45612,96452,not placed,0,0,"27.0 px/m, 42.5% outside UV bounds"
+assets/tile_house_b/TileHouseB.webp,texture,1024,1024,ETC2_RGB8,11,699116,368364,699064,not placed,0,0,
+assets/tile_house_b/TileHouseB_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,55488,174776,not placed,0,0,"std dev R 35.03, G 1.83"
+assets/tile_house_c/TileHouseC.glb,mesh,3896,2236,Godot scene,,44062,44072,93312,not placed,0,0,"21.3 px/m, 49.9% outside UV bounds"
+assets/tile_house_c/TileHouseC.webp,texture,1024,1024,ETC2_RGB8,11,699116,366128,699064,not placed,0,0,
+assets/tile_house_c/TileHouseC_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,54590,174776,not placed,0,0,"std dev R 33.89, G 1.89"
+assets/tile_house_low/TileHouseLow.glb,mesh,2330,1242,Godot scene,,26961,26962,58904,both,1,1,"44.5 px/m, 34.1% outside UV bounds"
+assets/tile_house_low/TileHouseLow.webp,texture,1024,1024,ETC2_RGB8,11,699116,425576,699064,both,1,1,
+assets/tile_house_low/TileHouseLow_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,71709,174776,both,1,1,"std dev R 37.07, G 1.56"
+assets/tower_fins/TowerFins.glb,mesh,5297,2964,Godot scene,,55983,55980,132224,both,1,1,"6.9 px/m, 51.6% outside UV bounds"
+assets/tower_fins/TowerFins.webp,texture,1024,1024,ETC2_RGB8,11,699116,241341,699064,both,1,1,
+assets/tower_fins/TowerFins_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,37444,174776,both,1,1,"std dev R 41.19, G 27.69"
+assets/tower_flats/TowerFlats.glb,mesh,5466,2590,Godot scene,,78160,78160,239904,both,1,1,"11.0 px/m, 38.6% outside UV bounds"
+assets/tower_flats/TowerFlats.webp,texture,1024,1024,ETC2_RGB8,11,699116,376930,699064,both,1,1,
+assets/tower_flats/TowerFlats_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,54073,174776,both,1,1,"std dev R 20.65, G 5.01"
+assets/tower_glass/TowerGlass.glb,mesh,2520,1074,Godot scene,,36771,36771,73416,both,1,1,"6.9 px/m, 39.6% outside UV bounds"
+assets/tower_glass/TowerGlass.webp,texture,1024,1024,ETC2_RGB8,11,699116,352045,699064,both,1,1,
+assets/tower_glass/TowerGlass_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,53091,174776,both,1,1,"std dev R 23.1, G 9.36"
+assets/tower_round/TowerRound.glb,mesh,1984,954,Godot scene,,32872,32872,55840,both,1,1,"7.3 px/m, 43.5% outside UV bounds"
+assets/tower_round/TowerRound.webp,texture,1024,1024,ETC2_RGB8,11,699116,355590,699064,both,1,1,
+assets/tower_round/TowerRound_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,44956,174776,both,1,1,"std dev R 18.57, G 4.82"
+assets/tower_slab/TowerSlab.glb,mesh,4956,2480,Godot scene,,52303,52303,134480,both,1,1,"8.6 px/m, 41.9% outside UV bounds"
+assets/tower_slab/TowerSlab.webp,texture,1024,1024,ETC2_RGB8,11,699116,259611,699064,both,1,1,
+assets/tower_slab/TowerSlab_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,14792,174776,both,1,1,"std dev R 44.21, G 29.73"
+assets/tower_slant/TowerSlant.glb,mesh,5139,2572,Godot scene,,58181,58183,146768,both,1,1,"10.0 px/m, 31.7% outside UV bounds"
+assets/tower_slant/TowerSlant.webp,texture,1024,1024,ETC2_RGB8,11,699116,326415,699064,both,1,1,
+assets/tower_slant/TowerSlant_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,34355,174776,both,1,1,"std dev R 52.71, G 35.88"
+assets/tower_spire/TowerSpire.glb,mesh,2224,1140,Godot scene,,21834,21834,54880,Suryanagar,0,1,"7.9 px/m, 23.6% outside UV bounds"
+assets/tower_spire/TowerSpire.webp,texture,1024,1024,ETC2_RGB8,11,699116,293707,699064,Suryanagar,0,1,
+assets/tower_spire/TowerSpire_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,3088,174776,Suryanagar,0,1,"std dev R 27.06, G 30.56"
+assets/traffic/Traffic.glb,mesh,19295,13978,Godot scene,,371524,371529,654192,reserved,0,0,"61.0 px/m, 41.5% outside UV bounds"
+assets/traffic/Traffic.webp,texture,2048,2048,ETC2_RGB8,12,2796268,1449333,2796216,reserved,0,0,kept for integration
+assets/traffic/Traffic_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,65786,174776,reserved,0,0,"std dev R 34.33, G 14.74"
+assets/tug_boat/TugBoat.glb,mesh,4221,2460,Godot scene,,74880,74886,174036,later,0,0,"36.0 px/m, 85.5% outside UV bounds"
+assets/tug_boat/TugBoat.webp,texture,1024,1024,ETC2_RGB8,11,699116,279304,699064,later,0,0,
+assets/tug_boat/TugBoat_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,46963,174776,later,0,0,"std dev R 45.24, G 13.43"
+assets/ui_branding/textures/adaptive_background.webp,texture,432,432,ETC2_RGB8,1,93364,10181,93312,branding,0,0,
+assets/ui_branding/textures/adaptive_foreground.webp,texture,432,432,RGBA8 WebP,1,94644,94644,746496,branding,0,0,
+assets/ui_branding/textures/app_icon.webp,texture,512,512,ETC2_RGB8,1,131124,64695,131072,branding,0,0,
+assets/village_house/VillageHouse.glb,mesh,1971,1138,Godot scene,,26947,26948,52760,both,1,1,"44.3 px/m, 56.2% outside UV bounds"
+assets/village_house/VillageHouse.webp,texture,1024,1024,ETC2_RGB8,11,699116,371892,699064,both,1,1,
+assets/village_house/VillageHouse_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,66131,174776,both,1,1,"std dev R 39.93, G 2.99"
+assets/village_hut/VillageHut.glb,mesh,1197,634,Godot scene,,16466,16466,31216,both,1,1,"53.2 px/m, 70.1% outside UV bounds"
+assets/village_hut/VillageHut.webp,texture,1024,1024,ETC2_RGB8,11,699116,352319,699064,both,1,1,
+assets/village_hut/VillageHut_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,68946,174776,both,1,1,"std dev R 33.91, G 2.99"
+assets/wall_city/WallCity.glb,mesh,1738,916,Godot scene,,27235,27232,47088,all sets,1,1,"91.7 px/m, 56.0% outside UV bounds"
+assets/wall_city/WallCity.webp,texture,1024,1024,ETC2_RGB8,11,699116,430695,699064,both,1,1,
+assets/wall_city/WallCity_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,73041,174776,both,1,1,"std dev R 44.95, G 40.79"
+assets/wall_old/WallOld.glb,mesh,2390,1290,Godot scene,,38055,38056,66952,all sets,1,1,"106.8 px/m, 68.9% outside UV bounds"
+assets/wall_old/WallOld.webp,texture,1024,1024,ETC2_RGBA8,11,1398180,508831,1398128,both,1,1,
+assets/wall_old/WallOld_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,88125,174776,both,1,1,"std dev R 30.16, G 20.93"
+assets/warehouse/Warehouse.glb,mesh,2070,1238,Godot scene,,37550,37545,90072,spawn,1,0,"30.6 px/m, 31.0% outside UV bounds"
+assets/warehouse/Warehouse.webp,texture,1024,1024,ETC2_RGB8,11,699116,448755,699064,spawn,1,0,
+assets/warehouse/Warehouse_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,76627,174776,spawn,1,0,"std dev R 37.5, G 13.61"
+assets/watch_hut/WatchHut.glb,mesh,4524,2546,Godot scene,,60417,60409,171600,later,0,0,"49.7 px/m, 75.0% outside UV bounds"
+assets/watch_hut/WatchHut.webp,texture,1024,1024,ETC2_RGB8,11,699116,309554,699064,later,0,0,
+assets/watch_hut/WatchHut_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,70073,174776,later,0,0,"std dev R 29.52, G 4.44"
+assets/wild/Wild.glb,mesh,1492,1508,Godot scene,,55250,55250,74636,all sets,1,1,"34.0 px/m, 44.0% outside UV bounds"
+assets/wild/Wild.webp,texture,1024,1024,ETC2_RGBA8,11,1398180,549355,1398128,always,1,1,
+assets/wild/Wild_RMA.webp,texture,512,512,ETC2_RGB8,10,174828,65129,174776,always,1,1,"std dev R 32.48, G 1.35"
