@@ -13,6 +13,7 @@ var _previous := {}
 var _patch := {}
 var eye: Camera3D  ## only in a test
 var seen := ""
+var probe: RefCounted
 
 
 func _ready() -> void:
@@ -194,6 +195,12 @@ func _test_view() -> void:
 		eye.queue_free()
 		eye = null
 		world.cam_rig.camera.make_current()
+	if text.begins_with("test:"):
+		if host.call("probeEnabled"):
+			if probe == null:
+				probe = preload("res://host/app_probe.gd").new()
+			probe.visit(world, text)
+		return
 	if text.is_empty():
 		return
 	var n := text.split_floats(" ")
@@ -232,6 +239,8 @@ func _publish() -> void:
 		"pictures": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),  # MB
 		"cpu": snappedf(Performance.get_monitor(Performance.TIME_PROCESS) * 1000.0, 0.1), "phys": snappedf(Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS) * 1000.0, 0.1),
 	}
+	if probe != null:
+		probe.add_state(world, state)
 	# The first update is complete. Keep explicit nulls when a mission or patrol ends.
 	_patch.clear()
 	for key: String in state:
