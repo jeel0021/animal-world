@@ -8,6 +8,7 @@ const PATH := "res://assets/hand_bits/HandBits"
 ## Things with a handle on top. They hang straight down from the fist, long side
 ## along the way the body faces, however the arm moves.
 const HANGING := ["MailBag", "ToolBox", "FirstAidBox", "FuelCan"]
+const HANGING_BITS := ["Briefcase", "ShoppingBag", "ToolBag", "TiffinBox", "FishBasket"]
 static var _meshes: Dictionary = {}
 
 var contact: SkeletonModifier3D
@@ -23,8 +24,10 @@ var _clip := ""
 var _mission := false
 var _palms: Array[int] = []
 var _hangs := false
+var _hang_bit := false
 var _arm: Dictionary = {}  # bone -> its turn while standing
 var _upper := -1
+var _upper_l := -1
 
 
 static func attach(model: Node3D, who: String, item: String) -> void:
@@ -62,6 +65,8 @@ func carry(item: String, clip := "") -> void:
 	_item.visible = false
 	_item.mesh = null
 	_palms.clear()
+	_hangs = false
+	_hang_bit = false
 	if item in ["CrateWood", "CrateFish"]:
 		_turns.clear()
 		_box_pose(get_skeleton())
@@ -72,6 +77,10 @@ func carry(item: String, clip := "") -> void:
 	if not Grips.HOLDS[_who].has(item):
 		return
 	_pose(Grips.HOLDS[_who][item])
+	_hangs = false
+	_hang_bit = false
+	if item in HANGING_BITS:
+		_hang(get_skeleton(), true)
 	_item.mesh = _meshes[item]
 
 
@@ -134,9 +143,12 @@ static func mission(model: Node3D, who: String, item: String, mesh: Mesh, paint:
 
 
 ## Only the fingers keep the grip. The arm hangs as in the idle clip with a little of the stride.
-func _hang(skeleton: Skeleton3D) -> void:
+func _hang(skeleton: Skeleton3D, bit := false) -> void:
 	_hangs = true
+	_hang_bit = bit
 	_upper = skeleton.find_bone("UpperArmR")
+	_upper_l = skeleton.find_bone("UpperArmL")
+	_arm.clear()
 	var clip := _motion.get_animation("idle")
 	for bone_name: String in ["UpperArmR", "LowerArmR", "HandR", "LowerArmTwistR"]:
 		var bone := skeleton.find_bone(bone_name)
@@ -155,7 +167,7 @@ func _hang_pose(skeleton: Skeleton3D, animation: String) -> void:
 	var up := (skeleton.global_basis.inverse() * Vector3.UP).normalized()
 	var shoulder := skeleton.get_bone_global_pose(_upper)
 	var hand := skeleton.get_bone_global_pose(_socket).origin
-	var out := shoulder.origin - skeleton.get_bone_global_pose(skeleton.find_bone("UpperArmL")).origin
+	var out := shoulder.origin - skeleton.get_bone_global_pose(_upper_l).origin
 	out = (out - up * out.dot(up)).normalized()
 	var front := up.cross(out)
 	var arm := hand - shoulder.origin
@@ -164,7 +176,10 @@ func _hang_pose(skeleton: Skeleton3D, animation: String) -> void:
 		shoulder.basis = Basis(axis.normalized(), 0.2) * shoulder.basis
 		skeleton.set_bone_global_pose(_upper, shoulder)
 	var grip := skeleton.get_bone_global_pose(_socket) * _offset.origin
-	_item.transform = Transform3D(Basis(front, up, front.cross(up)), grip)
+	var basis := Basis(front, up, front.cross(up))
+	if _hang_bit:
+		basis = basis * Basis(Vector3.RIGHT, PI / 2)
+	_item.transform = Transform3D(basis, grip)
 
 
 ## Keep the stride and chest motion, taking only the arms from this body's carry clip.
