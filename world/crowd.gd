@@ -27,6 +27,7 @@ class Walker extends "res://scripts/bystander.gd":
 	var pace := randf_range(0.85, 1.15)
 	var partner: Walker
 	var direction := 1
+	var assigned := false
 	var rain := false
 	var pause := 0.0
 	var dodge := Vector3.ZERO
@@ -49,6 +50,9 @@ class Walker extends "res://scripts/bystander.gd":
 				props[clip] = hand
 
 	func free_to_move() -> bool:
+		return not assigned and free_for_job()
+
+	func free_for_job() -> bool:
 		return mood == Mood.CALM and reactions.rank == Reactions.Rank.FREE
 
 	func move(delta: float, dir: Vector3, speed: float) -> void:
@@ -64,7 +68,7 @@ class Walker extends "res://scripts/bystander.gd":
 		watching = Vector3.ZERO
 		var gap := global_position - player.global_position
 		pause -= delta
-		if gap.length_squared() < 225 and player.in_vehicle == null:
+		if not assigned and gap.length_squared() < 225 and player.in_vehicle == null:
 			if player.reactions.winding_up() or player.reactions.rank == Reactions.Rank.HIT:
 				pause = 1.4
 				dodge = Vector3.ZERO
@@ -88,6 +92,8 @@ class Walker extends "res://scripts/bystander.gd":
 				watching = Vector3.FORWARD.rotated(Vector3.UP, home_yaw)
 				return global_position
 			return home
+		if assigned and _stop == route.size() - 1 and global_position.distance_to(route[_stop]) < 0.3:
+			return global_position
 		if rain:
 			if direction > 0:
 				_stop = maxi(0, _stop - 1)
@@ -119,6 +125,7 @@ var _last := Vector3.ZERO
 var _waiting: Walker
 var _seat := Vector3.ZERO
 var _ticks := 0
+var _reserve := false
 var _arriving := false  # the player has just travelled, so people may appear in view
 var _space: PhysicsDirectSpaceState3D
 var _floor := PhysicsRayQueryParameters3D.new()
@@ -225,8 +232,8 @@ func tick(game: Node3D) -> void:
 	var target: int = style[0] + level * 3
 	if game.weather_mgr.current_mood == "night":
 		target = ceili(target * 0.5)
-	var left := 8 + 4 * level
-	var triangles := 24999 if level == 0 else 100000
+	var left := 8 + 4 * level - int(_reserve)
+	var triangles := (24999 if level == 0 else 100000) - (3400 if _reserve else 0)
 	# A reaction must finish even if the player leaves or changes quality.
 	for body in pool:
 		if body.visible and not body.free_to_move():
@@ -254,7 +261,7 @@ func tick(game: Node3D) -> void:
 	var count := 0
 	pool.sort_custom(func(a, b): return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
 	for body in pool:
-		body.rain = game.weather_mgr.current_mood == "monsoon"
+		body.rain = not body.assigned and game.weather_mgr.current_mood == "monsoon"
 		var far := body.global_position.distance_to(at)
 		if body.visible and body.free_to_move() and (count >= target or far > 95.0 or (far > 52.0 and _hidden(body.global_position, planes)) or left <= 0 or triangles < _cost[body]):
 			_leave(body)
@@ -271,7 +278,7 @@ func tick(game: Node3D) -> void:
 				body.rest_clip = "idle"
 		else:
 			available.append(body)
-	if left <= 0 or count >= target:
+	if _reserve or left <= 0 or count >= target:
 		_waiting = null
 		return
 	_recruit(available, style, triangles, mini(left, target - count), at, forward, planes)
@@ -428,3 +435,29 @@ func _place(body: Walker, p: Vector3, facing: Vector3, habit: String) -> void:
 	body._play_anim(habit, 0.0)
 	body.anim_player.seek(randf() * body.anim_player.current_animation_length, true)
 	_awake(body, true)
+
+
+## Borrow a sleeping walker. Leave its slot and triangle budget free before waking it.
+func contact(game: Node3D, at: Vector3, facing: Vector3, kind: String) -> Walker:
+	_reserve = true
+	tick(game)
+	_reserve = false
+	for body in pool:
+		if body.visible:
+			continue
+		body.assigned = true
+		body.alone = true
+		body.rain = false
+		body.brave = kind == "fight"
+		_place(body, at, facing, "idle")
+		return body
+	return null
+
+
+func release_contact(body: Walker) -> void:
+	body.reset()
+	body.assigned = false
+	body.alone = false
+	body.brave = body.current_char in ["Lion", "Lioness", "Wolf"]
+	body.route.clear()
+	_awake(body, false)

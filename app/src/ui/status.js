@@ -21,12 +21,14 @@ module.exports = function status(s, left, right) {
     s.rival && h(View, {style:{...row, backgroundColor:color.glass, borderRadius:14, height:28, paddingHorizontal:12}},
       label(s.rival[0], {fontSize:11}), stripes(s.rival[1], 8)),
     s.driving && s.rocket && line(s.heat),
-    h(View, {accessible:true, accessibilityLabel:'Health ' + health,
+    h(View, {accessible:true, accessibilityLabel:'Health ' + health + ', ' + s.jobs.money + ' rupees',
         style:{...row, height:44, borderRadius:22, backgroundColor:color.glass, borderWidth:1, borderColor:color.line, paddingLeft:3, paddingRight:16}},
       h(Image, {source:portraits[wearer(s.hero)], fadeDuration:0, style:{width:36, height:36, borderRadius:18}}),
       h(View, {style:{gap:4}},
         h(View, {style:row}, stripes(s.grit, 10), label(String(health), {fontSize:13, minWidth:24})),
-        label(s.place, {fontSize:10, color:color.dim})),
+        h(View, {style:{...row, width:112, gap:3}},
+          label(s.place, {fontSize:10, color:color.dim, flexShrink:1}),
+          label('₹' + s.jobs.money, {fontSize:10}))),
       s.driving && h(View, {style:{width:1, height:22, marginLeft:4, backgroundColor:color.line}}),
       s.driving && label(s.speed + ' km/h', {fontSize:16, minWidth:62, textAlign:'right'})));
 };

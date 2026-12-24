@@ -1,6 +1,6 @@
 const React = require('react');
 const {View} = require('react-native');
-const {h, row, fill, label, control} = require('./theme');
+const {h, row, fill, label, control, color} = require('./theme');
 const Joystick = require('./joystick');
 const status = require('./status');
 const {command, hold, guard, toggleSprint, watchSprint} = require('../bridge');
@@ -44,7 +44,12 @@ module.exports = function Hud({state:s}) {
     h(View, {style:row},
       act('Pause', 'screen', 'pause', 'small', 'pause'),
       label(s.fps + ' FPS', {fontSize:11}),
-      h(View, {style:{flex:1}}),
+      h(View, {style:{flex:1, alignItems:'center'}},
+        s.mission && h(View, {accessible:true, accessibilityLabel:s.mission.text + ', ' + s.mission.metres + ' metres, ' + s.mission.seconds + ' seconds',
+          style:{...row, maxWidth:'100%', paddingHorizontal:14, height:32, borderRadius:16, backgroundColor:color.glass}},
+          label(s.mission.text, {fontSize:12, flexShrink:1}),
+          label(s.mission.metres + ' m', {fontSize:12}),
+          label(s.mission.seconds + ' s', {fontSize:12, color:s.mission.seconds <= 15 ? color.marigold : color.cream}))),
       act('Change view', 'view', 'camera', 'small'),
       act('Phone', 'screen', 'phone', 'small', 'phone')),
     ...(s.driving ? driving(s) : walking(s, sprint)));
