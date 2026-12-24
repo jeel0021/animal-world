@@ -44,17 +44,17 @@ ease = lambda a, b, x: (lambda t: t*t*(3-2*t))(max(0, min(1, (x-a)/(b-a))))
 TAILS = dict(
     Lion=(1.05, 0.025, (1.10, 1.00, 0.90, 0.84, 0.80, 0.80, 0.98, 1.38, 1.15, 0.40), 0.72, 0.30, -0.045, (42, 235)),
     Lioness=(1.02, 0.022, (1.10, 1.00, 0.90, 0.84, 0.80, 0.80, 0.98, 1.35, 1.12, 0.38), 0.72, 0.30, -0.040, (42, 235)),
-    Wolf=(0.95, 0.042, (0.95, 1.15, 1.30, 1.38, 1.35, 1.25, 1.10, 0.92, 0.65, 0.25), 0.70, 0.45, -0.040, (42, 235)),
+    Wolf=(0.95, 0.042, (0.95, 1.15, 1.30, 1.38, 1.35, 1.25, 1.10, 0.92, 0.65, 0.25), 0.70, 0.45, -0.040, (0.43, 0.42, 0.415)),
     SheWolf=(0.92, 0.038, (0.95, 1.15, 1.30, 1.38, 1.35, 1.25, 1.10, 0.92, 0.65, 0.25), 0.70, 0.45, -0.040, (42, 235)),
     Fox=(0.95, 0.045, (0.90, 1.15, 1.35, 1.45, 1.42, 1.30, 1.12, 0.90, 0.60, 0.25), 0.78, 'white', -0.040, (42, 235)),
     Langur=(1.28, 0.017, (1.10, 1.00, 0.95, 0.92, 0.90, 0.88, 0.86, 0.82, 0.72, 0.35), 0.82, 0.85, -0.040, (42, 235)),
     LangurNurse=(1.25, 0.016, (1.10, 1.00, 0.95, 0.92, 0.90, 0.88, 0.86, 0.82, 0.72, 0.35), 0.82, 0.85, -0.040, (42, 235)),
     Macaque=(0.45, 0.024, (1.25, 1.12, 1.00, 0.90, 0.82, 0.76, 0.70, 0.60, 0.45, 0.25), 0.80, 0.80, -0.040, (770, 720)),
-    Buffalo=(3.80, 0.022, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.32, 1.10, 0.35), 0.74, 0.28, -0.045, (770, 720)),
+    Buffalo=(3.80, 0.022, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.32, 1.10, 0.35), 0.74, 0.28, -0.045, (0.20, 0.185, 0.18)),
     BuffaloCow=(4.20, 0.020, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.30, 1.08, 0.35), 0.74, 0.28, -0.040, (770, 720)),
     Goat=(0.25, 0.032, (1.05, 1.25, 1.35, 1.30, 1.18, 1.02, 0.88, 0.72, 0.50, 0.25), 0.80, 0.90, -0.035, (770, 720)),
     SheGoat=(0.22, 0.030, (1.05, 1.25, 1.35, 1.30, 1.18, 1.02, 0.88, 0.72, 0.50, 0.25), 0.80, 0.92, -0.035, (770, 720)),
-    Nilgai=(0.82, 0.020, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.30, 1.08, 0.35), 0.72, 0.32, -0.040, (42, 235)),
+    Nilgai=(0.82, 0.020, (1.05, 0.95, 0.88, 0.82, 0.78, 0.78, 0.96, 1.30, 1.08, 0.35), 0.72, 0.32, -0.040, (0.40, 0.405, 0.42)),
     Rhino=(2.80, 0.020, (1.10, 0.98, 0.88, 0.82, 0.78, 0.78, 0.95, 1.28, 1.05, 0.35), 0.74, 0.30, -0.045, (770, 720)),
 )
 
@@ -72,13 +72,16 @@ def tail_patch(name, atlas, ground, A):
             continue
         break
     # Sample bare fur from the specified atlas patch (avoiding black background)
-    sx, sy = fur_xy
+    # or take a plain colour where that patch is cloth, as on the turban of the Buffalo, or pale skin.
+    sx, sy = fur_xy[:2] if len(fur_xy) == 2 else (0, 0)
     patch = atlas[max(0, sy - 24):sy + 24, max(0, sx - 24):sx + 24]
     lit = patch[patch.sum(2) > 0.20]
     if len(lit) < 16:
         patch = atlas[620:860, 620:880]
         lit = patch[patch.sum(2) > 0.20]
     base_col = np.median(lit, axis=0) if len(lit) else np.array([0.55, 0.38, 0.22], np.float32)
+    if len(fur_xy) == 3:
+        base_col = np.array(fur_xy, np.float32)
     print(f'TAIL_COLOUR {name} src=({sx},{sy}) rgb=({base_col[0]:.3f},{base_col[1]:.3f},{base_col[2]:.3f})')
     rng = np.random.default_rng(sum(ord(c) for c in name))
     yy, xx = np.mgrid[:ph, :pw]
@@ -122,7 +125,8 @@ def tail_tube(name, arm, rect, A, sides=8, rings_n=10):
         a.normalize()
         b = a.cross(d)
         r = r0 * rp[k]
-        bi = k * 7 / max(1, rings_n - 1)
+        # A short tail hangs on the first bones only. Tied to all eight, the far bones stretch it in a run.
+        bi = k * 7 / max(1, rings_n - 1) * min(1.0, length_k)
         b0 = int(bi)
         b1 = min(7, b0 + 1)
         w = mix(f'Tail{b0}', f'Tail{b1}', bi - b0) if k else {'Tail0': 1}
@@ -137,11 +141,11 @@ def tail_tube(name, arm, rect, A, sides=8, rings_n=10):
         return ((tx + u * (pw - 1)) / A, 1 - (ty + v * (ph - 1)) / A)
     for k in range(rings_n - 1):
         for i in range(sides):
-            q = [(k, i), (k, (i + 1) % sides), (k + 1, (i + 1) % sides), (k + 1, i)]
+            q = [(k, i), (k + 1, i), (k + 1, (i + 1) % sides), (k, (i + 1) % sides)]  # faces outwards
             faces.append([rings[a][b] for a, b in q])
             uvs.append([tuv(a, b) for a, b in q])
-    faces.append(rings[-1])
-    uvs.append([tuv(rings_n - 1, i) for i in range(sides)])
+    faces.append(rings[-1][::-1])
+    uvs.append([tuv(rings_n - 1, i) for i in reversed(range(sides))])
     return verts, wts, faces, uvs
 
 def add_tail(name, arm, verts, wts, faces, uvs, atlas, ground, A):
