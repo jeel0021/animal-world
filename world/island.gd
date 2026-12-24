@@ -5,6 +5,7 @@ extends Node3D
 
 const Signals := preload("res://world/signals.gd")
 var signals := Signals.new()
+var _highway := preload("res://world/highway_bits.gd").new()
 var _windows := {}
 const Things := preload("res://scripts/things.gd")
 const Cover := preload("res://world/cover.gd")
@@ -264,7 +265,11 @@ static func _tile_of(x: float, z: float) -> Vector2i:
 
 
 func _sort() -> void:
+	for record: Array in data.get("boards", []):
+		_highway.index(_tile_of(record[1], record[3]), record)
 	for i in int(data.things):
+		if data.sorts[int(_plants[6*i])] == "TrafficLight" and _highway.arms.has(_highway.foot(_plants[6*i+1], _plants[6*i+3])):
+			continue
 		var tile := _tile_of(_plants[i * 6 + 1], _plants[i * 6 + 3])
 		if not _things.has(tile):
 			_things[tile] = PackedInt32Array()
@@ -967,6 +972,7 @@ func _finish(tile: Vector2i) -> void:
 	var body := StaticBody3D.new()
 	add_child(body)
 	_tiles[tile] = body
+	_highway.place(self, body, tile)
 	if made[0] != null:
 		body.shape_owner_add_shape(body.create_shape_owner(body), made[0])
 	for key: Array in made[1]:

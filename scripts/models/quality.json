@@ -244,6 +244,11 @@
   "passed": true,
   "note": "background 0.01%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
+ "HighwayBits": {
+  "mark": "691a72d3070afb03",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+ },
  "HillLodge": {
   "mark": "badafea128d691ab",
   "passed": true,
