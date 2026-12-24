@@ -36,6 +36,7 @@ class Walker extends "res://scripts/bystander.gd":
 	var rain := false
 	var pause := 0.0
 	var dodge := Vector3.ZERO
+	var hand: Held
 	var props := {}
 	var seat_offset := Vector3.ZERO
 
@@ -47,12 +48,12 @@ class Walker extends "res://scripts/bystander.gd":
 			mesh.set_surface_override_material(0, paint)
 		for clip: String in HELD:
 			if anim_player.has_animation(clip):
-				var hand := BoneAttachment3D.new()
-				char_instance.find_children("*", "Skeleton3D", true, false)[0].add_child(hand)
-				hand.bone_name = "Socket_HandR"
-				hand.add_child(HELD[clip].instantiate())
-				hand.hide()
-				props[clip] = hand
+				var holder := BoneAttachment3D.new()
+				char_instance.find_children("*", "Skeleton3D", true, false)[0].add_child(holder)
+				holder.bone_name = "Socket_HandR"
+				holder.add_child(HELD[clip].instantiate())
+				holder.hide()
+				props[clip] = holder
 
 	func free_to_move() -> bool:
 		return not assigned and free_for_job()
@@ -128,6 +129,7 @@ class Walker extends "res://scripts/bystander.gd":
 
 
 var streets := Streets.new()
+var shops := preload("res://world/shops.gd").new()
 var pool: Array[Walker] = []
 var _cells := {}
 var _links := {}
@@ -150,7 +152,7 @@ func build(game: Node3D) -> void:
 	_room.shape = shape
 	_room.collision_mask = 1
 	var paths: PackedVector3Array = game.island.footpaths
-	streets.build(game.island, game.get_node("OldCity"))
+	streets.build(game.island, game.get_node("OldCity"), shops)
 	Streets.connect_gates(paths)
 	for i in range(0, paths.size(), 2):
 		var a := paths[i]
@@ -199,6 +201,7 @@ func build(game: Node3D) -> void:
 		body.prepare()
 		if i in CARRIED:
 			Held.attach(body.char_instance, who, CARRIED[i])
+			body.hand = body.char_instance.find_child("Held", true, false)
 		pool.append(body)
 		_awake(body, false)
 	for body: CharacterBody3D in game.people + game.bystanders + pool + [game.patrol.officer]:
@@ -277,6 +280,7 @@ func tick(game: Node3D) -> void:
 		target = ceili(target * 0.5)
 	var left := 8 + 4 * level - int(_reserve)
 	var triangles := (24999 if level == 0 else 100000) - (3400 if _reserve else 0)
+	shops.tick(game, left, triangles)
 	# A reaction must finish even if the player leaves or changes quality.
 	for body in pool:
 		if body.visible and not body.free_to_move():
@@ -464,6 +468,8 @@ func _leave(body: Walker) -> void:
 
 
 func _place(body: Walker, p: Vector3, facing: Vector3, habit: String) -> void:
+	if body.hand and not body.assigned:
+		body.hand.restore()
 	body.seat_offset = Vector3.ZERO
 	body.visual_root.position = Vector3.ZERO
 	body.home = p
