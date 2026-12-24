@@ -26,3 +26,7 @@ The build prints the reference front density and the minimum and maximum pixels 
 ## Adding more distant shop models
 
 In the skyline builder, append one crop dictionary per shop to the list passed to the single call to `add_cells`. Keep the food dictionaries first. Use a different key per view and a tuple of picture path, left, top, right, bottom and detail weight. The allocator packs each set within a 96 × 96 allowance and puts the individual crops into unused shelf ends. It retains the old crops, their padding, UVs, mask and texture size. Build each mesh with the same lowercase name as the island kind, with the existing material and root, before the final save. Keep each at 120 triangles or less. Rebuild and inspect the whole pack.
+
+## Reusing a shop shell
+
+The lettering is isolated in `SIGN_PAINT`. For a different sign, obtain its pixel dimensions from `sign_panel(atlas, kind).shape` and supply the approved painted RGB array in the 0–1 range as `build(kind, signs={kind: paint})`. Run both builds in the pair with the same dictionary, each in a fresh process. This replaces the lettering in the shared texture without moving vertices or adding a material. To change the overall colour in a scene, tint the existing material. The original drawings stay untouched.
