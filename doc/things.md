@@ -938,7 +938,7 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | QuarterPipe | 6.00, 3.00, 3.00 | 132 |
 | RailBar | 2.50, 1.00, 0.30 | 140 |
 | RampSign | 2.00, 1.70, 0.40 | 100 |
-| RoofBlock | 3.00, 3.00, 3.00 | 238 |
+| RoofBlock | 3.00, 3.00, 3.00 | 264 |
 | Scaffold | 4.00, 3.80, 2.00 | 340 |
 | StepPillars | 6.40, 1.40, 0.80 | 150 |
 | TyreStack | 0.90, 0.78, 0.90 | 320 |
