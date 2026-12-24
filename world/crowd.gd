@@ -4,10 +4,10 @@ extends RefCounted
 const Island := preload("res://world/island.gd")
 const Streets := preload("res://world/street_life.gd")
 const Held := preload("res://scripts/held.gd")
-const CAST := ["Rhino", "Peahen", "Macaque", "Nilgai", "Fox", "Goat", "Buffalo", "LangurNurse", "Wolf",
-	"SheWolf", "SheGoat", "BuffaloCow", "Lioness", "Langur", "Buffalo", "Wolf", "Lion", "Fox", "Goat", "Macaque"]
+const CAST := ["Rhino", "Peahen", "Macaque", "Nilgai", "Fox", "Goat", "Eagle", "LangurNurse", "Wolf",
+	"SheWolf", "SheGoat", "BuffaloCow", "Peacock", "Langur", "Buffalo", "Parrot", "Lion", "Fox", "Goat", "Macaque"]
 const CARRIED := {0: "ToolBag", 1: "VegBasket", 2: "TeaGlass", 3: "Sickle", 4: "Briefcase", 5: "Newspaper", 7: "TeaGlass", 8: "Briefcase", 9: "MobilePhone",
-	10: "Umbrella", 11: "ShoppingBag", 12: "WaterPot", 14: "TiffinBox", 13: "ShoppingBag", 15: "Clipboard", 17: "CameraSmall", 18: "FishBasket", 19: "Broom"}
+	10: "Umbrella", 11: "ShoppingBag", 14: "TiffinBox", 13: "ShoppingBag", 17: "CameraSmall", 18: "FishBasket", 19: "Broom"}
 # People on Low, chance of starting a pair (two slots), favoured occupations.
 const DISTRICTS := {
 	"Old City": [8, 0.34, ["Peahen", "Macaque", "Fox", "Langur"]],
@@ -26,6 +26,8 @@ const DISTRICTS := {
 }
 const DEFAULT := [6, 0.22, []]
 const CELL := 72.0
+const Hop := preload("res://world/bird_hop.gd")
+const HOP_WISH := 0.05  ## chance that a bird takes off when it is asked, once a tick
 
 class Walker extends "res://scripts/bystander.gd":
 	var crossings: Dictionary
@@ -42,6 +44,7 @@ class Walker extends "res://scripts/bystander.gd":
 	var dodge := Vector3.ZERO
 	var hand: Held
 	var seat_offset := Vector3.ZERO
+	var air: RefCounted  # its flight, while it is in one
 
 	func prepare(colours: Dictionary) -> void:
 		if current_char in ["Fox", "Goat", "Langur", "Buffalo"]:
@@ -56,8 +59,40 @@ class Walker extends "res://scripts/bystander.gd":
 	func free_to_move() -> bool:
 		return not assigned and free_for_job()
 
+	## Empty hands, both feet on the ground and wings to use.
+	func can_fly() -> bool:
+		return gifts.move == "Fly" and air == null and not assigned and partner == null and work == "" and not crossing and hand == null and is_on_floor() and reactions.can_move()
+
+	func reset() -> void:
+		if air != null:
+			air.stop()
+		super()
+
+	func _physics_process(delta: float) -> void:
+		if air == null or air.step(delta):
+			if air == null:
+				super(delta)
+			return
+		if reactions.rank < Reactions.Rank.HIT:
+			_feel(Mood.CALM, 0.0)
+
+	func take_off(hop: RefCounted) -> void:
+		_feel(Mood.CALM, 0.0)
+		watching = Vector3.ZERO
+		air = hop
+		home = hop.goal
+		route = hop.path
+		habit = "idle"
+		rest_clip = "idle"
+		_stop = 0
+		_rest = 0.0
+		_stuck = 0.0
+		direction = 1
+		pause = 0.0
+		hop.start()
+
 	func free_for_job() -> bool:
-		return mood == Mood.CALM and reactions.rank == Reactions.Rank.FREE
+		return air == null and mood == Mood.CALM and reactions.rank == Reactions.Rank.FREE
 
 	func move(delta: float, dir: Vector3, speed: float) -> void:
 		if mood == Mood.CALM:
@@ -324,6 +359,7 @@ func tick(game: Node3D) -> void:
 		if on:
 			left -= 1
 			triangles -= _cost[body]
+	_let_fly()
 	var available: Array[Walker] = []
 	var count := 0
 	pool.sort_custom(func(a, b): return a.global_position.distance_squared_to(at) < b.global_position.distance_squared_to(at))
@@ -351,6 +387,36 @@ func tick(game: Node3D) -> void:
 		_waiting = null
 		return
 	_recruit(available, style, triangles, mini(left, target - count), at, forward, planes)
+
+
+## One bird at a time asks for a new place. A frightened one goes at once, away from what it fears.
+func _let_fly() -> void:
+	for body in pool:
+		if not body.visible or not body.can_fly():
+			continue
+		var scared: bool = body.mood == body.Mood.FLEE
+		if not scared and (body.mood != body.Mood.CALM or randf() > HOP_WISH):
+			continue
+		var from := body.global_position
+		var choice: Array[Vector3] = []
+		for x in range(-1, 2):
+			for z in range(-1, 2):
+				for p: Vector3 in _cells.get(_cell(from) + Vector2i(x, z), PackedVector3Array()):
+					var gap := p.distance_to(from)
+					if gap > 24.0 and gap < 62.0 and p.distance_to(_last) < 80.0 and not body.crossings.has(p):
+						if not scared or (p - from).dot(from - body._fear) > 0.0:
+							choice.append(p)
+		choice.shuffle()
+		for p: Vector3 in choice.slice(0, 4):
+			if _occupied(p) or not _clear(p):
+				continue
+			var path := _route(p)
+			if path.size() < 2:
+				continue
+			var hop: RefCounted = Hop.plan(body, path, _space)
+			if hop != null:
+				body.take_off(hop)
+				return
 
 
 func _recruit(available: Array[Walker], style: Array, triangles: int, slots: int, at: Vector3, forward: Vector3, planes: Array[Plane]) -> void:

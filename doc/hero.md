@@ -19,6 +19,8 @@ Each hero is one surface with one material.
 
 `fit.py` measures a new hero from its pictures, with Tiger or Tigress as the template. You give a few landmark rows and widths, as in `bear()` in `specs.py`.
 
+Birds are different: their tail waits inside the hips and only grows out with open wings or the peacock's display (`hidden()` in `scripts/hero/wings.py`). Birds in the street fly too, see `world/bird_hop.gd`.
+
 The tail rests on the centre line. `tail_k` in the spec sets its length, so the same motion serves short tails too. `tail_root` starts a short tail at the coat vent.
 
 | Use | Clips |

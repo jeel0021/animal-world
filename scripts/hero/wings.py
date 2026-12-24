@@ -109,6 +109,7 @@ def build(name, street=False):
     assert not me.shape_keys
     plumage(name,label,street)
     height = max(v.co.z for v in me.vertices)
+    base = bones['Tail0'].head_local
     bm = bmesh.new()
     bm.from_mesh(me)
     uv = bm.loops.layers.uv.active
@@ -127,8 +128,11 @@ def build(name, street=False):
         for l in f.loops: l[uv].uv.y = 1-(1-l[uv].uv.y)*BODY/1024
     targets = {}
     display_targets = {}
-    tuck_targets = {}
 
+    def hidden(p):
+        # On the ground a bird has no tail to see. It waits inside the hips and
+        # grows out with the wings, or with the fan of the display.
+        return base+V((0,-.026,.026))+(p-base)*.03
     def vertex(p,q,weights):
         v = bm.verts.new(p)
         for bone,value in weights.items():
@@ -146,14 +150,13 @@ def build(name, street=False):
             row=[]
             for d,z in ring:
                 p,q,weights=section(i/count,d,z,i)
+                if tail: p = hidden(p)
                 vert = vertex(p,q,weights)
                 if tail and name == 'Peahen':
                     spread = 2*i/count - 1
                     display_targets[vert] = base + V((
                         spread*(.039+.54*d), -.01+.33*d+z*.018, (.78-.28*spread**2)*d,
                     ))
-                elif tail and name == 'Peacock':
-                    tuck_targets[vert] = base + V((0,-.026,.026)) + (p-base)*.07
                 row.append((vert,i/count,d))
             rows.append(row)
         def face(points,under,cap=False):
@@ -222,7 +225,6 @@ def build(name, street=False):
                 p = shoulder + axis*(length*(.04+.84*t)) + down*(.008+.028*d) + back*(.024+.012*z)
             return p,q,weights
         surface((4 if street else 20) if name == 'Peacock' else (6 if street else 30),wing,sign)
-    base=bones['Tail0'].head_local
     def fan(t,d,z,i):
         x=2*t-1
         reach = .53+.47*tail_arc(t)
@@ -243,8 +245,7 @@ def build(name, street=False):
         folded = base+V((
             across*width,clearance-.041*across**2+z*.025,-drop,
         ))
-        # The train follows the pelvis in every pose. When the bird pitches
-        # forwards, the swept, rounded tip streams behind the hips.
+        # The train follows the pelvis. The swept, rounded tip streams behind.
         flight = base+V((
             across*(.034+.110*d),.027+.47*d*round_end+.021*z,
             -1.15*d*round_end+.026*z,
@@ -274,6 +275,7 @@ def build(name, street=False):
                         folded = base + V((.001*(feather-number/2) + u*.013,
                                            .028+v*.047 + layer*.004,
                                            -.035-v*.055+(.001 if reverse else 0)))
+                        folded = hidden(folded)
                         vert = vertex(folded,folded,{'Tail0':1})
                         display_targets[vert] = point
                         vertices.append((vert,u,v))
@@ -291,7 +293,6 @@ def build(name, street=False):
     bm.verts.index_update()
     opened = {v.index:q for v,q in targets.items()}
     displayed = {v.index:q for v,q in display_targets.items()}
-    tucked = {v.index:q for v,q in tuck_targets.items()}
     bm.to_mesh(me)
     bm.free()
     me.validate()
@@ -323,11 +324,6 @@ def build(name, street=False):
         fan_key.value = 0.0
         for index, point in displayed.items():
             fan_key.data[index].co = point
-    if tucked:
-        tuck_key = body.shape_key_add(name='TrainTuck',from_mix=False)
-        tuck_key.value = 0.0
-        for index, point in tucked.items():
-            tuck_key.data[index].co = point
     me.calc_loop_triangles()
     print('WINGS',label,len(me.loop_triangles),round(height,3),flush=True)
     bpy.ops.wm.save_as_mainfile(filepath=str(path),compress=True)

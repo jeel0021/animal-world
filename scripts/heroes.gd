@@ -104,8 +104,8 @@ static func create(hero: String, street := false) -> Node3D:
 	skeleton.set_meta("body_size",size_of(hero))
 	if TAIL_LIFT.has(model):
 		_lift_tail(skeleton, TAIL_LIFT[model])
-	if mesh.find_blend_shape_by_name("TrainTuck") >= 0:
-		skeleton.set_meta("seat_train", true)
+	if mesh.find_blend_shape_by_name("Wings") >= 0:
+		skeleton.set_meta("tail_inside", true)  # a bird shows its tail only with open wings
 	var paint := load(path + ".tres") as StandardMaterial3D
 	if COLOURS.has(hero):
 		paint = paint.duplicate() as StandardMaterial3D
@@ -141,12 +141,12 @@ static func _lift_tail(skeleton: Skeleton3D, lift: float) -> void:
 	skeleton.set_bone_pose_position(bone, rest.origin)
 
 
-## Pose corrections shape the cloth and train while shared clips drive the joints.
+## Pose corrections shape the cloth while shared clips drive the joints.
 static func _fold_clothing(clip: StringName, mesh: MeshInstance3D) -> void:
 	if clip == &"bike_cheer":
 		clip = &"drive_bike"
 	for index in mesh.get_blend_shape_count():
-		if mesh.mesh.get_blend_shape_name(index) in [&"Wings", &"Fan", &"TrainTuck"]:
+		if mesh.mesh.get_blend_shape_name(index) in [&"Wings", &"Fan"]:
 			continue
 		mesh.set_blend_shape_value(index, 1.0 if mesh.mesh.get_blend_shape_name(index) == clip else 0.0)
 
