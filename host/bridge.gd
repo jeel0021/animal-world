@@ -55,6 +55,8 @@ func _screen(next: String) -> void:
 
 func _command(cmd: Dictionary) -> void:
 	var value: Variant = cmd.get("value")
+	if host.call("probeEnabled"):   # a test can see afterwards what was really pressed
+		print("JC command ", cmd.get("action"), " ", value, " on ", screen)
 	match cmd.get("action"):
 		"screen": _screen(str(value))
 		"shop":
