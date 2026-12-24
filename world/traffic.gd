@@ -1,6 +1,8 @@
 extends Node
 ## Cars travel along directed lane polylines. Each crossing has a single owner
 ## from the approach until the back wheels clear the exit.
+const Signals := preload("res://world/signals.gd")
+var signals := Signals.new()
 const Driver := preload("res://scripts/patrol.gd")
 const FLEET := {
 	"City": ["taxi", "bus", "taxi", "bus", "scooter", "van"],
@@ -49,6 +51,8 @@ class Lane:
 	var next: int
 	var zone: String
 	var turn_limit := INF
+	var offset := -1.0
+	var line := 0.0
 
 class Car extends CharacterBody3D:
 	var half_size := Vector3(.86,.85,1.84)
@@ -61,14 +65,15 @@ class Car extends CharacterBody3D:
 	var spin := 0.0
 	var owner_id := -1
 	var kind: String
-	var wheels: Array[MeshInstance3D] = []
+	var tyres: Array[MeshInstance3D] = []
+	var wheels: MultiMesh  # Legacy fixture in check_signals.gd
 	var model: Model
 	var distant := true
 	var steer := 0.0
 	var body: MeshInstance3D
 	var collider: CollisionShape3D
-	var cruise := 0.0
-	var gap := 0.0
+	var cruise := 10.0
+	var gap := 3.0
 
 var pool: Array[Car] = []
 var lanes: Array[Lane] = []
@@ -84,6 +89,7 @@ var _wetlands := Vector3.ZERO
 func build(game: Node, nearby: Array[CharacterBody3D]) -> void:
 	_game = game
 	_near = nearby
+	signals = game.island.signals
 	for place: Array in game.island.data.places:
 		if place[0] == "Wetlands":
 			_wetlands = Vector3(place[1],place[2],place[3])
@@ -121,8 +127,8 @@ func _select_model(car: Car, far: bool) -> void:
 	car.model = model
 	car.distant = far
 	car.body.mesh = model.distant if far else model.shell
-	for i in car.wheels.size():
-		var wheel := car.wheels[i]
+	for i in car.tyres.size():
+		var wheel := car.tyres[i]
 		wheel.visible = not far and i < model.hubs.size()
 		if wheel.visible:
 			wheel.mesh = model.tyres[i]
@@ -134,7 +140,7 @@ func _roll(car: Car) -> void:
 	for i in car.model.hubs.size():
 		var hub := car.model.hubs[i]
 		var turn := car.steer if car.model.steering[i] else 0.0
-		car.wheels[i].basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, car.spin / hub.y)
+		car.tyres[i].basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, car.spin / hub.y)
 
 func read_lanes(rows: Array, junctions: Array = []) -> void:
 	for entry: Dictionary in rows:
@@ -153,6 +159,14 @@ func read_lanes(rows: Array, junctions: Array = []) -> void:
 			if not _cells.has(key):
 				_cells[key] = []
 			_cells[key].append([lane,j])
+		if signals.junctions.has(lane.junction):
+			var mouth := lane.points[lane.mouth]
+			var arm := signals.nearest(mouth)
+			lane.offset = arm.offset
+			# Intersect the lane with the painted line, allowing for grade
+			# and the decimetre rounding of lane points in the baked map.
+			var approach := mouth.direction_to(lane.points[lane.mouth-1])
+			lane.line = lane.run[lane.mouth] - (arm.line-mouth).dot(arm.outward)/approach.dot(arm.outward)
 		lanes.append(lane)
 	if not junctions.is_empty():
 		for lane in lanes:
@@ -237,7 +251,7 @@ func quality(level: int) -> void:
 			var wheel := MeshInstance3D.new()
 			wheel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			car.body.add_child(wheel)
-			car.wheels.append(wheel)
+			car.tyres.append(wheel)
 		add_child(car)
 		pool.append(car)
 
@@ -342,9 +356,12 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 			leader = false
 			break
 	if to_cross < 16 and car.owner_id!=lane.junction and car.half_size.z*2 <= lane.turn_limit:
-		if not leader or _owners.has(lane.junction) or car.owner_id>=0:
-			room = maxf(0,to_cross-car.half_size.z-car.gap)
-		else:
+		var stop := lane.line - car.distance - car.half_size.z
+		var controlled := lane.offset >= 0
+		var closed := controlled and signals.phase(lane.offset) >= Signals.GREEN
+		if closed or not leader or _owners.has(lane.junction) or car.owner_id>=0:
+			room = maxf(0,stop-.55) if controlled else maxf(0,to_cross-car.half_size.z-car.gap)
+		elif not controlled:
 			_owners[lane.junction] = car
 			car.owner_id = lane.junction
 	var forward := -car.basis.z
@@ -379,6 +396,10 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 	car.wait = car.wait+dt if car.speed<.1 else 0.0
 	if car.wait>=2 and car.wait-dt<2 and _game!=null and car.position.distance_squared_to(_game.player.global_position)<45*45:
 		_game.audio_mgr.play_sfx("auto_horn",-6.0)
+	# Reserve a controlled junction only when the bumper actually enters it.
+	if lane.offset >= 0 and car.owner_id < 0 and car.distance+car.speed*dt+car.half_size.z >= lane.line:
+		_owners[lane.junction] = car
+		car.owner_id = lane.junction
 	car.distance+=car.speed*dt
 	if car.distance>=lane.run[-1]:
 		car.distance-=lane.run[-1]
@@ -390,13 +411,14 @@ func _drive(car: Car, dt: float, obstacles: Array) -> void:
 	_pose(car,dt)
 
 func tick(dt: float, at: Vector3, planes: Array[Plane], obstacles: Array) -> void:
+	signals.tick(dt)
 	_retry-=dt
 	var first: Car
 	var second: Car
 	var nearest := INF
 	var next := INF
 	for car in pool:
-		if car.visible and (car.position.distance_squared_to(at)>150*150 or car.wait>12) and _hidden(car.position,planes):
+		if car.visible and (car.position.distance_squared_to(at)>150*150 or car.wait>90) and _hidden(car.position,planes):
 			_hide(car)
 		if not car.visible and _retry<=0:
 			_spawn(car,at,planes,obstacles)

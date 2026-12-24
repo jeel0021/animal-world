@@ -9,6 +9,8 @@ var officer: CharacterBody3D
 var route: Array[Vector3]
 var vehicles: Array[CharacterBody3D]
 var listener: Node3D  ## who hears the horn
+var signals: RefCounted
+var chasing := false
 var _next := 0
 var _pace := 0.0
 var _wait := 0.0
@@ -49,6 +51,10 @@ func _physics_process(delta: float) -> void:
 		_next = (_next + 1) % route.size()
 	var bend := wrapf(atan2(-way.x, -way.z) - vehicle.rotation.y, -PI, PI)
 	var blocked := _blocked()
+	if signals and not chasing:
+		var front: Vector3 = at - vehicle.global_basis.z * vehicle.half_size.z
+		var distance: float = signals.distance_to_stop(front,-vehicle.global_basis.z)
+		blocked = blocked or distance < 1.1 + _pace*_pace/30.0
 	var goal := 0.0 if blocked else cruise_speed(CRUISE, bend)
 	_pace = approach(_pace, goal, delta)
 	vehicle.steer_input = clampf(bend * 2.2, -1.0, 1.0)
