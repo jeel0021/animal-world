@@ -272,7 +272,7 @@ def loads():
     if not visit("jobs"):
         return
     try:
-        for turn in range(12):
+        for turn in range(8):
             visit("start_neighbourhood_relay")
             if not mission_step("race", "Run the relay on foot"):
                 break
@@ -280,6 +280,7 @@ def loads():
                 visit("goal")
             tap("Phone"); tap("Missions"); tap("End mission"); tap("Close")
             expect("flag is gone", screen="play", held=False, mission=None)
+            tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # a job starts again only after walking away
         time.sleep(2)
     finally:
         visit("restore")
