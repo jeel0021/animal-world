@@ -22,7 +22,7 @@ def old_city():
     # Include the original lamp and pole rows, and the main road extension.
     gd = Path('world/old_city.gd').read_text()
 
-    points = [(33.2,60-i*30) for i in range(7)]+[(47,62-i*28) for i in range(7)]
+    points = [(33.85,60-i*30) for i in range(7)]+[(47,55-i*28) for i in range(7)]
     # Fixed placements in the square, bazaar and original main road.
     points.extend((float(x),float(z)) for x,z in re.findall(
         r'\["\w+", ([-.0-9]+), ([-.0-9]+),',gd.split('func _square()')[1].split('# The two 2 m')[0]))
@@ -35,7 +35,7 @@ def old_city():
         key = 'WEST_STREET' if sign<0 else 'EAST_STREET'
         rows = json.loads(gd.split('const '+key+' := ')[1].split('\n\n')[0])
         points.extend((40+sign*d,z) for _,d,z in rows)
-        points.extend((40+sign*7,z) for z in coords('z','-147'))
+        points.extend((40+sign*(7-2*np.clip((abs(z)-126)/18,0,1)),z) for z in coords('z','-147'))
         points.extend((x,-20+sign*7) for x in coords('x','-146'))
     return points
 

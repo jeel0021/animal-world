@@ -79,11 +79,70 @@ def check_lanes():
     print('Traffic lanes',len(lines),'kerb clearance',clearance,'Low triangles',cost,'draws',calls)
 
 
+def check_block_mesh():
+    """Sample the same triangle soup Godot draws and uses for collision."""
+    import json, os, subprocess
+    result = subprocess.run([os.environ.get('GODOT_BIN','godot'), '--headless', '--path', '.',
+                             '--script', 'scripts/world/check_old_roads.gd'],
+                            check=True, capture_output=True, text=True, timeout=30)
+    assert 'ERROR:' not in result.stderr, result.stderr
+    rows = next(row for row in result.stdout.splitlines() if row.startswith('BLOCK '))
+    mesh = np.array(json.loads(rows[6:])).reshape(-1,3,7)
+    assert len(mesh) <= 600, len(mesh)
+    # Each row stores position, road UV in metres, width and shader surface.
+    def sample(x,z):
+        a,b,c = mesh.transpose(1,0,2)
+        v,w = b-a,c-a
+        dx,dz = x-a[:,0],z-a[:,2]
+        det = v[:,0]*w[:,2]-v[:,2]*w[:,0]
+        assert np.all(abs(det)>1e-6), 'degenerate road triangle'
+        u = (dx*w[:,2]-dz*w[:,0])/det
+        t = (dz*v[:,0]-dx*v[:,2])/det
+        hit = (u>=-1e-6)&(t>=-1e-6)&(u+t<=1.000001)
+        assert hit.any(), ('missing road or kerb',x,z)
+        points = (a+u[:,None]*v+t[:,None]*w)[hit]
+        assert np.allclose(points,points[0],atol=.001), ('overlapping surfaces',x,z)
+        return points[0]
+    assert sample(40,-20)[6] == 8
+    for x,z in ((0,-25),(0,-15),(33,-7)):
+        # There must be no raised bank through a square or lane mouth.
+        xyz = mesh[mesh[:,0,6]==32,:,:3]
+        lo,hi = xyz.min(1),xyz.max(1)
+        assert not ((lo[:,0]<=x)&(hi[:,0]>=x)&(lo[:,2]<=z)&(hi[:,2]>=z)).any()
+    for name,main,centre,radius in [('north_south',True,-20,4),('west_east',False,40,6)]:
+        road,line = next(pair for pair in roads if pair[0]['name']==name)
+        def at(s,d):
+            return sample(40-d,s) if main else sample(s,-20+d)
+        first,last = min(road['skip']),max(road['skip'])
+        for k in (first,last):
+            s = float(np.float32(line[k,int(main)]))
+            assert np.allclose(at(s,1.1)[1:], [.02,s if main else -18.9,1.1,k*data['gap'],8,0],atol=.001)
+        for side,kind in [(-1,34),(1,33)]:
+            for along in (.5,2,3.34):
+                row = at(centre+side*(radius+along),side*1.3)
+                assert row[6]==kind and abs(row[4]-(along if side>0 else 4-along))<.001
+        for s in np.arange(-144.75,145,.5):
+            gap = abs(s-centre)-radius
+            half = 6-2*np.clip((abs(s)-126)/18,0,1) if main else 4
+            if gap>8:
+                for offset in (0,half-.55,.5*half):
+                    row = at(s,offset)
+                    assert np.allclose(row[[1,3,5,6]],[.02,offset,2*half,0],atol=.001), (name,s,row)
+            if gap<4.1: continue
+            for side in (-1,1):
+                if main and side==1 and -11.5<s<-2.5: continue
+                if not main and abs(s)<(23.5 if side==1 else 7.9): continue
+                for out,kind in ((.2,32),(.8,10)):
+                    row = at(s,side*(half+out))
+                    assert row[6]==kind and abs(row[1]-.14)<.001, (name,s,side,row)
+    print('Old City painted roads, four zebras, tapered joins and raised kerbs:',len(mesh),'triangles, one draw')
+
 def check_main_road():
     """Main road through the hand-built block has nothing standing on it."""
     from pathlib import Path
     import re
     from streets import old_city,props,houses
+    check_block_mesh()
     source = Path('world/old_city.gd').read_text()
     assert 'x >= 34.0 and x < 46.0' in source
     def clear(x,z,r):
@@ -365,10 +424,10 @@ if __name__=='__main__':
     missing,failures = audit(data,props)
     assert not missing and not failures
     check_markets()
+    check_main_road()
     check_counters()
     check_lanes()
     check_shore_and_airport()
-    check_main_road()
     check_walks()
     check_details()
     import relief
