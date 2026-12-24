@@ -3,13 +3,14 @@ import json, re
 from pathlib import Path
 import subprocess
 import numpy as np
-from layout import world
-from roadside import RADII
+from layout import world,pixels
+from roadside import RADII,district,TOWNS
 
 root = Path('assets/island')
 data = json.loads((root/'island.json').read_text())
 raw = np.fromfile(root/'things.bin','<f4')
 props = raw[:6*data['things']].reshape(-1,6)
+props = np.delete(props,[int(i) for i in data.get("mark_pitch",{})],axis=0)
 houses = raw[6*data['things']:].reshape(-1,5)
 roads = []
 for road in data['roads']:
@@ -20,7 +21,7 @@ for road in data['roads']:
 def old_city():
     # Include the original lamp and pole rows, and the main road extension.
     gd = Path('world/old_city.gd').read_text()
-    rows = json.loads(gd.split('const SOUTH_STREET := ')[1].split('\n\n')[0])
+
     points = [(33.2,60-i*30) for i in range(7)]+[(47,62-i*28) for i in range(7)]
     # Fixed placements in the square, bazaar and original main road.
     points.extend((float(x),float(z)) for x,z in re.findall(
@@ -31,6 +32,8 @@ def old_city():
     for sign in (-1,1):
         points.extend((40+sign*6.65,z) for z in coords('z','-114'))
         points.extend((x,-20+sign*5) for x in coords('x','-38'))
+        key = 'WEST_STREET' if sign<0 else 'EAST_STREET'
+        rows = json.loads(gd.split('const '+key+' := ')[1].split('\n\n')[0])
         points.extend((40+sign*d,z) for _,d,z in rows)
         points.extend((40+sign*7,z) for z in coords('z','-147'))
         points.extend((x,-20+sign*7) for x in coords('x','-146'))
@@ -39,13 +42,19 @@ def old_city():
 def check():
     failures = []
     checked = 0
+    # Keep the density measurement separate from the continuity test.
+    # Count furniture only, excluding vegetation, decals and the start block.
+    metres,items = np.zeros((2,2,2))
+    fixed = old_city()
     for road,line in roads:
         half = road['wide']/2
         lengths = np.linalg.norm(np.diff(line,axis=0),axis=1)
         run = np.r_[0,lengths.cumsum()]
         # Project onto the closest segment, counting each object once.
-        pos = np.vstack((props[:,[1,3]],old_city()))
-        pos = pos[((pos>=line.min(0)-half-12)&(pos<=line.max(0)+half+12)).all(1)]
+        furniture = np.r_[props[:,0]>=20,np.zeros(len(fixed),bool)]
+        pos = np.vstack((props[:,[1,3]],fixed))
+        nearby = ((pos>=line.min(0)-half-12)&(pos<=line.max(0)+half+12)).all(1)
+        pos,furniture = pos[nearby],furniture[nearby]
         dist = np.full(len(pos),np.inf)
         at,side = np.zeros((2,len(pos)))
         for i,((x,z),(dx,dz)) in enumerate(zip(line,np.diff(line,axis=0)/lengths[:,None])):
@@ -56,6 +65,15 @@ def check():
             dist[hit],at[hit],side[hit] = d[hit],run[i]+t[hit],(b*dx-a*dz)[hit]
         usable = np.ones(len(line),bool)
         usable[road['bridge']] = False
+        segments = usable[:-1].copy()
+        segments[np.intersect1d(np.arange(len(segments)),road['skip']+road['cuts'])] = False
+        town = np.array([district(road['name'],*pixels(*point)) in TOWNS for point in line[:-1]])
+        idx = np.clip(run.searchsorted(at,'right')-1,0,len(segments)-1)
+        for area in (0,1):
+            mask = segments & (town==area)
+            metres[area] += lengths[mask].sum()
+            for col,sign in enumerate((-1,1)):
+                items[area,col] += np.count_nonzero(mask[idx]&furniture&(side*sign>=half)&(dist<=(half+12)**2))
         for seg in np.split(run,np.flatnonzero(np.diff(usable))+1):
             if not usable[np.searchsorted(run,seg[0])] or np.ptp(seg)<100: continue
             for sign in (-1,1):
@@ -67,6 +85,7 @@ def check():
                 if counts.min()<6:
                     worst = starts[counts.argmin()]
                     failures.append((road['name'],sign,int(counts.min()),round(worst),line[np.searchsorted(run,worst+50)].tolist()))
+    print('Metres per roadside prop by side, outside then town',np.round(metres/items,2))
     print('Street windows',checked,'shortfalls',len(failures),failures[:25])
     return failures
 
@@ -122,8 +141,8 @@ def views():
                     t = tangent[i]/np.linalg.norm(tangent[i])*sign
                     angle = np.arctan2(*t)
                     for shift in np.arange(-width[i]+.6,width[i],.85):
-                        box(*(line[i]+t*1.45+normal[i]*shift),angle,.42,2,[243,237,210])
-                    box(*(line[i]+t*3),angle,width[i]*2,.3,[243,237,210])
+                        box(*(line[i]+t*1.45+normal[i]*shift),angle,.42,1.85,[243,237,210])
+                    box(*(line[i]+t*3.34+sign*normal[i]*width[i]/2),angle,width[i],.28,[243,237,210])
             for node in data['junctions']:
                 a,b = node['pos']
                 if np.hypot(a-x,b-z)>110: continue

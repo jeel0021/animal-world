@@ -30,7 +30,8 @@ const MODELS := [
 const COLORS := {"dome_hall": "#e3d3ae", "red_temple": "#b75a3b", "round_dome": "#58534b", "city_wall": "#b08a63", "city_wall_tower": "#a98460", "temple_tower": "#b0764a", "tile_house_c": "#c9824f", "plant_block": "#b5ab9a", "pipe_yard": "#a9a59c", "grey_hall": "#8f9296", "shop_house": "#c98a58", "haveli": "#d3a669", "apartment": "#c99a74", "sweet_shop": "#c57a4c", "garage": "#8f8a80", "tower_glass": "#6f93a8", "tower_round": "#7f9fb0", "tower_flats": "#cbbfa8", "office": "#b9b4a6", "mall": "#c9c2b2", "stadium": "#dcdcd6", "terminal": "#e4e6e6", "airliner": "#f0f0ec", "port_crane": "#d79a24", "cargo_ship": "#8c3a2c", "containers": "#3f6f8c", "chimney": "#c8544a", "lighthouse": "#d8564a", "storage_tank": "#e2e2dc", "blue_shed": "#3d6fa8", "warehouse": "#8c96a0", "factory": "#a39c90", "hangar": "#9fb0bc", "fort_tower": "#8d8170", "fort_wall": "#8d8170", "fort_gate": "#978a77", "city_gate": "#c39a66", "mahal": "#dcc79c", "step_tower": "#b89a6c", "dam": "#aaa79c", "control_tower": "#dcdcd8"}
 const SETS := ["nature", "wild"]  ## trees far away are pictures from these
 const REACH := [45.0, 85.0, 120.0]  ## metres to which trees are real, for Low, Medium and High
-const HOUSE_REACH := 110.0  ## metres to which small buildings are full models
+const CRANE_REACH := 500.0
+const HOUSE_REACH := 86.0  ## metres to which small buildings are full models
 const HOUSE_SHARE := [0.5, 0.8, 1.0]  ## of that distance, for Low, Medium and High
 const ROCKS := ["CliffTall", "CliffWide", "SeaRock"]  ## seen from everywhere
 ## size of the solid trunk
@@ -391,6 +392,8 @@ func _far_trees() -> void:
 ## Far rocks and their near collision hulls share the same slope and roll.
 func _plant_basis(i: int, sort: String, at: Vector3) -> Basis:
 	var turn := Basis(Vector3.UP, _plants[i * 6 + 4])
+	if data.mark_pitch.has(str(i)):
+		return turn * Basis(Vector3.RIGHT, float(data.mark_pitch[str(i)]))
 	if sort == "CliffWide" and at.z < -1173.5:
 		var rise := height(at.x + 5.0, at.z) - height(at.x - 5.0, at.z)
 		var run := height(at.x, at.z + 5.0) - height(at.x, at.z - 5.0)
@@ -539,8 +542,11 @@ func _lay(road: Dictionary) -> void:
 	var half: float = road.wide / 2.0
 	var lift := 0.02
 	var marks := {}
+	var clear := {}
 	for entry: Array in road.marks:
-		marks[int(entry[0]) + mini(0, int(entry[1]))] = int(entry[1])
+		var first := int(entry[0]) + mini(0, int(entry[1]))
+		marks[first] = int(entry[1])
+		clear[first + int(entry[1])] = true
 	var cuts := {}
 	for index: float in road.cuts:
 		cuts[int(index)] = true
@@ -579,6 +585,8 @@ func _lay(road: Dictionary) -> void:
 				var paint := 0.0
 				if marks.has(i):
 					paint = 33.0 if marks[i] == 1 else 34.0
+				elif clear.has(i):
+					paint = 8.0  # bare asphalt between the last dash and the stop line
 				elif closed and line[i].x > 600.0 and line[i].z > -215.0 and line[i].z < 265.0:
 					paint = 35.0
 				_strip(tool, ends, [-half, half], [0.0, 0.0], paint, half * 2.0)
@@ -782,7 +790,7 @@ func _process(_delta: float) -> void:
 		if WorkerThreadPool.is_task_completed(_waiting[tile]):
 			_finish(tile)
 			break
-	var until := Time.get_ticks_usec() + 1500
+	var until := Time.get_ticks_usec() + (850 if _level == 0 else 1500)
 	for i in _steps.size():
 		if Time.get_ticks_usec() >= until:
 			break
@@ -837,7 +845,8 @@ func _prepare(tile: Vector2i) -> void:
 
 
 func _add(groups: Dictionary, what: String, at: Vector3, spot: Transform3D) -> void:
-	var key := [what, floori(at.x / CELL), floori(at.z / CELL)]
+	var span := CELL / 2.0 if what in ["city_shops", "shop_house", "tile_house_a"] else CELL
+	var key := [what, floori(at.x / span), floori(at.z / span)]
 	if not groups.has(key):
 		groups[key] = []
 	groups[key].append(spot)
@@ -947,6 +956,8 @@ static func _take(path: String) -> Resource:
 
 ## Metres to which a building is drawn as its full model.
 func real_reach(kind: String) -> float:
+	if kind == "port_crane":
+		return CRANE_REACH
 	return HOUSE_REACH if float(data.sizes[kind][2]) < 15.0 else 200.0
 
 

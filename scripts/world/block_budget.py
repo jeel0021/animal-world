@@ -1,0 +1,64 @@
+"""Read the authored Old City placements and bound its random greenery."""
+import json
+import re
+from collections import defaultdict
+import numpy as np
+
+def block(root, looks, sets, sizes, share, reach):
+    source = (root/'world/old_city.gd').read_text()
+    def value(key):
+        return json.loads(source.split(key+' := ')[1].splitlines()[0].split('#')[0])
+    widths, poles = value('HOUSES'), value('POLES')
+    cell, small, tall = map(value, ('CELL','SMALL','TALL'))
+    groups = defaultdict(list)
+    def put(kind,x,z):
+        distance = tall if kind in poles else small
+        groups[sets[kind],x//cell,z//cell,distance].append((kind,x,z))
+
+    # Each facade has its own switch to its light copy.
+    for x,z,along,yaw,names in re.findall(
+            r'_row\(Vector3\(([-.\d]+), 0.0, ([-.\d]+)\), Vector3.(\w+), (\w+), (.*)\)',source):
+        x,z = float(x),float(z)
+        dx,dz = (1,0) if along=='RIGHT' else (0,-1)
+        for model in json.loads(names) if names.startswith('[') else value(names):
+            w = widths[model]
+            name = model.split('/')[0]
+            # Bound the offset from the front pivot to the mesh centre.
+            pad = np.linalg.norm(sizes[name])/2+1+sizes[name][1]/2
+            yield name,x+dx*w/2,z+dz*w/2,reach*share+pad,looks[name][0],1,True
+            x,z = x+dx*(w+.12),z+dz*(w+.12)
+    yield 'chai_tapri',16,-2,value('FAR')+3,looks['chai_tapri'][0],1,True
+    for name,x,z in re.findall(r'\["(\w+)", ([-.\d]+), ([-.\d]+),',source.split('func _square()')[1].split('# The two 2 m')[0]):
+        put(name,float(x),float(z))
+    stalls = value('stalls')
+    for i in range(26): put(stalls[i*5%len(stalls)],5 if i%2 else -5,-29-i*3.3)
+    for i in range(4): put('StreetLamp',-5.4 if i%2 else 5.4,-36-i*22)
+    for i in range(5): put('PowerPole',-5.6,-26-i*21)
+    for i in range(7):
+        put('StreetLamp',33.2,60-i*30)
+        put('PowerPole',47,62-i*28)
+    for z in (-14.5,-25.5):
+        for i in range(6): put('Hump',34.9+i*2,z)
+    for side,key in [(-1,'WEST_STREET'),(1,'EAST_STREET')]:
+        for kind,d,z in json.loads(source.split(key+' := ')[1].split('\n\n')[0]):
+            put(kind,40+side*d,z)
+        for axis,values in re.findall(r'for ([xz]) in (\[.*?\]):',source.split('# The two 2 m')[1].split('const WEST_STREET')[0]):
+            row = json.loads(values)
+            for pos in row:
+                k = 'DryLeaves'
+                if row[0]==-147: k = 'Bollard'
+                if row[0]==-146:
+                    k = ['Planter','BushPot','LeafPot','Bollard','MarigoldPot','TulsiPot'][(pos//9+(3 if side>0 else 0))%6]
+                if axis=='x': put(k,pos,-20+side*7)
+                else: put(k,40+side*7,pos)
+    for i in range(9): put('Palm',20,-34-i*9.5)
+    for (atlas,i,j,distance),items in groups.items():
+        # Mesh centre can lie anywhere within the cell plus an overhang.
+        yield atlas,(i+.5)*cell,(j+.5)*cell,distance+cell/2+cell/np.sqrt(2)+6,sum(looks[k][0] for k,_,_ in items),1,False
+
+    loose = ['WoodCrate']*5+re.findall(r'\["(\w+)",',source.split('func _loose()')[1].split('func _row')[0])
+    yield 'loose',0,-30,small+60,sum(looks[k][0] for k in loose),len(loose),False
+    # All random trials, even those rejected by the surface test.
+    cost = 48*sum(looks[k][0] for k in ('Grass','Grass','Fern','Grass','Rocks'))
+    yield 'ground cover',0,-27,small+cell/2+136,cost,32,False
+    yield 'steps and ramp',0,0,10000,8*12,8,False

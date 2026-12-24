@@ -4,6 +4,63 @@ import numpy as np
 from network import length, radii, radius
 from streets import data,roads
 
+def check_details():
+    """Check the baked lane directions and heights independently of placement."""
+    from streets import raw,props
+    from collections import Counter
+    rows = raw[:6*data['things']].reshape(-1,6)
+    pieces = Counter()
+    lines = []
+    for road,line in roads:
+        y = np.array(road['line']).reshape(-1,5)[:,1]
+        lines.append((road,line,y,(line[:-1]+line[1:])/2))
+    for index,pitch in data['mark_pitch'].items():
+        k,x,y,z,yaw,_ = rows[int(index)]
+        name = data['sorts'][int(k)]
+        pieces[name]+=1
+        assert name not in ('Zebra','StopLine','LaneDash')
+        ahead = -np.array([np.sin(yaw),np.cos(yaw)])
+        for road,line,h,mid in lines:
+            if np.min(np.linalg.norm(mid-[x,z],axis=1))>road['wide']/2+2: continue
+            i = np.linalg.norm(mid-[x,z],axis=1).argmin()
+            travel = line[i+1]-line[i]
+            side = np.sign(-travel@ahead)
+            offset = np.array([x,z])-mid[i]
+            if abs(offset@travel)>.01 or abs(travel@ahead)<.999*np.linalg.norm(travel): continue
+            if abs(offset@[-ahead[1],ahead[0]])>road['wide']/2+2: continue
+            if i in road['cuts']: continue
+            kerb = name in ('TactilePath','DrainGrate')
+            datum = (h[i]+h[i+1])/2+(.14 if kerb else .02)
+            assert abs(y-datum)<.001 and abs(np.tan(pitch)*np.linalg.norm(travel)+side*(h[i+1]-h[i]))<.002,name
+            if name.startswith('Arrow'):
+                assert offset@np.array([ahead[1],-ahead[0]])>0
+                assert any(n==road['name'] and j+min(s,0)+3*s==i and s==side
+                           for node in data['junctions'] for n,j,s in node['arms'])
+            break
+        else: raise AssertionError((name,x,z))
+    assert len(pieces)==9
+    for i,name in enumerate(data['sorts'][20:],20):
+        if name in ('HighwayLamp','StreetLamp','Bollard','PowerPole','CrashBarrier','FootRail'): continue
+        xy = props[props[:,0]==i][:,[1,3]]
+        for j,pos in enumerate(xy):
+            assert np.all(np.linalg.norm(xy[:j]-pos,axis=1)>=(150 if name=='StoneWell' else 25)-.001),name
+    assert len(data['arrival_yaw'])==len(data['places'])==21
+    for yaw,(name,x,z,_,a,b) in zip(data['arrival_yaw'],data['places']):
+        direction = -np.array([np.sin(yaw),np.cos(yaw)])
+        if name in ('Hill fort','Lighthouse'):
+            assert direction@[x-a,z-b]>0
+            continue
+        def aligned(road):
+            line = np.array(road['line']).reshape(-1,5)[:,[0,2]]
+            gap = np.linalg.norm(line-[a,b],axis=1)
+            if gap.min()>.02: return False
+            i = gap.argmin()
+            t = line[min(i+2,len(line)-1)]-line[max(i-2,0)]
+            return abs(direction@t)>.999*np.linalg.norm(t)
+        assert any(map(aligned,data['roads'])),name
+    print('Checked arrival headings, prop spacing and road marks',pieces)
+
+
 def check():
     issues=[]
     def require(ok,*error):
@@ -80,4 +137,5 @@ def check():
     assert not issues
 if __name__=='__main__':
     check()
+    check_details()
     import relief

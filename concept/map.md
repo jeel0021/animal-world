@@ -57,7 +57,9 @@ Run `scripts/world/island.py` with Blender's bundled Python and ffmpeg available
 
 The three binary files and `island.json` must total less than 3,000,000 bytes. The generated island allows up to 1,600 building records and 24,000 plants and rocks. A circle of radius 85 m may contain at most 900 plants and rocks.
 
-On Low, the generated near geometry must stay within 120,000 triangles, 160 groups and 16 visible building models. The scan reads the distances from `world/island.gd`, includes the extent of each group and adds half a grid diagonal to cover positions between samples. It reports loaded models separately. The hand-built square, actors, terrain, roads, shadows and distant geometry are outside this budget.
+On Low, the near geometry must stay within 120,000 triangles, 160 groups and 16 visible building models. The scan reads the distances from `world/island.gd`, includes the extent of each group and adds half a grid diagonal to cover positions between samples. It reports loaded models separately. The scan includes the hand-built square, its house rows and furniture, the ramp, steps, loose props and an upper bound for random greenery. It counts the road cutouts. Actors, terrain, road meshes, shadows and distant geometry are outside this budget. A phone frame includes those costs too.
+
+At Low the near model switches to the skyline copy at 43 m for small houses, 100 m for tall ones and 250 m for cranes, before group padding and the low-memory reduction. Dense shop rows use 31.25 m groups. In Old City the fixed street furniture uses 32 m groups.
 
 ## Order
 
@@ -71,7 +73,7 @@ On Low, the generated near geometry must stay within 120,000 triangles, 160 grou
 
 The road mesh carries both the pavement and collision. Town footpaths rise 12 cm and run 2.25 m wide around the kerbs. Each junction has one level deck. The approaches stop at its edge, with crossings and stop lines in towns. Outside town the gravel shoulder blends into the local bank material. In each road's edges array, bits 0–3 and 6–9 identify the two surfaces and bit 5 selects a raised kerb.
 
-The street check projects objects onto each road and checks both sides of every sliding 100 m stretch within 12 m of the asphalt edge. Bridges, runway and taxiways are excluded. The minimum is six objects per side. The close-ups in `tmp/streets.png` show Old City, city, stadium, port, industry, airport, farms, reserve, fort, beach, southern islands and hill road in reading order.
+The street check projects objects onto each road and checks both sides of every sliding 100 m stretch within 12 m of the asphalt edge. Bridges, runway and taxiways are excluded. The minimum is six objects per side. A separate count measures mean spacing by side outside the hand-built block and junctions. It excludes plants and road cutouts. Repeated generated furniture stays 25 m apart, wells 150 m apart. Rails, bollards, poles and lamps can repeat closer together. The close-ups in `tmp/streets.png` show Old City, city, stadium, port, industry, airport, farms, reserve, fort, beach, southern islands and hill road in reading order.
 
 The ring and main roads bend on radii of at least 40 m. Streets use 15 m, farm lanes 8 m and mountain hairpins 10 m. The fixed streets meet at (40, −20). Shops follow the street tangent, with narrower walking lanes and tree courts behind them in Old City. Quayside cranes have reserved plots.
 
@@ -79,6 +81,6 @@ The ring and main roads bend on radii of at least 40 m. Streets use 15 m, farm l
 
 Use `assets/island/island.json` for the grid origin (X, Z), step and size (width, height). Binary records are little-endian. In `ground.bin` the first width × height float32 values are terrain heights, X changing fastest. Set the hand-built square to height zero. The next width × height bytes hold a surface index in the low seven bits and select lake water with bit 7. Compare the height with `lake` or `sea`. Use `surfaces` for names and `rivers` for the watercourses.
 
-Each road stores its width in metres in `wide`. Read `line` in groups of five (X, Y, Z and two bank heights). The runway is named `runway`. Omit segments in `cuts` when drawing the junction polygons. Each junction arc is a sequence of X, Z and two outward normal components. The `skip` samples belong to the hand-built streets. Place records hold a name, centre X and Z, radius, then arrival X and Z.
+Each road stores its width in metres in `wide`. Read `line` in groups of five (X, Y, Z and two bank heights). The runway is named `runway`. Omit segments in `cuts` when drawing the junction polygons. Each junction arc is a sequence of X, Z and two outward normal components. The `skip` samples belong to the hand-built streets. Place records hold a name, centre X and Z, radius, then arrival X and Z. The matching entry in `arrival_yaw` faces down the street or towards the fort or lighthouse. Road cutouts use the ordinary object records. The `mark_pitch` dictionary maps those object indices to the slope rotation in radians about local X. Zebra crossings, stop lines and lane dashes stay in the road shader.
 
 Skip `things × 24` bytes in `things.bin` to find the building records. Each is five float32 values (kind index, X, Y, Z, yaw in radians). Look up the name in `kinds` and width, depth and height in `sizes`. The front faces (sin yaw, cos yaw). Subtract half the depth along that direction for the centre. Add the pivot offset along the same direction for round_dome (11 m) and red_temple (12.765 m). The cricket ground uses its centre and an 87 m radius.

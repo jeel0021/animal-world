@@ -1,6 +1,6 @@
 extends Node3D
 ## The first finished block: a square to start in, a bazaar street going north, a main road and a ring of trees.
-## Everything stands on a table of places. Things that never move are merged per 40 m cell, so a street costs few draws.
+## Everything stands on a table of places. Things that never move are merged per 32 m cell, so a street costs few draws.
 ## North is -Z. A house stands at the middle of its front wall and looks along its yaw (0 is south, PI / 2 is east).
 
 const Things := preload("res://scripts/things.gd")
@@ -28,10 +28,10 @@ const PATROL: Array[Vector3] = [
 	Vector3(-20.0, 0.1, -22.6), Vector3(28.0, 0.1, -22.6), Vector3(35.6, 0.1, -27.0), Vector3(36.5, 0.1, -60.0), Vector3(36.5, 0.1, -100.0),
 	Vector3(40.0, 0.1, -106.0), Vector3(44.0, 0.1, -100.0), Vector3(44.3, 0.1, -60.0), Vector3(44.3, 0.1, -26.0), Vector3(43.6, 0.1, -20.0), Vector3(36.0, 0.1, -17.2)]
 const HALF := 150.0  ## the block ends here
-const CELL := 40.0
-const FAR := 330.0  ## metres from which the trees are drawn
-const TALL := 150.0  ## poles, lamps and signs
-const SMALL := 65.0  ## things lower than a person are smaller than a few points further away
+const CELL := 32.0
+const FAR := 330.0  ## the tea shop has no skyline substitute
+const TALL := 74.0  ## poles, lamps and signs
+const SMALL := 34.0  ## things lower than a person are smaller than a few points further away
 const TILE := 2.0  ## ground squares
 const SOUTH := 0.0
 const EAST := PI / 2.0
@@ -199,25 +199,34 @@ func _main_road() -> void:
 	# the stunt run and the east-side shop doors open.
 	for side: float in [-1.0, 1.0]:
 		var facing := EAST if side < 0.0 else WEST
-		for spot in SOUTH_STREET:
+		for spot in (WEST_STREET if side < 0 else EAST_STREET):
 			_put([spot[0], 40.0 + side * spot[1], spot[2], facing])
 		for z in [-114,-104,-94,-84,-72,-64,-52,-39,-31]:
 			_put(["DryLeaves" if z % 4 else "Crack", 40.0 + side * 6.65, z, facing])
 		for z in [-147.0, -142.0, -137.0, -131.0, -125.0]:
-			_put(["BushPot", 40.0 + side * 7.0, z, facing])
+			_put(["Bollard", 40.0 + side * 7.0, z, facing])
 		for x in [-38,-29,-19,18,27,55,63]:
 			_put(["DryLeaves" if x % 2 else "Crack", x, -20.0 + side * 5.0, facing])
 		for x in [-146,-137,-128,-119,-110,-101,-92,-83,-74,-65,-54,-44,70,80,90,100,110,120,130,140,148]:
-			_put(["Planter" if x % 2 == 0 else "BushPot", x, -20.0 + side * 7.0, NORTH if side > 0 else SOUTH])
+			_put([["Planter", "BushPot", "LeafPot", "Bollard", "MarigoldPot", "TulsiPot"][posmod(floori(x / 9.0) + (3 if side > 0 else 0), 6)], x, -20.0 + side * 7.0, NORTH if side > 0 else SOUTH])
 
 
-const SOUTH_STREET := [
-	["BushPot", 9.0, 37.0], ["FruitStand", 10.0, 48.0], ["WaterPot", 9.5, 50.0],
-	["Bench", 9.0, 54.0], ["Neem", 11.0, 64.0], ["Bin", 9.0, 68.0],
-	["CoconutStall", 10.0, 76.0], ["BushPot", 9.0, 79.0], ["StreetLamp", 9.0, 89.0],
-	["Gulmohar", 11.0, 96.0], ["HandCart", 10.0, 103.0], ["WaterPot", 9.0, 106.0],
-	["Bench", 9.0, 111.0], ["StreetLamp", 9.0, 119.0], ["Neem", 11.0, 128.0],
-	["NewsStand", 10.0, 137.0], ["BushPot", 9.0, 141.0], ["StreetLamp", 9.0, 148.0]
+const WEST_STREET := [
+	["MudWall", 10, 36], ["BushPot", 9, 39], ["FruitStand", 10, 48], ["WaterPot", 9, 50],
+	["Bench", 9, 54], ["CycleRickshaw", 10, 57], ["Neem", 10, 64], ["Bin", 9, 68],
+	["ShoeRepair", 10, 72], ["Stool", 9, 74], ["NoticeWall", 10, 78], ["Scooter", 10, 81],
+	["StreetLamp", 9, 89], ["PaanStall", 10, 92], ["Bench", 10, 95], ["Bicycle", 10, 98],
+	["Gulmohar", 10, 103], ["WaterPot", 9, 106], ["PostBox", 9, 112], ["StreetLamp", 9, 119],
+	["Neem", 10, 128], ["NewsStand", 10, 137], ["BushPot", 9, 141], ["StreetLamp", 9, 148]
+]
+
+const EAST_STREET := [
+	["StreetLamp", 9, 39], ["HandCart", 10, 42], ["Planter", 9, 46], ["PostBox", 9, 54],
+	["Gulmohar", 10, 61], ["PaanStall", 10, 66], ["Bench", 10, 70], ["Bicycle", 10, 73],
+	["WaterPot", 9, 77], ["Neem", 10, 81], ["VegMat", 10, 85], ["Bucket", 9, 87],
+	["StreetLamp", 9, 92], ["CoconutStall", 10, 96], ["Stool", 9, 99], ["Scooter", 10, 104],
+	["Palm", 10, 110], ["HandCart", 10, 113], ["StreetLamp", 9, 119], ["BarberCorner", 10, 123],
+	["Bench", 10, 126], ["Bicycle", 10, 129], ["Neem", 10, 136], ["MudWall", 10, 142], ["StreetLamp", 9, 148]
 ]
 
 
@@ -275,9 +284,8 @@ func _house(house: String, at: Vector3, yaw: float) -> void:
 
 
 ## Metres from which a thing is worth drawing.
-static func _seen_from(thing: String, size: float) -> float:
-	var tall := Things.mesh(thing).get_aabb().size.y * size
-	return SMALL if tall < 1.7 else (TALL if Things.set_of(thing) == "props" else FAR)
+static func _seen_from(thing: String) -> float:
+	return TALL if POLES.has(thing) else SMALL
 
 
 ## spot: name, x, z, yaw, height above the ground, size
@@ -286,11 +294,11 @@ func _put(spot: Array) -> void:
 	var size: float = spot[5] if spot.size() > 5 else 1.0
 	var at := Vector3(spot[1], spot[4] if spot.size() > 4 else 0.0, spot[2])
 	var place := Transform3D(Basis(Vector3.UP, spot[3]).scaled(Vector3.ONE * size if thing != "Hump" else Vector3(size, 1.0, 1.0)), at)
-	var key := [Things.set_of(thing), floori(at.x / CELL), floori(at.z / CELL), _seen_from(thing, size)]
+	var key := [Things.set_of(thing), floori(at.x / CELL), floori(at.z / CELL), _seen_from(thing)]
 	if not _cells.has(key):
 		_cells[key] = []
 	_cells[key].append([thing, place])
-	if thing in SOLID:
+	if thing in SOLID or Things.set_of(thing) in ["street_old", "street_wild"]:
 		var box := Things.mesh(thing).get_aabb()
 		_wall(place * box.get_center(), box.size * size, spot[3])
 	elif POLES.has(thing):
