@@ -11,11 +11,12 @@ function clear() {
 function useGame() {
   const [state, setState] = React.useState({screen:'splash'});
   const [insets, setInsets] = React.useState([0,0,0,0]);
+  const [jobs, setJobs] = React.useState({money:0, list:[]});
   const [notice, setNotice] = React.useState('');
   React.useEffect(() => {
     let timer;
     const unsubscribe = subscribe({
-      state: setState, insets: setInsets,
+      jobs: setJobs, state: setState, insets: setInsets,
       notice: ({message, duration}) => {
         clearTimeout(timer);
         setNotice(message);
@@ -36,6 +37,6 @@ function useGame() {
     });
     return () => back.remove();
   }, [state.screen, state.driving]);
-  return {state, insets, notice};
+  return {state:{...state, jobs}, insets, notice};
 }
 module.exports = useGame;

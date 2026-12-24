@@ -30,6 +30,7 @@ func _screen(next: String) -> void:
 	if next not in ["play", "phone", "map", "creator", "pause"]:
 		return
 	screen = next
+	world.missions.dirty = true
 	host.call("clearControls")
 	_apply(0)
 	get_tree().paused = screen != "play"
@@ -52,6 +53,10 @@ func _command(cmd: Dictionary) -> void:
 	var value: Variant = cmd.get("value")
 	match cmd.get("action"):
 		"screen": _screen(str(value))
+		"mission":
+			_screen("play")
+			world.missions.select(str(value))
+		"mission_end": world.missions.end()
 		"spawn":
 			if world.Vehicles.VEHICLES.has(value):
 				commands.spawn_vehicle_requested.emit(value)
@@ -201,7 +206,11 @@ func _publish() -> void:
 	var p: Node = world.player
 	var driving: bool = world.active_vehicle != null
 	var v: Node = world.active_vehicle if driving else world._nearest_vehicle(12.0)
+	if world.missions.dirty:
+		host.call("publish", "jobs", JSON.stringify(world.missions.menu))
+		world.missions.dirty = false
 	var state := {
+		"mission": world.missions.state(),
 		"screen": screen, "driving": driving,
 		"foe": not driving and world.foe_near(), "grit": snappedf(maxf(0.0, p.reactions.grit) / p.reactions.tough, 0.05),
 		"place": _place(p.global_position), "at": [roundi(p.global_position.x), roundi(p.global_position.y), roundi(p.global_position.z)], "rival": world.rival(),
