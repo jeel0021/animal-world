@@ -574,14 +574,38 @@ def soak():
             return
     check("memory stays level", used[-1]["TOTAL PSS"] < used[4]["TOTAL PSS"] * 1.1, str(used))
 
-parts = dict(move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, flight=flight, climb=climb, loads=loads, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
+def growth():
+    """The same small action 20 times, to see which one keeps memory. The first 5 only warm up."""
+    def home():
+        run(*ADB, "shell", "input", "keyevent", "3"); time.sleep(.6)
+        run(*ADB, "shell", "am", "start", "-n", "com.multicodegenius.junglecity/org.monsoon.host.MainActivity"); time.sleep(.9)
+    def bold(on=[False]):
+        on[0] = not on[0]; run(*ADB, "shell", "settings", "put", "system", "font_scale", "1.3" if on[0] else "1.0"); time.sleep(.7)
+    def dark(on=[False]):
+        on[0] = not on[0]; run(*ADB, "shell", "cmd", "uimode", "night", "yes" if on[0] else "no"); time.sleep(.7)
+    def dense(on=[False]):
+        on[0] = not on[0]; run(*ADB, "shell", "wm", "density", "400" if on[0] else "reset"); time.sleep(.9)
+    def settle():
+        time.sleep(2); run(*ADB, "shell", "am", "send-trim-memory", "com.multicodegenius.junglecity", "RUNNING_LOW"); time.sleep(2); return memory()
+    acts = {"nothing": lambda: time.sleep(1), "phone menu": lambda: [tap("Phone"), tap("Close")], "hero picker": lambda: [tap("Phone"), tap("Hero"), tap("Play as Tiger")],
+            "picture quality": lambda: [tap("Phone"), tap("High"), tap("Low"), tap("Close")], "home and back": home, "text size": bold, "dark mode": dark, "screen density": dense}
+    try:
+        for name, act in acts.items():
+            for _ in range(5): act()
+            before = settle()
+            for _ in range(15): act()
+            after = settle(); print(f"     {name}: " + ", ".join(f"{k} {before[k]} to {after[k]}" for k in before), flush=True)
+    finally:
+        run(*ADB, "shell", "settings", "put", "system", "font_scale", "1.0"); run(*ADB, "shell", "cmd", "uimode", "night", "no"); run(*ADB, "shell", "wm", "density", "reset")
+
+parts = dict(growth=growth, move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, flight=flight, climb=climb, loads=loads, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
 for _ in range(60):   # right after a start the device tool may still see an old screen
     if '"Change view"' in run(DEVICE, "snapshot").stdout:
         break
     time.sleep(1)
 else:
     sys.exit("STOP: the play buttons never showed, nothing was tested")
-for part in sys.argv[2:] or [p for p in parts if p != "soak"]:
+for part in sys.argv[2:] or [p for p in parts if p not in ("soak", "growth")]:
     print("--", part)
     if part not in ("missions", "shops", "signals", "climb", "loads"):
         try:
