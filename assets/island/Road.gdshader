@@ -4,6 +4,11 @@ render_mode diffuse_lambert, cull_disabled;
 
 global uniform float monsoon_wetness;
 uniform sampler2D paint : source_color, repeat_disable, filter_linear_mipmap;
+varying vec3 world_pos;
+
+void vertex() {
+	world_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+}
 
 float line(float x, float at, float half_wide) {
 	float soft = max(fwidth(x), 0.01);
@@ -59,14 +64,21 @@ float runway(vec2 p) {
 void fragment() {
 	if (!FRONT_FACING) NORMAL = -NORMAL;  // both sides of a piece carry the same light
 	vec2 dx = dFdx(UV), dy = dFdy(UV);
-	float wear = 0.08 * sin(UV.y * 5.1) + 0.055 * sin(UV.y * 13.7 + UV.x);
-	float edge_noise = 0.16 * sin(UV.y * 1.7 + sin(UV.x * 0.9)) + 0.09 * sin(UV.y * 6.3 + UV.x * 3.1) + 0.05 * cos(UV.y * 15.1 - UV.x * 7.3);
-	float slow_var = 0.5 + 0.28 * sin(UV.y * 0.085 + sin(UV.x * 0.07) * 1.4) + 0.22 * cos(UV.y * 0.031 - UV.x * 0.043);
-	float stain = smoothstep(0.62, 0.92, 0.5 + 0.3 * sin(UV.y * 0.41 + UV.x * 0.53) + 0.25 * cos(UV.y * 0.19 - UV.x * 0.87));
-	vec3 dust_col = vec3(0.36, 0.28, 0.19);
-	vec3 grass_tint = vec3(0.20, 0.29, 0.12);
+	vec2 wp = world_pos.xz;
+	vec2 wdx = dFdx(wp), wdy = dFdy(wp);
+	float wear = 0.08 * sin(wp.y * 5.1) + 0.055 * sin(wp.y * 13.7 + wp.x);
+	float edge_noise = 0.22 * sin(wp.y * 1.15 + sin(wp.x * 0.72)) + 0.14 * sin(wp.y * 3.7 + wp.x * 2.1) + 0.07 * cos(wp.y * 9.3 - wp.x * 5.7);
+	float slow_var = 0.5 + 0.28 * sin(wp.y * 0.085 + sin(wp.x * 0.07) * 1.4) + 0.22 * cos(wp.y * 0.031 - wp.x * 0.043);
+	float stain = smoothstep(0.58, 0.90, 0.5 + 0.3 * sin(wp.y * 0.41 + wp.x * 0.53) + 0.25 * cos(wp.y * 0.19 - wp.x * 0.87));
+	vec3 dust_col = vec3(0.32, 0.24, 0.15);
+	vec3 grass_tint = vec3(0.16, 0.24, 0.09);
+	// Shared world-space tarmac sample so normal road, crossing, and junction pieces never show a seam.
+	vec3 shared_tarmac = coat(8, wp / 5.0, wdx / 5.0, wdy / 5.0) * 1.25;
+	shared_tarmac *= mix(vec3(0.95, 0.94, 0.91), vec3(1.05, 1.03, 0.99), slow_var);
+	shared_tarmac *= mix(1.0, 0.90, stain * 0.35);
+	float tarmac_rough = mix(0.92, 0.35, monsoon_wetness);
 	if (UV2.y > 40.5) {
-		vec3 stone = coat(9,UV/4.0,dx/4.0,dy/4.0) * vec3(1.28,1.21,1.06);
+		vec3 stone = coat(9,wp/4.0,wdx/4.0,wdy/4.0) * vec3(1.28,1.21,1.06);
 		float stripes = step(0.46,fract((UV.x+.25)/.7))*step(abs(UV.x),UV2.x*.5-.24);
 		float crossing = stripes * step(.55,UV.y) * step(UV.y,3.0);
 		float edge = line(length(UV),UV2.x+.42,.09);
@@ -75,16 +87,16 @@ void fragment() {
 		if (UV2.y > 44.5) {
 			float outer = abs(UV.x - 1.0);
 			float edge_drain = smoothstep(.78, .91, outer);
-			vec2 slab_uv = UV / vec2(2.8, 3.2);
-			stone = coat(11, slab_uv, dFdx(slab_uv), dFdy(slab_uv)) * vec3(1.80, 1.60, 1.31);
+			vec2 slab_uv = wp / vec2(2.8, 3.2);
+			stone = coat(11, slab_uv, wdx / 2.8, wdy / 3.2) * vec3(1.80, 1.60, 1.31);
 			// Slow colour change and stains. The joints are in the picture.
 			stone *= mix(vec3(0.95, 0.93, 0.88), vec3(1.05, 1.02, 0.97), slow_var);
 			stone *= mix(1.0, 0.86, stain * 0.65);
 			stone *= mix(1.0, .64, edge_drain);
 			// Dust, soil and grass creep over the outer edge with a broken border.
 			float creep = smoothstep(0.56, 0.96, outer + edge_noise);
-			float green_patch = smoothstep(0.48, 0.82, 0.5 + 0.5 * sin(UV.y * 0.73 + UV.x * 1.9));
-			stone = mix(stone, mix(dust_col, grass_tint, green_patch * 0.65), creep * 0.72);
+			float green_patch = smoothstep(0.45, 0.82, 0.5 + 0.5 * sin(wp.y * 0.67 + wp.x * 1.4));
+			stone = mix(stone, mix(dust_col, grass_tint, green_patch * 0.65), creep * 0.78);
 		} else {
 			stone *= mix(vec3(0.96, 0.94, 0.90), vec3(1.04, 1.02, 0.98), slow_var);
 			stone *= mix(1.0, 0.89, stain * 0.45);
@@ -92,31 +104,28 @@ void fragment() {
 		ALBEDO = mix(stone,vec3(.94,.89,.79),mark);
 		ROUGHNESS = mix(.91,.42,monsoon_wetness);
 	} else if (UV2.y > 35.5) {
-		vec3 tarmac = coat(8,UV/5.0,dx/5.0,dy/5.0);
-		tarmac *= mix(vec3(0.95, 0.94, 0.92), vec3(1.04, 1.03, 1.0), slow_var);
 		if (UV2.y > 38.5) {
 			float ring = line(length(UV),UV2.x+.42,.09);
-			ALBEDO = mix(tarmac*1.25,vec3(.91,.86,.72),ring);
+			ALBEDO = mix(shared_tarmac,vec3(.91,.86,.72),ring) * (1.0 - 0.3 * monsoon_wetness);
 		} else if (UV2.y > 37.5) {
 			// Three parallel bays with a clear through lane along the road.
 			float stripe = line(mod(UV.y+4.0,8.0),0.0,.11)*step(3.45,UV.x);
 			float mark = max(stripe,line(UV.x,3.45,.08))*step(abs(UV.y),12.1);
-			ALBEDO = mix(tarmac*1.15,vec3(.97,.9,.7),mark);
+			ALBEDO = mix(shared_tarmac,vec3(.97,.9,.7),mark) * (1.0 - 0.3 * monsoon_wetness);
 		} else if (UV2.y < 36.5) {
-			ALBEDO = mix(tarmac,vec3(.94,.92,.83),runway(UV)*.94);
+			vec3 runway_col = coat(8,UV/5.0,dx/5.0,dy/5.0) * 1.25;
+			ALBEDO = mix(runway_col,vec3(.94,.92,.83),runway(UV)*.94) * (1.0 - 0.3 * monsoon_wetness);
 		} else {
 			float mark = max(line(UV.x,0.0,.14),line(abs(UV.x),UV2.x*.5-.48,.08));
-			ALBEDO = mix(tarmac*1.45,vec3(.98,.65,.055),mark);
+			ALBEDO = mix(shared_tarmac,vec3(.98,.65,.055),mark) * (1.0 - 0.3 * monsoon_wetness);
 		}
-		ROUGHNESS = mix(.91,.42,monsoon_wetness);
+		ROUGHNESS = tarmac_rough;
 	} else if (UV2.y > 32.5) {
-		vec3 road = coat(8, UV / 5.0, dx / 5.0, dy / 5.0) * 1.25;
-		road *= mix(vec3(0.95, 0.94, 0.92), vec3(1.04, 1.03, 1.0), slow_var);
 		if (UV2.y > 34.5) {
 			float median = abs(UV.x);
-			vec3 grass = coat(0, UV / 3.0, dx / 3.0, dy / 3.0);
-			road = mix(road, vec3(0.82,0.74,0.52), line(median, 0.83, 0.09));
-			ALBEDO = mix(road, grass, 1.0 - smoothstep(0.69, 0.76, median));
+			vec3 grass = coat(0, wp / 3.0, wdx / 3.0, wdy / 3.0);
+			vec3 road = mix(shared_tarmac, vec3(0.82,0.74,0.52), line(median, 0.83, 0.09));
+			ALBEDO = mix(road, grass, 1.0 - smoothstep(0.69, 0.76, median)) * (1.0 - 0.3 * monsoon_wetness);
 		} else {
 			float s = mod(UV.y, 4.0);
 			if (UV2.y > 33.5) s = 4.0 - s;
@@ -127,39 +136,55 @@ void fragment() {
 				stop = max(stop, line(s,2.87,.12)*step(0.0,UV.x*(UV2.y>33.5 ? -1.0 : 1.0)));
 				stop *= step(fract(abs(UV.x)/.96),.63);
 			}
-			ALBEDO = mix(road, vec3(0.84,0.82,0.74), max(bars,stop)*0.87);
+			ALBEDO = mix(shared_tarmac, vec3(0.84,0.82,0.74), max(bars,stop)*0.87) * (1.0 - 0.3 * monsoon_wetness);
 		}
-		ROUGHNESS = 0.86;
+		ROUGHNESS = tarmac_rough;
 	} else if (UV2.y > 31.5) {
 		float stone = mod(floor(UV.y / 0.85), 2.0);
 		vec3 paint_col = mix(vec3(0.028), vec3(0.95, 0.63, 0.05), stone);
-		ALBEDO = paint_col * (0.58 + coat(10, UV / 2.0, dx / 2.0, dy / 2.0));
-		ROUGHNESS = 0.86;
+		vec3 block = paint_col * (0.58 + coat(10, wp / 2.0, wdx / 2.0, wdy / 2.0));
+		// Worn paint chips and dust collected along the foot of the kerb.
+		float chip = smoothstep(0.62, 0.90, 0.5 + 0.3 * sin(wp.x * 7.1 + wp.y * 5.3) + 0.2 * cos(wp.y * 13.7 - wp.x * 9.1));
+		block = mix(block, vec3(0.38, 0.34, 0.28), chip * 0.32);
+		float kerb_foot = 1.0 - smoothstep(0.0, 0.14, abs(UV.x));
+		block = mix(block, dust_col, kerb_foot * 0.48);
+		ALBEDO = block * mix(0.93, 1.04, slow_var);
+		ROUGHNESS = 0.88;
 	} else if (UV2.y > 15.5) {
-		vec3 earth = coat(int(UV2.y - 15.5), UV / 4.0, dx / 4.0, dy / 4.0);
-		vec3 gravel = coat(6, UV / 3.0, dx / 3.0, dy / 3.0);
-		float bank_mix = smoothstep(0.75, 2.25, UV.x + wear + edge_noise * 1.4);
+		// Use world-space UVs so the sloped outer bank never stretches into a bright strip.
+		vec3 earth = coat(int(UV2.y - 15.5), wp / 4.0, wdx / 4.0, wdy / 4.0);
+		vec3 gravel = coat(6, wp / 3.0, wdx / 3.0, wdy / 3.0);
+		float bank_mix = smoothstep(0.55, 2.35, UV.x + wear + edge_noise * 1.4);
 		vec3 col = mix(gravel, earth, bank_mix);
-		float rim = 1.0 - smoothstep(0.0, 0.35, abs(bank_mix - 0.5));
-		col = mix(col, dust_col, rim * 0.22);
-		ALBEDO = col * mix(0.94, 1.05, slow_var);
+		float rim = 1.0 - smoothstep(0.0, 0.40, abs(bank_mix - 0.5));
+		col = mix(col, dust_col, rim * 0.28);
+		ALBEDO = col * mix(0.92, 1.04, slow_var);
 		ROUGHNESS = 0.95;
+	} else if (UV2.y > 9.5 && UV2.y < 10.5) {
+		// Footpath paving: dust, soil and grass creep over the outer 0.4-0.7 m with a broken edge.
+		vec3 pave = coat(10, wp / 4.0, wdx / 4.0, wdy / 4.0);
+		pave *= mix(vec3(0.94, 0.91, 0.86), vec3(1.05, 1.02, 0.96), slow_var);
+		pave *= mix(1.0, 0.84, stain * 0.55);
+		float creep = smoothstep(1.50, 2.25, UV.x + edge_noise * 0.85);
+		float green_patch = smoothstep(0.42, 0.82, 0.5 + 0.5 * sin(wp.y * 0.58 + wp.x * 1.15));
+		vec3 edge_cover = mix(dust_col, grass_tint, green_patch * 0.55);
+		pave = mix(pave, edge_cover, creep * 0.82);
+		ALBEDO = pave;
+		ROUGHNESS = mix(0.93, 0.52, monsoon_wetness);
 	} else if (UV2.y > 0.5) {
-		vec3 wall = coat(int(UV2.y + 0.5), UV / 4.0, dx / 4.0, dy / 4.0);
+		vec3 wall = coat(int(UV2.y + 0.5), wp / 4.0, wdx / 4.0, wdy / 4.0);
 		wall *= mix(vec3(0.94, 0.92, 0.88), vec3(1.05, 1.03, 0.98), slow_var);
 		ALBEDO = wall;
 		ROUGHNESS = 0.95;
 	} else {
 		float x = abs(UV.x), edge = UV2.x * 0.5;
-		vec3 col = coat(8, UV / 5.0, dx / 5.0, dy / 5.0) * 1.25;
-		col *= mix(vec3(0.95, 0.94, 0.91), vec3(1.05, 1.03, 0.99), slow_var);
-		col *= mix(1.0, 0.90, stain * 0.35);
+		vec3 col = shared_tarmac;
 		float shoulder = smoothstep(edge - 0.45, edge + 0.08, x + wear + edge_noise * 0.85);
-		vec3 gravel = coat(6, UV / 3.0, dx / 3.0, dy / 3.0);
+		vec3 gravel = coat(6, wp / 3.0, wdx / 3.0, wdy / 3.0);
 		col = mix(col, gravel, shoulder);
 		// Dust, soil and faint grass creep over the outer edge without covering lane marks.
 		float creep = smoothstep(edge - 0.38, edge + 0.14, x + edge_noise * 1.15);
-		float green_patch = smoothstep(0.52, 0.86, 0.5 + 0.5 * sin(UV.y * 0.55 + UV.x * 0.9));
+		float green_patch = smoothstep(0.52, 0.86, 0.5 + 0.5 * sin(wp.y * 0.55 + wp.x * 0.9));
 		col = mix(col, mix(dust_col, grass_tint, green_patch * 0.55), creep * 0.65);
 		bool strip = UV2.x > 30.0;
 		float mark = line(x, edge - (strip ? 2.0 : 0.55), strip ? 0.45 : 0.08);
@@ -167,7 +192,7 @@ void fragment() {
 		mark = max(mark, line(UV.x, 0.0, strip ? 0.45 : 0.08) * step(fract(UV.y / part), 0.45));
 		float fade = clamp(1.4 - length(VERTEX) / 260.0, 0.0, 1.0);
 		ALBEDO = mix(col, vec3(0.80, 0.77, 0.68), mark * 0.8 * fade) * (1.0 - 0.3 * monsoon_wetness);
-		ROUGHNESS = mix(0.92, 0.35, monsoon_wetness);
+		ROUGHNESS = tarmac_rough;
 	}
 	SPECULAR = 0.3;
 }

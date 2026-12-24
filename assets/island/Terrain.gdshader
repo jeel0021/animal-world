@@ -70,12 +70,12 @@ float relief(vec3 color, int kind) {
 
 void fragment() {
 	vec2 g = (place.xz - frame.xy) / frame.z;
-	// Warp the sample grid in world space so the border crosses tile seams continuously.
+	// Warp the sample grid in world space so borders cross tile seams in a wide 1-3 m broken band.
 	vec2 ground = place.xz;
-	g += 0.26 * sin(vec2(dot(ground, vec2(0.13, 0.19)), dot(ground, vec2(0.17, -0.11))));
-	g += 0.12 * sin(vec2(dot(ground, vec2(0.81, -0.64)), dot(ground, vec2(0.67, 0.88))));
+	g += 0.34 * sin(vec2(dot(ground, vec2(0.13, 0.19)), dot(ground, vec2(0.17, -0.11))));
+	g += 0.16 * sin(vec2(dot(ground, vec2(0.81, -0.64)), dot(ground, vec2(0.67, 0.88))));
 	vec2 c = floor(g);
-	vec2 f = smoothstep(0.06, 0.94, g - c);
+	vec2 f = smoothstep(0.02, 0.98, g - c);
 	float near = (1.0 - frame.w) * clamp(1.6 - length(VERTEX) / 170.0, 0.0, 1.0);
 	vec3 side = abs(facing);
 	vec3 dx = dFdx(place), dy = dFdy(place);
@@ -113,7 +113,7 @@ void fragment() {
 
 		float greens = dot(w, vec4(green_cover(a), green_cover(b), green_cover(d), green_cover(e)));
 		float stones = dot(w, vec4(stone_cover(a), stone_cover(b), stone_cover(d), stone_cover(e)));
-		float worn = 0.65 * smoothstep(0.23, 0.49, min(greens, stones));
+		float worn = 0.72 * smoothstep(0.12, 0.52, min(greens, stones));
 		if (worn > 0.0) {
 			col = mix(col, coat(7, uv, ux, uy, near), worn);
 		}
