@@ -61,21 +61,20 @@ def pose(over):
             Dh = frame(V((sg*a['dir'][0], *a['dir'][1:])), V((sg*a['thumb'][0], *a['thumb'][1:]))) @ frame(hd, wd).inverted(); hold, wrap = fist(sd, a['bar'])
             solve(put, D, P, UA, LA, V((sg*a['at'][0], *a['at'][1:]))-Dh @ hold, V((sg*a['pole'][0], *a['pole'][1:])), FWD, HA)
         elif a[0] == 'wing':
-            _,rise,sweep,bend,wrist,*flex = a
-            plane = E(0,0,-sg*rise)
-            span = lambda angle: plane @ E(0,sg*angle) @ V((sg,0,0))
-            aim(put,D,UA,LA,span(sweep+bend*.54),span(sweep-bend*.46),FWD,HA)
-            # Feather chord is perpendicular to the arm in bind space.
-            # Offset the hand bind roll measured on each skeleton in Godot.
-            u,l = span(sweep+bend*.54),span(sweep-bend*.46)
+            _, rise, sweep, bend, wrist, tip, elbow_rise = a
+            upper_plane = E(0,0,-sg*rise)
+            lower_plane = E(0,0,-sg*(rise+elbow_rise))
+            lateral = V((sg,0,0))
+            u = upper_plane @ E(0,sg*(sweep+bend*.54)) @ lateral
+            l = lower_plane @ E(0,sg*(sweep-bend*.46)) @ lateral
+            aim(put,D,UA,LA,u,l,FWD,HA)
+            # Match the feather chord to each section's own stroke plane.
             put(UA,d=Q(u,sg*pi/2) @ D[UA])
             put(LA,d=Q(l,sg*pi/2) @ D[LA])
-            Dh = plane @ E(0,sg*wrist) @ plane.inverted() @ Q(l,sg*math.radians(64 if size=='Male' else 54)) @ D[LA]
-            if flex and flex[0]:
-                # Bend across the feather chord, after the wrist sweeps back.
-                span_axis = (plane @ E(0,sg*wrist) @ plane.inverted()) @ l
-                hinge = span_axis.cross(plane @ V((0,0,1))).normalized()
-                Dh = Q(hinge,math.radians(flex[0])) @ Dh
+            fold = lower_plane @ E(0,sg*wrist) @ lower_plane.inverted()
+            Dh = fold @ Q(l,sg*math.radians(64 if size=='Male' else 54)) @ D[LA]
+            hinge = (fold @ l).cross(lower_plane @ V((0,0,1))).normalized()
+            Dh = Q(hinge,math.radians(tip)) @ Dh
         elif len(a) == 7:
             x, y, z, out, back, down, _ = a
             solve(put, D, P, UA, LA, V((sg*x, y, z)), V((sg*out, back, -down)), FWD, HA)
@@ -573,28 +572,49 @@ CLIPS.update(run_start=(12,start_run,0),run_stop=(14,skid,0),turn_180=(12,revers
 
 # Flight runs in a separate AnimationLibrary for the two bird rigs.
 # Length, torso pitch, stroke amplitude, sweep, pitch of the trailing legs.
-STROKES = dict(flap=(9,74,48,5,70), climb=(8,55,57,2,56), hover=(6,35,53,0,38),
-               glide=(32,74,0,5,70), dive=(24,102,0,53,95),
-               bank_l=(24,74,0,7,70), bank_r=(24,74,0,7,70))
+STROKES = dict(flap=(9,77,31,4,77), climb=(8,63,34,3,64), hover=(6,39,24,2,41),
+               glide=(32,77,0,4,77), dive=(24,102,0,49,95),
+               bank_l=(24,77,0,8,77), bank_r=(24,77,0,8,77))
+
 def air(f, mode):
     length,pitch,amp,sweep,trail = STROKES[mode]
     t = 2*pi*f/length
     bank = (mode=='bank_l')-(mode=='bank_r')
-    roll = bank*(28+2*sin(t))
-    # Reach forward on the power stroke. Fold at the elbow and then
-    # the wrist as the primaries trail behind the shoulder on recovery.
-    fold = max(0,-sin(t))**1.4 if amp else 0
-    elevation = 7+amp*cos(t) if amp else (2 if mode=='dive' else 7)+2*sin(t)
-    sweep += -14*sin(t) if amp else 2*sin(t-.4)
-    bend = 7+51*fold
-    tip = 7*max(0,sin(t))**2-32*fold if amp else 0
-    heave = -.032*cos(t) if amp else .006*sin(t)
-    pitch += (1.3 if amp else .45)*cos(t)
+    roll = bank*(26+2*sin(t))
+    if amp:
+        # The power stroke is longer. Each section reverses a little after
+        # the section inside it, then extends before the next power stroke.
+        phase = t-.27*(1-cos(t))
+        elbow_phase = phase-.44
+        wrist_phase = phase-.76
+        recovery = (.5-.5*sin(elbow_phase))**2
+        wrist_recovery = (.5-.5*sin(wrist_phase))**2
+        power = (.5+.5*sin(wrist_phase))**2
+        depth = amp*(.86 if size=='Female' else 1)
+        elevation = 6+depth*cos(phase)
+        elbow_rise = -7+depth*.78*cos(elbow_phase)-depth*cos(phase)-13*recovery
+        sweep -= 8*sin(phase)
+        bend = 10+29*recovery
+        wrist = 4+23*wrist_recovery
+        tip = 9+10*power-30*wrist_recovery
+        heave = -.024*cos(phase-.34)
+        pitch += 1.8*cos(phase-.44)
+    else:
+        elevation = (5 if mode=='dive' else 17)+1.8*sin(t)
+        elbow_rise = -10+1.4*sin(t-.45)
+        bend = 12 if mode!='dive' else 16
+        sweep += 2*sin(t-.4)
+        wrist = 3
+        tip = 10+2*sin(t-.78)
+        heave = .006*sin(t)
+        pitch += .45*cos(t)
     p = dict(hips=(0,0,heave),hipsR=(pitch,0,roll),neck=(-pitch*.54,0,0),
              gaze=(16 if mode=='dive' else 0,bank*23,bank*4),tail=(7,5,3,2) if mode!='dive' else (16,14,12,10),
              tailw=(1,t-.6),ear=-17,trail=trail,curl=2,thumb=0)
     for sd,sg in SD:
-        p['arm'+sd] = ('wing',elevation-sg*roll,sweep,bend,34*fold,tip)
+        inner = max(0,sg*bank)
+        p['arm'+sd] = ('wing',elevation-sg*roll,sweep+5*inner,bend+10*inner,
+                       wrist+8*inner,tip-6*inner,elbow_rise-5*inner)
     return p
 
 def bird_stand():
@@ -609,23 +629,23 @@ def launch(f):
     tail_pitch = -34+27*load
     p = dict(hips=(0,-.05*load,-.03-.205*load),hipsR=(12*load,0,0),
              spine=(15*load,0,0),head=(-19*load,0,0),tail=tuple(tail_pitch+i for i in (0,-3,-2,19)),ear=-14)
-    p['armL'] = p['armR'] = ('wing',-55+110*u,18-13*u,24-17*u,8*(1-u),-24*sin(pi*u))
+    p['armL'] = p['armR'] = ('wing',-47+88*u,18-13*u,25-12*u,8*(1-u),8-23*sin(pi*u),-10-9*sin(pi*u))
     if f<4: return transition(bird_stand(),p,u)
     if f<=6: return p
     # Keep the first stroke long while the feet peel back.
-    q = air(f-6,'climb')
-    return transition(p,q,(f-6)/5) if f<11 else q
+    q = air((f-6)*.72,'climb')
+    return transition(p,q,(f-6)/8)
 
 def settle(f):
     reach = dict(hips=(0,0,.06),hipsR=(14,0,0),neck=(-8,0,0),head=(3,0,0),
                  footL=(.04,.26,.20,-16,8),footR=(.04,.18,.24,-12,9),tail=(-36,-39,-43,-46),
-                 armL=('wing',37,-14,14,3),armR=('wing',37,-14,14,3))
+                 armL=('wing',32,-14,14,3,12,-9),armR=('wing',32,-14,14,3,12,-9))
     if f<7: return transition(air(0,'glide'),reach,f/7)
     load = smooth((f-11)/4)*(1-smooth((f-15)/7))
     tail_drop = 14-17*load+31*smooth((f-16)/5)
     p = dict(hips=(0,-.08*load,-.065-.18*load),hipsR=(20*load,0,0),spine=(12*load,0,0),
              head=(-20*load,0,0),tail=tuple(-tail_drop-i for i in (0,4,1,-17)),footL=(.04,.18,0,0,7),footR=(.04,.06,0,0,8))
-    p['armL'] = p['armR'] = ('wing',16-29*load,-6+20*load,12+18*load,8)
+    p['armL'] = p['armR'] = ('wing',16-26*load,-6+20*load,12+18*load,8,10-10*load,-9)
     if f<11: return transition(reach,p,(f-7)/4)
     return transition(p,bird_stand(),(f-16)/8) if f>16 else p
 
