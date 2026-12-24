@@ -1,14 +1,14 @@
 # Status
 
-Updated 2026-12-23. Progress on the 47 pictures is in the [asset checklist](assets.md).
+Updated 2026-12-24. Progress on the 47 pictures is in the [asset checklist](assets.md).
 
 ## Working now
 
-- [Missions](missions.md) has the list of 51 role jobs and four island jobs. Each role uses its animal move. Start at a marigold column or from Phone → Missions. The points total and completed jobs are saved.
+- [Missions](missions.md) has the list of 51 role jobs, four island jobs and two replayable park events. Each role uses its animal move. Start at a marigold column or from Phone → Missions. Points and completed jobs are saved.
 
 - Tiger and Tigress on HeroRig, one mesh and one material each, 77 bones, 32 shared clips. See [hero](hero.md).
 - Bear, SheBear, Stag and Doe are built, animated and added to the hero picker. All six heroes can be picked, stand at the start point and ride the rickshaw in the app.
-- The game opens in one Old City block (`world/old_city.gd`) with houses, shops, trees and street things, the original road launch and a [parkour and stunt park](stunt_park.md). The park passed headless layout checks. Riding and running both courses on a phone remain untested. Weather, three quality levels and saving work there.
+- The game opens in one Old City block (`world/old_city.gd`) with houses, shops, trees and street things, the original road launch and a [parkour and stunt park](stunt_park.md). Park sprint saves times by animal. The stunt loop awards points for the ring and long jump. Wheel landings and bike tricks earn points across the island. Riding and running both courses on a phone remain untested. Weather, three quality levels and saving work there.
 - Motorcycle, rickshaw, car and jeep from the pictures, with rocket and monster tyres. Three pedals: brake, backward, forward.
 - The original ten townspeople stay in the Old City block. On the island, 12, 16 or 20 more load with the game. The crowd crosses the Old City gates, visits stalls, waits at stops and sits on benches. Walkers watch fights, step aside for runners and hurry home in rain. Half as many come out at night. Low allows eight awake people and fewer than 25,000 triangles, including practice and patrol.
 - A police car patrols the cross road and the main road (`scripts/patrol.gd`). It stops for people and vehicles. Take it, or call it from the phone, and the officer steps out and comes after you on foot. He does not go back on patrol until the game restarts.

@@ -1,6 +1,6 @@
 # Missions
 
-Open Phone, choose Missions and tap Start beside a title. The game takes you to the starting column. Walking into an open column and standing still also starts the job. After a failure, tap Retry beside that job in Missions. The four island jobs share progress across heroes. Each job pays once.
+Open Phone, choose Missions and tap Start beside a title. The game takes you to the starting column. Walking into an open column and standing still also starts the job. After a failure, tap Retry beside that job in Missions. The four island jobs share progress across heroes. These and the role jobs award points once. Both park events award points on every finish.
 
 Time is the sum of the separate step limits in seconds. Spare seconds do not carry over. Follow the marigold mark. For a ride, call the vehicle from the phone and enter it near the mark. To talk, stop on foot by the contact for two seconds. The race accepts ordered world positions, on foot or in the named vehicle.
 
@@ -61,3 +61,13 @@ Time is the sum of the separate step limits in seconds. Spare seconds do not car
 | Everyone | Departures | talk → collect → deliver | Airport | 85 | 160 |
 | Everyone | Lake circuit | ride → race | Lake | 140 | 310 |
 | Everyone | Keeper's parcel | ride → deliver | Lighthouse | 120 | 280 |
+| Everyone | Park sprint | race | Stunt square | 180 ÷ run | 120 plus medal |
+| Everyone | Stunt loop | ride → race | Stunt square | 210 | 100 plus jumps |
+
+## Practice park
+
+Park sprint follows all 26 marks twice. Gold, silver and bronze add 90, 60 and 30 points for finishing within 60, 75 and 90 seconds respectively. Divide each time by the animal’s run multiplier. The phone shows the adjusted times and saves each animal’s fastest finish across outfits. Langur’s Over the wall starts at the east turn. Use Leap over the rail and follow the marks over the wall and scaffold.
+
+Bring a bike, jeep or auto to the stunt loop and stay in that vehicle for one lap. Passing through the ring adds 30 points. Clearing the 10 m gap from the long ramp and landing cleanly adds 40 points.
+
+Anywhere on the island, a clean landing after more than one second with all wheels airborne earns 10 points. A clean bike trick lasting over 0.35 seconds in the air adds 5 points. Steer at takeoff to choose the side trick or cheer, or keep straight for the upright trick. Nearby takeoffs within 10 m share a 20 second cooldown for these rewards.
