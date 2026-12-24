@@ -453,6 +453,7 @@ func _ground_at(at: Vector3, from: float) -> float:
 func _teleport_actor(pos: Vector3, yaw: float) -> void:
 	island.follow(pos, true)
 	await get_tree().physics_frame  # the new ground is solid from the next step
+	player.climb.cancel()
 	var actor := active_vehicle if active_vehicle != null else player
 	var box: Vector3 = active_vehicle.half_size * 2.0 if active_vehicle != null else Vector3(0.7, 1.7, 0.7)
 	var to := _free_place(pos, yaw, box, actor)

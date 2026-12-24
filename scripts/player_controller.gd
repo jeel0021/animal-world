@@ -12,6 +12,7 @@ var move_input := Vector2.ZERO
 var sprint_held := false
 var guard_held := false
 var foe: CharacterBody3D  ## an angry person close by, or null
+var climb := preload("res://scripts/climb.gd").new()
 var _step_timer := 0.0
 var _air := 0.0
 
@@ -21,6 +22,7 @@ func _ready() -> void:
 	agility = 1.8
 	reactions.quick = true
 	reactions.pace = 1.45
+	climb.body = self
 
 
 func set_character(hero: String) -> void:
@@ -35,8 +37,10 @@ func trigger_jump() -> void:
 
 
 func _jump() -> bool:
-	if not reactions.can_move() or _air > LEDGE:
+	if climb.active() or not reactions.can_move() or _air > LEDGE:
 		return false
+	if climb.start(reactions.aim if reactions.aim != Vector3.ZERO else -global_basis.z, _walk.length(), true):
+		return true
 	reactions.stop()
 	_air = 1.0
 	velocity.y = JUMP_VEL
@@ -82,11 +86,21 @@ func _stick_way() -> Vector3:
 func _physics_process(delta: float) -> void:
 	if in_vehicle != null:
 		return
+	if climb.active():
+		reactions.step(delta)
+		climb.step(delta)
+		_air = 0.0
+		return
 	_air = 0.0 if is_on_floor() and velocity.y <= 0.0 else _air + delta
 	if guard_held and reactions.rank != Reactions.Rank.FREE and reactions.can_move():
 		reactions.stop()
 	reactions.guarding = guard_held and reactions.rank == Reactions.Rank.FREE and is_on_floor()
 	reactions.aim = _stick_way()
+	if reactions.aim != Vector3.ZERO and reactions.can_move() and not guard_held:
+		# Running into something low goes over it. In the air the hands catch an edge.
+		var falling := not is_on_floor() and velocity.y < 1.5
+		if (falling or (sprint_held and _walk.length() > 4.0)) and climb.start(reactions.aim, _walk.length(), falling):
+			return
 	rest_clip = "block" if reactions.guarding else "fight_idle" if foe != null else "idle"
 	var way := Vector3.ZERO if reactions.guarding else reactions.aim
 	watching = (foe.global_position - global_position).slide(Vector3.UP).normalized() if foe != null and way == Vector3.ZERO else Vector3.ZERO
