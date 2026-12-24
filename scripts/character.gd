@@ -83,9 +83,10 @@ func set_character(hero: String) -> void:
 	var gaze := preload("res://scripts/look_at.gd").new()
 	gaze.body = self
 	skeleton.add_child(gaze)
-	if ArmClearance.TURNS.has(current_char):
+	var model: String = Heroes.COLOURS.get(current_char, current_char)
+	if ArmClearance.TURNS.has(model):
 		var clearance := ArmClearance.new()
-		clearance.who = current_char
+		clearance.who = model
 		clearance.motion = anim_player
 		skeleton.add_child(clearance)
 	skeleton.add_child(contact)
