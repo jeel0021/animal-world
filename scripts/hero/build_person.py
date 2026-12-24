@@ -2,7 +2,7 @@
 blender -b --factory-startup --python-exit-code 1 -P scripts/hero/build_person.py -- Fox [Goat TigerKurta ...]
 The painted outline is cut into head, body, legs and feet. Each piece is blown up from its outline like a balloon, so ears,
 horns, sleeves and fingers keep their painted shape and share one skin. The paint is the picture itself, so nothing is drawn twice.
-The skin fits the unmodified joints and motion library of the selected size."""
+Sleeves fit the source landmarks and the motion library stays shared by size."""
 import bpy, math, sys
 import numpy as np
 from pathlib import Path
@@ -16,10 +16,10 @@ import rig as Rig
 # All numbers are picture pixels. arm: shoulder and wrist of the arm on the right of the picture. hem: rows where the cloth ends.
 # head: centre x, row where it meets the neck at the side, chin row, neck half width. muzzle: row, half width, half height, length in metres. eye: distance from centre, row
 PEOPLE = dict(
- Rhino=dict(grid=9,pic='rhino', size='Bear', cx=383, back=1285, arm=((492,235),(620,420)), aw=51, hem=[501], legs=(62,84,110), thick=.81, chest=2.25, waist=-.04, join=.08, head=(381,157,203,57), muzzle=(152,44,43,.145), eye=(40,108), nose=(147,30)),
- Peahen=dict(pic='peahen', size='Female', cx=397, back=1272, arm=((474,215),(599,392)), aw=28, hem=[340], leg_grid=20, legs=(45,60,78), thick=.78, chest=2.42, head=(398,119,131,25), muzzle=(104,12,12,.074), eye=(21,86), nose=(102,8)),
- Macaque=dict(pic='macaque', size='Male', cx=391, back=1267, arm=((476,206),(611,398)), aw=36, hem=[365], legs=(49,77,103), thick=.72, head=(387,126,143,32), muzzle=(107,23,22,.049), eye=(15,67), nose=(94,8)),
- Nilgai=dict(pic='nilgai', size='Male', cx=381, back=1254, arm=((458,236),(603,423)), aw=31, hem=[400], legs=(44,67,87), thick=.78, head=(382,159,183,30), muzzle=(143,19,30,.106), eye=(20,108), nose=(142,11)),
+ Rhino=dict(shoe='boot',grid=9,pic='rhino', size='Bear', cx=383, back=1285, arm=((492,235),(620,420)), aw=51, hem=[501], legs=(62,84,110), thick=.81, chest=2.25, waist=-.04, join=.08, head=(381,157,203,57), muzzle=(152,44,43,.145), eye=(40,108), nose=(147,30)),
+ Peahen=dict(shoe='slipper',pic='peahen', size='Female', cx=397, back=1272, arm=((474,215),(599,392)), aw=28, hem=[340], leg_grid=20, legs=(45,60,78), thick=.78, chest=2.42, head=(398,119,131,25), muzzle=(104,12,12,.074), eye=(21,86), nose=(102,8)),
+ Macaque=dict(shoe='sandal',pic='macaque', size='Male', cx=391, back=1267, arm=((476,206),(611,398)), aw=36, hem=[365], legs=(49,77,103), thick=.72, head=(387,126,143,32), muzzle=(107,23,22,.049), eye=(15,67), nose=(94,8)),
+ Nilgai=dict(shoe='hoof',pic='nilgai', size='Male', cx=381, back=1254, arm=((458,236),(603,423)), aw=31, hem=[400], legs=(44,67,87), thick=.78, head=(382,159,183,30), muzzle=(143,19,30,.106), eye=(20,108), nose=(142,11)),
  Buffalo=dict(grid=10,pic='buffalo_farmer', size='Bear', cx=403, back=1267, arm=((522, 232), (660, 420)), aw=46, hem=[402], legs=(60, 66, 90), thick=.80, chest=2.5, waist=-.08, join=.13, head=(398, 160, 184, 50), muzzle=(133, 36, 46, .13), eye=(34, 94), nose=(131, 24)),
  Fox=dict(pic='fox_shopkeeper', size='Female', cx=408, back=1256, arm=((490, 214), (612, 400)), aw=32, hem=[384], legs=(48, 59, 85), thick=.70, head=(407, 142, 149, 28), muzzle=(127, 21, 24, .105), eye=(22, 91), nose=(123, 9)),
  Goat=dict(pic='goat_driver', size='Male', cx=404, back=1262, arm=((500, 210), (646, 404)), aw=38, hem=[490], legs=(56, 72, 100), thick=.68, head=(403, 153, 162, 32), muzzle=(127, 28, 40, .12), eye=(37, 77), nose=(122, 14)),
@@ -319,7 +319,7 @@ def person(name):
             for y in range(start, end_row): q = np.flatnonzero(m[max(start, y-14):min(end_row, y+15)].any(0)); m[y, q[0]:q[-1]+1] = True
         on = np.flatnonzero(m[end_row-1]); split = slim and np.diff(on).max() > 5 and not m[start:start+40, int(cf)].any()
         for part in ([m & (X < cf), m & (X >= cf)] if split else [m]): piece(part, 'body', place, weight, C.get('leg_grid', 26), up=True, down=True, tol=1.5, longest=36, row_of=lambda y: y if y > top_row+4 else 2*(top_row+4)-y)
-    ends = [*C['hem'][1:], C.get('end', sole-ANKLE+20)]
+    ends = [*C['hem'][1:], C.get('end', sole-92 if C.get('shoe') else sole-ANKLE+20)]
     for i, (a, b) in enumerate(zip(C['hem'], ends)): lower(a, b, bool(C.get('lungi')) and i == 0, i > 0)
     if worn: return dress(name, C, arm, verts, wts, faces, uvs, atlas, ground)
     # The shared fingers and soles carry the exact weights used to solve each ride.
@@ -340,7 +340,7 @@ def person(name):
         y = (1-sum(t.y for t in corners)/len(corners))*A
         hand = 589 <= x <= 937 and 469 <= y <= 723
         foot = 589 <= x <= 741 and 731 <= y <= 953 or 949 <= x <= 1011 and 911 <= y <= 953
-        if not (hand or foot): continue
+        if not (hand or (foot and not C.get('shoe'))): continue
         coords = []
         for i,t in zip(face.vertices,corners):
             v = me.vertices[i]
@@ -366,14 +366,10 @@ def person(name):
     from silhouette import profile, fit_depth
     side = profile(C['pic'],sole,np.flatnonzero(front.sum(1)>3)[0])
     if side is not None: fit_depth(verts,wts,faces,side,sole,s,hside,front,cf)
-    if name == 'Nilgai':
-        # The hoof is cloven and narrow. Keep the shared ball of the foot on the peg.
-        for v,weights in zip(verts,wts):
-            if not max(weights,key=weights.get).startswith(('Foot','Toes')): continue
-            v.x *= 1-.15*ease(.15,.06,v.z)
-            if v.z < .065:
-                v.x = math.copysign(.161+(abs(v.x)-.165)*.52,v.x)
-                v.y = .02+(v.y-.02)*.82
+    if C.get('shoe'):
+        from footwear import footwear, paint_profile
+        profile_uv = paint_profile(C['pic'],atlas,ground,side,sole,np.flatnonzero(front.sum(1)>3)[0],grow)
+        footwear(C['shoe'],verts,wts,faces,uvs,at,cf,sole,s,bone,profile_uv)
     # ---- masks: R roughness, G metal, B occlusion
     rma = np.zeros((A, A, 3), np.float32); rma[...] = (.88, 0, 1); yy, xx = np.mgrid[:A, :A]
     def spot(kind, x, y, rx, ry, v): ax, ay, k, x0, y0 = REC[kind, 1]; t = ((xx-ax-(x-x0)*k)/(rx*k))**2+((yy-ay-(y-y0)*k)/(ry*k))**2 < 1; rma[t] = v
@@ -439,8 +435,15 @@ def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='peopl
         arm.data.pose_position = 'REST'
         dec = ob.modifiers.new('Street', 'DECIMATE')
         dec.ratio = min(1, 3160/len(me.loop_triangles))
+        if C.get('shoe'):
+            # Keep the flat contact patch and the silhouette of the sole bevel.
+            flexible = ob.vertex_groups.new(name='AboveSole')
+            flexible.add([v.index for v in me.vertices if v.co.z>.018],1,'REPLACE')
+            dec.vertex_group = flexible.name
+            dec.vertex_group_factor = 8
         bpy.ops.object.modifier_move_to_index(modifier=dec.name,index=0)
         bpy.ops.object.modifier_apply(modifier=dec.name)
+        if C.get('shoe'): ob.vertex_groups.remove(ob.vertex_groups['AboveSole'])
         label = name+'Street'
         me.calc_loop_triangles()
         print('STREET',name,len(me.loop_triangles))
@@ -457,3 +460,6 @@ if __name__ == '__main__':
     for n in sys.argv[sys.argv.index('--')+1:]:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         person(n)
+        if n in PEOPLE:
+            from fit_seat import fit
+            fit(n)

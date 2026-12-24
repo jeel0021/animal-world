@@ -81,7 +81,17 @@ static func create(hero: String, street := false) -> Node3D:
 	node.add_child(player)
 	player.root_node = NodePath("..")
 	player.add_animation_library("", _library(size_of(hero)))
+	if mesh.get_blend_shape_count() > 0:
+		player.animation_started.connect(_fold_clothing.bind(mesh))
 	return node
+
+
+## Each seated fold is a correction to the clothing only. Shared clips keep driving the joints.
+static func _fold_clothing(clip: StringName, mesh: MeshInstance3D) -> void:
+	if clip == &"bike_cheer":
+		clip = &"drive_bike"
+	for index in mesh.get_blend_shape_count():
+		mesh.set_blend_shape_value(index, 1.0 if mesh.mesh.get_blend_shape_name(index) == clip else 0.0)
 
 
 ## One shared clip library per body size.

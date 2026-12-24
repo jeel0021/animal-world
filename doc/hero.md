@@ -67,13 +67,7 @@ The packer removes scale and rest channels. A held pose different from rest need
 
 - For `turn_180`, turn the character through half a circle during the clip. The skeleton only supplies the pivot and lean. The same root convention lets the controller own the start and skid distances.
 - Hold an object while walking with `upper.play(anim_player.get_animation("carry_box"), true)`. Call `upper.stop()` to release it. Use `pick_up` and `put_down` for the whole body. The original `pickup` is a separate clip.
-- To add gaze, insert the following after `skeleton.add_child(contact)` in `set_character`. Only the player runs the selection pass. It updates the nearest four visible people every 0.2 seconds. Winding up an attack or belonging to the `danger` group raises a character's priority. The layer runs during free movement and standing. It skips vehicle poses and actions. Eye rotation is only visible on models with weighted eyes.
-
-```gdscript
-var gaze := preload("res://scripts/look_at.gd").new()
-gaze.body = self
-skeleton.add_child(gaze)
-```
+- `set_character` installs the upper-body layer, gaze, sleeve clearance and vehicle contact in that order. A held object attaches last and overrides the carrying arm in idle and walk. Gaze runs during free movement and skips vehicle poses and actions. Only the player selects targets. It updates the nearest four visible people every 0.2 seconds.
 
 - The flap lasts 14 frames. Switch to `fly_glide` after one beat while aloft. Preserve the special clip when ordinary movement would switch to `jump_air` or `leap_air`.
 - For `pounce`, start the spring at frame 4. Hands land on frame 16, after 0.5 seconds in flight. If physics starts immediately, seek the animation to frame 4. The ground impact of `slam` is frame 16 at normal speed or 0.444 seconds at 1.5 speed.
@@ -94,15 +88,16 @@ The builder fits the mesh to the source pictures and paints the atlas from them.
 
 An outfit is a whole second model of the hero, and the player swaps complete outfits in the hero picker. This keeps one mesh and one material on screen. Tiger has a kurta and Tigress a zip jacket. The choice is saved.
 
-`scripts/hero/build_person.py` builds outfits (`OUTFITS`) and townspeople (`PEOPLE`) from a front and a back picture:
+`scripts/hero/build_person.py` uses the shared 77-bone HeroRig. Pick a size in `specs.py` and keep its motion library. Fit the shoulder and wrist to the sleeve, then check reach in every vehicle. The driver uses a clothing fold for each seat shape. A street mesh keeps the same paint and has no seat folds.
 
-`blender -b --factory-startup --python-exit-code 1 -P scripts/hero/build_person.py -- Fox TigerKurta`
-
-- The outline is cut into head, body with arms, legs and feet, and each part is blown up like a balloon. The pictures are the paint.
-- An outfit keeps the hero's own head, hands, feet and tail. Only the clothes are new.
-- A townsperson has its own joints and borrows the clips of the body size whose hips stand as high.
-- A new one also needs a line in `OUTFITS` or `PEOPLE` in `scripts/heroes.gd`. Look at it in several poses, not only standing.
-- New colours of the same clothes need only a new texture.
+| Step | Files and commands |
+| --- | --- |
+| Draw and measure | Put the front and back in `concept/people/npc_<key>.webp`, both sides and top in `npc_<key>_views.webp`. Enter the landmarks in `PEOPLE` in `scripts/hero/build_person.py`. |
+| Reuse parts | Choose a boot, sandal, slipper or split hoof in `footwear.py`, or use the size’s paws. Fingers come from the size’s hero. The head uses shared jaw, eye and lid weights. `OUTFITS` keeps the original head, hands, feet and tail. |
+| Build | Run `blender -b --factory-startup --python-exit-code 1 -P scripts/hero/build_person.py -- Rhino`. Substitute the new name for Rhino throughout. |
+| Test shape and motion | Use the same command with `silhouette.py -- Rhino RhinoStreet`, then `check_person.py -- Rhino`. Inspect `people/Rhino` and `people/RhinoStreet` individually with `sh scripts/models/inspect.sh`. Review both corner sheets. |
+| Fit held objects | For a carrier in `scripts/models/check_hand_bits.py`, run `blender -b --factory-startup --python-exit-code 1 -P scripts/hero/fit_grips.py -- fit Rhino`. Check the packed offsets with `scripts/models/check_hand_bits.py -- verify Rhino`. |
+| Register | Add the size in `scripts/heroes.gd`, traits in `scripts/abilities.gd` and a portrait and clothes in `app/src/ui/looks.js`. Clothing names start with the wearer's name. |
 
 ## Walking and running
 

@@ -171,7 +171,7 @@ def check(name):
                 splits = np.split(a:=np.flatnonzero(front[i]),np.flatnonzero(np.diff(a)>5)+1)
                 block = min(splits,key=lambda v:abs(v.mean()-cx))
                 expected[i] = block[0]-cx,block[-1]-cx
-        test = (y >= neck+8)&(y <= sole-58)
+        test = y >= neck+8
         diff = np.max(abs(actual-expected),axis=1)
         worst = np.where(test,diff,0).argmax()
         print('OUTLINE',name,tag,round(diff[worst],1),'px at',worst,'limit',round(limit,1),np.round(actual[worst]),np.round(expected[worst]))
