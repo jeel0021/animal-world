@@ -85,7 +85,7 @@ def inventory(data, uses, audit):
         elif folder in SETS:
             looks.update(parts)
         elif folder in made:
-            looks[folder] = parts[0][1]
+            looks['row:'+folder if path.stem.endswith('_Row') else folder] = parts[0][1]
         if audit:
             tris = sum(p[0] for _, p in parts)
             surfaces = sum(p[1] for _, p in parts)
@@ -112,6 +112,26 @@ def inventory(data, uses, audit):
     return looks, far
 
 
+def row_houses(w, d, near=True):
+    """The houses of a joined block, as _row_houses in world/island.gd places them."""
+    deep_z = d/2 if d <= 17 else 6.5
+    if min(w,d) <= 8.5:
+        sides = [(0,0,1,0,w)] if w >= d else [(w/2,-d/2,0,1,d)]
+    else:
+        sides = [(0,0,1,0,w),(0,-d,1,0,w)]
+        if d > 17:
+            deep_x = w/2 if w <= 17 else 6.5
+            sides += [(way*w/2,-d/2,0,1,d-2*deep_z) for way in (1,-1)]
+            if w-2*deep_x > 1:
+                for kind,u,v,_ in row_houses(w-2*deep_x, d-2*deep_z, False):
+                    yield kind,u,v-deep_z,False
+    for x,z,dx,dz,long in sides:
+        count = max(1,int(long/5.6+.5))
+        for n in range(count):
+            t = (n+.5)*long/count-long/2
+            yield ('tile_house_a','shop_house')[n%2],x+dx*t,z+dz*t,near
+
+
 def scan(data, plants, houses, looks, far):
     origin = np.array(data['origin'])
     extent = (np.array(data['size'])-1)*data['step']
@@ -136,7 +156,15 @@ def scan(data, plants, houses, looks, far):
             if rows is houses and name not in NO_FAR:
                 if name.startswith('terrace_'):
                     w,d,_ = data['sizes'][name]
-                    skyline['houses'] += max(1,int(w/10+.5))*max(1,int(d/14+.5))*(24+max(far['tile_house_a'][0],far['shop_house'][0]))
+                    for kind,u,v,near in row_houses(w,d):
+                        skyline['houses'] += 12+far[kind][0]
+                        if near:
+                            c,t = np.cos(row[4]),np.sin(row[4])
+                            spot = row.copy()
+                            spot[1],spot[3] = a+u*c+v*t,b-u*t+v*c
+                            place = (int((a-origin[0])//TILE), int((b-origin[1])//TILE))
+                            span = CELL/3
+                            groups['row:'+kind][place, spot[1]//span, spot[3]//span].append(spot)
                 else:
                     skyline['houses'] += 14 if name == 'stadium' else far.get(name, (12,))[0]
                 distant.add(('houses', a//500, b//500))
@@ -197,7 +225,8 @@ def scan(data, plants, houses, looks, far):
         causes.append((iz, ix, hit, 'scatter', cost))
     print('Foot scatter', sum(c for c, _ in scatter.values()), 'triangles in', len(scatter), 'cells on the whole island')
     for name in sorted(groups):
-        building = name in data['sizes'] and name != 'fort_wall'
+        row = name.startswith('row:')
+        building = row or name in data['sizes'] and name != 'fort_wall'
         cost, surfaces, lo, hi = looks[name]
         mask = np.zeros(shape, bool)
         tiles = set()
@@ -208,8 +237,8 @@ def scan(data, plants, houses, looks, far):
             if name in TRUNKS:
                 reach = TREE
             if building:
-                high = data['sizes'][name][2]
-                reach = (CITY_HOUSE if name in ('haveli','apartment') else SHORT if high < THRESHOLD else TALL)*SHARE
+                high = data['sizes'][name.removeprefix('row:')][2]
+                reach = (low('ROW_REACH') if row else CITY_HOUSE if name in ('haveli','apartment') else SHORT if high < THRESHOLD else TALL)*SHARE
                 if name in ('village_house','village_hut','farm_barn','lake_house'):
                     reach = VILLAGE*SHARE
             if name=="port_crane": reach = low("CRANE_REACH")*SHARE
@@ -221,7 +250,7 @@ def scan(data, plants, houses, looks, far):
             a, b = ((centres-radii).min(0)+(centres+radii).max(0))/2
             if building or name in TRUNKS:  # half the diagonal of the group, as in _room()
                 wide = (centres+radii).max(0)-(centres-radii).min(0)
-                tall = np.ptp(rows[:, 2]) + (data['sizes'][name][2] if building else 14)
+                tall = np.ptp(rows[:, 2]) + (high if building else 14)
                 reach += np.sqrt((wide**2).sum()+tall**2)/2+PAD
             # Cover every position inside each grid square, even a
             # narrow intersection of group ranges between sample points.

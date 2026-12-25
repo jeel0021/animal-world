@@ -629,6 +629,11 @@
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
+ "ShopHouse_Row": {
+  "mark": "28e631642611eac5",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 3.11 m, plain 0%"
+ },
  "SightScreen": {
   "mark": "2719414ada94b061",
   "passed": true,
@@ -733,6 +738,11 @@
   "mark": "8cdc3650b46d105c",
   "passed": true,
   "note": "background 0.00%, pulled 0.0%, leaning 0.1%, inwards 0.0%, open edge 3.52 m, plain 0%"
+ },
+ "TileHouseA_Row": {
+  "mark": "d6757739d95201dd",
+  "passed": true,
+  "note": "background 0.00%, pulled 0.8%, leaning 0.2%, inwards 0.1%, open edge 7.27 m, plain 0%"
  },
  "TileHouseB": {
   "mark": "9b09e1c4790d2bf9",

@@ -108,8 +108,7 @@ func _ready() -> void:
 	island.add_trees(ground.trees)
 	var houses: Array = ground.houses.filter(func(house: Array) -> bool: return house[0] in Island.MODELS)
 	island.join_far(houses)
-	for house: Array in houses:
-		island.near_house(house[2], house[0])
+	island.join_near(houses)
 	add_child(street_lights)
 	street_lights.build(island,ground.lamps)
 	weather_mgr.apply_weather(weather_mgr.current_mood)

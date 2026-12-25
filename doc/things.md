@@ -1,6 +1,6 @@
 # Things we already have
 
-601 objects. Look here first: reuse, turn, recolour or combine these before asking for anything new.
+603 objects. Look here first: reuse, turn, recolour or combine these before asking for anything new.
 Take one in the game with `scripts/things.gd`, `node()` for things that move and `merge()` for things that do not. Place it on the island through the data in `scripts/world/`.
 Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 
@@ -826,6 +826,12 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 |---|---|---:|
 | Body | 5.36, 8.18, 5.23 | 676 |
 
+## assets/shop_house/ShopHouse_Row.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| ShopHouse_Row | 5.36, 8.18, 5.23 | 344 |
+
 ## assets/small_life/SmallLife.glb
 
 | Object | Width, height, depth (m) | Triangles |
@@ -980,6 +986,12 @@ Written by `python3 scripts/models/catalogue.py`. Do not edit by hand.
 | Object | Width, height, depth (m) | Triangles |
 |---|---|---:|
 | Body | 6.00, 8.00, 6.00 | 1166 |
+
+## assets/tile_house_a/TileHouseA_Row.glb
+
+| Object | Width, height, depth (m) | Triangles |
+|---|---|---:|
+| TileHouseA_Row | 6.00, 8.00, 6.00 | 306 |
 
 ## assets/tile_house_b/TileHouseB.glb
 

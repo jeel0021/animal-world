@@ -17,7 +17,7 @@ void vertex() {
 }
 
 void fragment() {
-	vec3 color = texture(paint, UV).rgb;
+	vec3 color = texture(paint, UV).rgb * COLOR.rgb;  // the wash of a house in a row, else white
 	vec2 surface = texture(rma, UV).rg;
 	float along = world_pos.x + world_pos.z;
 	float w = 0.5 + 0.30 * sin(along * 1.43 + house_seed * 19.1)

@@ -10,6 +10,7 @@ def block(root, looks, sets, sizes, share, reach, city_house_reach):
         return json.loads(source.split(key+' := ')[1].splitlines()[0].split('#')[0])
     widths, poles = value('HOUSES'), value('POLES')
     cell, small, tall = map(value, ('CELL','SMALL','TALL'))
+    join = float(re.search(r'const JOIN_CELL := ([\d.]+)',(root/'world/island.gd').read_text())[1])
     groups = defaultdict(list)
     for k in looks:
         if k.endswith('_Mid'): sets.setdefault(k, sets[k[:-4]])
@@ -22,7 +23,8 @@ def block(root, looks, sets, sizes, share, reach, city_house_reach):
         distance = tall if kind in poles else small
         groups[sets[kind],x//cell,z//cell,distance].append((light(kind,x,z),x,z))
 
-    # Each facade has its own switch to its light copy.
+    # Neighbours of one kind are one group, as in join_near() in world/island.gd.
+    fronts = defaultdict(list)
     for x,z,along,yaw,names in re.findall(
             r'_row\(Vector3\(([-.\d]+), 0.0, ([-.\d]+)\), Vector3.(\w+), (\w+), (.*)\)',source):
         x,z = float(x),float(z)
@@ -30,11 +32,15 @@ def block(root, looks, sets, sizes, share, reach, city_house_reach):
         for model in json.loads(names) if names.startswith('[') else value(names):
             w = widths[model]
             name = model.split('/')[0]
-            # Bound the offset from the front pivot to the mesh centre.
-            pad = np.linalg.norm(sizes[name])/2+1+sizes[name][1]/2
-            metres = city_house_reach if name in ('haveli','apartment') else reach
-            yield name,x+dx*w/2,z+dz*w/2,metres*share+pad,looks[name][0],1,True
+            a,b = x+dx*w/2,z+dz*w/2
+            fronts[name,a//join,b//join].append((a,b))
             x,z = x+dx*(w+.12),z+dz*(w+.12)
+    for (name,_,_),spots in fronts.items():
+        lo,hi = np.min(spots,0),np.max(spots,0)
+        # Bound the offset from the front pivots to the mesh centre.
+        pad = np.linalg.norm([*(hi-lo+sizes[name][0]),sizes[name][2]])/2+1+sizes[name][1]/2
+        metres = city_house_reach if name in ('haveli','apartment') else reach
+        yield name,*((lo+hi)/2),metres*share+pad,looks.get('row:'+name,looks[name])[0]*len(spots),1,True
     yield 'chai_tapri',16,-2,value('FAR')+3,looks['chai_tapri'][0],1,True
     for name,x,z in re.findall(r'\["(\w+)", ([-.\d]+), ([-.\d]+),',source.split('func _square()')[1].split('# The two 2 m')[0]):
         put(name,float(x),float(z))
@@ -99,15 +105,20 @@ def block(root, looks, sets, sizes, share, reach, city_house_reach):
     segments = int(re.search(r'const PATCH_SEGMENTS := (\d+)', park)[1])
     yield 'park ground',0,0,10000,len(ground)*segments*3,len({row[0] for row in ground}),False
 
+    # The tufts of _green(): each may lie anywhere in its patch of 17.5 by 6.5 m, also those the surface test rejects.
+    for i in range(240):
+        kind = ('Grass_Mid','Grass_Mid','Fern_Mid','Grass_Mid','Rocks')[i%5]
+        x,z = -70+i%8*17.5,-125+i//8*6.5
+        for a in {x//cell,(x+17.5)//cell}:
+            for b in {z//cell,(z+6.5)//cell}:
+                groups[sets[kind],a,b,small]  # one more draw where the cell held nothing
+        yield 'ground cover',x+8.75,z+3.25,small+cell/2+cell/np.sqrt(2)+6+9.4,looks[kind][0],0,False
     for (atlas,i,j,distance),items in groups.items():
         # Mesh centre can lie anywhere within the cell plus an overhang.
         yield atlas,(i+.5)*cell,(j+.5)*cell,distance+cell/2+cell/np.sqrt(2)+6,sum(looks[k][0] for k,_,_ in items),1,False
 
     loose = ['WoodCrate']*5+re.findall(r'\["(\w+)",',source.split('func _loose()')[1].split('func _row')[0])
     yield 'loose',0,-30,small+66,sum(looks[k][0] for k in loose),len(loose),False
-    # All random trials, even those rejected by the surface test.
-    cost = 48*sum(looks[k][0] for k in ('Grass_Mid','Grass_Mid','Fern_Mid','Grass_Mid','Rocks'))
-    yield 'ground cover',0,-27,small+cell/2+136,cost,32,False
     yield 'camera wall',0,0,10000,12,1,False
     # Park batches include ground arrows. Charge every batch at once, irrespective of culling.
     from budget import visuals

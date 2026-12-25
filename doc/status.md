@@ -7,6 +7,7 @@ Updated 2026-12-25. Progress on the 47 pictures is in the [asset checklist](asse
 **New on 2026-12-25, not yet approved by the author:**
 
 - Costumes by colour mask for the six heroes, with event costumes that open and close by date. See [skins](skins.md).
+- Joined street houses are real houses now, see [optimization](optimization.md#joined-street-houses). Lanes fade into the ground.
 - Swimming, new water and beach, faster flight with fog that hides loading.
 - Rounder shoulders in all 26 characters. See [hero](hero.md) and [body research](body_research.md).
 
@@ -23,7 +24,7 @@ Updated 2026-12-25. Progress on the 47 pictures is in the [asset checklist](asse
 
 **Later:** more tall towers, softer river banks, softer grass edges in Suryanagar, night look, 120 FPS on Low, final app ID, signing key and Play build.
 
-**Git:** the work is on local `main` and is not pushed. Push only when the author says so.
+**Git:** `main` was pushed on 2026-12-25. Push only when the author says so.
 
 ## Working now
 

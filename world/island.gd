@@ -51,6 +51,11 @@ const CRANE_REACH := 500.0
 const HOUSE_REACH := 86.0  ## metres to which small buildings are full models
 const CITY_HOUSE_REACH := 64.0  ## dense courtyard facades have textured skyline copies
 const VILLAGE_REACH := 61.0  ## the textured copies show the same tiled roofs down the lane
+const JOIN_CELL := 24.0  ## hand-placed houses of one kind this near are drawn together
+const ROW_REACH := 48.0  ## metres to which the houses of a joined row are real
+## houses of the joined rows: width, depth and height of the walls of the model
+const ROW := {"tile_house_a": [6.0, 5.75, 6.6], "shop_house": [5.36, 4.33, 7.9]}
+const ROW_TINTS := [Color("#ffffff"), Color("#ffe3cf"), Color("#f6d2bd"), Color("#fff1d6"), Color("#e9dccb"), Color("#dfe6e4")]
 const HOUSE_SHARE := [0.5, 0.8, 1.0]  ## of that distance, for Low, Medium and High
 const ROCKS := ["CliffTall", "CliffWide", "SeaRock"]  ## seen from everywhere
 const SWAYS := ["Banana", "Hibiscus", "Reed", "Bracken", "Fern", "Grass"]
@@ -127,6 +132,7 @@ class Scenery:
 
 var _scenery := {}
 var _bodies := {}  # tile -> solid groups
+var _row_walls := {}  # tile -> shapes of the houses in rows
 var _used := {}  # tile -> building and prop resources used by its rendering instances
 var _far_looks := {}  # kind of building -> its light copy
 var _far_paint: ShaderMaterial
@@ -485,70 +491,19 @@ func _far_things() -> void:
 	stone_uv.fill(Vector2(-2.0, 0))
 	plinth[Mesh.ARRAY_TEX_UV] = stone_uv
 	_far_looks["terrace_plinth"] = plinth
-	var backing := _plain_box(Vector3(1, 6.02, 1))
-	var backing_vertices: PackedVector3Array = backing[Mesh.ARRAY_VERTEX]
-	var backing_normals: PackedVector3Array = backing[Mesh.ARRAY_NORMAL]
-	var backing_uv: PackedVector2Array = backing[Mesh.ARRAY_TEX_UV]
-	for j in backing_vertices.size():
-		var normal := backing_normals[j]
-		backing_uv[j] = _terrace_facade(backing_vertices[j], normal, 6.02) if absf(normal.y) < .5 else Vector2(-2.0, 0)
-	backing[Mesh.ARRAY_TEX_UV] = backing_uv
-	_far_looks["terrace_backing"] = backing
-	# Fit the tiled house to a unit plot once. Shared walls meet exactly,
-	# including the outside edge of each block and its collision box.
-	for pair: Array in [["terrace_bay","tile_house_a",0.0],["terrace_left","tile_house_a",-.24],
-			["terrace_right","tile_house_a",.24],["terrace_flat","shop_house",0.0]]:
-		var bay_mesh: Array = _far_looks[pair[1]].duplicate()
-		var vertices: PackedVector3Array = bay_mesh[Mesh.ARRAY_VERTEX]
-		var normals: PackedVector3Array = bay_mesh[Mesh.ARRAY_NORMAL]
-		var atlas: PackedVector2Array = bay_mesh[Mesh.ARRAY_TEX_UV]
-		var back := 4.22 if pair[0] == "terrace_flat" else 5.52
-		for j in vertices.size():
-			var v := vertices[j]
-			var roof: float = pair[2] * signf(v.x) if v.y > 7.7 else 0.0
-			vertices[j] = Vector3(signf(v.x) * .5, v.y, clampf((v.z - .01) / back + roof, -1, 0))
-			var face := normals[j]
-			if absf(face.y) < .25 and (absf(face.x) > .7 or face.z < -.7):
-				atlas[j] = _terrace_facade(vertices[j], face, 6.02)
-		bay_mesh[Mesh.ARRAY_VERTEX] = vertices
-		bay_mesh[Mesh.ARRAY_TEX_UV] = atlas
-		_far_looks[pair[0]] = bay_mesh
 	var list := []
 	for i in int(data.houses):
 		var kind: String = data.kinds[int(_built[i * 5])]
 		if not kind in ["fort_wall", "fort_wall_broken", "jet_bridge", "cricket_ground", "sea_wall", "fish_pier", "tug_boat"]:
 			var site := Transform3D(Basis(Vector3.UP, _built[i * 5 + 4]), Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3]))
 			if kind.begins_with("terrace_"):
-				var size: Array = data.sizes[kind]
-				var columns := maxi(1, roundi(size[0] / 10.0))
-				var rows := maxi(1, roundi(size[1] / 14.0))
-				var w := float(size[0]) / columns
-				var d := float(size[1]) / rows
-				for row in rows:
-					for column in columns:
-						var shift := Vector3((column + .5) * w - size[0] / 2.0, 0, -row * d)
-						var variation := posmod(i * 13 + row * 7 + column * 11, 9)
-						var height_scale := .62 + .11 * float(variation)
-						var shape := site.translated_local(shift).scaled_local(Vector3(w, height_scale, d))
-						if variation in [2, 5, 7]:
-							# Local -Z points left after the turn. Start at the right edge.
-							shape = shape.translated_local(Vector3(.5, 0, -.5)).rotated_local(Vector3.UP, PI * .5)
-						elif row >= rows * .5:
-							shape = shape.translated_local(Vector3.FORWARD).rotated_local(Vector3.UP, PI)
-						# A continuous street can still step between doors.
-						# Use the sill side of each bay to find its floor.
-						var front := shape.origin
-						shape.origin.y = clampf(height(front.x, front.z) + .10, site.origin.y - 3.0, site.origin.y)
-						var base := site.translated_local(shift).scaled_local(Vector3(w, 8, d))
-						base.origin.y = shape.origin.y - 8.0
-						list.append(["terrace_plinth", base])
-						# Fill the side and back under the tiled roof. The
-						# box lies a few centimetres inside the authored front.
-						var wall := shape.translated_local(Vector3(0, 0, -.003)).scaled_local(Vector3(.995, .998, .994))
-						list.append(["terrace_backing", wall])
-						var roof := ["terrace_flat","terrace_bay","terrace_left","terrace_right",
-								"terrace_flat","terrace_right","terrace_bay","terrace_left","terrace_flat"]
-						list.append([roof[variation], shape])
+				for house: Array in _row_houses(i, site, data.sizes[kind][0], data.sizes[kind][1]):
+					list.append(house)
+					var spot: Transform3D = house[1]
+					var room: Array = ROW[house[0]]
+					var base := spot.orthonormalized().scaled_local(Vector3(spot.basis.x.length() * room[0], 8, spot.basis.z.length() * room[1]))
+					base.origin.y = spot.origin.y - 8.0
+					list.append(["terrace_plinth", base])
 			else:
 				list.append([kind, site])
 	join_far(list)
@@ -567,7 +522,8 @@ func join_far(list: Array) -> void:
 		var place_: Transform3D = list[i][1]
 		var at := place_.origin
 		var key := Vector2i(floori(at.x / 500.0), floori(at.z / 500.0))
-		if kind.begins_with("terrace_"):
+		var row: bool = list[i].size() > 2 and list[i][2] is bool
+		if row or kind == "terrace_plinth":
 			key = Vector2i(100 + floori(at.x / 96.0), floori(at.z / 96.0))
 		if not cells.has(key):
 			cells[key] = [PackedVector3Array(), PackedVector3Array(), PackedVector2Array(), PackedVector2Array(), PackedColorArray(), PackedInt32Array()]
@@ -577,12 +533,7 @@ func join_far(list: Array) -> void:
 		var count: int = look[Mesh.ARRAY_VERTEX].size()
 		cell[0].append_array(place_ * (look[Mesh.ARRAY_VERTEX] as PackedVector3Array))
 		cell[1].append_array(Transform3D(place_.basis.inverse().transposed(), Vector3.ZERO) * (look[Mesh.ARRAY_NORMAL] as PackedVector3Array))
-		var uv: PackedVector2Array = look[Mesh.ARRAY_TEX_UV]
-		if kind.begins_with("terrace_") and kind != "terrace_plinth":
-			for j in uv.size():
-				if uv[j].x >= 0.0:
-					uv[j].y += 2.0 + float((i * 7 + i / 9) % 4) * 2.0
-		cell[2].append_array(uv)
+		cell[2].append_array(look[Mesh.ARRAY_TEX_UV])
 		var middle := PackedVector2Array()
 		middle.resize(count)
 		middle.fill(Vector2(at.x, at.z))
@@ -590,9 +541,11 @@ func join_far(list: Array) -> void:
 		var tint := PackedColorArray()
 		tint.resize(count)
 		var shade := (Color.WHITE if look[Mesh.ARRAY_TEX_UV][0].x >= 0.0 else Color(COLORS.get(kind, "#c9a27a"))).darkened((i * 7 % 10) * 0.016)
-		if kind.begins_with("terrace_") and kind != "terrace_plinth":
-			shade *= [Color("#ffcaa3"), Color("#f5ac8e"), Color("#ffe0bd"), Color("#d49075")][(i * 7 + i / 9) % 4]
-		shade.a = real_reach(kind) / 1000.0 if _made(kind) else 0.0
+		if row:
+			shade = _row_tint(at)
+			shade.a = ROW_REACH / 1000.0 if list[i][2] else 0.0
+		else:
+			shade.a = real_reach(kind) / 1000.0 if _made(kind) else 0.0
 		tint.fill(shade)
 		cell[4].append_array(tint)
 		for corner: int in look[Mesh.ARRAY_INDEX]:
@@ -611,15 +564,50 @@ func join_far(list: Array) -> void:
 		add_child(part)
 
 
-## Project an existing front onto the closed side or back of a terrace bay.
-func _terrace_facade(v: Vector3, n: Vector3, high: float) -> Vector2:
-	var along := v.z + 1.0 if absf(n.x) > .7 else v.x + .5
-	if n.x > .7 or n.z < -.7:
-		along = 1.0 - along
-	# The existing tiled house has two rows of openings and a central door.
-	var left := Vector2(1179, 1189) if n.x < .7 else Vector2(890, 921)
-	var right := Vector2(1296, 1313) if n.x < .7 else Vector2(1001, 1090)
-	return (left + (right - left) * Vector2(along, clampf(1.0 - v.y / high, 0, 1))) / 2048.0
+## The houses of one built-up block: [kind, place, near]. Every side of the block is a row of houses of natural
+## size that look at the lane. A deep block has more rows inside, which only the skyline shows.
+## The light copies, the real houses and the solid walls all come from this list, so they always agree.
+func _row_houses(i: int, site: Transform3D, w: float, d: float, near := true) -> Array:
+	var out := []
+	var sides := []  # middle of the side, its turn, its length, depth of its houses
+	var inside_x := 0.0
+	var inside_z := 0.0
+	var deep_z := d / 2.0 if d <= 17.0 else 6.5
+	if minf(w, d) <= 8.5:
+		if w >= d:
+			sides = [[Vector3.ZERO, 0.0, w, d]]
+		else:
+			var way := 1.0 if i % 2 else -1.0
+			sides = [[Vector3(way * w / 2.0, 0, -d / 2.0), way * PI / 2.0, d, w]]
+	else:
+		sides = [[Vector3.ZERO, 0.0, w, deep_z], [Vector3(0, 0, -d), PI, w, deep_z]]
+		if d > 17.0:
+			var deep_x := w / 2.0 if w <= 17.0 else 6.5
+			inside_x = w - deep_x * 2.0
+			inside_z = d - deep_z * 2.0
+			for way: float in [1.0, -1.0]:
+				sides.append([Vector3(way * w / 2.0, 0, -d / 2.0), way * PI / 2.0, inside_z, deep_x])
+	for k in sides.size():
+		var side: Array = sides[k]
+		var from := site * Transform3D(Basis(Vector3.UP, side[1]), side[0])
+		var count := maxi(1, roundi(side[2] / 5.6))
+		var wide_: float = side[2] / count
+		for n in count:
+			var variation := posmod(i * 13 + k * 7 + n * 11 + n * n * 5, 9)
+			var kind := "shop_house" if variation in [1, 4, 6, 8] else "tile_house_a"
+			var room: Array = ROW[kind]
+			var spot := from.translated_local(Vector3((n + .5) * wide_ - side[2] / 2.0, 0, 0))
+			spot.origin.y = clampf(height(spot.origin.x, spot.origin.z) + .10, site.origin.y - 3.0, site.origin.y)
+			var high := .86 + .055 * float(posmod(variation * 5 + i, 9))
+			out.append([kind, spot.scaled_local(Vector3(wide_ / room[0], high, side[3] / room[1])), near])
+	if inside_x > 1.0:
+		out.append_array(_row_houses(i + 5, site.translated_local(Vector3(0, 0, -deep_z)), inside_x, inside_z, false))
+	return out
+
+
+## Lime wash of a house in a row, the same on the real house and its light copy.
+static func _row_tint(at: Vector3) -> Color:
+	return ROW_TINTS[posmod(roundi(at.x * 3.0) * 7 + roundi(at.z * 3.0) * 5, ROW_TINTS.size())]
 
 
 ## A box in the size of a building that has no light copy yet. UV -1 tells the shader to use the plain colour.
@@ -870,6 +858,28 @@ func near_house(part: GeometryInstance3D, kind: String) -> void:
 	part.visibility_range_end = real_reach(kind) * _share + room
 	part.ignore_occlusion_culling = true  # seen along a row, a house was hidden for single frames and flickered
 	part.add_to_group("near_houses")
+
+
+## Hand-placed houses. Neighbours of one kind become one draw. houses: kind, place and look of each.
+func join_near(houses: Array) -> void:
+	var groups := {}
+	for house: Array in houses:
+		var at: Vector3 = house[1].origin
+		groups.get_or_add([house[0], floori(at.x / JOIN_CELL), floori(at.z / JOIN_CELL)], []).append(house)
+	for key: Array in groups:
+		var list: Array = groups[key]
+		var first: MeshInstance3D = list[0][2]
+		if list.size() == 1:
+			near_house(first, key[0])
+			continue
+		var middle := first.position
+		var part := _group(first.mesh, first.material_override, list.map(func(house: Array) -> Array: return [Transform3D(house[1].basis, house[1].origin - middle)]), false)
+		part.position = middle
+		first.get_parent().add_child(part)
+		near_house(part, key[0])
+		for house: Array in list:
+			house[2].queue_free()
+			house[2] = part
 
 
 ## Metres from the middle of a part, where the engine measures its distance, to its furthest corner.
@@ -1339,7 +1349,10 @@ func _city_walks() -> void:
 					_city_paving(tool, previous, edge, run, length)
 				run += length
 			previous = edge
-	var part := _show(tool.commit(), _road)
+	var lane := _road.duplicate() as ShaderMaterial
+	lane.shader = load(PATH + "Lane.gdshader")
+	lane.render_priority = -10  # before every shadow and worn patch that lies on it
+	var part := _show(tool.commit(), lane)
 	part.visibility_range_end = 700.0
 
 
@@ -1454,6 +1467,7 @@ func _drop(tile: Vector2i) -> void:
 	for solid: RID in _bodies.get(tile, []):
 		PhysicsServer3D.free_rid(solid)
 	_bodies.erase(tile)
+	_row_walls.erase(tile)
 	_scenery[tile].clear()
 	_scenery.erase(tile)
 	_tiles[tile].queue_free()
@@ -1555,6 +1569,10 @@ func _prepare(tile: Vector2i) -> void:
 		var at := Vector3(_built[i * 5 + 1], _built[i * 5 + 2], _built[i * 5 + 3])
 		var yaw: float = _built[i * 5 + 4]
 		_add(groups, kind, at, Transform3D(Basis(Vector3.UP, yaw), at))
+		if kind.begins_with("terrace_"):
+			for house: Array in _row_houses(i, Transform3D(Basis(Vector3.UP, yaw), at), data.sizes[kind][0], data.sizes[kind][1]):
+				var spot: Transform3D = house[1]
+				_add(groups, ("row:" if house[2] else "core:") + str(house[0]), spot.origin, spot)
 		var hpatch := _foot_for_house(kind, i, at, yaw)
 		if not hpatch.is_empty():
 			foot_entries.append(hpatch)
@@ -1775,7 +1793,7 @@ func _dress_house_foot(nat_cells: Dictionary, kind: String, idx: int, at: Vector
 
 
 func _add(groups: Dictionary, what: String, at: Vector3, spot: Transform3D) -> void:
-	var span := CELL / 2.0 if what in ["city_shops", "shop_house", "tile_house_a"] else CELL
+	var span := CELL / 2.0 if what in ["city_shops", "shop_house", "tile_house_a"] else CELL / 3.0 if what.begins_with("row:") else CELL
 	var key := [what, floori(at.x / span), floori(at.z / span)]
 	if not groups.has(key):
 		groups[key] = []
@@ -1837,6 +1855,10 @@ func _place(tile: Vector2i, id: int, what: String, spots: Array) -> bool:
 	var body := tile_body(tile, id)
 	if body == null:
 		return true
+	if what.begins_with("core:"):
+		_row_solids(tile, body, what.trim_prefix("core:"), spots)
+		return true
+	var row := what.begins_with("row:")
 	if not _used.has(tile):
 		_used[tile] = {}
 	_used[tile][what] = true
@@ -1849,7 +1871,7 @@ func _place(tile: Vector2i, id: int, what: String, spots: Array) -> bool:
 			_paints[path] = _take(path)
 		if not _paints[path]:
 			_meshes[what] = []
-	elif what in MODELS and not _meshes.has(what) and _made(what) and not _read(tile, what):
+	elif (row or what in MODELS and _made(what)) and not _meshes.has(what) and not _read(tile, what):
 		return false
 	if TRUNK.has(what):
 		var air := body.get_node("Overhead") as Overhead
@@ -1858,7 +1880,9 @@ func _place(tile: Vector2i, id: int, what: String, spots: Array) -> bool:
 			air.crown(what, bounds, spot)
 			_note_tree(_scenery[tile].trees, what, spot)
 	var solid := RID()
-	for spot: Transform3D in spots:
+	if row:
+		_row_solids(tile, body, what.trim_prefix("row:"), spots)
+	for spot: Transform3D in ([] if row else spots):
 		var size := spot.basis.x.length()
 		for shape: Array in _solids_of(what, size):
 			if not solid.is_valid():
@@ -1876,7 +1900,7 @@ func _place(tile: Vector2i, id: int, what: String, spots: Array) -> bool:
 		return true
 	var middle: Vector3 = spots[0].origin
 	var signal_head := what.trim_suffix("Far") in Signals.MODELS
-	if not signal_head and not data.sizes.has(what):
+	if not signal_head and not row and not data.sizes.has(what):
 		_draw_static(_scenery[tile], look[0], look[1], spots, look[2], TRUNK.has(what))
 		return true
 	var items := []
@@ -1892,15 +1916,31 @@ func _place(tile: Vector2i, id: int, what: String, spots: Array) -> bool:
 				state = Color(fmod(arm.offset,Signals.CYCLE) / Signals.CYCLE,1,0,0)
 			items.append([local,Color.WHITE,state])
 		else:
-			items.append([local])
+			items.append([local, _row_tint(spot.origin), Color.WHITE] if row else [local])
 	var paint: Material = signals.faces(what,look[1]) if signal_head else look[1]
-	var part := _group(look[0], paint, items, signal_head)
+	var part := _group(look[0], paint, items, signal_head or row)
 	part.position = middle
 	part.visibility_range_end = look[2]
-	if data.sizes.has(what) and what != "fort_wall":
+	if row or data.sizes.has(what) and what != "fort_wall":
 		near_house(part, what)
 	body.add_child(part)
 	return true
+
+
+## Walls of the houses in a row, up to the eaves of each.
+func _row_solids(tile: Vector2i, body: StaticBody3D, kind: String, spots: Array) -> void:
+	var solid := PhysicsServer3D.body_create()
+	PhysicsServer3D.body_set_mode(solid, PhysicsServer3D.BODY_MODE_STATIC)
+	PhysicsServer3D.body_attach_object_instance_id(solid, body.get_instance_id())
+	for spot: Transform3D in spots:
+		var box := BoxShape3D.new()
+		box.size = Vector3(ROW[kind][0], ROW[kind][2], ROW[kind][1]) * spot.basis.get_scale()
+		PhysicsServer3D.body_add_shape(solid, box.get_rid(), spot.orthonormalized().translated_local(Vector3(0, box.size.y / 2.0, -box.size.z / 2.0)))
+		_row_walls.get_or_add(tile, []).append(box)
+	PhysicsServer3D.body_set_space(solid, get_world_3d().space)
+	if not _bodies.has(tile):
+		_bodies[tile] = []
+	_bodies[tile].append(solid)
 
 
 func _range_end(instance: RID, distance: float) -> void:
@@ -1944,8 +1984,8 @@ func _draw_static(scenery: Scenery, mesh: Mesh, paint: Material, spots: Array, d
 
 ## Reads a building on another thread, so the picture never waits for it. True when look and solid parts are ready.
 func _read(tile: Vector2i, what: String) -> bool:
-	var path := _path(what)
-	var model := path + ".glb"
+	var path := _path(what.trim_prefix("row:"))
+	var model := path + ("_Row.glb" if what.begins_with("row:") else ".glb")
 	var paint := path + ".tres"
 	_used[tile][model] = true
 	_used[tile][paint] = true
@@ -2002,6 +2042,8 @@ func _take(path: String) -> Resource:
 
 ## Metres to which a building is drawn as its full model.
 func real_reach(kind: String) -> float:
+	if kind.begins_with("row:"):
+		return ROW_REACH
 	if kind == "port_crane":
 		return CRANE_REACH
 	if kind in ["haveli", "apartment"]:

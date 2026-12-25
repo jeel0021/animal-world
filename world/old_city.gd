@@ -249,8 +249,9 @@ const EAST_STREET := [
 func _green() -> void:
 	for i in 9:
 		_put([["Neem", "Palm", "Gulmohar"][i % 3], 20.0 + _rnd.randf_range(-3.0, 3.0), -34.0 - i * 9.5, _rnd.randf() * TAU])
+	# Each tuft falls anywhere in its own patch of ground, so there are no heaps and no bare corners.
 	for i in 240:
-		var at := Vector3(_rnd.randf_range(-70.0, 70.0), 0.0, _rnd.randf_range(-125.0, 70.0))
+		var at := Vector3(-70.0 + (i % 8 + _rnd.randf()) * 17.5, 0.0, -125.0 + (i / 8 + _rnd.randf()) * 6.5)
 		var kind := surface_at(at.x, at.z)
 		if absf(at.x - 40.0) < 8.0 or absf(at.z + 20.0) < 7.0:
 			continue
@@ -282,6 +283,10 @@ func _house(house: String, at: Vector3, yaw: float) -> void:
 	var visual := scene.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D
 	var part := MeshInstance3D.new()
 	part.mesh = visual.mesh
+	if ResourceLoader.exists(path + "_Row.glb"):  # the light body for houses in a row
+		var light := (load(path + "_Row.glb") as PackedScene).instantiate()
+		part.mesh = (light.find_children("*", "MeshInstance3D", true, false)[0] as MeshInstance3D).mesh
+		light.free()
 	var mat := load(path + ".tres") as Material
 	if mat is StandardMaterial3D:
 		if not _wall_mats.has(house):

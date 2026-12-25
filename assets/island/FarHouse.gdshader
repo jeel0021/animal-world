@@ -16,8 +16,11 @@ void vertex() {
 	vec4 seen = MODELVIEW_MATRIX * vec4(real ? vec3(0.0) : VERTEX, 1.0);
 	POSITION = PROJECTION_MATRIX * seen;
 	// For a few metres the real house and this copy are both there. The copy lies 2 m deeper, so they never flicker.
-	vec4 deeper = PROJECTION_MATRIX * vec4(seen.xy, seen.z - 2.0, 1.0);
-	POSITION.z = deeper.z / deeper.w * POSITION.w;
+	// A copy without a real house stays where it is, or it would hide whoever stands in front of it.
+	if (COLOR.a > 0.0) {
+		vec4 deeper = PROJECTION_MATRIX * vec4(seen.xy, seen.z - 2.0, 1.0);
+		POSITION.z = deeper.z / deeper.w * POSITION.w;
+	}
 }
 
 void fragment() {
@@ -29,28 +32,16 @@ void fragment() {
 			dFdx(uv) * .234375, dFdy(uv) * .234375).rgb;
 		ALBEDO = mix(stone_col, vec3(0.32, 0.23, 0.14), UV.x < -1.5 ? 0.35 : 0.0);
 	} else {
-		bool terrace = UV.y > 1.5 && UV.x >= 0.0;
-		vec2 uv = vec2(UV.x, terrace ? mod(UV.y, 2.0) : UV.y);
-		vec3 baked = UV.x < 0.0 ? vec3(1.0) : texture(paint, uv).rgb;
-		if (terrace && abs(face.y) < 0.6) {
-			int palette = int(UV.y * .5) - 1;
-			vec3 paint_tint = palette == 0 ? vec3(.91,.80,.63)
-				: palette == 1 ? vec3(.82,.58,.31)
-				: palette == 2 ? vec3(.89,.64,.57) : vec3(.62,.72,.75);
-			float value = dot(baked, vec3(.24,.65,.11));
-			float plaster = smoothstep(.22,.70,value) * .65;
-			vec2 grain_uv = vec2(abs(face.z)>abs(face.x)?place.x:place.z,place.y) / 1.9;
-			vec3 grain = textureGrad(stone, (vec2(528.0,1040.0) + fract(grain_uv)*480.0)/2048.0,
-				dFdx(grain_uv)*.234375,dFdy(grain_uv)*.234375).rgb;
-			baked = mix(baked,paint_tint*(.39+.68*value),plaster) * (.93 + .13*grain.r);
-			ALBEDO = baked;
-		} else if (terrace) {
-			vec2 roof_uv = place.xz / 3.1;
-			float grain = textureGrad(stone, (vec2(528.0,1040.0) + fract(roof_uv)*480.0)/2048.0,
-				dFdx(roof_uv)*.234375, dFdy(roof_uv)*.234375).r;
-			ALBEDO = baked * COLOR.rgb * (.76 + .47*grain);
-		} else {
-			ALBEDO = baked * COLOR.rgb;
+		vec3 baked = UV.x < 0.0 ? vec3(1.0) : texture(paint, UV).rgb;
+		// Tiled slopes: courses of clay tiles, fading out before they are thinner than a pixel.
+		if (UV.x >= 0.0 && face.y > 0.5 && face.y < 0.95 && baked.r > baked.b * 2.2) {
+			float across = abs(face.z) > abs(face.x) ? place.x : place.z;
+			vec2 tile = vec2(across / 0.24, place.y / 0.19);
+			vec2 fine = 1.0 - smoothstep(0.25, 0.9, fwidth(tile));
+			float shade = 1.0 - fine.y * 0.42 * smoothstep(0.55, 1.0, fract(tile.y)) - fine.x * 0.24 * (0.5 + 0.5 * cos(tile.x * TAU));
+			float old = 0.5 + 0.3 * sin(across * 1.7 + place.y * 2.3) + 0.2 * sin(across * 4.1 - place.y * 5.7);
+			baked *= shade * mix(0.68, 0.94, old);
 		}
+		ALBEDO = baked * COLOR.rgb;
 	}
 }

@@ -27,3 +27,13 @@ These hold for all changes. The game must run on phones with little memory, not 
 - `scripts/world/budget.py` must pass after every change to the island.
 - Below 2.5 GB of memory, or when Android says memory is short, the island keeps fewer real things (`island.keep_less`).
 - A crash report names the thread that crashed (`CrashNote.java`). Ask for the report from the phone first, then look for a cause.
+
+## Joined street houses
+
+A `terrace_` building in the island data is only a block of ground. `_row_houses()` in [island.gd](../world/island.gd) fills it with houses of natural size, each side facing its lane. The real houses, their light copies on the skyline and the solid walls all come from that one list, so they always agree.
+
+- Near the player they are `TileHouseA_Row` and `ShopHouse_Row`: the same UV and paint as the full houses with 291 and 345 triangles. [row_houses.py](../scripts/models/row_houses.py) makes them from the full models. Run it again after changing one of those.
+- `ROW_REACH` is how far they are real. Rows deep inside a block have only the light copy.
+- A light copy without a real house must have 0 in the alpha of its colour. Only copies with a real house lie 2 m deeper. A long wall without one used to hide the head of whoever stood in front of it.
+- `join_near()` draws hand-placed neighbours of one kind together.
+- Lanes use `Lane.gdshader`, which wears away at the rim. Roads use `Road.gdshader`. Both share `Road.gdshaderinc`.

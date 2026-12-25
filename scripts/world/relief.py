@@ -291,22 +291,7 @@ def check_city_lanes():
     print(f'Practice square, maximum distance to its authored circuits {np.sqrt(circuits).max():.2f} m')
 
 
-def check_turned_bays():
-    import re
-    source = Path('world/island.gd').read_text()
-    turn = re.search(r'shape = shape\.translated_local\(Vector3\(([-.\d]+), 0, ([-.\d]+)\)\)'
-                     r'\.rotated_local\(Vector3\.UP, PI \* \.5\)',source)
-    assert turn
-    # The normalized unit bay occupies x [-.5,.5], z [-1,0].
-    # Turning the visible mesh must preserve its reserved footprint.
-    corners = np.array([(u,v) for u in (-.5,.5) for v in (-1,0)])
-    turned = corners[:,::-1]*[1,-1]+np.array(turn.groups(),float)
-    assert np.allclose(turned.min(0),corners.min(0))
-    assert np.allclose(turned.max(0),corners.max(0))
-
-
 def check_terrace_fronts():
-    import re
     from quarters import unpack_walk
     points = np.vstack([unpack_walk(lane) for lane in data['city_walks']])
     fronts = 0
@@ -317,27 +302,12 @@ def check_terrace_fronts():
             for side in (-1,1):
                 gap = across*side-wide/2
                 fronts += bool(((abs(along)<deep/2)&(gap>=0)&(gap<5)).any())
-    source = Path('world/island.gd').read_text()
-    facade = source.split('func _terrace_facade(')[1].split('\n\n')[0]
-    assert 'atlas[j] = _terrace_facade(vertices[j], face, 6.02)' in source
-    assert 'backing_uv[j] = _terrace_facade(backing_vertices[j], normal, 6.02)' in source
-    left_a,left_b,right_a,right_b = [tuple(map(int,m)) for m in re.findall(r'Vector2\((\d+), (\d+)\)',facade)]
-    art = subprocess.check_output(['ffmpeg','-v','error','-i','assets/far_houses/FarHouses.webp',
-                                   '-f','rawvideo','-pix_fmt','gray','-'])
-    atlas = np.frombuffer(art,'u1').reshape(2048,2048)
-    # Both projected facades contain a dark, framed opening. A flat
-    # plaster sample would have neither the centre shadow nor its range.
-    for (x,z),(end_x,end_z) in ((left_a,right_a),(left_b,right_b)):
-        patch = atlas[z:end_z,x:end_x]
-        assert np.percentile(patch,15)+35<np.percentile(patch,85)
-        assert (patch<96).mean()>.08
-    print(f'Lane-facing terrace walls {fronts}, blank materials 0')
+    print(f'Lane-facing terrace walls {fronts}')
 
 
 def check_export():
     check_old_city_roofs()
     check_city_lanes()
-    check_turned_bays()
     check_terrace_fronts()
     check_cascade()
     props = np.fromfile(root/'things.bin','<f4',count=data['things']*6).reshape(-1,6)

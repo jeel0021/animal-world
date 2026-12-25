@@ -10,8 +10,8 @@ SKIP = ('assets/heroes/motion/',)   # clips only, no surface; check_motion.py in
 RIDDEN = ('motorcycle/Motorcycle', 'auto_rickshaw/AutoRickshaw', 'jeep/Jeep', 'hatchback/Hatchback', 'police_car/PoliceCar')   # what those clips must touch
 def models(): return [p for p in sorted((ROOT/'assets').rglob('*.glb')) if not str(p.relative_to(ROOT)).startswith(SKIP)]
 def paint_name(name):
-    # Both hatchback meshes use the same material and UV atlas.
-    return 'Hatchback' if name == 'TrafficHatchback' else name
+    # A second body of the same thing uses the same material and UV atlas.
+    return 'Hatchback' if name == 'TrafficHatchback' else name.removesuffix('_Row')
 def mark(p):
     """Fingerprint of the model and of the paint it wears."""
     h = hashlib.sha256(p.read_bytes())
