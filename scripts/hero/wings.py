@@ -219,10 +219,14 @@ def build(name, street=False):
             # arc as the shoulder and forearm in the flight actions.
             roll = math.radians(54*sign)*weights[hand]
             q = wrist+Matrix.Rotation(roll,3,axis)@(q-wrist)
-            notch = (i%2)*(.047+.26*ease(.50,.84,t))
-            p = shoulder+axis*(length*(.04+.93*t))+down*(.013+d*(.052+.056*math.sin(math.pi*t))*(1-notch))+back*(.051+.014*z)
-            if name == "Peacock":
-                p = shoulder + axis*(length*(.04+.84*t)) + down*(.008+.028*d) + back*(.024+.012*z)
+            # Closed, the wing waits inside the arm. Where two bones share a row it sits
+            # on their joint, which no bend can move, so nothing sticks out of an elbow.
+            joint = bones[lo].head_local
+            if root_blend < 1: p = shoulder
+            elif lower <= 0: p = shoulder.lerp(joint,ease(.38*elbow,.60*elbow,a))
+            elif lower < 1: p = joint
+            else: p = joint.lerp(wrist,ease(.42*forearm,.58*forearm,a-elbow))
+            p = p+down*(d-.5)*.004+back*z*.002
             return p,q,weights
         surface((4 if street else 20) if name == 'Peacock' else (6 if street else 30),wing,sign)
     def fan(t,d,z,i):

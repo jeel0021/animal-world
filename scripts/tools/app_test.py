@@ -239,6 +239,24 @@ def heroes():
         tap("Phone"); tap("Start"); tap("Bike"); tap("Close"); expect(f"{name} at start", screen="play", near=True); shot(name)
         tap("Enter"); expect(f"{name} rides", driving=True); shot(f"ride_{name}"); touching(name, during("tap", *spot("Left"), *free, "--hold-ms", "1200")); tap("Exit"); expect(f"{name} gets off", driving=False)
 
+def poses(group):
+    """One picture of every character in the picker, after it has settled into its pose. Look at all of them."""
+    looks = open(os.path.join(ROOT, "app/src/ui/looks.js")).read(); women = re.findall(r"'(\w+)'", re.search(r"women = \[(.*?)\]", looks)[1])
+    names = [n for n in re.findall(r"(\w+):require", looks) if (n in women) == (group == "Women")]
+    tap("Phone"); tap("Hero"); expect("hero picker", screen="creator"); tap(group)
+    for i, name in enumerate(names):
+        if i > 4 and i % 2 == 0:   # the list shows three rows
+            run(DEVICE, "scroll", "down", "--until", f'label="{name}"')
+            run(DEVICE, "scroll", "down", "0.12")   # the whole row, not only its upper edge
+        tap(name); time.sleep(2.2); shot(f"pose_{name}")
+    if group == "Men":   # the arrows change the hero, a finger on the hero turns it
+        tap("Next hero"); time.sleep(2.2); shot("pose_next")   # after the last comes the first
+        x, y = map(int, spot("Turn the hero")); run(DEVICE, "swipe", str(x - 150), str(y), str(x + 150), str(y)); time.sleep(.5); shot("pose_turned")
+        turns = [float(v) for v in re.findall(r"JC command turn (-?[\d.]+)", log("godot:I"))]; check("a finger turns the hero", bool(turns) and turns[-1] > 1, str(turns[-3:]))
+        tap("Next hero"); tap("Next hero"); tap("Previous hero"); time.sleep(.5); tap("Play as Bear"); expect("arrows choose the hero", hero="Bear", screen="play")
+        return
+    tap("Close"); tap("Close"); expect("picker closes", screen="play")
+
 def powers():
     for name, title, *clip in (("Bear", "Slam", "slam"), ("Tigress", "Pounce", "pounce"), ("Doe", "Leap", "leap_high"), ("Stag", "Charge", "charge")):   # every animal has its own special move
         tap("Phone"); tap("Hero"); tap(name); tap(f"Play as {name}"); tap("Phone"); tap("Practice"); tap("Close"); expect("practice", screen="play", foe=True)
@@ -709,7 +727,7 @@ def air():
     rates = sorted(q["fps"] for q in trail if q["fps"]); print(f"     {count} pictures, FPS lowest {rates[0]}, middle {rates[len(rates) // 2]}, most triangles {max(q['tris'] or 0 for q in trail)}")
     tap("Phone"); tap("Start"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
 
-parts = dict(air=air, swim=swim, growth=growth, move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, flight=flight, climb=climb, loads=loads, outfits=outfits, skins=skins, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
+parts = dict(air=air, swim=swim, growth=growth, move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, poses_men=lambda: poses("Men"), poses_women=lambda: poses("Women"), powers=powers, flight=flight, climb=climb, loads=loads, outfits=outfits, skins=skins, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
 for _ in range(60):   # right after a start the device tool may still see an old screen
     if '"Change view"' in run(DEVICE, "snapshot").stdout:
         break

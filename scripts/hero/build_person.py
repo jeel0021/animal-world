@@ -268,7 +268,10 @@ def person(name):
             turn = Matrix.Rotation(math.radians(54*sg),4,hand.vector.normalized())
             pivot = Matrix.Translation(hand.head.copy())
             for joint in [hand,*hand.children_recursive]:
-                joint.transform(pivot @ turn @ pivot.inverted(),scale=False,roll=True)
+                # transform() cannot carry the roll: it moves the axis as a point.
+                up = turn.to_3x3() @ joint.z_axis
+                joint.transform(pivot @ turn @ pivot.inverted(),scale=False,roll=False)
+                joint.align_roll(up)
         bpy.ops.object.mode_set(mode='OBJECT')
     verts, wts, faces, uvs = [], [], [], []
     # ---- atlas: both views of the body, then both views of the head, larger

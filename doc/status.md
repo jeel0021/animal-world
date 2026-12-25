@@ -6,6 +6,7 @@ Updated 2026-12-25. Progress on the 47 pictures is in the [asset checklist](asse
 
 **New on 2026-12-25, not yet approved by the author:**
 
+- Every character has its own pose in the hero picker, and the hands of all townspeople are turned the right way in every clip. Closed bird wings stay inside the arms. See [hero](hero.md#poses-in-the-hero-picker).
 - Costumes by colour mask for the six heroes, with event costumes that open and close by date. See [skins](skins.md).
 - Joined street houses are real houses now, see [optimization](optimization.md#joined-street-houses). Lanes fade into the ground.
 - Swimming, new water and beach, faster flight with fog that hides loading.

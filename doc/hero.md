@@ -11,6 +11,16 @@
 
 Each hero is one surface with one material.
 
+## Poses in the hero picker
+
+Every character has its own pose, a breathing loop of four seconds in `assets/heroes/HeroPoses.res`. The picker plays a short entrance (`ENTRANCES` in `scripts/commands.gd`) and then the pose. `scripts/hero/poses.py` solves each pose on the real body, so hands rest on the hip, the chest, the other arm or the chin, and it refuses a pose with a hand in the body, a stretched arm or a lifted foot.
+
+- Change a pose: pick another name in `POSES`, or edit its function. `FLIP` swaps left and right.
+- Build: `bash scripts/hero/poses.sh Eagle pictures` for one, no name for all 26 (about 30 seconds). Pictures go to `tmp/poses/`. Look at them.
+- Build all of them again after a change to the bodies or the joints.
+
+The townspeople rest with their palms turned 54 degrees. Their hand bones turn with the hand, so a clip gives them the same hand as a hero. `pack.gd` therefore writes a hand key into every clip, also where the export leaves it out.
+
 ## HeroRig
 
 `scripts/hero/rig.py` holds one bone layout for every hero, 77 bones: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each hero's spec.
@@ -21,7 +31,7 @@ Each hero is one surface with one material.
 
 `fit.py` measures a new hero from its pictures, with Tiger or Tigress as the template. You give a few landmark rows and widths, as in `bear()` in `specs.py`.
 
-Birds are different: their tail waits inside the hips and only grows out with open wings or the peacock's display (`hidden()` in `scripts/hero/wings.py`). Birds in the street fly too, see `world/bird_hop.gd`.
+Birds are different: their wings wait inside the arms, along the bones, and their tail inside the hips. Both only grow out with open wings or the peacock's display (`hidden()` in `scripts/hero/wings.py`). Birds in the street fly too, see `world/bird_hop.gd`.
 
 The tail rests on the centre line. `tail_k` in the spec sets its length, so the same motion serves short tails too. `tail_root` starts a short tail at the coat vent.
 

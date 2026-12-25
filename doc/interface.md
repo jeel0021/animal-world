@@ -19,6 +19,7 @@ Colours and sizes live in `theme.js`. Use `round`, `control`, `pill` and `label`
 - Sprint is a tap. It stays on, shown in marigold, until the stick is let go.
 - Guard appears only near other people. Hold it to block, tap it quickly to jump out of the way.
 - Dragging on empty screen in the right 60% turns the camera.
+- In the hero picker the two arrows go to the previous and the next hero in the list, and a finger that slides over the hero turns it.
 - The eye button at the top switches between third person and first person. Coming back to third person puts the camera behind the hero. The choice is remembered.
 - Right thumb acts: the main action is the large circle in the corner, the others sit around it.
 - In a vehicle there are three equal pedals side by side: brake, backward, forward. Brake only stops. Backward stops the vehicle first, then drives it backward. No gear lever.

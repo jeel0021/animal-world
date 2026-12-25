@@ -33,6 +33,15 @@ func say(message: String, duration: float = 2.4) -> void:
 	notice.emit(message, duration)
 
 
+const SETTLE := 0.45  ## seconds from the entrance into the pose
+## What a character does as it steps into the picker. The others go straight from standing into their pose.
+const ENTRANCES := {
+	"Tiger": "emote_roar", "Bear": "emote_roar", "Lion": "emote_roar", "Buffalo": "angry", "Rhino": "emote_roar", "Wolf": "look_around",
+	"TigerKurta": "emote_wave", "Doe": "emote_wave", "Parrot": "emote_wave", "SheGoat": "emote_wave", "LangurNurse": "emote_wave",
+	"SheWolf": "punch", "TigressJacket": "claw_left", "Langur": "stretch", "Macaque": "laugh", "Eagle": "look_around",
+}
+
+
 func build_turntable(parent: Node) -> void:
 	var container := SubViewportContainer.new()
 	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -79,7 +88,17 @@ func preview_hero(look: String) -> void:
 		_shown.queue_free()
 	_shown = Heroes.create(Heroes.Skins.model_of(look), false, Heroes.Skins.skin_of(look))
 	_holder.add_child(_shown)
-	(_shown.get_node("Motion") as AnimationPlayer).play("idle")
+	# A short move of its own first, then it settles into its pose from HeroPoses.
+	var who: String = Heroes.COLOURS.get(Heroes.Skins.model_of(look), Heroes.Skins.model_of(look))
+	var motion := _shown.get_node("Motion") as AnimationPlayer
+	motion.add_animation_library("pose", load("res://assets/heroes/HeroPoses.res"))
+	var pose := "pose/" + who
+	var entry: String = ENTRANCES.get(who, "idle")
+	motion.play(entry, -1.0, 1.2)
+	motion.advance(0.0)
+	await get_tree().create_timer(minf(motion.get_animation(entry).length / 1.2 - SETTLE, 1.6) if entry != "idle" else 0.12).timeout
+	if is_instance_valid(motion):
+		motion.play(pose, SETTLE)
 
 
 func rotate_preview(angle: float) -> void:

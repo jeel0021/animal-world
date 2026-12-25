@@ -55,24 +55,24 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Buffalo": {
-  "mark": "181f084dad9e01cd",
+  "mark": "48a18b32783b60d4",
   "passed": true,
-  "note": "background 0.13%, pulled 0.8%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+  "note": "background 0.13%, pulled 0.8%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "BuffaloCow": {
-  "mark": "6a268e50ad89459c",
+  "mark": "5a09a275d927a740",
   "passed": true,
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "BuffaloCowStreet": {
-  "mark": "bc6ab251584e4db7",
+  "mark": "cb1a8e4f8a908c9d",
   "passed": true,
-  "note": "background 0.00%, pulled 0.9%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.00%, pulled 0.8%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "BuffaloStreet": {
-  "mark": "c288b8fac9ec838c",
+  "mark": "d9b4ff570585b86a",
   "passed": true,
-  "note": "background 0.17%, pulled 1.9%, leaning 0.0%, inwards 0.1%, open edge 0.30 m, plain 0%"
+  "note": "background 0.17%, pulled 1.9%, leaning 0.0%, inwards 0.0%, open edge 0.30 m, plain 0%"
  },
  "BurgerShop": {
   "mark": "efe9715cb3dc524f",
@@ -160,14 +160,14 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Eagle": {
-  "mark": "5323accc5a5f7fe3",
+  "mark": "60edeb8a5391dc68",
   "passed": true,
   "note": "background 0.08%, pulled 1.8%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "EagleStreet": {
-  "mark": "779bd4fadb01ad1d",
+  "mark": "06f2fcdd3d66e4bd",
   "passed": true,
-  "note": "background 0.08%, pulled 1.4%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
+  "note": "background 0.09%, pulled 1.5%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "Factory": {
   "mark": "f927a6aa4bcf5783",
@@ -220,12 +220,12 @@
   "note": "background 0.00%, pulled 0.3%, leaning 0.2%, inwards 0.0%, open edge 0.00 m"
  },
  "Fox": {
-  "mark": "36062bf5f9662cdf",
+  "mark": "970ab3cbb0a0bc28",
   "passed": true,
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "FoxStreet": {
-  "mark": "f08178a07d3929c7",
+  "mark": "96211a4412fdfb74",
   "passed": true,
   "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
  },
@@ -235,12 +235,12 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Goat": {
-  "mark": "e3e4e9b9aee84edd",
+  "mark": "5255f8380b7ced0c",
   "passed": true,
   "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "GoatStreet": {
-  "mark": "af7f7e23ff42edb0",
+  "mark": "5bdde57ba899fb73",
   "passed": true,
   "note": "background 0.02%, pulled 0.4%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
@@ -270,32 +270,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.80 m, plain 0%"
  },
  "HeroMotion_Bear": {
-  "mark": "3c61956ddc593ee9",
+  "mark": "7a72b4d7375904d8",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Doe": {
-  "mark": "23df17e7cfacbb68",
+  "mark": "280960f06ce0365e",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Female": {
-  "mark": "dd87cae6a520fc1a",
+  "mark": "70fad3fb3245b1b5",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Male": {
-  "mark": "cfc188795cc0a421",
+  "mark": "828f5a15bc3bd8d9",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_SheBear": {
-  "mark": "ad870731405d04c3",
+  "mark": "e12930b68665d6ef",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Stag": {
-  "mark": "8625583cc13cc165",
+  "mark": "2233a7a40b0992e8",
   "passed": true,
   "note": "touches every vehicle"
  },
@@ -360,22 +360,22 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 7.43 m"
  },
  "Langur": {
-  "mark": "1c2108d822edec2d",
+  "mark": "f080f6c6148bc27d",
   "passed": true,
-  "note": "background 0.02%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.02%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "LangurNurse": {
-  "mark": "6985b45feeec5b80",
+  "mark": "19dc0a0f0a7c07e2",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "LangurNurseStreet": {
-  "mark": "5a11ec03bab24115",
+  "mark": "d5a18deea45c1099",
   "passed": true,
-  "note": "background 0.00%, pulled 1.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
+  "note": "background 0.00%, pulled 1.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "LangurStreet": {
-  "mark": "df57eb47adce1b6b",
+  "mark": "21ed9cc69270fc86",
   "passed": true,
   "note": "background 0.02%, pulled 1.2%, leaning 0.0%, inwards 0.0%, open edge 0.10 m, plain 1%"
  },
@@ -385,32 +385,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m"
  },
  "Lion": {
-  "mark": "dd2a4d1498a5389d",
+  "mark": "cfeaabdf87dbc0d4",
   "passed": true,
   "note": "background 0.00%, pulled 0.5%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "LionStreet": {
-  "mark": "8bbeca444f9ab77e",
+  "mark": "3597e159a1643ebc",
   "passed": true,
-  "note": "background 0.00%, pulled 1.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.00%, pulled 1.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "Lioness": {
-  "mark": "01af971d77805882",
+  "mark": "7e7f43fd3da0e04d",
   "passed": true,
-  "note": "background 0.04%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.04%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "LionessStreet": {
-  "mark": "842c73cee6a4713b",
+  "mark": "23cf457133453387",
   "passed": true,
-  "note": "background 0.04%, pulled 1.7%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.04%, pulled 1.7%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "Macaque": {
-  "mark": "4edf312820fb544d",
+  "mark": "b0b2af268b71e36c",
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "MacaqueStreet": {
-  "mark": "54301a5fed11f913",
+  "mark": "b7c8aae7148be58b",
   "passed": true,
   "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
@@ -460,12 +460,12 @@
   "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 203.77 m, plain 5%"
  },
  "Nilgai": {
-  "mark": "ed4ce6521aa54046",
+  "mark": "3a08301dfddaa46a",
   "passed": true,
   "note": "background 0.00%, pulled 0.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "NilgaiStreet": {
-  "mark": "0d2f493d673acf96",
+  "mark": "224c82f6e076328d",
   "passed": true,
   "note": "background 0.00%, pulled 1.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
@@ -490,32 +490,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Parrot": {
-  "mark": "42596881104931dc",
+  "mark": "74d8f0e29d5f66ac",
   "passed": true,
-  "note": "background 0.12%, pulled 0.9%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
+  "note": "background 0.12%, pulled 0.9%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "ParrotStreet": {
-  "mark": "b4ce1bcadb84101c",
+  "mark": "31a979d8cbf7a705",
   "passed": true,
   "note": "background 0.12%, pulled 1.1%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "Peacock": {
-  "mark": "e9e01cd24f76fa2e",
+  "mark": "ecc59c53d95c5aa0",
   "passed": true,
   "note": "background 0.03%, pulled 1.4%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "PeacockStreet": {
-  "mark": "5bcf08f3d3e816cd",
+  "mark": "1a8685392a16be73",
   "passed": true,
   "note": "background 0.04%, pulled 1.9%, leaning 0.0%, inwards 0.1%, open edge 0.28 m, plain 1%"
  },
  "Peahen": {
-  "mark": "7dfefac2cd647eaf",
+  "mark": "9b1a730e38ff153c",
   "passed": true,
-  "note": "background 0.00%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
+  "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "PeahenStreet": {
-  "mark": "1b9d595d92320528",
+  "mark": "6a9155013bf13158",
   "passed": true,
   "note": "background 0.00%, pulled 0.4%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
@@ -565,12 +565,12 @@
   "note": "background 0.00%, pulled 0.3%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "Rhino": {
-  "mark": "4ce92246b0bc78ac",
+  "mark": "d533f0d29a68af5e",
   "passed": true,
-  "note": "background 0.06%, pulled 1.0%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.06%, pulled 1.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "RhinoStreet": {
-  "mark": "acfe5c5c96f97478",
+  "mark": "de80da79c54b63f1",
   "passed": true,
   "note": "background 0.07%, pulled 1.7%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
@@ -605,22 +605,22 @@
   "note": "background 0.00%, pulled 1.6%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  },
  "SheGoat": {
-  "mark": "78234dba52b266f7",
+  "mark": "1624efc493ffbd7a",
   "passed": true,
-  "note": "background 0.06%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.06%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "SheGoatStreet": {
-  "mark": "6bd3497f912a571e",
+  "mark": "fbbb8f72e55990f2",
   "passed": true,
-  "note": "background 0.06%, pulled 0.4%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
+  "note": "background 0.06%, pulled 0.4%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "SheWolf": {
-  "mark": "0baf1c7135586e14",
+  "mark": "8072293cecb1b13a",
   "passed": true,
   "note": "background 0.01%, pulled 0.1%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 0%"
  },
  "SheWolfStreet": {
-  "mark": "1b3ae3dd20cb6c2a",
+  "mark": "12b24591f056b908",
   "passed": true,
   "note": "background 0.01%, pulled 0.2%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
  },
@@ -855,13 +855,13 @@
   "note": "background 0.00%, pulled 0.8%, leaning 0.0%, inwards 0.0%, open edge 141.10 m, plain 0%"
  },
  "Wolf": {
-  "mark": "15b44701520766c4",
+  "mark": "229af434de8405f1",
   "passed": true,
   "note": "background 0.03%, pulled 0.2%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "WolfStreet": {
-  "mark": "08a5ca334c1b6584",
+  "mark": "f92a087ec2f81863",
   "passed": true,
-  "note": "background 0.04%, pulled 0.6%, leaning 0.0%, inwards 0.0%, open edge 0.00 m, plain 1%"
+  "note": "background 0.04%, pulled 0.6%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 1%"
  }
 }

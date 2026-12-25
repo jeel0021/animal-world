@@ -70,6 +70,10 @@ def pose(over):
             if isinstance(a, dict):
                 Dh = frame(V((sg*a['dir'][0], *a['dir'][1:])), V((sg*a['thumb'][0], *a['thumb'][1:]))) @ frame(hd, wd).inverted(); hold, wrap = fist(sd, a['bar'])
                 solve(put, D, P, UA, LA, V((sg*a['at'][0], *a['at'][1:]))-Dh @ hold, V((sg*a['pole'][0], *a['pole'][1:])), FWD, HA)
+            elif a[0] == 'on':   # wrist, fingers, thumb side and elbow held to one bone of the body, all given in the rest pose
+                _, bone, at, way, thumb, pole = a; side = lambda v: V((sg*v[0], *v[1:]))
+                solve(put, D, P, UA, LA, P[bone]+D[bone] @ (side(at)-H0[bone]), D[bone] @ side(pole), FWD, HA)
+                Dh = D[bone] @ frame(side(way), side(thumb)) @ frame(hd, wd).inverted()
             elif a[0] == 'wing':
                 _, rise, sweep, bend, wrist, tip, elbow_rise = a
                 upper_plane = E(0,0,-sg*rise)
