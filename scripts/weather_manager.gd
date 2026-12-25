@@ -4,6 +4,8 @@ extends Node
 signal weather_changed(mood: String)
 signal quality_changed(level: int)
 
+const VIEW := [1500.0, 2600.0, 4200.0]  ## metres, for Low, Medium and High
+const AIR_VIEW := [950.0, 1500.0, 2400.0]
 const MOODS := ["sunny", "monsoon", "night"]
 
 var current_mood := "sunny"
@@ -18,6 +20,7 @@ var camera_ref: Camera3D
 
 var _sky_mat: ProceduralSkyMaterial
 var _env: Environment
+var _air := 0.0  ## 0 on the ground, 1 for a bird in the air
 
 
 func setup(env_node: WorldEnvironment, sun_node: DirectionalLight3D, cam: Camera3D) -> void:
@@ -163,10 +166,19 @@ func apply_weather(mood: String) -> void:
 	weather_changed.emit(mood)
 
 
+## A bird sees much more land at once and moves fast. The haze comes closer while it flies, so the phone draws
+## less and everything that is still loading stays hidden.
+func set_air(amount: float) -> void:
+	if amount != _air:
+		_air = amount
+		_set_haze()
+
+
 ## Far land fades into the air before the view ends, so nothing pops up at its edge.
 func _set_haze() -> void:
+	camera_ref.far = lerpf(VIEW[current_quality], AIR_VIEW[current_quality], _air)
 	var end := camera_ref.far * (0.58 if current_mood == "monsoon" else 0.92)
-	_env.fog_depth_begin = end * 0.10
+	_env.fog_depth_begin = end * lerpf(0.10, 0.22, _air)
 	_env.fog_depth_end = end
 	_env.fog_depth_curve = 1.4
 
@@ -196,7 +208,7 @@ func apply_quality(level: int) -> void:
 	if splash_particles != null:
 		splash_particles.emitting = (current_mood == "monsoon" and current_quality >= 1)
 	if camera_ref != null:
-		camera_ref.far = [1500.0, 2600.0, 4200.0][current_quality]
+		_set_haze()
 	for g in grass_batches:
 		if is_instance_valid(g) and g.multimesh != null:
 			g.multimesh.visible_instance_count = -1

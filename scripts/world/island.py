@@ -228,7 +228,10 @@ h += (1-step(20, 88, np.hypot(PX-857, PZ-1385)*METRES_PER_PIXEL))*(34-h)
 cliff = step(.07, .39, stony)*~sandbar
 coast = step(0, 1, d/(80-62*cliff))
 h += step(773, 856, PZ)*step(151, 28, d)*cliff*(8+5*ridge(19, 64))
-h = np.where(d > 0, SEA+.25+(h-SEA-.25)*coast, SEA+.25+np.maximum(d*.07, -14))
+# A beach runs down into the water in one gentle slope. Distances to a mask go in steps of a square, so smooth them first.
+beach = d+(blur(d, 9)-d)*step(70, 30, np.abs(d))
+strand = SEA+.06*np.minimum(beach, 16)
+h = np.where(beach > 0, strand+(h-strand)*coast, SEA+np.maximum(beach*.066, -14))
 h = np.where(port, np.maximum(h, -.4), h)
 # The reservoir widens into the side bays of the reference. Bring its
 # wooded headlands up from the water without a uniform raised rim.
@@ -1245,6 +1248,11 @@ s[open_ground & (PZ>1090) & (s==S['rock']) & (slope<.36) & (d>28)] = S['grass']
 s[open_ground & (PZ>1090) & (s==S['sand']) & (d>14) & (stony>.08)] = S['moss']
 s[grassland & (PZ<265) & (slope>.39) & (stony>.14)] = S['rock']
 s[grassland & (falls<55) & (slope<.45)] = S['moss']
+# Round hilltops wear moss and low jungle in broken patches, or they look like bare domes.
+hilltop = open_ground & (PZ<330) & (s==S['rock']) & (any_road>8)
+clothed = .6*ripple+.4*(2*tufts-1)
+s[hilltop & (clothed>-.12) & (slope<1.1)] = S['moss']
+s[hilltop & (clothed>.3) & (slope<.8)] = S['jungle']
 s[grassland & (to_lake<60) & (slope<.4) & (r>g-15)] = S['gravel']
 s[grassland & (below_dam<32) & (dam_axis>0)] = S['stone']
 s[grassland & (forest>.08) & (stream<25)] = S['moss']
@@ -1286,9 +1294,9 @@ can_blend = ~old & ~gardens & ~apron & ~forecourt & ~taken[:NZ,:NX] & (any_road>
 falloff = np.zeros_like(h)
 for soft,hard,middle in [
         (('grass','jungle'),('rock','stone'),'moss'),
-        (('grass','moss'),('sand',),'soil'),
+        (('grass','moss'),('sand',),'ripe'),   # dry beach grass
         (('ripe','green'),('stone','concrete','paving'),'grass'),
-        (('grass','moss'),('concrete','paving'),'soil')]:
+        (('grass','moss'),('concrete','paving'),'gravel')]:
     touches = np.isin(surface,[S[name] for name in hard])
     soft_side = can_blend & np.isin(surface,[S[name] for name in soft])
     distance = np.full_like(h,21.)
@@ -1300,7 +1308,9 @@ for soft,hard,middle in [
                 distance[neighbour & soft_side] = np.minimum(distance[neighbour & soft_side],reach)
     fade = np.where(soft_side,step(band,0,distance),0)
     falloff = np.maximum(falloff,fade)
-    s[soft_side & (fade>.12)] = S[middle]
+    # Lawns of the new city meet the paving directly. A strip there would join up into bare fields.
+    if middle=='gravel': soft_side = soft_side & ~area['city']
+    s[soft_side & (fade>(.12 if middle in ('moss','grass') else .5))] = S[middle]
 
 # Shape existing crowns rather than adding more objects to a busy cell.
 for index,(k,x,y,z,yaw,scale) in enumerate(things):

@@ -6,6 +6,7 @@ global uniform float monsoon_wetness;
 uniform sampler2D paint : source_color, repeat_disable, filter_linear_mipmap;
 uniform sampler2D heights : filter_nearest, repeat_disable;
 uniform sampler2D surfaces : filter_nearest, repeat_disable;
+uniform sampler2D waves : filter_linear_mipmap, repeat_enable;  // the same noise as the water
 uniform vec4 frame;  // origin x and z, step, and 1 for the far mesh
 uniform vec4 hole;  // the far mesh sinks where near tiles lie
 uniform float size[16];  // metres one picture covers
@@ -97,10 +98,12 @@ void fragment() {
 	float green_amt;
 	float soil_amt;
 	float crop_amt;
+	float sand_amt;
 	if (a == b && a == d && a == e) {
 		col = coat(a, uv, ux, uy, near);
 		green_amt = green_cover(a);
-		soil_amt = (a == 1 || a == 3 || a == 7) ? 1.0 : 0.0;
+		soil_amt = (a == 3 || a == 7) ? 1.0 : 0.0;
+		sand_amt = a == 1 ? 1.0 : 0.0;
 		crop_amt = (a == 12 || a == 13 || a == 14) ? 1.0 : 0.0;
 	} else {
 		vec4 w = vec4((1.0 - f.x) * (1.0 - f.y), f.x * (1.0 - f.y), (1.0 - f.x) * f.y, f.x * f.y);
@@ -120,18 +123,19 @@ void fragment() {
 
 		float greens = dot(w, vec4(green_cover(a), green_cover(b), green_cover(d), green_cover(e)));
 		float stones = dot(w, vec4(stone_cover(a), stone_cover(b), stone_cover(d), stone_cover(e)));
-		float worn = 0.72 * smoothstep(0.12, 0.52, min(greens, stones));
+		float worn = 0.35 * smoothstep(0.12, 0.52, min(greens, stones));
 		if (worn > 0.0) {
 			col = mix(col, coat(7, uv, ux, uy, near), worn);
 		}
 		green_amt = greens * (1.0 - worn);
 		vec4 soil_mask = vec4(
-			(a == 1 || a == 3 || a == 7) ? 1.0 : 0.0,
-			(b == 1 || b == 3 || b == 7) ? 1.0 : 0.0,
-			(d == 1 || d == 3 || d == 7) ? 1.0 : 0.0,
-			(e == 1 || e == 3 || e == 7) ? 1.0 : 0.0
+			(a == 3 || a == 7) ? 1.0 : 0.0,
+			(b == 3 || b == 7) ? 1.0 : 0.0,
+			(d == 3 || d == 7) ? 1.0 : 0.0,
+			(e == 3 || e == 7) ? 1.0 : 0.0
 		);
 		soil_amt = clamp(dot(w, soil_mask) + worn, 0.0, 1.0);
+		sand_amt = dot(w, vec4(a == 1 ? 1.0 : 0.0, b == 1 ? 1.0 : 0.0, d == 1 ? 1.0 : 0.0, e == 1 ? 1.0 : 0.0)) * (1.0 - worn);
 		vec4 crop_mask = vec4(
 			(a == 12 || a == 13 || a == 14) ? 1.0 : 0.0,
 			(b == 12 || b == 13 || b == 14) ? 1.0 : 0.0,
@@ -158,11 +162,29 @@ void fragment() {
 	vec3 soil_shift = mix(vec3(1.06, 0.97, 0.82), vec3(0.96, 0.80, 0.72), grad);
 	col *= mix(vec3(1.0), soil_shift, soil_amt);
 
+	// Beach sand is pale and cream, not orange.
+	col *= mix(vec3(1.0), mix(vec3(1.02, 1.03, 1.18), vec3(1.0, 1.04, 1.32), grad), sand_amt);
+
 	// Subtle relief by height and slope.
 	col *= mix(0.95, 1.06, height_f) * mix(1.0, 0.88, slope_f);
 	float patch_ = 0.5 + 0.25 * sin(place.x * 0.043 + sin(place.z * 0.031) * 2.0) * sin(place.z * 0.037) + 0.25 * sin(place.x * 0.0093 + 1.3 * sin(place.z * 0.0071)) * sin(place.z * 0.0117 + place.x * 0.004);
 	col *= mix(vec3(0.94, 0.84, 0.78), vec3(1.02, 1.0, 0.98), patch_);
+	// The sea washes up the beach and runs back. Water.gdshader goes on with the same swash below the waterline.
+	float above = place.y + 3.0;
+	float damp = 0.0;
+	if (above < 1.1 && above > -0.4 && facing.y > 0.9) {
+		float along = textureLod(waves, place.xz / 97.0 + vec2(0.0025, 0.00125) * TIME, 1.0).a;
+		float lace = textureLod(waves, place.zx / 7.0 + vec2(0.005, 0.0025) * TIME, clamp(length(VERTEX) / 60.0, 0.0, 6.0)).b;
+		float swash = 0.08 + 0.13 * sin(TIME * 0.628319 + along * 11.0) + 0.12 * along;
+		damp = 1.0 - smoothstep(0.12, 0.62, above - 0.25 * along - 0.08 * lace);
+		col *= mix(vec3(1.0), vec3(0.62, 0.59, 0.54), damp);
+		float film = smoothstep(-0.01, 0.10, swash - above);
+		col = mix(col, vec3(0.20, 0.44, 0.40), film * 0.35);
+		float froth = (1.0 - smoothstep(0.0, 0.055, abs(above - swash + 0.03 * lace))) * smoothstep(0.15, 0.6, lace + 0.25);
+		froth = max(froth, film * smoothstep(0.50, 0.72, lace) * 0.6);
+		col = mix(col, vec3(0.86, 0.91, 0.90), froth * 0.85);
+	}
 	ALBEDO = col * (1.0 - 0.28 * monsoon_wetness);
-	ROUGHNESS = mix(0.95, 0.6, monsoon_wetness);
+	ROUGHNESS = mix(mix(0.95, 0.45, damp), 0.6, monsoon_wetness);
 	SPECULAR = 0.25;
 }

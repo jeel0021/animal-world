@@ -16,6 +16,7 @@ const PATH := "res://assets/island/"
 const TILE := 250.0
 const SOLID_REACH := 60.0  ## metres of solid ground at once after a start or a journey, more than people stay awake
 const CHUNK := 500.0  ## far ground pieces
+const AHEAD := 7.0  ## seconds a bird looks ahead for land to load
 const CELL := 62.5  ## near things are grouped per cell, so the ones behind the camera cost nothing
 const MEAN := ["#60841b", "#edc77f", "#305a21", "#525024", "#756e66", "#55753c", "#745e48", "#634326", "#45413e", "#9fa09d", "#9f694d", "#7e6c55", "#a99017", "#578438", "#566f14", "#3d6230"]
 ## Metres one picture covers. Real sizes: concrete slab 1.5 m, paving brick 0.4 by 0.2 m, stone sett 0.6 by 0.45 m.
@@ -72,6 +73,8 @@ static var kinds_of_ground := PackedByteArray()
 static var places: Array = []
 static var sea := -3.0
 static var lake := 14.0
+const STREAM := 32.0  ## metres
+static var _streams := {}  # square -> parts of the rivers in it
 static var side_cells := 50  ## squares along a tile
 
 var footpaths := PackedVector3Array()  # pairs of points on the solid bank, including junction arcs
@@ -85,6 +88,8 @@ var _houses := {}
 var _plants: PackedFloat32Array
 var _built: PackedFloat32Array
 var _near: ShaderMaterial
+var _surface: ShaderMaterial  # all water
+var _ripple := 0.0
 var _far: ShaderMaterial
 var _road: ShaderMaterial
 var _patches: Array[MeshInstance3D] = []  # the near ground, moved with the player
@@ -127,6 +132,7 @@ var _far_looks := {}  # kind of building -> its light copy
 var _far_paint: ShaderMaterial
 var _share: float = HOUSE_SHARE[0]
 var _less := false
+var _hurry := false
 var _level := 0
 var _asked := {}  # outstanding threaded requests by file path
 var _paints := {}  # shared prop materials retained by the tiles using them
@@ -225,6 +231,52 @@ static func height(x: float, z: float) -> float:
 	return far + (heights[at + wide] - far) * (1.0 - u) + (heights[at + 1] - far) * (1.0 - v)
 
 
+## Height of the water surface over or under this place, or -INF where there is no water.
+static func water(at: Vector3) -> float:
+	if wide == 0:
+		return -INF
+	for part: Array in _streams.get(Vector2i(floori(at.x / STREAM), floori(at.z / STREAM)), []):
+		var a: Vector3 = part[0]
+		var b: Vector3 = part[1]
+		var way := Vector2(b.x - a.x, b.z - a.z)
+		var along := clampf(Vector2(at.x - a.x, at.z - a.z).dot(way) / way.length_squared(), 0.0, 1.0)
+		var p := a.lerp(b, along)
+		if Vector2(at.x - p.x, at.z - p.z).length() < part[2]:
+			return p.y
+	var i := clampi(roundi((at.x - origin.x) / step), 0, wide - 1)
+	var j := clampi(roundi((at.z - origin.y) / step), 0, deep - 1)
+	if kinds_of_ground[j * wide + i] > 127 and heights[j * wide + i] < lake:
+		return lake
+	return sea if heights[j * wide + i] < sea + 1.0 else -INF
+
+
+## Calm stretches of the rivers by square. Over a fall nobody swims.
+static func _chart(rivers: Array) -> void:
+	_streams.clear()
+	for river: Dictionary in rivers:
+		var line: Array = river.line
+		var half := float(river.wide) * 0.5
+		for i in range(0, line.size() - 3, 3):
+			var a := Vector3(line[i], line[i + 1], line[i + 2])
+			var b := Vector3(line[i + 3], line[i + 4], line[i + 5])
+			if absf(b.y - a.y) > 0.2 * Vector2(b.x - a.x, b.z - a.z).length():
+				continue
+			for x in range(floori((minf(a.x, b.x) - half) / STREAM), floori((maxf(a.x, b.x) + half) / STREAM) + 1):
+				for z in range(floori((minf(a.z, b.z) - half) / STREAM), floori((maxf(a.z, b.z) + half) / STREAM) + 1):
+					_streams.get_or_add(Vector2i(x, z), []).append([a, b, half])
+
+
+## The water opens around a swimmer and closes behind.
+func ripple(hero: CharacterBody3D) -> void:
+	var wet: float = hero.swim.wade if hero.in_vehicle == null and not hero.flight.active else 0.0
+	if wet == 0.0 and _ripple == 0.0:
+		return
+	_ripple = wet
+	var at := hero.get_global_transform_interpolated().origin
+	_surface.set_shader_parameter("swimmer", Vector3(at.x, at.z, wet))
+	_surface.set_shader_parameter("swimmer_way", Vector2(hero.velocity.x, hero.velocity.z))
+
+
 ## True when somebody is so deep in water that they cannot stand.
 static func drowning(at: Vector3) -> bool:
 	if at.y < sea - 1.3:
@@ -258,6 +310,7 @@ func _paint(raw: PackedByteArray) -> void:
 		paint.shader = load(PATH + "Terrain.gdshader")
 		paint.set_shader_parameter("paint", load(PATH + "Ground.jpg"))
 		paint.set_shader_parameter("heights", up)
+		paint.set_shader_parameter("waves", load(PATH + "Waves.tga"))
 		paint.set_shader_parameter("surfaces", kinds)
 		paint.set_shader_parameter("size", PackedFloat32Array(SIZE))
 		paint.set_shader_parameter("mean", PackedColorArray(mean))
@@ -870,8 +923,11 @@ func _power_lines() -> void:
 
 
 func _water() -> void:
+	_chart(data.rivers)
 	var paint := ShaderMaterial.new()
+	_surface = paint
 	paint.shader = load(PATH + "Water.gdshader")
+	paint.set_shader_parameter("waves", load(PATH + "Waves.tga"))
 	paint.set_shader_parameter("field", (Things.paint("field_bits") as StandardMaterial3D).albedo_texture)
 	var surface := preload("res://world/water.gd").new()
 	_show(surface.build(heights,kinds_of_ground,data),paint)
@@ -1340,7 +1396,9 @@ func _city_treads(tool: SurfaceTool, from: Array, to: Array, length: float) -> v
 # ---------- around the player
 
 ## Keeps the tiles around a place. now: do not wait, somebody is about to stand there.
-func follow(at: Vector3, now := false) -> void:
+## way is the speed of a bird. The land it will reach in the next seconds is loaded first.
+func follow(at: Vector3, now := false, way := Vector3.ZERO) -> void:
+	_hurry = way.length_squared() > 200.0
 	var tile := _tile_of(at.x, at.z)
 	var camera := get_viewport().get_camera_3d() if is_inside_tree() else null
 	_detail_trees(camera.global_position if camera else at)
@@ -1359,6 +1417,11 @@ func follow(at: Vector3, now := false) -> void:
 			_let_go()
 	if _covered == reach or _waiting.size() >= 2:
 		return
+	if _hurry and _tiles.has(tile):
+		var next := _tile_of(at.x + way.x * AHEAD, at.z + way.z * AHEAD)
+		if maxi(absi(next.x - tile.x), absi(next.y - tile.y)) <= reach + 1 and not _tiles.has(next) and not _waiting.has(next) and _inside(next):
+			_waiting[next] = WorkerThreadPool.add_task(_prepare.bind(next))
+			return
 	for ring in reach + 1:
 		for j in range(-ring, ring + 1):
 			for i in range(-ring, ring + 1):
@@ -1423,7 +1486,7 @@ func _inside(tile: Vector2i) -> bool:
 func _process(_delta: float) -> void:
 	if _waiting.is_empty() and _steps.is_empty():
 		return
-	var until := Time.get_ticks_usec() + (850 if _level == 0 else 1500)
+	var until := Time.get_ticks_usec() + (850 if _level == 0 and not _hurry else 1500)
 	for tile: Vector2i in _waiting.keys():
 		if WorkerThreadPool.is_task_completed(_waiting[tile]):
 			_finish(tile, true)

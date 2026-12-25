@@ -256,7 +256,7 @@ func tick(delta: float) -> void:
 		return
 	remaining -= delta
 	_elapsed += delta
-	if remaining <= 0 or player.reactions.grit <= 0 or player.reactions.rank == player.Reactions.Rank.DOWN or Island.drowning(at):
+	if remaining <= 0 or player.reactions.grit <= 0 or player.reactions.rank == player.Reactions.Rank.DOWN or (game.active_vehicle != null and Island.drowning(at)):
 		end("Time up" if remaining <= 0 else "Mission interrupted")
 		return
 	var vehicle: CharacterBody3D = game.active_vehicle

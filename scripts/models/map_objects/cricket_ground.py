@@ -4,6 +4,7 @@ from pathlib import Path
 import sys
 
 import numpy as np
+from mathutils import Matrix
 from mathutils.geometry import delaunay_2d_cdt
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
@@ -159,6 +160,9 @@ def cricket_ground():
     hull.loft([[(x, y, z) for x, y in rim] for z in (-.6, 0)])
     hull.build('Ground-convcolonly', mat, root)
     m.build('Body', mat, root, angle=70)
+    # Stand clear of the land under it. At the same height the two show through each other from the air.
+    for part in root.children_recursive:
+        part.data.transform(Matrix.Translation((0, 0, .2)))
     assert m.tris <= 2500, m.tris
     save('CricketGround', 'cricket_ground')
 
