@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Play the real app on the emulator by touch and check the game's live state after every step.
-Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [flight] [outfits] [menus] [phone] [rate] [closing] [missions] [shops] [signals] [police] [soak] [air]
+Usage: python3 scripts/tools/app_test.py <agent-device path given by device_open> [move] [fight] [ride] [garage] [ramp] [heroes] [flight] [outfits] [skins] [menus] [phone] [rate] [closing] [missions] [shops] [signals] [police] [soak] [air]
 With no part named it runs them all except soak and air (a flight over the whole island), the long ones.
 Screenshots go to tmp/test_*.png. Look at them: this script cannot judge how things look."""
-import json, math, os, re, signal, subprocess, sys, time
+import threading, json, math, os, re, signal, subprocess, sys, time
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "../.."))
 DEVICE = sys.argv[1]
 ADB = [os.path.join(os.environ.get("ANDROID_HOME", os.path.expanduser("~/Library/Android/sdk")), "platform-tools/adb"), "-s", "emulator-5554"]
@@ -155,7 +155,7 @@ def move():
     check("drag turns the camera", abs(state()["yaw"] - yaw) > 30, f"{yaw} to {state()['yaw']}"); shot("look")
     yaw = state()["yaw"]; time.sleep(1); check("camera stays where it was put", state()["yaw"] == yaw)
     tap("Change view"); expect("first person", first=True); shot("first")
-    tap("Change view"); time.sleep(.5); check("camera button goes back behind", abs(state()["yaw"]) < 5, str(state()["yaw"]))
+    tap("Change view"); time.sleep(.5); check("camera button goes back behind", abs((state()["yaw"] + 180) % 360 - 180) < 5, str(state()["yaw"]))
     tap("Roar"); time.sleep(.5); shot("roar")
     tap("Jump"); shot("jump"); time.sleep(1)
     m = box("Move"); side = [str(round(m["x"] + m["width"] * .9)), str(round(m["y"] + m["height"] / 2))]
@@ -287,6 +287,60 @@ def flight():
     tap("Phone"); tap("Start"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
     expect("back on foot", hero="Tiger", screen="play")
 
+def toward(x, z, ms, *more):
+    """Push the stick towards a place on the map for some time."""
+    now, pad = state(), box("Move")
+    turn = math.radians(now["yaw"]) - math.atan2(now["at"][0] - x, now["at"][2] - z)   # clockwise from the view direction
+    finger = [str(round(pad["x"] + pad["width"] * (.5 + .4 * math.sin(turn)))), str(round(pad["y"] + pad["height"] * (.5 - .4 * math.cos(turn))))]
+    return during("tap", *finger, *(more or free), "--hold-ms", str(ms))
+
+def until(name, x, z, found, tries=14, ms=2500, fast=False):
+    """Keep going towards a place until the game reports something."""
+    seen, last = [], None
+    for count in range(tries):
+        at = state()["at"]
+        if last and math.dist(at[::2], last[::2]) < 2:   # a tree or a wall in the way: some steps to one side
+            side = 1 if count % 4 < 2 else -1
+            seen += toward(at[0] - (z - at[2]) * side, at[2] + (x - at[0]) * side, 1200)
+        last = at
+        seen += toward(x, z, ms, *(spot("Sprint") if fast else free))
+        if found(state()):
+            break
+    check(name, found(state()), str((state()["at"], state()["clip"])))
+    return seen
+
+def swim():
+    """From dry land into the lake and the sea and out again, then a bird that lands in the water and flies off it."""
+    on_foot()
+    for place, deep, surface in (("Lake", (600, -690), 14), ("Beach island", (840, -90), -3)):
+        tap("Phone"); tap("Map"); tap(place); time.sleep(3)
+        shore = state()["at"]
+        until(f"walks into the water at {place}", *deep, lambda q: q["swim"], fast=True)
+        at = state()["at"]
+        seen = toward(*deep, 5000, *spot("Sprint"))
+        far = math.dist(at[::2], state()["at"][::2])
+        check("swims ahead", far > 8 and bool(clips(seen) & {"swim", "swim_fast"}), f"{far:.0f} m, {clips(seen)}")
+        check("stays at the surface", all(-2.6 < q["at"][1] - surface < .2 for q in seen if q["swim"]), str([q["at"][1] for q in seen]))
+        name = f"tmp/test_swim_{place.split()[0].lower()}.png"
+        look = threading.Timer(2.2, lambda: open(os.path.join(ROOT, name), "wb").write(subprocess.run([*ADB, "exec-out", "screencap", "-p"], capture_output=True).stdout))
+        look.start(); toward(*deep, 4000); look.join()   # the picture is taken in the middle of a stroke
+        look = threading.Timer(2.6, lambda: open(os.path.join(ROOT, name.replace(".png", "_fast.png")), "wb").write(subprocess.run([*ADB, "exec-out", "screencap", "-p"], capture_output=True).stdout))
+        look.start(); seen = toward(*deep, 4000, *spot("Sprint")); look.join()
+        time.sleep(2); check("treads water", state()["clip"] == "swim_idle", state()["clip"]); shot(f"swim_{place.split()[0].lower()}_still")
+        until(f"comes out at {place}", shore[0], shore[2], lambda q: not q["swim"] and q["at"][1] >= surface, fast=True)
+        shot(f"swim_{place.split()[0].lower()}_out"); let_go("swim controls released")
+    for step in ("Phone", "Hero", "Women", "Peahen", "Play as Peahen", "Phone", "Map", "Beach island"):
+        tap(step)
+    time.sleep(3); tap("Fly"); wait_for("airborne", lambda q: q["clip"].startswith("fly_"))
+    for _ in range(25):   # short pushes, the view turns with the bird
+        toward(800, -90, 1200, *(spot("Climb") if (state().get("fly") or {"height": 0})["height"] < 14 else free))
+        if state()["at"][0] < 880:
+            break
+    tap("Land"); wait_for("bird lands in the sea", lambda q: q["swim"], 15); time.sleep(1.5); shot("swim_bird")
+    tap("Fly"); wait_for("bird takes off from the sea", lambda q: q["fly"] and q["at"][1] >= -2, 6); time.sleep(.6); shot("swim_bird_off")
+    tap("Phone"); tap("Start"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
+    expect("back on land", hero="Tiger", screen="play", swim=False)
+
 def climb():
     """Run the first line of the parkour course: over the box, over the wall, on to the beam. Sprinting climbs without a button."""
     on_foot()
@@ -326,6 +380,18 @@ def outfits():
         expect(f"wears {look}", hero=look, screen="play"); tap("Phone"); tap("Start"); tap("Close")
         seen = during("tap", *stick, *free, "--hold-ms", "900"); check(f"{look} runs", "run" in clips(seen)); shot(look)
         tap("Phone"); tap("Start"); tap("Close"); tap("Enter"); expect(f"{look} rides", driving=True); shot(f"ride_{look}"); tap("Exit"); expect(f"{look} gets off", driving=False)
+
+def skins():
+    book = json.load(open(os.path.join(ROOT, "assets/skins/skins.json"))); today = time.strftime("%Y-%m-%d")
+    for hero in ("Tiger", "Doe"):   # every costume that is open today shows on the hero page
+        tap("Phone"); tap("Hero"); tap(hero)
+        for skin in book[hero] + [s for s in book["*"] if s["from"] <= today <= s["until"]]:
+            tap(skin["title"]); time.sleep(.9); shot(f"skin_{hero}_{skin['id']}")
+        tap(book[hero][0]["title"]); tap(f"Play as {hero}")
+        expect(f"{hero} wears {book[hero][0]['id']}", hero=hero, skin=book[hero][0]["id"], screen="play"); time.sleep(.5); shot(f"skin_{hero}_play")
+    launch("restart keeps the costume", hero="Doe", skin=book["Doe"][0]["id"])
+    tap("Phone"); tap("Start"); tap("Close"); tap("Enter"); expect("rides in a costume", driving=True); shot("skin_ride"); tap("Exit"); expect("gets off", driving=False)
+    tap("Phone"); tap("Hero"); tap("Tiger"); tap("First colours"); tap("Play as Tiger"); expect("first colours again", hero="Tiger", skin="", screen="play"); shot("skin_first")
 
 def menus():
     tap("Phone"); expect("phone opens", screen="phone"); shot("phone")
@@ -612,15 +678,19 @@ def air():
         return
     if state()["first"]:
         tap("Change view")
+    # AIR='["Lake", 12, 60, [["shore", 640, -640], ...]]' flies a short route instead: from a place on the map, at a height, a picture every so many metres
+    start, floor, gap, route = json.loads(os.environ["AIR"]) if "AIR" in os.environ else ("", 38, 150, AIR_ROUTE)
+    if start:
+        tap("Phone"); tap("Map"); tap(start); time.sleep(3)
     tap("Fly"); wait_for("airborne", lambda q: q["clip"].startswith("fly_"))
     pad, climb = box("Move"), spot("Climb")
     trail, last, count = [], (1e9, 1e9), 0
-    for name, x, z in AIR_ROUTE:
+    for name, x, z in route:
         began, best, stuck = time.time(), 1e9, 0
         while True:
             now = state(); at = now["at"]; far = math.dist((at[0], at[2]), (x, z))
             trail.append(dict(to=name, **{k: now.get(k) for k in ("place", "at", "fps", "draws", "tris", "clip", "fly", "yaw")}))
-            if far < 70 or math.dist((at[0], at[2]), last) > 150:
+            if far < 70 or math.dist((at[0], at[2]), last) > gap:
                 count += 1; last = (at[0], at[2]); trail[-1]["picture"] = count; shot(f"air_{count:02}")
             if far < 70:
                 check(f"flew to {name}", True); break
@@ -632,14 +702,14 @@ def air():
                 trail[-1]["down"] = True; tap("Fly"); time.sleep(.5)
             turn = math.radians(now["yaw"]) - math.atan2(at[0] - x, at[2] - z)   # clockwise from the view direction
             finger = [str(round(pad["x"] + pad["width"] * (.5 + .4 * math.sin(turn)))), str(round(pad["y"] + pad["height"] * (.5 - .4 * math.cos(turn))))]
-            low = (now.get("fly") or {"height": 0})["height"] < 38 or stuck > 2
-            hold = "1200" if abs(math.sin(turn / 2)) > .3 else "3500"
+            low = (now.get("fly") or {"height": 0})["height"] < floor or stuck > 2
+            hold = "1200" if abs(math.sin(turn / 2)) > .3 else "3500" if gap > 100 else "1800"
             during("tap", *finger, *(climb if low else free), "--hold-ms", hold)
     json.dump(trail, open(os.path.join(ROOT, "tmp/air.json"), "w"))
     rates = sorted(q["fps"] for q in trail if q["fps"]); print(f"     {count} pictures, FPS lowest {rates[0]}, middle {rates[len(rates) // 2]}, most triangles {max(q['tris'] or 0 for q in trail)}")
     tap("Phone"); tap("Start"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
 
-parts = dict(air=air, growth=growth, move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, flight=flight, climb=climb, loads=loads, outfits=outfits, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
+parts = dict(air=air, swim=swim, growth=growth, move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, powers=powers, flight=flight, climb=climb, loads=loads, outfits=outfits, skins=skins, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
 for _ in range(60):   # right after a start the device tool may still see an old screen
     if '"Change view"' in run(DEVICE, "snapshot").stdout:
         break

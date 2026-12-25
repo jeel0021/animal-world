@@ -4,7 +4,7 @@ An Indian open-world action game for phones, in the spirit of GTA, with many pla
 
 ## Before you start
 
-1. Read [status](doc/status.md) and the [plan](doc/plan.md), then the doc for your job: [workflow](doc/workflow.md) for any asset, [hero](doc/hero.md) for characters, rig and animation, [map](concept/map.md) for the world, [coding](doc/coding.md) for scripts, [interface](doc/interface.md) for anything on screen, [testing](doc/testing.md) before calling anything done.
+1. Read [status](doc/status.md) and the [plan](doc/plan.md), then the doc for your job: [workflow](doc/workflow.md) for any asset, [hero](doc/hero.md) for characters, rig and animation, [skins](doc/skins.md) for costumes by colour and event costumes, [map](concept/map.md) for the world, [coding](doc/coding.md) for scripts, [interface](doc/interface.md) for anything on screen, [testing](doc/testing.md) before calling anything done.
 2. Run `git status`. If someone else's changes are there, stop and ask. One agent edits a folder at a time. Helpers work in their own checkout, see Helpers.
 3. Run `sh scripts/tools/mac_check.sh`. If it says DISK STOP, stop. Follow the Machine check rule below for everything heavy.
 

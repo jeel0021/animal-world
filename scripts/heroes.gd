@@ -1,6 +1,7 @@
 extends RefCounted
 ## Every playable hero in one table, then their other clothes, then the townspeople. A new hero needs one line here, a material, and a portrait in app/assets/.
 
+const Skins := preload("res://scripts/skins.gd")
 const HEROES := {
 	"Tiger": "Male",
 	"Tigress": "Female",
@@ -43,17 +44,17 @@ const COLOURS := {
 }
 const LOOPS := ["idle", "walk", "run", "sprint", "drive_bike", "drive_auto", "drive_car", "sit_passenger", "talk", "block", "scared", "run_scared", "hands_up",
 	"fight_idle", "fight_forward", "fight_back", "fight_left", "fight_right", "phone", "clap", "sit_bench", "sweep", "sell",
-	"leap_air", "slide", "balance", "bike_trick_up", "bike_trick_side", "bike_cheer",
+	"swim", "swim_fast", "swim_idle", "wade", "leap_air", "slide", "balance", "bike_trick_up", "bike_trick_side", "bike_cheer",
 	"carry_box", "repair", "dig", "throw_fish", "dance", "charge",
 	"eat", "drink_tea", "sit_salon", "repair_engine", "drive_truck", "drive_scooter"]
 ## Ground speed in m/s that each clip covers at normal playback, from scripts/hero/check_motion.py.
 const STRIDE := {
-	"Male": {"walk": 1.53, "run": 3.80, "sprint": 5.27, "run_scared": 4.61, "fight_forward": 1.62, "fight_back": 1.62, "fight_left": 1.62, "fight_right": 1.62, "balance": 0.79, "charge": 3.55},
-	"Female": {"walk": 1.48, "run": 3.67, "sprint": 5.10, "run_scared": 4.45, "fight_forward": 1.56, "fight_back": 1.56, "fight_left": 1.56, "fight_right": 1.56, "balance": 0.77, "charge": 3.42},
-	"Bear": {"walk": 1.50, "run": 3.72, "sprint": 5.17, "run_scared": 4.53, "fight_forward": 1.61, "fight_back": 1.61, "fight_left": 1.61, "fight_right": 1.61, "balance": 0.78, "charge": 3.52},
-	"SheBear": {"walk": 1.51, "run": 3.75, "sprint": 5.21, "run_scared": 4.57, "fight_forward": 1.60, "fight_back": 1.60, "fight_left": 1.60, "fight_right": 1.60, "balance": 0.78, "charge": 3.51},
-	"Stag": {"walk": 1.46, "run": 3.61, "sprint": 5.00, "run_scared": 4.38, "fight_forward": 1.62, "fight_back": 1.62, "fight_left": 1.62, "fight_right": 1.62, "balance": 0.76, "charge": 3.55},
-	"Doe": {"walk": 1.43, "run": 3.49, "sprint": 4.83, "run_scared": 4.23, "fight_forward": 1.54, "fight_back": 1.54, "fight_left": 1.54, "fight_right": 1.54, "balance": 0.74, "charge": 3.38},
+	"Male": {"wade": 1.53, "walk": 1.53, "run": 3.80, "sprint": 5.27, "run_scared": 4.61, "fight_forward": 1.62, "fight_back": 1.62, "fight_left": 1.62, "fight_right": 1.62, "balance": 0.79, "charge": 3.55},
+	"Female": {"wade": 1.48, "walk": 1.48, "run": 3.67, "sprint": 5.10, "run_scared": 4.45, "fight_forward": 1.56, "fight_back": 1.56, "fight_left": 1.56, "fight_right": 1.56, "balance": 0.77, "charge": 3.42},
+	"Bear": {"wade": 1.50, "walk": 1.50, "run": 3.72, "sprint": 5.17, "run_scared": 4.53, "fight_forward": 1.61, "fight_back": 1.61, "fight_left": 1.61, "fight_right": 1.61, "balance": 0.78, "charge": 3.52},
+	"SheBear": {"wade": 1.51, "walk": 1.51, "run": 3.75, "sprint": 5.21, "run_scared": 4.57, "fight_forward": 1.60, "fight_back": 1.60, "fight_left": 1.60, "fight_right": 1.60, "balance": 0.78, "charge": 3.51},
+	"Stag": {"wade": 1.46, "walk": 1.46, "run": 3.61, "sprint": 5.00, "run_scared": 4.38, "fight_forward": 1.62, "fight_back": 1.62, "fight_left": 1.62, "fight_right": 1.62, "balance": 0.76, "charge": 3.55},
+	"Doe": {"wade": 1.43, "walk": 1.43, "run": 3.49, "sprint": 4.83, "run_scared": 4.23, "fight_forward": 1.54, "fight_back": 1.54, "fight_left": 1.54, "fight_right": 1.54, "balance": 0.74, "charge": 3.38},
 }
 
 ## The long tails grow from the belt, not from between the legs. Metres above the joint in the model. Clips only turn the tail, so this holds in all of them.
@@ -93,8 +94,8 @@ static func stride(hero: String, clip: String) -> float:
 	return STRIDE[size_of(hero)].get(clip, 0.0)
 
 
-## Returns the hero scene with its material and an AnimationPlayer child named "Motion".
-static func create(hero: String, street := false) -> Node3D:
+## Returns the hero scene with its material and an AnimationPlayer child named "Motion". A skin is a costume from skins.gd.
+static func create(hero: String, street := false, skin := "") -> Node3D:
 	var model: String = COLOURS.get(hero, hero)
 	var path := "res://assets/%s/%s" % ["heroes" if HEROES.has(hero) else "outfits" if OUTFITS.has(hero) else "people", model]
 	var suffix := "Street" if street and PEOPLE.has(model) and ResourceLoader.exists(path + "Street.glb") else ""
@@ -110,7 +111,7 @@ static func create(hero: String, street := false) -> Node3D:
 	if COLOURS.has(hero):
 		paint = paint.duplicate() as StandardMaterial3D
 		paint.albedo_texture = load("res://assets/people/colours/%s.webp" % hero)
-	mesh.set_surface_override_material(0, paint)
+	mesh.set_surface_override_material(0, paint if skin == "" else Skins.dress(model, skin, paint))
 	var player := AnimationPlayer.new()
 	player.name = "Motion"
 	node.add_child(player)
@@ -129,6 +130,10 @@ static func create(hero: String, street := false) -> Node3D:
 	player.add_animation_library("", library)
 	if mesh.get_blend_shape_count() > 0:
 		player.animation_started.connect(_fold_clothing.bind(mesh))
+	if mesh.find_blend_shape_by_name("ArmUpL") >= 0:
+		var shoulders := preload("res://scripts/shoulder_shape.gd").new()
+		shoulders.mesh = mesh
+		node.add_child(shoulders)
 	return node
 
 
@@ -146,7 +151,7 @@ static func _fold_clothing(clip: StringName, mesh: MeshInstance3D) -> void:
 	if clip == &"bike_cheer":
 		clip = &"drive_bike"
 	for index in mesh.get_blend_shape_count():
-		if mesh.mesh.get_blend_shape_name(index) in [&"Wings", &"Fan"]:
+		if mesh.mesh.get_blend_shape_name(index) in [&"Wings", &"Fan", &"ArmUpL", &"ArmUpR"]:
 			continue
 		mesh.set_blend_shape_value(index, 1.0 if mesh.mesh.get_blend_shape_name(index) == clip else 0.0)
 

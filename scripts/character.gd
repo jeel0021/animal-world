@@ -20,6 +20,7 @@ const ROLL := 8.5  ## a runner rolls when landing faster than this
 const ROLL_END := 16.0  ## and falls when landing faster than this
 
 var current_char := "Tiger"
+var skin := ""  ## colour costume, see skins.gd
 var visual_root: Node3D
 var char_instance: Node3D
 var anim_player: AnimationPlayer
@@ -75,12 +76,14 @@ func _street_model() -> bool:
 	return false
 
 
-func set_character(hero: String) -> void:
+func set_character(look: String) -> void:
+	var hero := Heroes.Skins.model_of(look)
 	current_char = hero if Heroes.size_of(hero) != "" else "Tiger"
+	skin = Heroes.Skins.skin_of(look)
 	if char_instance != null:
 		visual_root.remove_child(char_instance)
 		char_instance.queue_free()
-	char_instance = Heroes.create(current_char, _street_model())
+	char_instance = Heroes.create(current_char, _street_model(), skin)
 	visual_root.add_child(char_instance)
 	anim_player = char_instance.get_node("Motion")
 	upper = UpperBody.new()

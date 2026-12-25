@@ -74,10 +74,10 @@ func close_turntable() -> void:
 	_shown = null
 
 
-func preview_hero(hero: String) -> void:
+func preview_hero(look: String) -> void:
 	if _shown != null:
 		_shown.queue_free()
-	_shown = Heroes.create(hero)
+	_shown = Heroes.create(Heroes.Skins.model_of(look), false, Heroes.Skins.skin_of(look))
 	_holder.add_child(_shown)
 	(_shown.get_node("Motion") as AnimationPlayer).play("idle")
 

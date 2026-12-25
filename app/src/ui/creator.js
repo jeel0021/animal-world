@@ -1,6 +1,6 @@
 const React = require('react');
 const {Image, View, ScrollView} = require('react-native');
-const {h, color, fill, row, label, round, pill, icon} = require('./theme');
+const {h, color, fill, row, label, round, pill, icon, swatch} = require('./theme');
 const {command} = require('../bridge');
 const {portraits, clothes, wearer, women} = require('./looks');
 const abilities = require('./abilities');
@@ -17,10 +17,12 @@ function gifts(who) {
 }
 
 module.exports = function Creator({state}) {
-  const [choice, setChoice] = React.useState({hero:state.hero});
+  const [choice, setChoice] = React.useState({hero:state.hero + (state.skin ? ':' + state.skin : '')});
   const [filter, setFilter] = React.useState(null);
   const angle = React.useRef(0);
-  const who = wearer(choice.hero);
+  const [model, skin = ''] = choice.hero.split(':');
+  const who = wearer(model);
+  const costumes = state.skins[model];
   const names = Object.keys(portraits).filter(name => !filter || women.includes(name) === (filter === 'Women'));
   function change(next) {
     setChoice(next);
@@ -45,7 +47,9 @@ module.exports = function Creator({state}) {
       h(ScrollView,{key:filter || 'all',style:{flex:1},contentContainerStyle:{...row,flexWrap:'wrap',justifyContent:'space-between',gap:5}},
         ...names.map(portrait)),
       gifts(who),
-      clothes[who] && h(View,{style:row},...clothes[who].map(([title, model]) =>
-        pill(title,null,()=>change({hero:model}),{wide:true,compact:true,active:choice.hero === model}))),
+      clothes[who] && h(View,{style:row},...clothes[who].map(([title, look]) =>
+        pill(title,null,()=>change({hero:look}),{wide:true,compact:true,active:model === look}))),
+      costumes && h(ScrollView,{horizontal:true,showsHorizontalScrollIndicator:false,style:{flexGrow:0},contentContainerStyle:{...row,gap:10,paddingHorizontal:6}},
+        ...costumes.map(one => swatch(one, skin === one.id, ()=>change({hero:one.id ? model + ':' + one.id : model})))),
       pill('Play as '+who,'hero',()=>command('apply',choice),{active:true})));
 };

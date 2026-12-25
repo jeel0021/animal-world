@@ -15,7 +15,9 @@ Each hero is one surface with one material.
 
 `scripts/hero/rig.py` holds one bone layout for every hero, 77 bones: jaw, eyelids, eyes, brows, ears, three-joint fingers, forearm twist, toes, four coat bones, eight tail bones and four sockets. Names and parents never change. Joint positions come from each hero's spec.
 
-`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 105 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
+**Shoulders.** One shoulder serves every body and is added by the builds. `scripts/hero/shoulders.py` has two parts. `settle` shares the cloth between chest, shoulder blade and arm, and keeps the elbow bend short. `raised` makes the shapes ArmUpL and ArmUpR, which are made in the real pose of `hands_up`: the arm keeps its full thickness up to its root and the cloth around it follows in a soft curve. After changing `hands_up` or the shoulder blade, rebuild the characters. `scripts/shoulder_shape.gd` blends them in from the final pose. Street meshes have no shapes. In the clips the shoulder blade lifts and turns with the arm, in `pose` of `animate.py`. A sleeve starts with the coat's own colour at the armhole, never with the dark gap of the picture. A loose vest gets its painted edge as `vest` in `build_person.py`. Look at raised arms from the side and from behind after every new character. Why it is built this way is in [body research](body_research.md).
+
+`animate.py` bakes one library per body size, `HeroMotion_<size>`, with the same 107 clip names. Heroes with the same joint positions share a library. New proportions need a new size: add it to `SIZES` in `specs.py`, `SIZE` in `check_hero.py`, and `HEROES` and `STRIDE` in `scripts/heroes.gd`.
 
 `fit.py` measures a new hero from its pictures, with Tiger or Tigress as the template. You give a few landmark rows and widths, as in `bear()` in `specs.py`.
 
@@ -34,6 +36,7 @@ The tail rests on the centre line. `tail_k` in the spec sets its length, so the 
 | Work and dance loops | carry_box (48), repair (36), dig (48), throw_fish (48), dance (48) |
 | Animal moves | pounce (26), slam (34), leap_high (34) |
 | Animal loops | fly_flap (14), fly_glide (32), charge (16) |
+| Water loops | swim (44, breaststroke), swim_fast (28, crawl), swim_idle (48), wade (24). The surface is 0.34 m above the resting hips |
 | Moving | idle, walk, run, sprint, jump_start, jump_air, jump_land |
 | Parkour | vault (16), climb_up (30), climb_low (18), jump_run (10), land_roll (22), land_hard (18), slide_end (10) |
 | Parkour loops | leap_air (20), slide (20), balance (32) |
@@ -109,6 +112,8 @@ The builder fits the mesh to the source pictures and paints the atlas from them.
 
 ## Changing clothes and townspeople
 
+The same clothes in other colours, and costumes for events, need no new model or picture. See [skins](skins.md).
+
 An outfit is a whole second model of the hero, and the player swaps complete outfits in the hero picker. This keeps one mesh and one material on screen. Tiger has a kurta and Tigress a zip jacket. The choice is saved.
 
 `scripts/hero/build_person.py` uses the shared 77-bone HeroRig. Pick a size in `specs.py` and keep its motion library. Fit the shoulder and wrist to the sleeve, then check reach in every vehicle. The driver uses a clothing fold for each seat shape. A street mesh keeps the same paint and has no seat folds.
@@ -147,6 +152,8 @@ TigerKurta fits Tiger and TigressJacket fits Tigress. Fox, Goat, Buffalo and Lan
 Down beats hit, hit beats action, action beats emote. A body has `grit`. At zero it falls, away from the blow, and gets up again.
 
 Powers: every animal is good at what its real model is good at. The table in `scripts/abilities.gd` gives each one its running, jumping, strength, toughness, climbing reach and special move. Clothes change nothing. The special moves are in `scripts/special.gd`: Roar, Pounce, Slam, Charge, Leap and Fly. A new animal gets its row there before it is playable, and its icon in `app/assets/icons` when the move is new.
+
+Water: `scripts/swim.gd`. The hero wades slowly, swims where the feet leave the ground, goes faster with Sprint and climbs or leaps out with Jump. No fighting in the water. A bird that comes down on water swims, and Fly lifts it off again. `Island.water()` gives the height of the sea, the lake and the calm parts of the rivers. A vehicle in deep water still goes back to the last dry place.
 
 How a fight works:
 

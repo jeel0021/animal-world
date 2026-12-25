@@ -26,6 +26,7 @@ const PEOPLE_SEEN := 90.0  ## from here a person is less than ten points tall
 const VEHICLES_SEEN := 170.0
 const FOE_REACH := 7.0  ## the app shows the guard button within this
 
+var _aloft := 0.0  ## 0 to 1 within three seconds of flight
 var save_mgr: Node
 var audio_mgr: Node
 var weather_mgr: Node
@@ -194,7 +195,13 @@ func _physics_process(delta: float) -> void:
 		_watch_driver()
 		police.tick(delta)
 		street_lights.follow(player.global_position,weather_mgr.current_mood)
-	island.follow(player.global_position)
+	var aloft: bool = player.flight.active and active_vehicle == null
+	island.ripple(player)
+	island.follow(player.global_position, false, player.velocity if aloft else Vector3.ZERO)
+	_aloft = move_toward(_aloft, 1.0 if aloft else 0.0, delta / 3.0)
+	weather_mgr.set_air(smoothstep(0.0, 1.0, _aloft))
+	if _aloft == 0.0 or _aloft == 1.0:  # a short hop never changes the picture size
+		pacing.set_air(_aloft == 1.0)
 	player.foe = _angry_near() if active_vehicle == null else null
 	cam_rig.fight = player.foe != null
 	var fight := player.global_position if player.reactions.winding_up() else Vector3.INF
@@ -206,11 +213,11 @@ func _physics_process(delta: float) -> void:
 			_on_enter_exit()
 
 
-## Nobody swims yet. In deep water you come back to the last dry place.
+## A vehicle that sinks comes back to the last dry place. On foot the hero swims.
 func _keep_dry() -> void:
 	var actor: CharacterBody3D = active_vehicle if active_vehicle != null else player
 	var at := actor.global_position
-	if Island.drowning(at) or at.y < Island.height(at.x, at.z) - 12.0:
+	if (active_vehicle != null and Island.drowning(at)) or at.y < Island.height(at.x, at.z) - 12.0:
 		audio_mgr.play("splash")
 		_teleport_actor(_dry, _dry_yaw)
 		commands.say("Out of the water")
@@ -231,7 +238,7 @@ func _build_player_and_vehicles() -> void:
 	player.name = "Player"
 	player.cab_entered.connect(_drive_vehicle)
 	var saved_hero := str(save_mgr.get_value("character", "Tiger"))
-	player.current_char = saved_hero if Heroes.playable(saved_hero) else "Tiger"
+	player.current_char = saved_hero if Heroes.playable(Heroes.Skins.model_of(saved_hero)) else "Tiger"
 	player.audio_mgr = audio_mgr
 	player.weather_mgr = weather_mgr
 	player.camera_ref = cam_rig.camera
@@ -369,7 +376,11 @@ func _connect_commands() -> void:
 		player.set_character(cname)
 		missions.refresh()
 		save_mgr.set_value("character", cname)
-		commands.say("New clothes" if Heroes.OUTFITS.has(cname) or Heroes.COLOURS.has(cname) else "Hero: %s" % cname)
+		var kept: Array = save_mgr.get_value("skins", [])
+		if player.skin != "" and cname not in kept:
+			save_mgr.set_value("skins", kept + [cname])
+		var clothes: bool = player.skin != "" or Heroes.OUTFITS.has(cname) or Heroes.COLOURS.has(cname)
+		commands.say("New clothes" if clothes else "Hero: %s" % player.current_char)
 	)
 
 

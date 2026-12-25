@@ -1,0 +1,39 @@
+{
+"*": [
+{"id":"winter","title":"Winter fair","main":"#A3182A","second":"#EDE6DA","trim":"#D8DEE6","print":"stars","print_colour":"#F6EFE4","print_size":9,"from":"2026-12-20","until":"2027-01-05"},
+{"id":"holi","title":"Holi","main":"#E23D84","second":"#F4EFE6","trim":"#F2B632","print":"splash","print_colour":"#29B6C8","print_size":5,"print_on":"both","from":"2027-03-18","until":"2027-03-25"}
+],
+"Tiger": [
+{"id":"royal","title":"Royal blue","main":"#223A7C","second":"#E6DAC0"},
+{"id":"forest","title":"Forest","main":"#2B6146","second":"#CDB98C"},
+{"id":"midnight","title":"Midnight","main":"#22242E","second":"#30323E","trim":"#C4CCD6","shine":0.25},
+{"id":"bandhani","title":"Bandhani","main":"#B2321F","second":"#F0DDB4","print":"bandhani","print_colour":"#F7D774","print_size":9},
+{"id":"snow","title":"Snow tiger","fur":"#E9E6E0","main":"#4E7F93","second":"#E3E8EA","trim":"#D5DCE3"}
+],
+"Tigress": [
+{"id":"peacock","title":"Peacock","main":"#0E6A72","second":"#E8DCC2"},
+{"id":"rose","title":"Rose","main":"#B4506A","second":"#F0E0D2"},
+{"id":"leheriya","title":"Leheriya","main":"#D98A1E","second":"#8C1F3C","print":"leheriya","print_colour":"#A92742","print_size":8},
+{"id":"snow","title":"Snow tigress","fur":"#EAE7E1","main":"#6A5A95","second":"#E4E1EC","trim":"#D5DCE3"}
+],
+"Bear": [
+{"id":"camel","title":"Camel","main":"#A67B49","second":"#3A2B22","trim":"#D9A441"},
+{"id":"wine","title":"Wine","main":"#6B1B2E","second":"#241A20","trim":"#D9A441"},
+{"id":"checks","title":"Checks","main":"#3C5A50","second":"#22302C","print":"checks","print_colour":"#7E9A78","print_size":10}
+],
+"SheBear": [
+{"id":"plum","title":"Plum","main":"#4B2C63","second":"#2C1E3A","trim":"#D9A441"},
+{"id":"sea","title":"Sea","main":"#1D6C80","second":"#123F4C","trim":"#D9A441"},
+{"id":"honey","title":"Honey","main":"#C98A2B","second":"#5A3518","trim":"#D9A441","fur":"#C9A066"}
+],
+"Stag": [
+{"id":"sand","title":"Sand","main":"#B08D5B","second":"#5C4932"},
+{"id":"royal","title":"Royal blue","main":"#223A7C","second":"#CFC3A6"},
+{"id":"bandhani","title":"Bandhani","main":"#7E2436","second":"#E6D3AC","print":"bandhani","print_colour":"#F2D9A0","print_size":9}
+],
+"Doe": [
+{"id":"marigold","title":"Marigold","main":"#D98B1C","second":"#7A2A1E"},
+{"id":"lotus","title":"Lotus","main":"#C2597B","second":"#F0E2DA"},
+{"id":"leheriya","title":"Leheriya","main":"#2F6FA3","second":"#1C3E66","print":"leheriya","print_colour":"#E7EEF2","print_size":8}
+]
+}

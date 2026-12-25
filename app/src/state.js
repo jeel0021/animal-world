@@ -12,11 +12,12 @@ function useGame() {
   const [state, setState] = React.useState({screen:'splash'});
   const [insets, setInsets] = React.useState([0,0,0,0]);
   const [jobs, setJobs] = React.useState({points:0, list:[]});
+  const [skins, setSkins] = React.useState({});   // the costumes each hero can wear today
   const [notice, setNotice] = React.useState('');
   React.useEffect(() => {
     let timer;
     const unsubscribe = subscribe({
-      jobs: setJobs, state: patch => setState(previous => ({...previous, ...patch})), insets: setInsets,
+      jobs: setJobs, skins: setSkins, state: patch => setState(previous => ({...previous, ...patch})), insets: setInsets,
       notice: ({message, duration}) => {
         clearTimeout(timer);
         setNotice(message);
@@ -37,6 +38,6 @@ function useGame() {
     });
     return () => back.remove();
   }, [state.screen, state.driving, state.hero]);
-  return {state:{...state, jobs}, insets, notice};
+  return {state:{...state, jobs, skins}, insets, notice};
 }
 module.exports = useGame;

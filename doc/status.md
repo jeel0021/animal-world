@@ -1,27 +1,29 @@
 # Status
 
-Updated 2026-12-24. Progress on the 47 pictures is in the [asset checklist](assets.md).
+Updated 2026-12-25. Progress on the 47 pictures is in the [asset checklist](assets.md).
 
 ## Start here next time
 
-Stopped on 2026-12-24, 18:40, by the author's order. Nothing is running.
+**New on 2026-12-25, not yet approved by the author:**
 
-**Clean build:** `build/JungleCity.apk`, 138.7 MB, built from empty on 2026-12-24 at 18:29 from game commit f382ec0. It starts on the emulator, and the `move` and `flight` touch tests pass on it. All other touch tests except `soak` and `air` passed on the build made 20 minutes earlier from the same game files. It has not been on a real phone.
+- Costumes by colour mask for the six heroes, with event costumes that open and close by date. See [skins](skins.md).
+- Swimming, new water and beach, faster flight with fog that hides loading.
+- Rounder shoulders in all 26 characters. See [hero](hero.md) and [body research](body_research.md).
 
-**In this build, not yet approved by the author:** real tree and plant models, birds that hide the tail until the wings open, street birds that fly over the roofs, the new sound, the mail bag that hangs straight.
+**Do next:**
 
-**Do first, in this order:**
+1. Fly a bird over the whole island on the newest build: touch test part `air`, 20 places. Look at every picture.
+2. Run `check_drive_grades.gd` in `scripts/world/`. The coast changed after its last run.
+3. `soak`, then the emulator with 1024 and 1536 MB, then water at night and in rain.
+4. Masks for the outfits and the townspeople.
+5. Real phones: crash and FPS on the Realme and the Samsung. Nothing from today has been on a real phone.
+6. Sound: the author listens and says what is wrong. Animal voices come after that.
 
-1. Fly a bird over the whole island: `python3 scripts/tools/app_test.py <agent-device path> air`. It flies by touch through 20 places and saves `tmp/test_air_*.png` and `tmp/air.json`. It was stopped after the first place, Old City, so the other 19 are not flown and the script has never run to its end. Look at every picture and fix what is wrong.
-2. Look at trees close up in Jungle reserve, Wetlands (mangroves), Beach island and Southern islands. Only Pahadi Hills and one Farmland tree were seen close, and they look right. From far away the jungle showed many bright tan trunks in a row. Judge that with the hero standing there.
-3. See a street bird fly, and a bird hero without tail on the ground and with tail in the air.
-4. Run `check_open_ground.sh`, `check_ground_ready.gd` and `check_drive_grades.gd` in `scripts/world/`. They have not run since the trees changed. Then `soak`, and the emulator with 1024 and 1536 MB.
-5. Sound: the author listens and says what is wrong. Animal voices come after that.
-6. Real phones: crash and FPS on the Realme and the Samsung.
+**Known small faults:** a dark rectangle near the waterfall road, the far stadium is plain white, field outlines are dark red, a small elbow fold on Parrot, printed patterns stretch a little on the shoulder top.
 
 **Later:** more tall towers, softer river banks, softer grass edges in Suryanagar, night look, 120 FPS on Low, final app ID, signing key and Play build.
 
-**Git:** the work is committed on local `main` and is not pushed. Push only when the author says so.
+**Git:** the work is on local `main` and is not pushed. Push only when the author says so.
 
 ## Working now
 

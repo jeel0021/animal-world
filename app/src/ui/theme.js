@@ -65,4 +65,13 @@ function pill(title, glyph, onPress, {active, wide, art, compact, accessibilityL
     art || (glyph && icon(glyph, 20)), art ? h(Text,{numberOfLines:1,adjustsFontSizeToFit:true,minimumFontScale:.75,
       style:{fontWeight:'600',fontSize:14,color:color.cream,flexShrink:1}},title) : label(title));
 }
-module.exports = {h, icon, color, size, row, fill, label, round, control, pill};
+
+/** Round colour button: the two cloths of a costume, half and half. A marigold dot marks one from an event. */
+function swatch({title, colours:[left, right], event}, active, onPress) {
+  const half = backgroundColor => h(View,{style:{flex:1,backgroundColor}});
+  return h(Pressable,{key:title,...button(title),accessibilityState:{selected:active},hitSlop:5,onPress,
+    style:{width:44,height:44,borderRadius:22,padding:4,borderWidth:2,borderColor:active ? color.marigold : color.line}},
+    h(View,{style:{flex:1,flexDirection:'row',borderRadius:18,overflow:'hidden'}},half(left),half(right)),
+    event && h(View,{style:{position:'absolute',top:-2,right:-2,width:10,height:10,borderRadius:5,backgroundColor:color.marigold}}));
+}
+module.exports = {h, icon, color, size, row, fill, label, round, control, pill, swatch};

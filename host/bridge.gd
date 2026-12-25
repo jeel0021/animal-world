@@ -43,7 +43,9 @@ func _screen(next: String) -> void:
 			studio = CanvasLayer.new()
 			add_child(studio)
 			commands.build_turntable(studio)
-		commands.preview_hero(world.player.current_char)
+		host.call("publish", "skins", JSON.stringify(commands.Heroes.Skins.menu(world.save_mgr.get_value("skins", []))))
+		var p: Node = world.player
+		commands.preview_hero(p.current_char if p.skin == "" else p.current_char + ":" + p.skin)
 		commands.rotate_preview(0.0)
 		world.pacing.set_close_look(true)
 	elif studio != null:
@@ -119,13 +121,15 @@ func _command(cmd: Dictionary) -> void:
 		"preview", "apply":
 			if studio == null or not value is Dictionary:
 				return
-			if not commands.Heroes.playable(str(value.get("hero"))):
+			var look := str(value.get("hero"))
+			var skins: Script = commands.Heroes.Skins
+			if not commands.Heroes.playable(skins.model_of(look)) or (":" in look and not skins.open(look, world.save_mgr.get_value("skins", []))):
 				return
 			if cmd.action == "apply":
-				commands.character_selected.emit(value.hero)
+				commands.character_selected.emit(look)
 				_screen("play")
 			else:
-				commands.preview_hero(value.hero)
+				commands.preview_hero(look)
 		_: return
 	world.audio_mgr.play("tap")
 	_publish()
@@ -249,8 +253,8 @@ func _publish() -> void:
 		"rocket": v != null and v.upgrades.rocket, "monster": v != null and v.upgrades.monster,
 		"speed": roundi(v.get_speed_kmh()) if driving else 0, "heat": v.upgrades.heat if driving else 0, "gap": snappedf(v.wheel_gap() * 100.0, 0.1) if driving else 0.0, "miss": snappedf(p.contact.miss * 100.0, 0.1) if driving else 0.0, "backward": driving and v._speed < -0.3,
 		"weather": world.weather_mgr.current_mood, "quality": world.weather_mgr.current_quality, "music": world.save_mgr.get_value("music", true), "sound": world.save_mgr.get_value("sound", true),
-		"fps": Engine.get_frames_per_second(), "hero": p.current_char, "loading": world.loading,
-		"clip": p._current_anim, "power": p.gifts.move, "charge": snappedf(p.special.ready(), 0.1), "fly": _air(p) if p.flight.active else null, "first": world.cam_rig.first, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),
+		"fps": Engine.get_frames_per_second(), "hero": p.current_char, "skin": p.skin, "loading": world.loading,
+		"clip": p._current_anim, "power": p.gifts.move, "charge": snappedf(p.special.ready(), 0.1), "fly": _air(p) if p.flight.active else null, "swim": p.swim.active and not driving, "first": world.cam_rig.first, "yaw": roundi(rad_to_deg(world.cam_rig.yaw)), "arm": snappedf(world.cam_rig.arm, 0.1),
 		"patrol": [roundi(world.patrol.vehicle.position.x), roundi(world.patrol.vehicle.position.z)] if world.patrol != null else null, "objects": int(Performance.get_monitor(Performance.OBJECT_COUNT)),
 		"draws": int(Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)), "tris": int(Performance.get_monitor(Performance.RENDER_TOTAL_PRIMITIVES_IN_FRAME)),
 		"pictures": int(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0),  # MB

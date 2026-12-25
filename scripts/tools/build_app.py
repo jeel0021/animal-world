@@ -20,6 +20,8 @@ sys.path.insert(0, os.path.join(ROOT, "scripts/models"))
 import quality
 if bad := quality.open_models():
     sys.exit("STOP: these models have not passed the quality check. Run python3 scripts/models/quality.py --fix and look at every tmp/check_*.png:\n" + "\n".join(f"{p.relative_to(ROOT)}: {why}" for p, why in bad))
+if subprocess.run([sys.executable, os.path.join(ROOT, "scripts/hero/check_skins.py")]).returncode:
+    sys.exit("STOP: the costume list has a mistake, see above and doc/skins.md.")
 if subprocess.run(["sh", os.path.join(ROOT, "scripts/tools/lint.sh")]).returncode:
     sys.exit("STOP: a game script has an error, see above.")
 if subprocess.run(["pgrep", "-f", "qemu-system"], stdout=subprocess.DEVNULL).returncode == 0:

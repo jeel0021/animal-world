@@ -5,6 +5,7 @@ const SAVE_PATH := "user://save.json"
 
 var data: Dictionary = {
 	"character": "Tiger",
+	"skins": [],  # event costumes worn once, kept after the event
 	"vehicle": "motorcycle",
 	"rocket_booster": false,
 	"monster_tyres": false,
