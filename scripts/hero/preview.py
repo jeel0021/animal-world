@@ -1,6 +1,6 @@
 """Render clip frames of a hero into tmp/ so an agent can look before calling it done.
 blender -b blender/heroes/HeroRig_Male.blend -P scripts/hero/preview.py -- "walk:side:0,6,12 drive_bike:back:0"
-Views: front, side, quarter, back, waist, portrait. Portrait writes a 256 px transparent WebP."""
+Views: front, side, quarter, back, chase (as the game camera), waist, portrait. Portrait writes a 256 px transparent WebP."""
 import bpy, sys
 from pathlib import Path
 from mathutils import Vector as V
@@ -37,7 +37,7 @@ for p, e in (((-2, -3, 4), 305), ((3, 1, 3), 280), ((2, -3, 2), 115)):
     bpy.ops.object.light_add(type='AREA', location=p); l = bpy.context.object; l.data.shape = 'DISK'; l.data.size = 3; l.data.energy = e; look(l, (0, 0, .8))
 bpy.ops.mesh.primitive_plane_add(size=8); floor = bpy.context.object
 eye = rig.data.bones['EyeL'].head_local.z; mid = (0, 0, .95)
-VIEW = dict(front=((0, -5, 1.1), mid, 2.3), side=((5, 0, 1), mid, 2.3), quarter=((3.2, -4, 1.6), mid, 2.3), back=((-3.2, 4, 1.8), mid, 2.3), waist=((4, -1.2, 1.15), (0, -.05, 1.02), .6), portrait=((.9, -4, eye+.1), (0, 0, eye-.03), .44))
+VIEW = dict(chase=((0, 4.4, 2.5), (0, 0, 1.2), 2.6), front=((0, -5, 1.1), mid, 2.3), side=((5, 0, 1), mid, 2.3), quarter=((3.2, -4, 1.6), mid, 2.3), back=((-3.2, 4, 1.8), mid, 2.3), waist=((4, -1.2, 1.15), (0, -.05, 1.02), .6), portrait=((.9, -4, eye+.1), (0, 0, eye-.03), .44))
 # The root advances past a narrow rail. Climbs end at local height zero.
 def obstacle(clip, f):
     if clip == 'vault': return (0, (f-8)*.125, .5), (2, .19, 1)
@@ -71,5 +71,5 @@ for job in sys.argv[-1].split():
             cam.location = p
             if clip.startswith('climb'): cam.location.z -= 1.05; cam.data.ortho_scale = 4.6
             elif clip == 'vault': cam.location.z += .25; cam.data.ortho_scale = 2.75
-        else: floor.location.z = 0
+        else: floor.location.z = rig.data.bones['Hips'].head_local.z+.34 if clip.startswith('swim') and view != 'side' else 0   # the water, see scripts/swim.gd
         sc.frame_set(int(f)+1); r.filepath = str(root/f'tmp/{hero}_{clip}_{view}_{int(f):02d}'); bpy.ops.render.render(write_still=True)

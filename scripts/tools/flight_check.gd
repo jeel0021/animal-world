@@ -28,6 +28,7 @@ class Bird extends "res://scripts/player_controller.gd":
 		upper = UpperBody.new()
 		char_instance.add_child(upper)
 		flight.bind_body(self)
+		swim.body = self
 
 	func _footsteps(_dt: float) -> void:
 		pass
@@ -67,6 +68,7 @@ func _run() -> void:
 	Island.origin = Vector2(-1250, -1250)
 	Island.step = 5
 	Island.heights.resize(501 * 501)
+	Island.kinds_of_ground.resize(501 * 501)
 	_box(Vector3.DOWN, Vector3(2500, 2, 2500))
 	root.add_child(rig)
 	bird.current_char = "Peahen"
@@ -87,26 +89,26 @@ func _run() -> void:
 	await _wait(180)
 	var altitude := bird.position.y
 	await _wait(1200)
-	_check(absf(bird.velocity.length() - 14) < 0.1, "cruise m/s", bird.velocity.length())
+	_check(absf(bird.velocity.length() - 32.4) < 0.1, "cruise m/s", bird.velocity.length())
 	_check(absf(bird.position.y - altitude) < 0.1, "20 s height change", bird.position.y - altitude)
 	bird.move_input = Vector2.RIGHT
 	var start := bird.position
 	var yaw := bird.rotation.y
 	await _wait(60)
 	var radius := start.distance_to(bird.position) / (2.0 * sin(absf(bird.rotation.y - yaw) / 2.0))
-	_check(radius > 9.0 and radius < 11.0, "turn radius m", radius)
+	_check(radius > 20.0 and radius < 46.0, "turn radius m", radius)
 	_check(absf(rig.rotation.z) <= deg_to_rad(8.01), "camera roll degrees", rad_to_deg(rig.rotation.z))
 	bird.move_input = Vector2.UP
 	bird.sprint_held = true
 	await _wait(180)
-	_check(absf(bird.velocity.length() - 20) < 0.1, "sprint m/s", bird.velocity.length())
+	_check(absf(bird.velocity.length() - 39.6) < 0.1, "sprint m/s", bird.velocity.length())
 	bird.jump_held = true
 	await _wait(1200)
 	_check(bird.position.y > 149.9 and bird.position.y <= 150.01, "ceiling", bird.position.y)
 	bird.jump_held = false
 	rig.look(Vector2(0, 200))
 	await _wait(180)
-	_check(bird.velocity.length() > 29.8 and bird.velocity.length() < 30.01, "dive m/s", bird.velocity.length())
+	_check(bird.velocity.length() > 43.0 and bird.velocity.length() < 46.01, "dive m/s", bird.velocity.length())
 	var impact := 0.0
 	for i in 600:
 		impact = bird.velocity.y
@@ -157,7 +159,7 @@ func _run() -> void:
 	bird.gifts = bird.Abilities.of("Peacock")
 	bird.position = Vector3(200, 60, 200)
 	await _wait(180)
-	_check(absf(bird.velocity.length() - 12.0) < 0.1, "Peacock cruise m/s", bird.velocity.length())
+	_check(absf(bird.velocity.length() - 15.0 * lerpf(1.0, 1.8, bird.flight.pace)) < 0.7, "Peacock cruise m/s", bird.velocity.length())
 	bird.reactions.struck.emit(Vector3.ZERO)
 	_check(not bird.flight.active and bird.collision_mask == 7, "hit restores walking mask", bird.collision_mask)
 	quit(1 if failures else 0)

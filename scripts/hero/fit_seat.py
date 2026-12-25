@@ -63,6 +63,9 @@ def fit(name, street=False):
     for bone in rig.pose.bones: bone.matrix_basis.identity()
     for action in dst.actions: bpy.data.actions.remove(action)
     bpy.context.view_layer.update()
+    if not street:
+        from shoulders import raised
+        raised(body, rig, size, root)
     body.data.materials[0].node_tree.nodes.remove(next(n for n in body.data.materials[0].node_tree.nodes if n.type == 'TEX_IMAGE'))
     bpy.ops.object.select_all(action='DESELECT')
     body.select_set(True)

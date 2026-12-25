@@ -46,51 +46,61 @@ def pose(over):
         put('Toes'+sd, E(0 if pit <= 0 else -pit*lerp(.92, .3, smooth((lift-.02)/.08)) if 'step'+sd in p else -pit*.92 if lift < .02 else -pit*.3))
         if 'trail' in p:
             leg = p['trail']+sg*1.5
-            put('UpperLeg'+sd,d=E(leg-5,sg*3))
-            put('LowerLeg'+sd,d=E(leg+6,-sg*5))
-            put('Foot'+sd,d=E(leg+64,-sg*5))
+            thigh, shin, out, turn = p.get('kick'+sd, (0, 0, 0, 0))   # extra pitch of both parts, and how far they open sideways
+            put('UpperLeg'+sd,d=E(leg-5+thigh,sg*(3-out)))
+            put('LowerLeg'+sd,d=E(leg+6+shin,-sg*(5+turn)))
+            put('Foot'+sd,d=E(leg+64+shin,-sg*(5+turn)))
             put('Toes'+sd,E(18))
         th = D['UpperLeg'+sd] @ (H0['LowerLeg'+sd]-H0['UpperLeg'+sd]); a0 = H0['LowerLeg'+sd]-H0['UpperLeg'+sd]; hp = D['Hips'].inverted() @ th
         an_ = math.degrees(math.atan2(-hp.y, -hp.z)-math.atan2(-a0.y, -a0.z)); out = math.degrees(math.atan2(hp.x*sg, max(.15, -hp.z if an_ < 45 else abs(hp.y)))-math.atan2(a0.x*sg, -a0.z))
         put('CoatF'+sd, E(-max(-6, an_*(.72+.2*min(1, abs(an_)/70)))+p['coat'], 0, -sg*max(-5, min(30, out*.7))))
         put('CoatB'+sd, E(max(0, -an_)*.75+(10 if an_ > 55 else 0)+p['coat']*.8, 0, -sg*2))
         # arm
-        put('Shoulder'+sd, E(0, 0, -sg*p['shrug'])); a = p['arm'+sd]; UA, LA, HA = 'UpperArm'+sd, 'LowerArm'+sd, 'Hand'+sd
-        hd = (T0[HA]-H0[HA]).normalized(); wd = (H0['Index'+sd]-H0['Pinky'+sd]); wd = (wd-hd*wd.dot(hd)).normalized()
-        if isinstance(a, dict):
-            Dh = frame(V((sg*a['dir'][0], *a['dir'][1:])), V((sg*a['thumb'][0], *a['thumb'][1:]))) @ frame(hd, wd).inverted(); hold, wrap = fist(sd, a['bar'])
-            solve(put, D, P, UA, LA, V((sg*a['at'][0], *a['at'][1:]))-Dh @ hold, V((sg*a['pole'][0], *a['pole'][1:])), FWD, HA)
-        elif a[0] == 'wing':
-            _, rise, sweep, bend, wrist, tip, elbow_rise = a
-            upper_plane = E(0,0,-sg*rise)
-            lower_plane = E(0,0,-sg*(rise+elbow_rise))
-            lateral = V((sg,0,0))
-            u = upper_plane @ E(0,sg*(sweep+bend*.54)) @ lateral
-            l = lower_plane @ E(0,sg*(sweep-bend*.46)) @ lateral
-            aim(put,D,UA,LA,u,l,FWD,HA)
-            # Match the feather chord to each section's own stroke plane.
-            put(UA,d=Q(u,sg*pi/2) @ D[UA])
-            put(LA,d=Q(l,sg*pi/2) @ D[LA])
-            fold = lower_plane @ E(0,sg*wrist) @ lower_plane.inverted()
-            Dh = fold @ Q(l,sg*math.radians(64 if size=='Male' else 54)) @ D[LA]
-            hinge = (fold @ l).cross(lower_plane @ V((0,0,1))).normalized()
-            Dh = Q(hinge,math.radians(tip)) @ Dh
-        elif len(a) == 7:
-            x, y, z, out, back, down, _ = a
-            solve(put, D, P, UA, LA, V((sg*x, y, z)), V((sg*out, back, -down)), FWD, HA)
-            Dh = frame(V((0, -1, -.055)), V((-sg, 0, 0))) @ frame(hd, wd).inverted()
-        elif len(a) == 6:
-            x, y, z, out, back, down = a
-            scale = 2*((H0[LA]-H0[UA]).length+(H0[HA]-H0[LA]).length)
-            solve(put, D, P, UA, LA, P['Neck']+V((sg*x, -y, z))*scale, V((sg*out, back, -down)), FWD, HA)
-            Dh = D[LA]
-            if p.get('palms'):
-                Dh = frame(V((0, -.68, .74)), V((0, .74, .68))) @ frame(hd, wd).inverted()
-        elif a[0] == 'way':   # recorded arm: direction of the upper and the lower arm
-            u, l = (V((sg*q[0], q[1], q[2])).normalized() for q in a[1:]); aim(put, D, UA, LA, u, l, FWD, HA); Dh = D[LA]
-        else:
-            sw, ab, el, tw = (math.radians(q) for q in a); f = lambda s_, b_: V((sg*sin(b_), -sin(s_)*cos(b_), -cos(s_)*cos(b_))); u, l = f(sw, ab), f(sw+el+.03, ab*.45)
-            C = D['Chest'] if p.get('armspace', 1) else I; aim(put, D, UA, LA, C @ u, C @ l, FWD, HA); ax = D[LA] @ (H0[HA]-H0[LA]).normalized(); Dh = Q(ax, sg*tw) @ D[LA]
+        # The shoulder blade goes along with the arm: it lifts once the arm is well up, and slides forward or back with the reach.
+        lifted = reached = turned = 0
+        for again in (False, True):
+            if again:
+                if isinstance(a, tuple) and a[0] == 'wing': break
+                along = D['Chest'].inverted() @ D[UA] @ (H0[LA]-H0[UA]).normalized()
+                up_ = smooth((math.degrees(math.acos(max(-1, min(1, -along.z))))-25)/130)
+                lifted, turned = 21*up_, -34*up_*max(0, 1-abs(along.x)*.8); reached = (14 if along.y < 0 else 10)*-along.y
+            put('Shoulder'+sd, E(turned, -sg*reached, -sg*(p['shrug']+lifted)))
+            a = p['arm'+sd]; UA, LA, HA = 'UpperArm'+sd, 'LowerArm'+sd, 'Hand'+sd
+            hd = (T0[HA]-H0[HA]).normalized(); wd = (H0['Index'+sd]-H0['Pinky'+sd]); wd = (wd-hd*wd.dot(hd)).normalized()
+            if isinstance(a, dict):
+                Dh = frame(V((sg*a['dir'][0], *a['dir'][1:])), V((sg*a['thumb'][0], *a['thumb'][1:]))) @ frame(hd, wd).inverted(); hold, wrap = fist(sd, a['bar'])
+                solve(put, D, P, UA, LA, V((sg*a['at'][0], *a['at'][1:]))-Dh @ hold, V((sg*a['pole'][0], *a['pole'][1:])), FWD, HA)
+            elif a[0] == 'wing':
+                _, rise, sweep, bend, wrist, tip, elbow_rise = a
+                upper_plane = E(0,0,-sg*rise)
+                lower_plane = E(0,0,-sg*(rise+elbow_rise))
+                lateral = V((sg,0,0))
+                u = upper_plane @ E(0,sg*(sweep+bend*.54)) @ lateral
+                l = lower_plane @ E(0,sg*(sweep-bend*.46)) @ lateral
+                aim(put,D,UA,LA,u,l,FWD,HA)
+                # Match the feather chord to each section's own stroke plane.
+                put(UA,d=Q(u,sg*pi/2) @ D[UA])
+                put(LA,d=Q(l,sg*pi/2) @ D[LA])
+                fold = lower_plane @ E(0,sg*wrist) @ lower_plane.inverted()
+                Dh = fold @ Q(l,sg*math.radians(64 if size=='Male' else 54)) @ D[LA]
+                hinge = (fold @ l).cross(lower_plane @ V((0,0,1))).normalized()
+                Dh = Q(hinge,math.radians(tip)) @ Dh
+            elif len(a) == 7:
+                x, y, z, out, back, down, _ = a
+                solve(put, D, P, UA, LA, V((sg*x, y, z)), V((sg*out, back, -down)), FWD, HA)
+                Dh = frame(V((0, -1, -.055)), V((-sg, 0, 0))) @ frame(hd, wd).inverted()
+            elif len(a) == 6:
+                x, y, z, out, back, down = a
+                scale = 2*((H0[LA]-H0[UA]).length+(H0[HA]-H0[LA]).length)
+                solve(put, D, P, UA, LA, P['Neck']+V((sg*x, -y, z))*scale, V((sg*out, back, -down)), FWD, HA)
+                Dh = D[LA]
+                if p.get('palms'):
+                    Dh = frame(V((0, -.68, .74)), V((0, .74, .68))) @ frame(hd, wd).inverted()
+            elif a[0] == 'way':   # recorded arm: direction of the upper and the lower arm
+                u, l = (V((sg*q[0], q[1], q[2])).normalized() for q in a[1:]); aim(put, D, UA, LA, u, l, FWD, HA); Dh = D[LA]
+            else:
+                sw, ab, el, tw = (math.radians(q) for q in a); f = lambda s_, b_: V((sg*sin(b_), -sin(s_)*cos(b_), -cos(s_)*cos(b_))); u, l = f(sw, ab), f(sw+el+.03, ab*.45)
+                C = D['Chest'] if p.get('armspace', 1) else I; aim(put, D, UA, LA, C @ u, C @ l, FWD, HA); ax = D[LA] @ (H0[HA]-H0[LA]).normalized(); Dh = Q(ax, sg*tw) @ D[LA]
         ax0 = (H0[HA]-H0[LA]).normalized(); q = D[LA].inverted() @ Dh; pr = V((q.x, q.y, q.z)).dot(ax0); ang = 2*math.atan2(pr, q.w); ang = (ang+pi) % (2*pi)-pi
         put('LowerArmTwist'+sd, Q(ax0, ang*.55)); put(HA, d=Dh)
         nm = hd.cross(wd); nm = nm if nm.x*sg > 0 else -nm; cx = hd.cross(-nm); c = p['curl'+sd] if 'curl'+sd in p else p['curl']
@@ -836,6 +846,68 @@ SHOP = dict(eat=(48,lambda f:snack(f,False),1), drink_tea=(48,lambda f:snack(f,T
             hand_over=(32,lambda f:exchange(f,False),0),take_item=(32,lambda f:exchange(f,True),0),
             repair_engine=(36,engine,1),cab_up=(34,cab,0),cab_down=(34,lambda f:cab(34-f),0))
 CLIPS.update(SHOP)
+
+# ---------- swimming. The water surface is this far above the floor of the clip. scripts/swim.gd keeps it there.
+SURFACE = hipz+.34
+# Where the upper and the lower arm point, seen on the left: out, back, up. One arm of the front crawl, and both of the breaststroke.
+CRAWL = [(0,(.20,-1,.14),(-.06,-1,-.02)), (.14,(.28,-.92,-.22),(-.12,-.88,-.46)), (.30,(.50,-.42,-.72),(-.42,-.22,-.88)),
+         (.46,(.46,.42,-.70),(-.40,.36,-.84)), (.58,(.30,.92,-.06),(-.05,.96,-.22)), (.69,(.56,.52,.72),(.40,.34,-.40)),
+         (.81,(.60,-.20,.86),(.34,-.80,-.20)), (.92,(.40,-.80,.56),(.06,-1,.02))]
+BREAST = [(0,(.12,-1,.02),(-.10,-1,-.02)), (.12,(.14,-1,.02),(-.06,-1,-.03)), (.30,(.62,-.78,-.10),(.45,-.85,-.28)), (.46,(.80,-.35,-.42),(-.05,-.55,-.83)),
+          (.62,(.62,.25,-.70),(-.62,-.62,-.42)), (.76,(.25,-.45,-.78),(-.22,-.95,.08)), (.89,(.15,-.90,-.22),(-.12,-1,.03))]
+def stroke(keys, t):
+    """The same motion through every key without a stop, joined end to start."""
+    t %= 1; n = len(keys); i = max(k for k in range(n) if keys[k][0] <= t)
+    at = lambda k: (keys[k % n][0]+k//n, keys[k % n][1]+keys[k % n][2])
+    (t0,a),(t1,b),(t2,c),(t3,d) = (at(k) for k in range(i-1,i+3)); u = (t-t1)/(t2-t1); h = t2-t1
+    out = []
+    for p0,p1,p2,p3 in zip(a,b,c,d):
+        m1 = (p2-p0)/(t2-t0)*h; m2 = (p3-p1)/(t3-t1)*h
+        out.append((2*u**3-3*u*u+1)*p1+(u**3-2*u*u+u)*m1+(3*u*u-2*u**3)*p2+(u**3-u*u)*m2)
+    return ('way',tuple(out[:3]),tuple(out[3:]))
+
+# The hips stay well under, so that only head, shoulders, arms and heels break the surface.
+def crawl(f):
+    t = f/28; w = 2*pi*t
+    roll = 24*sin(w+.35)   # the shoulder of the pulling arm goes down
+    p = dict(abs=1,hips=(0,0,SURFACE-hipz-.23+.012*sin(2*w)),hipsR=(77,0,roll*.55),spine=(-4,0,0),chest=(-10,0,roll*.45),neck=(-20,0,0),
+             gaze=(16,-8*sin(w+.2),roll*.4),trail=91,curl=7,thumb=4,ear=-20,tail=(-2,-2,0,4),tailw=(9,w),coat=0,lid=.15,shrug=7)
+    p['armL'],p['armR'] = stroke(CRAWL,t),stroke(CRAWL,t+.5)
+    for sd,sg in SD:
+        q = 3*w+(0 if sg>0 else pi)
+        p['kick'+sd] = (13*sin(q),17*sin(q-.9)+6,0,0)
+    return p
+
+FROG = keyed([(0,dict(k=(0,0,3,2))),(22,dict(k=(0,2,3,2))),(33,dict(k=(-50,34,30,-8))),(37,dict(k=(-34,16,40,34))),(44,dict(k=(0,0,3,2)))])
+RISE = keyed([(0,dict(k=(74,-.30))),(14,dict(k=(72,-.29))),(27,dict(k=(57,-.24))),(36,dict(k=(68,-.27))),(44,dict(k=(74,-.30)))])
+def breast(f):
+    t = f/44; w = 2*pi*t; pitch,low = RISE(f)['k']
+    p = dict(abs=1,hips=(0,0,SURFACE-hipz+low),hipsR=(pitch,0,0),spine=(-6,0,0),chest=(-10,0,0),neck=(-16,0,0),
+             gaze=(8+(pitch-57)*.35,4*sin(w),0),trail=88,curl=6,thumb=4,ear=-10,tail=(-2,-2,0,5),tailw=(8,w),coat=0,lid=blink(f,9),shrug=4)
+    p['armL'] = p['armR'] = stroke(BREAST,t)
+    p['kickL'] = p['kickR'] = FROG(f)['k']
+    return p
+
+stroll = gait('walk',24,(-14,-10,0,14),lift=1.5,lean=7,crouch=.02)
+def wade(f):
+    """Walking against the water. Arms up and out for balance, the shoulders push from side to side."""
+    w = 2*pi*f/24; p = stroll(f)
+    p['chest'] = (p['chest'][0],p['chest'][1]*2.2,3*sin(w))
+    for sd,sg in SD:
+        p['arm'+sd] = (50+9*sg*sin(w),46+5*cos(2*w),44-7*sg*sin(w),0)
+    return dict(p,curl=12,shrug=6)
+
+def tread(f):
+    t = 2*pi*f/48
+    p = dict(hips=(.012*sin(t),0,.012*sin(2*t)),hipsR=(13,0,1.5*sin(t)),spine=(3,0,0),chest=(1,3*sin(t),0),neck=(-6,0,0),
+             head=(-9,5*sin(t),0),curl=6,thumb=5,shrug=4,ear=-6,tail=(-14,-8,0,6),tailw=(10,t),lid=blink(f,17,40),breath=1.4*sin(t))
+    for sd,sg in SD:
+        q = 2*t+(0 if sg>0 else pi)
+        p['foot'+sd] = (.07+.03*cos(q),.13+.15*sin(q),.24+.10*cos(q),30-16*sin(q),12)
+        a = 2*t+.4*sg
+        p['arm'+sd] = (46+6*cos(a),50+17*sin(a),38-9*sin(a),sg*24*cos(a))
+    return p
+CLIPS.update(swim=(44,breast,1),swim_fast=(28,crawl,1),swim_idle=(48,tread,1),wade=(24,wade,1))
 
 # A closed hand has a different support height from a flat palm.
 pads = [{sd:0 for sd,_ in SD} for _ in range(2)]

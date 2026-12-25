@@ -2,6 +2,7 @@ extends Node3D
 ## Camera behind the target, or in the eyes of the hero (first person). The player turns it by dragging. It goes back
 ## behind the target by itself after a rest, moves in front of walls, and pulls back a little at speed.
 
+const Island := preload("res://world/island.gd")
 const WALLS := 1  ## collision layer that blocks the view
 const RADIUS := 0.3
 const PITCH_MIN := -1.0
@@ -164,6 +165,7 @@ func _process(delta: float) -> void:
 	var time := Time.get_ticks_msec() * 0.001
 	focus += Vector3(cos(yaw) * 0.95, 0.3, -sin(yaw) * 0.95) * _aside * minf(1.0, arm / _distance)
 	global_position = focus + _back() * arm + Vector3(sin(time * 71.0), sin(time * 93.0), 0.0) * _shake
+	global_position.y = maxf(global_position.y, Island.water(global_position) + 0.4)  # never under the surface
 	global_rotation = Vector3(pitch, yaw, _roll)
 	_hide_target(arm < 0.9)
 

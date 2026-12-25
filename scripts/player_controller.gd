@@ -15,6 +15,7 @@ var flight := preload("res://scripts/flight.gd").new()
 var guard_held := false
 var foe: CharacterBody3D  ## an angry person close by, or null
 var climb := preload("res://scripts/climb.gd").new()
+var swim := preload("res://scripts/swim.gd").new()
 var special := preload("res://scripts/special.gd").new()
 var _step_timer := 0.0
 var _air := 0.0
@@ -116,6 +117,7 @@ func set_character(hero: String) -> void:
 	cancel_cab()
 	super(hero)
 	flight.bind_body(self)
+	swim.bind_body(self)
 	if special.body != null:
 		special.stop()
 		special.rested()
@@ -126,6 +128,12 @@ func set_character(hero: String) -> void:
 func trigger_jump() -> void:
 	if flight.active:
 		flight.unfold()
+		return
+	if swim.active and in_vehicle == null:
+		if gifts.move == "Fly":
+			flight.toggle()
+		else:
+			swim.jump()
 		return
 	if in_vehicle == null and not climb.active() and not is_on_floor() and _air > LEDGE and gifts.move == "Fly":
 		flight.toggle()
@@ -151,7 +159,7 @@ func spring(speed: float, clip: String) -> void:
 
 
 func trigger_special() -> void:
-	if in_vehicle == null:
+	if in_vehicle == null and (not swim.active or gifts.move == "Fly"):
 		special.use()
 
 
@@ -162,7 +170,7 @@ func roar() -> void:
 
 
 func trigger_wave() -> void:
-	if in_vehicle == null and not flight.active:
+	if in_vehicle == null and not flight.active and not swim.active:
 		var clip: String = gifts.get("wave", "emote_wave")
 		if clip == "fan_show" and anim_player.has_animation(clip) and is_on_floor() and reactions.can_move():
 			reactions.act(clip, 1.0, 0.2)
@@ -173,13 +181,13 @@ func trigger_wave() -> void:
 func trigger_attack() -> void:
 	if flight.active:
 		flight.swoop()
-	elif in_vehicle == null:
+	elif in_vehicle == null and not swim.active:
 		reactions.ask(reactions.attack)
 
 
 ## Hops where the stick points, or straight back without it.
 func trigger_dodge() -> void:
-	if in_vehicle == null and not flight.active:
+	if in_vehicle == null and not flight.active and not swim.active:
 		var way := _stick_way()
 		reactions.ask(reactions.dodge.bind(way if way != Vector3.ZERO else global_basis.z))
 
@@ -198,6 +206,7 @@ func _physics_process(delta: float) -> void:
 		_cab_step(delta)
 		return
 	if in_vehicle != null:
+		swim.active = false
 		return
 	if gifts.move == "Fly" and flight.step(delta):
 		_air = 0.0 if is_on_floor() else _air + delta
@@ -205,6 +214,9 @@ func _physics_process(delta: float) -> void:
 	if climb.active():
 		reactions.step(delta)
 		climb.step(delta)
+		_air = 0.0
+		return
+	if swim.step(delta):
 		_air = 0.0
 		return
 	_air = 0.0 if is_on_floor() and velocity.y <= 0.0 else _air + delta
@@ -217,6 +229,8 @@ func _physics_process(delta: float) -> void:
 		var falling := not is_on_floor() and velocity.y < 1.5
 		if (falling or (sprint_held and _walk.length() > 4.0)) and climb.start(reactions.aim, _walk.length(), falling):
 			return
+	if gait in ["", "wade"]:  # up to the hips in water the arms come up
+		gait = "wade" if swim.wade > 0.45 and _walk.length() > 0.4 and is_on_floor() else ""
 	rest_clip = "block" if reactions.guarding else "fight_idle" if foe != null else "idle"
 	var way := Vector3.ZERO if reactions.guarding else reactions.aim
 	var rush: Vector3 = special.step(delta)
@@ -226,7 +240,7 @@ func _physics_process(delta: float) -> void:
 		move(delta, rush, special.CHARGE)
 		return
 	watching = (foe.global_position - global_position).slide(Vector3.UP).normalized() if foe != null and way == Vector3.ZERO else Vector3.ZERO
-	move(delta, way, SPRINT_SPEED if sprint_held else (RUN_SPEED if move_input.length() > 0.6 else WALK_SPEED))
+	move(delta, way, (SPRINT_SPEED if sprint_held else (RUN_SPEED if move_input.length() > 0.6 else WALK_SPEED)) * (1.0 - 0.5 * swim.wade))
 	_footsteps(delta)
 
 
@@ -237,4 +251,7 @@ func _footsteps(delta: float) -> void:
 	_step_timer -= delta * (speed / 4.2)
 	if _step_timer <= 0.0:
 		_step_timer = 0.36
-		audio_mgr.step(global_position, speed)
+		if swim.wade > 0.04:
+			sound("step_wet", clampf(4.0 - speed, 0.0, 3.0))
+		else:
+			audio_mgr.step(global_position, speed)

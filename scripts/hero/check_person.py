@@ -57,7 +57,7 @@ def check(name):
     seat = indices('Hips','UpperLeg')
     soles = {s:indices('Foot'+s,'Toes'+s) for s in 'LR'}
     fingers = {(s,n):indices(n+s,n+'2'+s,n+'3'+s) for s in 'LR' for n in ('Index','Middle','Ring','Pinky')}
-    assert len(bpy.data.actions) == 103
+    assert len(bpy.data.actions) == 107
     p = np.empty((len(owner),3),np.float32)
     errors = []
     for action in bpy.data.actions:

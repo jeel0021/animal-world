@@ -88,6 +88,9 @@ def cloth(c, front, hw, y):
     if 'wing' in S:   # the shoulder top faces up, so its outer end takes plain cloth instead of stretched embroidery
         px, py = PLAIN[front]; t = max(0, min(1, (abs(c)-(.86 if front else .70))/(.08 if front else .16)))*max(0, min(1, (S['wing']+26-y)/20))
         x += (math.copysign(px, c)+(x-math.copysign(hw, c))*.2-x)*t; y += (py+(y-S['wing'])*.2-y)*t
+    # Beside the armhole the picture has the dark gap between arm and coat. Take the cloth from further in.
+    gap = max(0, min(1, (y-S['torso'][S['armhole']][0]-12)/14))*max(0, min(1, (S['torso'][S['armhole']+2][0]+130-y)/50))
+    x = math.copysign(min(abs(x), hw*(.97-.17*gap)), x)
     if front: return planar('front', 'body', fbox, cf+x, y)
     return planar('back', 'body', bbox, cb+abs(x), max(y, S['wide'][1]))
 def spinew(z):
@@ -127,13 +130,14 @@ def trow(y, hw, b, f, dy=0):
     q = oval(0, 0, hw*s, -(f-S['side_cx'])*sd, -(b-S['side_cx'])*sd)
     return dict(y=y, hw=hw, dy=dy, p=lambda a: q(a)+V((0, 0, Z(y+dip(a, dy)))))
 tors = [trow(*t) for t in S['torso']]; AH = S['armhole']
+def TORSO_ANG(i): return math.radians(([0, 14]+[28+20.667*q for q in range(7)]+[166, 180, 194]+[208+20.667*q for q in range(7)]+[346])[i % 20]+360*(i//20))
 torso_ids = ring_loft(tors, 20, lambda k, a, f: cloth(-cos(a), f, tors[k]['hw'], tors[k]['y']+dip(a, tors[k]['dy'])), lambda k, a: spinew(Z(tors[k]['y'])), (0, 1),
-    ang=lambda i: math.radians(([0, 14]+[28+20.667*q for q in range(7)]+[166, 180, 194]+[208+20.667*q for q in range(7)]+[346])[i % 20]+360*(i//20)),
+    ang=TORSO_ANG,
     hole=lambda k, i: AH <= k < AH+2 and i in (0, 1, 8, 9, 10, 11, 18, 19))
 # armhole loops: armpit, front, top, back. The sleeve grows from these same vertices
+SEAM = [(AH+k, i) for k, i in ((2, 10), (2, 9), (2, 8), (1, 8), (0, 8), (0, 9), (0, 10), (0, 11), (0, 12), (1, 12), (2, 12), (2, 11))]
 def armhole(sg):
-    col = lambda i: (i if sg > 0 else 10-i) % 20; a, b, c = AH, AH+1, AH+2
-    loop = [torso_ids[k][col(i)] for k, i in ((c, 10), (c, 9), (c, 8), (b, 8), (a, 8), (a, 9), (a, 10), (a, 11), (a, 12), (b, 12), (c, 12), (c, 11))]
+    loop = [torso_ids[k][(i if sg > 0 else 10-i) % 20] for k, i in SEAM]
     for v, q in zip(loop, (.3, .3, .3, .5, .45, .5, .5, .5, .45, .5, .3, .3)): wts[v] = mix('Chest', 'ShoulderL' if sg > 0 else 'ShoulderR', q)
     return loop
 skirt_top = []
@@ -237,12 +241,13 @@ for sd_, sg in SIDES:
         def p(q, c=c, n=n, r=r): return c+n*(-cos(q)*r)*1.0+V((0, -sin(q)*r*1.02, 0))
         rows.append(dict(t=t, p=p))
     def corner(k, q, f, rows=rows):
-        if k == 0:   # start from the jacket's own paint so the seam has no tone step
-            i = round(q/(2*pi/12)) % 12; y = S['torso'][AH+(0 if i in (4, 5, 6, 7, 8) else 1 if i in (3, 9) else 2)][0]; hw = np.interp(y, *zip(*[(t[0], t[1]) for t in S['torso']]))
-            if 'wing' in S and i in (4, 5, 6, 7, 8): return (at('armF' if f else 'armB', .5-.5*spread(cos(q)), 0), [('body', (cf if f else cb)+PLAIN[f][0]+(i-6)*2, PLAIN[f][1]+3, 1)])
-            return (at('armF' if f else 'armB', .5-.5*spread(cos(q)), 0), [('body', (cf if f else cb)+hw*(.97 if i in (0, 5, 6, 7, 1, 11) else .88), y+8, 1)])
-        c = spread(-cos(q)); s0 = (sF if f else sB)[k]; mid = (s0[0]+s0[1])/2; h = (s0[0]-s0[1])/2; x = mid+h*c*.94
-        return (at('armF' if f else 'armB', .5+.5*c, (rows[k]['t']+.02)/1.02), [('body', x.x, x.y, 1)])
+        # At the seam the sleeve has the very colour of the coat and turns into its own cloth along the first panel.
+        # Between arm and coat the picture has only a dark gap, so nothing is taken from there.
+        i = round(q/(2*pi/12)) % 12; row, col = SEAM[i]; T = tors[row]; a = TORSO_ANG(col)
+        coat = cloth(cos(a) if f else -cos(a), f, T['hw'], T['y']+dip(a, T['dy']))[1][0]   # in front from the side without a pocket square
+        own = 1 if k else {0: 0, 1: .3, 2: .7}.get(i, 1) if f else 0   # the lapel and its gold stay on the chest
+        s0 = (sF if f else sB)[max(k, 1)]; c = spread(-cos(q)); x = (s0[0]+s0[1])/2+(s0[0]-s0[1])/2*c*(.62 if k < 2 else .94)
+        return (at('armF' if f else 'armB', .5+.5*c, (max(0, rows[k]['t']+.02))/1.02), [('body', x.x, x.y, own), (*coat[:3], 1-own)])
     def w(k, q, rows=rows, a=a, e=e, sh=sh, sd_=sd_, fe=fe):
         t = rows[k]['t']
         if t < .2: return mix(sh, a, .35+(t-.045)/.16)
@@ -550,6 +555,7 @@ ob = bpy.data.objects.new(name, me); bpy.context.scene.collection.objects.link(o
 for b in rig.data.bones: ob.vertex_groups.new(name=b.name)
 for i, w in enumerate(wts):
     for b, x in w.items(): ob.vertex_groups[b].add([i], x, 'REPLACE')
+from shoulders import settle, raised; settle(ob, rig.data.bones)
 bm = bmesh.new(); bm.from_mesh(me); bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces)); bm.to_mesh(me); bm.free()
 # matching normals across hidden joins stop the light from drawing a line there
 me.update(); nr = [v.normal.copy() for v in me.vertices]; out = [n.copy() for n in nr]
@@ -566,10 +572,11 @@ m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; bs = nt.
 t = nt.nodes.new('ShaderNodeTexImage'); t.image = ia; nt.links.new(t.outputs[0], bs.inputs['Base Color'])
 t = nt.nodes.new('ShaderNodeTexImage'); t.image = io; sp = nt.nodes.new('ShaderNodeSeparateColor'); nt.links.new(t.outputs[0], sp.inputs[0]); nt.links.new(sp.outputs[1], bs.inputs['Roughness']); nt.links.new(sp.outputs[2], bs.inputs['Metallic'])
 me.materials.append(m); me.calc_loop_triangles(); print('BUILT', name, 'tris', len(me.loop_triangles), 'verts', len(verts), 'atlas used', round(float(hit.mean()), 3))
+raised(ob, rig, {'Tiger': 'Male', 'Tigress': 'Female'}.get(name, name), root)
 rig.data.pose_position = 'POSE'
 for pb in rig.pose.bones: pb.matrix_basis.identity()
 bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); rig.select_set(True); bpy.context.view_layer.objects.active = ob
-bpy.ops.export_scene.gltf(filepath=str(root/f'assets/heroes/{name}.glb'), use_selection=True, export_format='GLB', export_animations=False, export_yup=True, export_def_bones=False, export_image_format='AUTO')
+bpy.ops.export_scene.gltf(filepath=str(root/f'assets/heroes/{name}.glb'), use_selection=True, export_format='GLB', export_animations=False, export_yup=True, export_def_bones=False, export_image_format='AUTO', export_morph_normal=False)
 for a in list(bpy.data.actions): bpy.data.actions.remove(a)
 bpy.ops.outliner.orphans_purge(do_recursive=True); bpy.context.preferences.filepaths.save_version = 0
 bpy.ops.wm.save_as_mainfile(filepath=str(root/f'blender/heroes/{name}.blend'), compress=True)

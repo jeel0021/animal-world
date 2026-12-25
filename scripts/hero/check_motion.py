@@ -28,7 +28,7 @@ def feather_ease(x):
     return t*t*(3-2*t)
 travel = dict(fight_forward=(0, 1), fight_back=(0, -1), fight_left=(-1, 0), fight_right=(1, 0))
 bird = Path(bpy.data.filepath).stem.startswith('BirdRig_')
-assert len(bpy.data.actions) == (10 if bird else 103)
+assert len(bpy.data.actions) == (10 if bird else 107)
 prefix = 'Bird' if bird else 'Hero'
 feet = set(sole['L']+sole['R'])
 hands = {s: [i for i, n in enumerate(own) if n.endswith(s) and n.startswith(('Hand', 'Index', 'Middle', 'Ring', 'Pinky'))] for s in 'LR'}
@@ -173,7 +173,7 @@ for act in sorted(bpy.data.actions, key=lambda a: a.name):
                 touch.setdefault('foot', []).append((min(p[i].z for i in sole[s] if abs(p[i].y-e.y) < .03)-e.z)*1000)
         prev = p
     loop = max((a-b).length for a, b in zip(first, prev)); msg = f'{clip:14} frames {N:3} lowest {low[0]*1000:6.1f} mm {low[1]:7} max step {step:.3f} end gap {loop:.4f}'
-    if clip in travel or clip in ('charge', 'balance', 'walk', 'run', 'sprint', 'run_scared'):
+    if clip in travel or clip in ('charge', 'balance', 'walk', 'run', 'sprint', 'run_scared', 'wade'):
         vel.sort(); m = vel[len(vel)//2]; msg += f' ground speed {m:.2f} m/s, slide p10-p90 {vel[len(vel)//10]:.2f}..{vel[len(vel)*9//10]:.2f}'
     if bird and clip.startswith('fly_') and clip not in ('fly_bank_l', 'fly_bank_r'):
         msg += f' hand mirror error {mirror_error*1000:.2f} mm'

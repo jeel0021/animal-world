@@ -5,13 +5,20 @@ extends RefCounted
 const Island := preload("res://world/island.gd")
 const STALL := 5.0
 const LIMIT := 150.0
+const RISING := 9.0  ## seconds of flying ahead until the bird has its full speed
+const FULL := 1.8  ## full speed, as a share of the speed it starts with
+const SPRINT := 2.2
+const DIVE := 2.5
+const FASTEST := 46.0
 const GRAVITY := 18.0
+const WET := 0.3  ## the feet go this deep before a bird closes its wings and swims
 const AIR := preload("res://world/overhead.gd").LAYER
 
 var body: CharacterBody3D
 var active := false
 var bank := 0.0
 var strength := 1.0
+var pace := 0.0  ## 0 to 1, grows while the bird flies ahead
 var _time := 0.0
 var _beat := 0.0
 var _attack := 0.0
@@ -49,6 +56,10 @@ func toggle() -> void:
 	if not body.reactions.can_move() or (body.is_on_floor() and strength < 0.05):
 		return
 	_finish_landing()
+	if body.swim.active:
+		body.swim.leave()
+		body.velocity.y = body.swim.START
+		body.sound("splash", 4.0)
 	body.reactions.stop()
 	body._walk = Vector3.ZERO
 	body.upper.stop()
@@ -56,6 +67,7 @@ func toggle() -> void:
 	body.collision_mask |= AIR
 	active = true
 	folded = false
+	pace = 0.0
 	_flare = false
 	_tired = strength < 0.05
 	_takeoff = body.is_on_floor()
@@ -141,7 +153,7 @@ func _steer(way: Vector3, speed: float, dt: float) -> void:
 	var turn := 0.0
 	if way != Vector3.ZERO:
 		var error := angle_difference(body.rotation.y, atan2(-way.x, -way.z))
-		var rate := minf(2.8, 20.0 / maxf(speed, 1.0))
+		var rate := minf(2.8, 26.0 / maxf(speed, 1.0))
 		turn = clampf(error * 4.0, -rate, rate)
 		body.rotation.y += turn * dt
 	bank = lerpf(bank, -atan(turn * speed / GRAVITY), 1.0 - exp(-6.0 * dt))
@@ -155,7 +167,13 @@ func _fly(dt: float, pitch: float, throttle: float, speed: float, height: float)
 	var cruise: float = body.gifts.get("cruise", 14.0)
 	var climb: bool = body.jump_held or (_takeoff and _time < 0.42)
 	var dive := 0.0 if climb else clampf(-pitch * 1.5, 0.0, 1.0)
-	var target := (20.0 if body.sprint_held else cruise) * throttle
+	if throttle < 0.5 or folded or _tired:
+		pace = maxf(0.0, pace - dt / 6.0)
+	elif absf(bank) > 0.6:
+		pace = maxf(0.0, pace - dt / 20.0)
+	else:
+		pace = minf(1.0, pace + dt / RISING)
+	var target := cruise * (SPRINT if body.sprint_held else lerpf(1.0, FULL, pace)) * throttle
 	if _tired:
 		target = cruise
 		climb = false
@@ -164,10 +182,9 @@ func _fly(dt: float, pitch: float, throttle: float, speed: float, height: float)
 		rise = minf(rise, -0.85)
 	if dive > 0.0:
 		rise = -18.0 * dive
-		target = lerpf(target, 24.0, dive * throttle)
-	var drag := 0.022 * speed * speed
-	var thrust := clampf(0.022 * target * target + (target - speed) * 3.0, -8.0, 18.0)
-	speed = maxf(0.0, speed + (thrust - drag) * dt)
+		target = lerpf(target, maxf(target, cruise * DIVE), dive * throttle)
+	# With the stick free the wings carry on and lose speed slowly.
+	speed = maxf(0.0, speed + clampf((target - speed) * 1.5, -2.5 if throttle < 0.1 else -8.0, 9.0) * dt)
 	var lift := GRAVITY * minf(1.0, speed * speed / (STALL * STALL))
 	var stroke := fmod(_time, body.gifts.get("glide", 3.0) + 0.75) < 0.75
 	var needs_lift: bool = climb or rise > 0.3 or speed < STALL or target - speed > 0.6 or body.sprint_held
@@ -193,14 +210,17 @@ func _fly(dt: float, pitch: float, throttle: float, speed: float, height: float)
 		_ground.from = body.global_position + Vector3.UP * 0.05
 		_ground.to = body.global_position + Vector3.DOWN * 12.0
 		var hit := body.get_world_3d().direct_space_state.intersect_ray(_ground)
+		var under := Island.water(body.global_position) - WET
 		if hit:
-			var gap: float = body.global_position.y - hit.position.y
+			under = maxf(under, hit.position.y)
+		if body.global_position.y - under < 12.0:
+			var gap := body.global_position.y - under
 			vertical = maxf(vertical, -1.1 - maxf(0.0, gap) * 2.5)
 			# Integrate dh/dt = -(1.1 + 2.5h) back from frame 11 at contact.
 			_flare = gap <= 0.44 * (exp(2.5 * 11.0 / 24.0) - 1.0) and vertical < -0.5
-			if gap < 1.5:
-				speed = minf(speed, 7.0 + gap * 9.0)
-	body.velocity = (-body.global_basis.z * speed + Vector3.UP * vertical).limit_length(30.0)
+			if gap < 8.0:
+				speed = move_toward(speed, minf(speed, 7.0 + gap * 3.5), 40.0 * dt)
+	body.velocity = (-body.global_basis.z * speed + Vector3.UP * vertical).limit_length(FASTEST)
 	_pose(powered, dt)
 
 
@@ -236,7 +256,7 @@ func _pose(powered: bool, dt: float) -> void:
 func step(delta: float) -> bool:
 	_feathers(delta)
 	if not active:
-		if body.is_on_floor():
+		if body.is_on_floor() or body.swim.active:
 			strength = minf(1.0, strength + delta / 12.0)
 		return false
 	if body.reactions.rank >= body.Reactions.Rank.HIT:
@@ -261,6 +281,11 @@ func step(delta: float) -> bool:
 		if body.velocity.y < 0.0 and body.reactions.swoop():
 			_attack = 0.0
 	body.move_and_slide()
+	if body.velocity.y <= 0.0 and body.global_position.y < Island.water(body.global_position) - WET:
+		stop()
+		_open = 1.0  # the wings close in the water
+		body.swim.start()
+		return true
 	if body.is_on_floor():
 		stop()
 		body.landed_from_climb(body._walk)

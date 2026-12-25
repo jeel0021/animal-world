@@ -11,6 +11,6 @@ if [ "$3" = "--motion" ]; then
   mkdir -p tmp/pack
   echo 'config_version=5' >tmp/pack/project.godot
   run "$1-pack" godot --headless --path tmp/pack --script "$PWD/scripts/hero/pack.gd" -- "$PWD/tmp/HeroMotion_$2.glb" "$PWD/assets/heroes/motion/HeroMotion_$2.res" "$PWD/tmp/$2.csv"
-  grep -q '^PACKED 103 ' "tmp/$1-pack.log" || { tail -12 "tmp/$1-pack.log"; exit 1; }
+  grep -q '^PACKED 107 ' "tmp/$1-pack.log" || { tail -12 "tmp/$1-pack.log"; exit 1; }
 fi
 run "$1-check" blender -b "blender/heroes/HeroRig_$2.blend" --python-exit-code 1 -P scripts/hero/check_motion.py

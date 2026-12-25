@@ -14,9 +14,11 @@ def same(a, b): return a.keys() == b.keys() and all(a[k][0] == b[k][0] and max(a
 motion = {}
 for z in dict.fromkeys(SIZE.values()):
     d, b = read(f'tmp/HeroMotion_{z}.glb'); r = motion[z] = rig(d, b); assert len(r) == 77
-    clips = {a['name']: {d['nodes'][c['target']['node']]['name'] for c in a['channels']} for a in d['animations']}; assert len(clips) == 103 and all(v <= r.keys() for v in clips.values())
+    clips = {a['name']: {d['nodes'][c['target']['node']]['name'] for c in a['channels']} for a in d['animations']}; assert len(clips) == 107 and all(v <= r.keys() for v in clips.values())
     print('HeroMotion', z, 'joints', len(r), 'clips', len(clips)); motion[z+'c'] = clips.keys()
 for z in dict.fromkeys(SIZE.values()): assert motion[z+'c'] == motion['Malec'] and {k: v[0] for k, v in motion[z].items()} == {k: v[0] for k, v in motion['Male'].items()}, z
+for p in [q for d in ('heroes', 'outfits', 'people') for q in sorted(Path('assets', d).glob('*.glb'))]:   # a shape that starts switched on bends the body in every pose
+    for m in read(p)[0]['meshes']: assert not any(m.get('weights', [])), f'{p.stem}: a shape is switched on in the file'
 heroes = {}
 for p in map(str, sorted(out.glob('*.glb'))):
     d, b = read(p); n = Path(p).stem; pr = [q for m in d['meshes'] for q in m['primitives']]; tris = sum(d['accessors'][q['indices']]['count']//3 for q in pr)

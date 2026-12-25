@@ -122,6 +122,10 @@ func add_state(world: Node, state: Dictionary) -> void:
 	var jobs = world.missions
 	var hand = jobs._props._hand
 	state.stop = ticket
+	state.queue = [world.island._waiting.size(), world.island._steps.size() - world.island._head]
+	state.ground = world.island.ground_ready(world.player.global_position)
+	state.size = [world.get_window().size.x, world.get_window().size.y]
+	state.far = roundi(world.cam_rig.camera.far)
 	state.points = world.save_mgr.data.points
 	state.kind = jobs.step.get("kind", "")
 	state.point = jobs.point

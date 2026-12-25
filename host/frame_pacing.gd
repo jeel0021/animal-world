@@ -10,6 +10,7 @@ const STRONG_PIXELS := [800000.0, 1100000.0, 1500000.0]  ## for phones with much
 const STRONG := 5500  ## MB
 const MENU_PIXELS := 1200000.0  ## the hero turntable is looked at closely
 const SMALLEST := 0.6
+const AIR := 0.75  ## share of the pixels while a bird flies. Speed hides it, and the phone keeps room for loading
 const ROUGH := [3.0, 1.5, 1.0]  ## points a simpler version of a model may differ from the full one
 const MENU_RATE := 30
 const STEADY := [120, 90, 60]  ## targets to fall back to
@@ -17,6 +18,7 @@ var _level := 0
 var _target := 60
 var _low := 0  ## bad readings in a row
 var _factor := 1.0
+var _air := false
 var _frames := 0
 var _start := 0
 var _host: Object = Engine.get_singleton("JungleCityHost") if Engine.has_singleton("JungleCityHost") else null
@@ -50,6 +52,12 @@ func set_playing(playing: bool) -> void:
 	_reset()
 
 
+func set_air(on: bool) -> void:
+	if on != _air:
+		_air = on
+		_resize()
+
+
 ## The hero turntable is open.
 func set_close_look(on: bool) -> void:
 	if on:
@@ -75,7 +83,7 @@ func _reset() -> void:
 
 
 func _resize() -> void:
-	_ask((STRONG_PIXELS if memory() >= STRONG else PIXELS)[_level] * _factor)
+	_ask((STRONG_PIXELS if memory() >= STRONG else PIXELS)[_level] * _factor * (AIR if _air else 1.0))
 
 
 func _ask(pixels: float) -> void:

@@ -23,7 +23,7 @@ Colours and sizes live in `theme.js`. Use `round`, `control`, `pill` and `label`
 - Right thumb acts: the main action is the large circle in the corner, the others sit around it.
 - In a vehicle there are three equal pedals side by side: brake, backward, forward. Brake only stops. Backward stops the vehicle first, then drives it backward. No gear lever.
 - The status strip sits at the bottom between the thumbs: one slim glass pill with the hero's face and health as ten slanted stripes. It says only what matters now. The health number appears when hurt, and stripes turn marigold at 30% or less. Speed stands inside it in a vehicle. A bird in the air sees speed, height and a thin line for its wing strength. The name of a place shows above it for three seconds on the way in.
-- The special move fills up from below until it is ready again. In the air Jump becomes Climb and Fly becomes Land.
+- The special move fills up from below until it is ready again. In the air Jump becomes Climb and Fly becomes Land. In the water Attack and Guard are hidden, and only birds keep the special move.
 - Rocket heat and the health of a hurt rival stand above it. The camera keeps the vehicle clear of the strip. Show only real values, never a made-up number. It lives in `status.js`.
 - Top corners hold only pause, camera and phone. The middle of the screen stays empty.
 - Show a control only when it does something. Enter appears near a vehicle, Boost only with a rocket. Everything else goes in the phone.

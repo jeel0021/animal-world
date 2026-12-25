@@ -18,12 +18,12 @@ function special(s) {
 function walking(s, sprint) {
   return [
     h(View, {key:'stick', style:{...corner, left:6}}, h(Joystick)),
-    at(0, 0, act('Attack', 'attack', 'attack', 'large')),
+    !s.swim && at(0, 0, act('Attack', 'attack', 'attack', 'large')),
     at(92, 0, s.fly ? press('Climb', 'climb', 'jump') : control('Jump', 'jump', () => { command('jump'); return hold('jump'); })),
     at(4, 92, control('Sprint', 'sprint', toggleSprint, 'normal', sprint)),
-    at(162, 0, special(s)),
+    (!s.swim || s.power === 'Fly') && at(162, 0, special(s)),
     s.near && at(72, 72, act('Enter', 'enter', 'enter')),
-    s.foe && at(140, 66, control('Guard', 'guard', guard)),
+    s.foe && !s.swim && at(140, 66, control('Guard', 'guard', guard)),
     h(Status, {key:'status', s, left:150, right:212}),
   ];
 }

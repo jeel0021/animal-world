@@ -17,13 +17,13 @@ import rig as Rig
 # head: centre x, row where it meets the neck at the side, chin row, neck half width. muzzle: row, half width, half height, length in metres. eye: distance from centre, row
 PEOPLE = dict(
  Peacock=dict(shoe='talon',grid=10,leg_grid=30,pic='peacock', size='Male', cx=421, back=1248, arm=((493,247),(630,446)), aw=27, hem=[602], legs=(43,60,58), thick=.69, head=(422,204,224,26), muzzle=(101,12,14,.068), eye=(15,87), nose=(112,7)),
- Eagle=dict(shoe='talon',wings=True,grid=10,pic='eagle', size='Male', cx=395, back=1260, arm=((476,185),(614,380)), aw=36, hem=[427], legs=(50,75,86), thick=.70, head=(396,120,149,41), muzzle=(58,13,20,.094), eye=(21,44), nose=(54,8)),
- Parrot=dict(shoe='talon',wings=True,pic='parrot', size='Female', cx=398, back=1260, arm=((476,189),(615,387)), aw=27, hem=[382], legs=(51,73,84), thick=.70, head=(398,118,133,31), muzzle=(78,19,22,.091), eye=(30,56), nose=(78,14)),
+ Eagle=dict(under=8,shoe='talon',wings=True,grid=10,pic='eagle', size='Male', cx=395, back=1260, arm=((476,185),(614,380)), aw=36, hem=[427], legs=(50,75,86), thick=.70, head=(396,120,149,41), muzzle=(58,13,20,.094), eye=(21,44), nose=(54,8)),
+ Parrot=dict(under=8,shoe='talon',wings=True,pic='parrot', size='Female', cx=398, back=1260, arm=((476,189),(615,387)), aw=27, hem=[382], legs=(51,73,84), thick=.70, head=(398,118,133,31), muzzle=(78,19,22,.091), eye=(30,56), nose=(78,14)),
  BuffaloCow=dict(shoe='cloven',grid=12,pic='buffalo_cow', size='SheBear', cx=394, back=1269, arm=((478,214),(605,395)), aw=40, hem=[412], legs=(58,78,97), thick=.79, chest=2.45, head=(394,146,161,41), muzzle=(113,31,27,.116), eye=(28,82), nose=(111,18)),
  SheGoat=dict(shoe='cloven',pic='she_goat', size='Female', cx=404, back=1253, arm=((473,207),(609,399)), aw=31, hem=[395], legs=(47,71,88), thick=.71, head=(403,132,143,27), muzzle=(117,21,24,.11), eye=(27,75), nose=(118,11)),
  LangurNurse=dict(shoe='bare',grid=10,pic='langur_nurse', size='Female', cx=391, back=1269, arm=((466,201),(596,400)), aw=29, hem=[472], legs=(50,73,82), thick=.72, head=(390,135,148,33), muzzle=(103,20,18,.048), eye=(16,74), nose=(99,9)),
  SheWolf=dict(shoe='paw',pic='she_wolf', size='Female', cx=405, back=1253, arm=((480,206),(608,399)), aw=30, tucked=True, hem=[360], legs=(46,69,85), thick=.72, head=(405,140,150,28), muzzle=(121,22,23,.109), eye=(22,90), nose=(122,10)),
- Rhino=dict(shoe='boot',grid=9,pic='rhino', size='Bear', cx=383, back=1285, arm=((492,235),(620,420)), aw=51, hem=[501], legs=(62,84,110), thick=.81, chest=2.25, waist=-.04, join=.08, head=(381,157,203,57), muzzle=(152,44,43,.145), eye=(40,108), nose=(147,30)),
+ Rhino=dict(vest=((300,500),(340,508),(360,515),(385,524),(410,535),(500,540)),shoe='boot',grid=9,pic='rhino', size='Bear', cx=383, back=1285, arm=((492,235),(620,420)), aw=51, hem=[501], legs=(62,84,110), thick=.81, chest=2.25, waist=-.04, join=.08, head=(381,157,203,57), muzzle=(152,44,43,.145), eye=(40,108), nose=(147,30)),
  Peahen=dict(shoe='slipper',pic='peahen', size='Female', cx=397, back=1272, arm=((474,215),(599,392)), aw=28, hem=[340], leg_grid=20, legs=(45,60,78), thick=.78, chest=2.42, head=(398,119,131,25), muzzle=(104,12,12,.074), eye=(21,86), nose=(102,8)),
  Macaque=dict(shoe='sandal',pic='macaque', size='Male', cx=391, back=1267, arm=((476,206),(611,398)), aw=36, hem=[365], legs=(49,77,103), thick=.72, head=(387,126,143,32), muzzle=(107,23,22,.049), eye=(15,67), nose=(94,8)),
  Nilgai=dict(shoe='hoof',pic='nilgai', size='Male', cx=381, back=1254, arm=((458,236),(603,423)), aw=31, hem=[400], legs=(44,67,87), thick=.78, head=(382,159,183,30), muzzle=(143,19,30,.106), eye=(20,108), nose=(142,11)),
@@ -403,7 +403,10 @@ def person(name):
     bm &= ~(((np.abs(X-cf)-(P.x-cf))*ad.x+(Y-P.y)*ad.y > al*(1.10 if worn else 1.06)) & far)
     hipz = bone('Hips').z
     armx = lambda x, y: ((abs(x-cf)+cf-P.x)*ad.x+(y-P.y)*ad.y, (abs(x-cf)+cf-P.x)*ad.y-(y-P.y)*ad.x)     # along the arm, and across it towards the thumb
-    def armness(x, y): t, u = armx(x, y); t /= al; return ease(-.20, .16, t)*(1-ease(*((1.05*aw, 1.6*aw) if t < .7 else (62, 80)), abs(u)))
+    def armness(x, y): t, u = armx(x, y); t /= al; return ease(-.20, .16, t)*(1-ease(*((1.05*aw, 1.6*aw) if t < .7 else (62, 80)), abs(u)))*beside(x, y)
+    def beside(x, y):     # a loose vest stays on the chest right up to its painted edge, given as (row, column)
+        if 'vest' not in C: return 1
+        q = np.interp(y, *zip(*C['vest'])); return 1-ease(275, 315, y)*(1-ease(q+2, q+9, abs(x-cf)+cf))
     if C.get('wings'):
         # Separate trailing primaries from the waist and the fingers. The
         # leading edge overlaps the sleeve and is driven by the same elbow.
@@ -684,6 +687,7 @@ def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='peopl
         top4 = sorted(v.items(), key=lambda q: -q[1])[:4]; t = sum(q[1] for q in top4)
         for b, x in top4:
             if x > 1e-4: ob.vertex_groups[b].add([i], x/t, 'REPLACE')
+    from shoulders import settle; settle(ob, arm.data.bones)
     if profile is not None:
         from silhouette import finish_profile
         finish_profile(ob, profile, sole, scale, C['head'][1])
@@ -713,7 +717,9 @@ def save(name, C, arm, verts, wts, faces, uvs, atlas, rma, ground, folder='peopl
     bpy.context.preferences.filepaths.save_version = 0; bpy.ops.wm.save_as_mainfile(filepath=str(root/f'blender/{folder}/{name}.blend'), compress=True)
     def export(label):
         nt.nodes.remove(t)
-        bpy.ops.export_scene.gltf(filepath=str(out/f'{label}.glb'), use_selection=True, export_format='GLB', export_animations=False, export_yup=True, export_def_bones=False, export_image_format='NONE')
+        bpy.ops.export_scene.gltf(filepath=str(out/f'{label}.glb'), use_selection=True, export_format='GLB', export_animations=False, export_yup=True, export_def_bones=False, export_image_format='NONE', export_morph_normal=False)
+    if folder == 'outfits':   # people get theirs in fit_seat.py, after the wings
+        from shoulders import raised; raised(ob, arm, C['size'], root)
     arm.data.pose_position = 'POSE'; bpy.ops.object.select_all(action='DESELECT'); ob.select_set(True); arm.select_set(True); bpy.context.view_layer.objects.active = ob
     export(name)
     if folder == 'people':
