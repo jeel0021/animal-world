@@ -4,7 +4,7 @@ An Indian open-world action game for phones, in the spirit of GTA, with many pla
 
 ## Before you start
 
-1. Read [status](doc/status.md) and the [plan](doc/plan.md), then the doc for your job: [workflow](doc/workflow.md) for any asset, [hero](doc/hero.md) for characters, rig and animation, [skins](doc/skins.md) for costumes by colour and event costumes, [map](concept/map.md) for the world, [coding](doc/coding.md) for scripts, [interface](doc/interface.md) for anything on screen, [testing](doc/testing.md) before calling anything done.
+1. Read [status](doc/status.md) and the [plan](doc/plan.md), then the doc for your job: [workflow](doc/workflow.md) for any asset, [hero](doc/hero.md) for characters, rig and animation, [textures](doc/textures.md) for sharpness, depth maps and grain, [skins](doc/skins.md) for costumes by colour and event costumes, [shared material](doc/shared_material.md) for one material on many objects, [map](concept/map.md) for the world, [coding](doc/coding.md) for scripts, [interface](doc/interface.md) for anything on screen, [testing](doc/testing.md) before calling anything done.
 2. Run `git status`. If someone else's changes are there, stop and ask. One agent edits a folder at a time. Helpers work in their own checkout, see Helpers.
 3. Run `sh scripts/tools/mac_check.sh`. If it says DISK STOP, stop. Follow the Machine check rule below for everything heavy.
 
@@ -44,6 +44,25 @@ A script that will be used again goes in `scripts/`. Everything else goes in `tm
 **Images.** Pictures come first, for everything: concept, then model, then its place in the game. A picture is made from a prompt that the author passes on or the lead agent sends. Mesh, UV, rig, materials, animation and code are built in this project. Prompts wait in [prompts](concept/prompts.md).
 
 **All views.** Must follow, for every object in the game, by the author's order. Before anything is modelled, the image agent draws it with its image tool as an engineering drawing: **front, right, back, left and top**, and the **bottom** whenever it can be seen from below. All views at one scale and matching each other. A view that is missing is ordered first. No agent guesses it, stretches another view over it, or mirrors a side instead. See [source pictures](doc/workflow.md#source-pictures).
+
+**Twelve angles and a depth map.** Must follow, by the author's order, for every new or remade object in the game: characters, vehicles, buildings, props, trees. The shape comes from height, not from guessing.
+
+- Draw the object from 12 angles at mixed heights, all the way round: front, right, back, left, the four corners between them, top, bottom, and two from high up at opposite corners. One flat ring is not enough: it left 9 % of the mannequin's head unseen, mixed heights left 0 %. Every angle has a painting and a depth map of the same size, near is white.
+- Use 20 angles (8 level, 8 from 35° above, top, bottom, 2 from below) when more than 1 % of the surface is still unseen after 12, or when the object has many hollows, such as a bike or an open stall. `rig360.unseen` measures it.
+- Never ask for angles from words alone. Render the rough shape from every angle first and let the painter paint over those guides. `scripts/tools/rig360.py` then lays the paintings and depth maps round the finished rigged model, so bones and animations stay.
+- All angles must be the same object. Before a shape is built, eye, nose, mouth, edges, wheels and windows are lined up between them. An angle that does not agree is painted again, never averaged in.
+- Try the method on the mannequin first, where the true shape is known: `blender -b --factory-startup -P scripts/tools/angles.py -- head` or `body`. Do it again after every change to a builder.
+- Measure every built object against its pictures and write the error in the report. How to do it and the limits: [textures](doc/textures.md#twelve-angles).
+
+**Ruler.** Must follow, by the author's order, whenever an outline or landmark is read from a picture: 10 mm between lines for most things (ears, horns, beard, clothes, body, objects), 5 mm for the face, hands and feet, 2 mm for eyes and lips. Finer brings nothing, one dot of a head picture is about 0.7 mm. Never read from the whole picture. Tool: `sh scripts/tools/ruler.sh`. See [the ruler](doc/textures.md#reading-a-picture-the-ruler).
+
+**Clean texture.** Must follow, by the author's order, for every agent and every texture in the game. No texture is handed over before it went through the noise filter and was looked at flat and on the model.
+
+- Nothing is drawn twice: one mouth, two eyes, one nose, one of every badge, sign, button and lamp. One picture alone paints each of them.
+- No drawn-out stripes, no jagged or torn patch edges, no repeated noise pattern, no smears, no specks, no colour of the studio ground.
+- The filter is `clean` in `scripts/tools/rig360.py`. `cover` runs it by itself. Texture made in another way goes through it too, or its report shows why it needs no filter.
+- Wanted grain is added last, by the rules in [textures](doc/textures.md#fine-grain-why-a-surface-feels-alive). Grain never hides a fault.
+- Look at the flat sheet and at four sides of the model, up close. One fault means it is not done. See [Clean texture](doc/textures.md#clean-texture).
 
 **Quality.** This applies to every object in the game, without being asked. Build by the drawing rules and pass the quality check in [workflow](doc/workflow.md): closed corners, clean mask, even UV, nothing sticking out. The app does not build while a model is unchecked. Look at its check picture from all four corners before calling it done, and never loosen the check to pass.
 
