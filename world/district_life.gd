@@ -89,7 +89,7 @@ func _visitors(kind: String, role: String, spot: Transform3D) -> void:
 			offsets.clear()
 			for i in 8:
 				offsets.append(Vector3.RIGHT.rotated(Vector3.UP, (i + 0.5) * TAU / 8) * 21.0)
-		"BusStop": offsets = [Vector3(-0.3, 0, 1.45), Vector3(2.65, 0, 0.6)]
+		"BusStop": offsets = [Vector3(-0.3, 0, 0.15), Vector3(2.65, 0, 0.6)]
 		"OilStain": offsets = [Vector3(1.8, 0, 0), Vector3(-2.6, 0, 0)]
 		"CampTent": offsets = [Vector3(0, 0, 2.0)]
 	if kind in ["Jetty", "FishingNet"]:
@@ -104,8 +104,8 @@ func _visitors(kind: String, role: String, spot: Transform3D) -> void:
 		if not _sites.has(key):
 			_sites[key] = []
 		if role == "Bus" and offset.x < 0:
-			# The solid shelter includes the seat. Keep the capsule outside.
-			_sites[key].append(["Seat", p, Vector3.ZERO, facing, spot * Vector3(-0.3, 1.025, 0.4)])
+			# The capsule stays in front of the solid bench, the seated hips are over its slats.
+			_sites[key].append(["Seat", p, Vector3.ZERO, facing, spot * Vector3(-0.3, 0.45, -0.5)])
 		else:
 			_sites[key].append([role, p, Vector3.ZERO, facing])
 

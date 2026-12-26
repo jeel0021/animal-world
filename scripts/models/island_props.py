@@ -9,6 +9,9 @@ from airport_props import AIRPORT
 from water_boats import BOATS
 from hill_props import HILL
 from port_props import PORT
+from bus_stop import BUS_STOP, clean_views
+import prop_kit
+prop_kit.views = clean_views
 
 # --- small geometry helpers (callable shapes for prop_kit) ---
 def cyl(u, v0, v1, w, r, segs=8, pick_uv=None):
@@ -532,7 +535,7 @@ def rail_paint(d,shape,pts,q):
 
 # --- dispatch ---
 SETS = {
- 'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(drawings={**AIRPORT,**PORT}, size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
+ 'IslandRoad': (ROAD_SHEETS, ROAD_OPEN, set(), ROAD_TOPS, dict(drawings={**AIRPORT,**PORT,**BUS_STOP}, size=2048, metal=.35, alpha=True, alpha_set=ROAD_ALPHA, show_cols=8)),
  'IslandVillage': (VILLAGE_SHEETS, VILLAGE_OPEN, set(), VILLAGE_TOPS, dict(repaint=dict.fromkeys(("FishRack","StickFence"),rail_paint), drawings=BOATS, size=2048, metal=.15, alpha=True, alpha_set=VILLAGE_ALPHA, show_cols=5)),
  'IslandWild': (WILD_SHEETS, WILD_OPEN, set(), WILD_TOPS, dict(drawings=HILL, size=1024, metal=.10, alpha=True, alpha_set=WILD_ALPHA, show_cols=4)),
 }

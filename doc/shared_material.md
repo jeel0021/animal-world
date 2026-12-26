@@ -1,6 +1,20 @@
 # Shared paint and detail trial
 
-Tiger's proven small paint and mask still use `Shared.gdshader`. Other objects have a separate trial in `Paint.gdshader`. No live object uses it.
+Tiger's proven small paint and mask still use `Shared.gdshader`. Other objects have a separate trial in `Paint.gdshader`, which stays in scratch. One street of houses uses the shared material in the game.
+
+
+## In the game: one street
+
+The houses in a row north of the Old City (`SHARED_STREET` in [island.gd](../world/island.gd)) use one material, [Houses.gdshader](../assets/shared/Houses.gdshader). Everything else still has its own paint.
+
+- `RowHouses.webp` holds the half-size paint of both kinds side by side, `RowHouses_MASK.webp` names the material of each spot, `Detail.webp` holds one tile of grain for each of the sixteen materials. Each house says which part of the sheet is its own through its MultiMesh custom data, so the models did not change.
+- **Never use a compressed layered sheet** (`2d_array_texture` with VRAM compression). It loads without an error and shows black on the emulator, so it may on cheap phones too. Put the kinds side by side in an ordinary sheet. The grain sheet is layered but not compressed, and that works.
+- The game does not export `.png`. Shared sheets are `.webp`.
+- To compare, a test launch understands the stops `shared_off`, `shared_on` and `at_x_z_yaw` ([app_probe.gd](../host/app_probe.gd)).
+
+Measured on the emulator, quality Low, 26 December 2026: 57 to 60 FPS with both, at four spots. Paint in memory for one house: 874 KB before, about 370 KB now, or 225 KB with the mask at half its size. The grain is loaded once for everything, at most 786 KB. In the app one house takes about 1.2 MB before and 0.1 MB now. The paints of all 81 kinds of buildings are 88 MB of the app, so that is where the gain is. During the trial both paints are in the app.
+
+Seen side by side: the same from 5 m. At 2 m the wall is a little softer. In rain the shared wall gets dark and wet, the old one does not.
 
 ## How the trial works
 

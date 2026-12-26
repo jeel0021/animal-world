@@ -11,7 +11,7 @@ const SHADERS := {
 	"res://assets/island/Terrain.gdshader": ALONE, "res://assets/island/Road.gdshader": ALONE, "res://assets/island/Lane.gdshader": ALONE,
 	"res://assets/island/Water.gdshader": ALONE, "res://assets/island/Tree.gdshader": ALONE | GROUP, "res://assets/island/FarTree.gdshader": GROUP,
 	"res://assets/island/FarHouse.gdshader": ALONE, "res://assets/small_life/SmallLife.gdshader": GROUP, "res://assets/skins/Skin.gdshader": ALONE,
-	"res://assets/shared/Shared.gdshader": ALONE, "res://world/windows.gdshader": ALONE, "res://world/wall_base.gdshader": ALONE,
+	"res://assets/shared/Shared.gdshader": ALONE, "res://assets/shared/Houses.gdshader": GROUP, "res://world/windows.gdshader": ALONE, "res://world/wall_base.gdshader": ALONE,
 	"res://world/foot_patch.gdshader": GROUP, "res://world/street_lights.gdshader": GROUP, "res://world/signals.gdshader": ALONE | GROUP,
 	"res://world/goal.gdshader": ALONE, "res://assets/island/Grass.gdshader": GROUP, "res://scripts/driver_glass.gdshader": ALONE, "res://scripts/driver_windows.gdshader": ALONE,
 }

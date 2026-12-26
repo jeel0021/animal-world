@@ -15,14 +15,14 @@ Work goes on since 2026-12-26. Everything up to the evening build of that day is
 - Far buildings, trees and the airport match the near ones. The port crane is the weakest, but it reads as the same crane.
 - Medium and High were a third brighter than Low, because a sun with shadows is added in a second pass. Sun and rain match now.
 
-**In that build, not looked at yet:** night on Medium and High as bright as on Low.
+Night is equally bright on Low and High too.
 
-**In work:** the bus stop is one closed block with the bench in front of it. It is being built again with an open front and the bench inside.
+**Bus stop:** open in front, with the bench inside, whole glass and solid parts that fit. The hero can walk in. Grass stays out of it, and grass now keeps the right distance from turned houses.
 
 **Do next:**
 
 1. Look at the far buildings from the air and in a full freeze tour with the next build. So far the new grass was toured at the lake, jungle, farmland and wetlands.
-2. Shared material: the author said yes to a try with half size on one street of houses. Show before and after, with FPS and memory. Nothing else changes over before the next yes. Files: `assets/shared/`, `scripts/tools/shared_*.py`, [guide](shared_material.md), [research](shared_material_research.md).
+2. Shared material: one street of houses uses it, see [guide](shared_material.md). The author decides whether all buildings follow. That could take the app from 159 MB to about 90 MB.
 3. A shorter first start: fewer different shaders. Taking out the "Shared test" costume saves one.
 4. Read the ears, beards and mouths of the other heads again with the ruler, 5 mm for faces, as done for the Nilgai.
 5. Peacock's feet are too close together. Fox and Wolf still have their old models; the unfinished new ones are in `tmp/wip`.

@@ -55,6 +55,9 @@ const CITY_HOUSE_REACH := 64.0  ## dense courtyard facades have textured skyline
 const VILLAGE_REACH := 61.0  ## the textured copies show the same tiled roofs down the lane
 const JOIN_CELL := 24.0  ## hand-placed houses of one kind this near are drawn together
 const ROW_REACH := 48.0  ## metres to which the houses of a joined row are real
+## Trial: the houses in a row on this one street (x and z in metres) share one material. Layer of each kind in its sheets.
+const SHARED_STREET := Rect2(-10.0, -248.0, 85.0, 86.0)
+const SHARED_LAYER := {"tile_house_a": 0, "shop_house": 1}
 ## houses of the joined rows: width, depth and height of the walls of the model
 const ROW := {"tile_house_a": [6.0, 5.75, 6.6], "shop_house": [5.36, 4.33, 7.9]}
 const ROW_TINTS := [Color("#ffffff"), Color("#ffe3cf"), Color("#f6d2bd"), Color("#fff1d6"), Color("#e9dccb"), Color("#dfe6e4")]
@@ -1904,13 +1907,49 @@ func _place(tile: Vector2i, id: int, what: String, spots: Array) -> bool:
 		else:
 			items.append([local, _row_tint(spot.origin), Color.WHITE] if row else [local])
 	var paint: Material = signals.faces(what,look[1]) if signal_head else look[1]
-	var part := _group(look[0], paint, items, signal_head or row)
-	part.position = middle
-	part.visibility_range_end = look[2]
-	if row or data.sizes.has(what) and what != "fort_wall":
-		near_house(part, what)
-	body.add_child(part)
+	var draws := [[paint, items]]
+	if row:
+		var ours := func(item: Array) -> bool: return SHARED_STREET.has_point(Vector2(item[0].origin.x + middle.x, item[0].origin.z + middle.z))
+		var shared := items.filter(ours)
+		if not shared.is_empty():
+			for item: Array in shared:
+				item[2] = Color(SHARED_LAYER[what.trim_prefix("row:")] / 8.0, 0.0, 0.0)
+			draws = [[_shared_houses(), shared], [paint, items.filter(func(item: Array) -> bool: return not ours.call(item))]]
+	for draw: Array in draws:
+		if draw[1].is_empty():
+			continue
+		var part := _group(look[0], draw[0], draw[1], signal_head or row)
+		part.position = middle
+		part.visibility_range_end = look[2]
+		if row or data.sizes.has(what) and what != "fort_wall":
+			if draw[0] is ShaderMaterial and row:
+				part.material_override = paint  # so the old paint is ready for show_shared()
+				near_house(part, what)
+				part.material_override = draw[0]
+				part.set_meta("shared", what)
+			else:
+				near_house(part, what)
+		body.add_child(part)
 	return true
+
+
+## Trial only: the same street with its own old paints or with the shared material, for pictures side by side.
+func show_shared(on: bool) -> void:
+	for part: GeometryInstance3D in get_tree().get_nodes_in_group("near_houses"):
+		if part.has_meta("shared"):
+			part.material_override = _shared_houses() if on else _windows[part.get_meta("shared")]
+
+
+## The one material of the shared street.
+func _shared_houses() -> ShaderMaterial:
+	if not _windows.has("shared"):
+		var paint := ShaderMaterial.new()
+		paint.shader = load("res://assets/shared/Houses.gdshader")
+		paint.set_shader_parameter("paintings", load("res://assets/shared/RowHouses.webp"))
+		paint.set_shader_parameter("masks", load("res://assets/shared/RowHouses_MASK.webp"))
+		paint.set_shader_parameter("grain", load("res://assets/shared/Detail.webp"))
+		_windows["shared"] = paint
+	return _windows["shared"]
 
 
 ## Walls of the houses in a row, up to the eaves of each.
@@ -2115,6 +2154,13 @@ func _solids_of(what: String, size: float) -> Array:
 		var lion := BoxShape3D.new()
 		lion.size = Vector3(0.92, 2.0, 1.1)
 		out.append([lion, Transform3D(Basis.IDENTITY, Vector3.UP)])
+	elif what == "BusStop":
+		# Open in front: back, two sides, roof and the bench. Middle and size of each.
+		for part: Array in [[Vector3(0.0, 1.35, -0.81), Vector3(3.9, 2.7, 0.08)], [Vector3(-1.97, 1.35, 0.0), Vector3(0.08, 2.7, 1.57)],
+				[Vector3(1.97, 1.35, 0.0), Vector3(0.08, 2.7, 1.57)], [Vector3(0.0, 2.74, 0.0), Vector3(4.0, 0.1, 1.69)], [Vector3(0.0, 0.225, -0.58), Vector3(2.2, 0.45, 0.42)]]:
+			var wall := BoxShape3D.new()
+			wall.size = part[1]
+			out.append([wall, Transform3D(Basis.IDENTITY, part[0])])
 	elif TRUNK.has(what):
 		var post := BoxShape3D.new()
 		post.size = Vector3(TRUNK[what], 5.0, TRUNK[what])

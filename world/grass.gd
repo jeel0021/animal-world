@@ -186,7 +186,14 @@ func _index_obstacles() -> void:
 		var at := Vector2(built[i * 5 + 1], built[i * 5 + 3])
 		var half := Vector2(float(size[0]), float(size[1])) * 0.5 + Vector2.ONE * 0.9
 		var yaw: float = built[i * 5 + 4]
+		at += Vector2(0.0, -float(size[1]) * 0.5).rotated(-yaw)  # a house stands behind the middle of its front
 		_add_obstacle(_house_cells, at, half.length(), [at, half, yaw])
+	var stop: int = island.data.sorts.find("BusStop")
+	var things: PackedFloat32Array = island._plants
+	for i in range(0, int(island.data.things) * 6, 6):
+		if int(things[i]) == stop:
+			var at := Vector2(things[i + 1], things[i + 3])
+			_add_obstacle(_house_cells, at, 2.5, [at, Vector2(2.1, 1.0), things[i + 4]])
 
 
 func _road_clearance(at: Vector2) -> float:
@@ -208,7 +215,7 @@ func _house_clear(at: Vector2) -> bool:
 	if not _house_cells.has(key):
 		return true
 	for house: Array in _house_cells[key]:
-		var delta: Vector2 = (at - house[0]).rotated(-float(house[2]))
+		var delta: Vector2 = (at - house[0]).rotated(float(house[2]))
 		var half: Vector2 = house[1]
 		if absf(delta.x) < half.x and absf(delta.y) < half.y:
 			return false
