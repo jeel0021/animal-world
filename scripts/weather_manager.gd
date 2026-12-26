@@ -8,8 +8,10 @@ const VIEW := [1500.0, 2600.0, 4200.0]  ## metres, for Low, Medium and High
 const AIR_VIEW := [950.0, 1500.0, 2400.0]
 const MOODS := ["sunny", "monsoon", "night"]
 
+const SECOND_PASS := {"sunny": 0.30, "monsoon": 0.32, "night": 0.60}  ## measured on the start square, so that Low, Medium and High are equally bright
 var current_mood := "sunny"
 var current_quality := 0
+var _sunshine := 1.32
 
 var world_env: WorldEnvironment
 var sun: DirectionalLight3D
@@ -126,7 +128,7 @@ func apply_weather(mood: String) -> void:
 			_sky_mat.ground_bottom_color = Color(0.24, 0.28, 0.18)
 			sun.rotation_degrees = Vector3(-46.0, 34.0, 0.0)
 			sun.light_color = Color(1.0, 0.91, 0.76)
-			sun.light_energy = 1.32
+			_sunshine = 1.32
 			_env.ambient_light_color = Color(0.76, 0.84, 0.94)
 			_env.ambient_light_energy = 0.62
 			_env.fog_light_color = Color(0.66, 0.79, 0.90)
@@ -140,7 +142,7 @@ func apply_weather(mood: String) -> void:
 			_sky_mat.ground_bottom_color = Color(0.18, 0.22, 0.20)
 			sun.rotation_degrees = Vector3(-62.0, -25.0, 0.0)
 			sun.light_color = Color(0.80, 0.86, 0.94)
-			sun.light_energy = 0.78
+			_sunshine = 0.78
 			_env.ambient_light_color = Color(0.52, 0.61, 0.70)
 			_env.ambient_light_energy = 0.74
 			_env.fog_light_color = Color(0.54, 0.61, 0.66)
@@ -154,7 +156,7 @@ func apply_weather(mood: String) -> void:
 			_sky_mat.ground_bottom_color = Color(0.02, 0.03, 0.05)
 			sun.rotation_degrees = Vector3(-35.0, -140.0, 0.0)
 			sun.light_color = Color(0.60, 0.72, 0.98)
-			sun.light_energy = 0.44
+			_sunshine = 0.44
 			_env.ambient_light_color = Color(0.22, 0.29, 0.46)
 			_env.ambient_light_energy = 0.56
 			_env.fog_light_color = Color(0.09, 0.14, 0.25)
@@ -162,6 +164,7 @@ func apply_weather(mood: String) -> void:
 			RenderingServer.global_shader_parameter_set("monsoon_night", 1.0)
 			_set_rain(false)
 
+	_set_sunshine()
 	_set_haze()
 	weather_changed.emit(mood)
 
@@ -193,10 +196,16 @@ func _set_rain(enabled: bool) -> void:
 		splash_particles.visible = sp_on
 
 
+## A sun with real shadows is drawn in a second pass and added to the finished picture, where the same strength comes out far brighter.
+func _set_sunshine() -> void:
+	sun.light_energy = _sunshine * (SECOND_PASS[current_mood] if sun.shadow_enabled else 1.0)
+
+
 func apply_quality(level: int) -> void:
 	current_quality = level if level in [0, 1, 2] else 0
 	if sun != null:
 		sun.shadow_enabled = current_quality >= 1
+		_set_sunshine()
 		if current_quality == 1:
 			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 			sun.directional_shadow_max_distance = 62.0

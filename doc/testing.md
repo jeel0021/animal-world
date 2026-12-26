@@ -11,7 +11,8 @@ We test the real app on the Android emulator, by touch. Do not open Godot or run
 5. `python3 scripts/tools/app_test.py <agent-device path>`. It taps through the whole app, checks the game's live state after each step, and must end in ALL PASS. It checks storage and memory of the Mac and of the phone before and after.
 6. Look at `tmp/test_*.png`. The script cannot see a broken pose or an ugly screen.
 7. Before giving out an APK, run the `soak` part too. It plays everything over and over in one run of the game and stops at the first restart.
-8. Try the new thing yourself by touch, and add a step for it to `app_test.py`.
+8. After adding a shader or material, delete the app's `files/shader_cache` on the emulator and run the part `freeze`. It goes to every place and fails when one frame takes over 250 ms. Without an empty cache it proves nothing. The log line `FREEZE` says where and why.
+9. Try the new thing yourself by touch, and add a step for it to `app_test.py`.
 
 After changing anything that is removed during play (jobs, cars, people, map tiles, held things), run `sh scripts/world/check_lifetimes.sh`. A phone build closes when a removed thing is still used.
 

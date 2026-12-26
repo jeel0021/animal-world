@@ -7,6 +7,7 @@
 - Data goes in one table, not in `if` chains. Heroes live in `scripts/heroes.gd`. A new hero, vehicle or district should be one new entry.
 - Use signals when other scenes need to know something happened.
 - Load shared things once. Never create nodes, materials or meshes every frame. Pool anything spawned often.
+- A new shader or a new kind of material goes into the list in `world/first_look.gd`. The phone prepares each kind the first time it is drawn, and that stops the picture for about 2 seconds on the emulator. The list draws all of them behind the loading picture. Prefer an existing shader.
 - Comments explain why. Delete dead code, unused files and old names. Search for a path before deleting or renaming it, including `export_presets.cfg` and `app/`.
 - Tools in `scripts/hero` and `scripts/tools` run from the project folder, write scratch only to `tmp/`, and exit with an error when something fails.
 - Prefer what Godot already has. Ask the author before adding a dependency, plugin or outside asset.
@@ -32,3 +33,5 @@ Every plant is a real model made with `scripts/models/plant.py`: solid trunk, fo
 - Plants of the Old City and the practice park lie joined in one mesh (`Things.merge`). `UV2` holds the place of each tree, so the same swap works there.
 - Wind is in the corner colours, read by `assets/island/Tree.gdshader`: R the whole plant (0 at the foot, 1 at the top), G the branch (0 at its fork, 1 at its end), B the leaf edge (0 on wood), A a number of its own for every branch, always 0.05 to 0.90. A thing without colours stands still.
 - Try one plant and look at it from six sides: `sh scripts/tools/mac_check.sh run sh scripts/models/plant_try.sh nature neem`, then open `tmp/try/Neem.png` and `tmp/try/Neem_Mid.png`.
+
+Nearby ground cover lives in `world/grass.gd`. It reuses Grass_Mid and RiceTuft in three fixed MultiMeshes for wild grass, green paddy and ripe grain. Ground height, water, slope, roads, paved lanes and building footprints decide placement; quality changes reach and density. The old foot scatter keeps only leaves and pebbles.

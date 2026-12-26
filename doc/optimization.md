@@ -17,6 +17,10 @@ Measure first. Compare the same device, resolution, quality, weather and view. R
 - Low quality has no sun shadow, three night lights and short grass range. Keep those limits.
 - `host/frame_pacing.gd` lowers 3D resolution when FPS drops. Fix the scene before lowering its limits.
 
+## Far copies
+
+Far houses, planes, ships and trees are light copies. They must look like the real model: same outline, same colours, made from the real model by script and never by hand. The far and near version fade into each other. A sudden swap is a fault.
+
 ## Rules for every phone
 
 These hold for all changes. The game must run on phones with little memory, not only on new ones.

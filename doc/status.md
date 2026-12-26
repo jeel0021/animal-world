@@ -1,31 +1,42 @@
 # Status
 
-Updated 2026-12-25. Progress on the 47 pictures is in the [asset checklist](assets.md).
+Updated 2026-12-26. Progress on the 47 pictures is in the [asset checklist](assets.md).
 
 ## Start here next time
 
-**New on 2026-12-25, not yet approved by the author:**
+Work goes on since 2026-12-26. Everything up to the evening build of that day is committed and pushed, by the author's order.
 
-- Every character has its own pose in the hero picker, and the hands of all townspeople are turned the right way in every clip. Closed bird wings stay inside the arms. See [hero](hero.md#poses-in-the-hero-picker).
-- Costumes by colour mask for the six heroes, with event costumes that open and close by date. See [skins](skins.md).
-- Joined street houses are real houses now, see [optimization](optimization.md#joined-street-houses). Lanes fade into the ground.
-- Swimming, new water and beach, faster flight with fog that hides loading.
-- Rounder shoulders in all 26 characters. See [hero](hero.md) and [body research](body_research.md).
+**In the installed build of 2026-12-26, 10:55, and seen in the app:**
+
+- Freezes from 60 to 1 FPS are gone in all places, in rain, at night, running and driving. The first start with an empty cache takes 69 s on the emulator, 9 to 12 s after that. The list is in [first_look](../world/first_look.gd).
+- Bodies go up edges to 35 cm by themselves (`STEP` in [character](../scripts/character.gd)). Town pavements run out gently into the land and carry its paint ([Ground.gdshaderinc](../assets/island/Ground.gdshaderinc)), so there is no trench and no line. Check: `godot --headless --fixed-fps 60 --script scripts/world/check_steps.gd`, 24 banks, stuck at none, before the change at 7.
+- Grass, paddy and wheat are single blades made in code ([grass](../world/grass.gd)), on both sides of the roads and in the fields. A second layer of fewer blades carries the field on to 34, 52 or 68 m, every clump fades at its own distance, and the far ground takes the colour of the tips. 58 to 60 FPS on Low.
+- All 24 characters looked at in the picker: faces, feet and clothes colours are right.
+- Far buildings, trees and the airport match the near ones. The port crane is the weakest, but it reads as the same crane.
+- Medium and High were a third brighter than Low, because a sun with shadows is added in a second pass. Sun and rain match now.
+
+**In that build, not looked at yet:** night on Medium and High as bright as on Low.
+
+**In work:** the bus stop is one closed block with the bench in front of it. It is being built again with an open front and the bench inside.
 
 **Do next:**
 
-1. Fly a bird over the whole island on the newest build: touch test part `air`, 20 places. Look at every picture.
-2. Run `check_drive_grades.gd` in `scripts/world/`. The coast changed after its last run.
-3. `soak`, then the emulator with 1024 and 1536 MB, then water at night and in rain.
-4. Masks for the outfits and the townspeople.
-5. Real phones: crash and FPS on the Realme and the Samsung. Nothing from today has been on a real phone.
-6. Sound: the author listens and says what is wrong. Animal voices come after that.
+1. Look at the far buildings from the air and in a full freeze tour with the next build. So far the new grass was toured at the lake, jungle, farmland and wetlands.
+2. Shared material: the author said yes to a try with half size on one street of houses. Show before and after, with FPS and memory. Nothing else changes over before the next yes. Files: `assets/shared/`, `scripts/tools/shared_*.py`, [guide](shared_material.md), [research](shared_material_research.md).
+3. A shorter first start: fewer different shaders. Taking out the "Shared test" costume saves one.
+4. Read the ears, beards and mouths of the other heads again with the ruler, 5 mm for faces, as done for the Nilgai.
+5. Peacock's feet are too close together. Fox and Wolf still have their old models; the unfinished new ones are in `tmp/wip`.
+6. Hands: motion libraries again with the new fist, then poses and portraits.
+7. Touch test part `air` over the whole island, `check_drive_grades.gd`, `soak`, 1024 and 1536 MB, water at night and in rain, real phones.
+8. Masks for the outfits and the townspeople. Sound: the author listens and says what is wrong.
 
-**Known small faults:** a dark rectangle near the waterfall road, the far stadium is plain white, field outlines are dark red, a small elbow fold on Parrot, printed patterns stretch a little on the shoulder top.
+**Open question for the author:** 12 painted angles for every object, or a rig of 40 to 50 virtual cameras.
+
+**Known small faults:** a thin brown tip at Eagle's collar and orange at the Nilgai's ear root, a dark rectangle near the waterfall road, the far stadium is plain white, field outlines are dark red, a small elbow fold on Parrot, printed patterns stretch a little on the shoulder top.
 
 **Later:** more tall towers, softer river banks, softer grass edges in Suryanagar, night look, 120 FPS on Low, final app ID, signing key and Play build.
 
-**Git:** `main` was pushed on 2026-12-25. Push only when the author says so.
+**Git:** `main` is pushed. Push only when the author says so.
 
 ## Working now
 

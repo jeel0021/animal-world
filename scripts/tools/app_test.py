@@ -48,8 +48,11 @@ def expect(name, wait=4, **want):
 
 def box(name):
     for _ in range(16):   # a new screen may still be opening
-        out = run(DEVICE, "get", "attrs", f'label="{name}"', "--json").stdout
-        found = re.search(r'"rect":\s*(\{[^}]*\})', out)
+        for pick in (f'label="{name}"', f'role=button label="{name}"'):   # a place is also a word on the map
+            out = run(DEVICE, "get", "attrs", pick, "--json").stdout
+            found = re.search(r'"rect":\s*(\{[^}]*\})', out)
+            if found:
+                break
         if found:
             break
         time.sleep(.5)
@@ -106,10 +109,10 @@ def launch(name, **want):
     start = time.time()
     run(DEVICE, "open", "com.multicodegenius.junglecity", "--relaunch", "--no-snapshot",
         "--launch-args", "--ez", "--launch-args", "jc_probe", "--launch-args", "true")
-    expect(name, wait=45, screen="play", **want)
+    expect(name, wait=120, screen="play", **want)
     if failed and not state():
         sys.exit("The game did not start:\n" + "\n".join(log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E").splitlines()[:12]))
-    while time.time() - start < 45:   # the game can be ready while the start picture still covers it
+    while time.time() - start < 120:   # the game can be ready while the start picture still covers it
         if run(DEVICE, "get", "attrs", 'label="Phone"').returncode == 0:
             break
         time.sleep(.3)
@@ -410,6 +413,19 @@ def skins():
     launch("restart keeps the costume", hero="Doe", skin=book["Doe"][0]["id"])
     tap("Phone"); tap("Start"); tap("Close"); tap("Enter"); expect("rides in a costume", driving=True); shot("skin_ride"); tap("Exit"); expect("gets off", driving=False)
     tap("Phone"); tap("Hero"); tap("Tiger"); tap("First colours"); tap("Play as Tiger"); expect("first colours again", hero="Tiger", skin="", screen="play"); shot("skin_first")
+
+def shared():
+    """The shared material beside the first paint: pictures, FPS and memory of both, then rain, water and drying."""
+    on_foot(); tap("Phone"); tap("Low"); tap("Sun")
+    for title, id_ in (("First colours", ""), ("Shared test", "shared")):
+        tap("Phone"); tap("Hero"); tap("Tiger"); tap(title); time.sleep(1.5); shot(f"shared_page_{id_ or 'first'}"); tap("Play as Tiger"); expect(f"Tiger wears {title}", hero="Tiger", skin=id_, screen="play"); time.sleep(3)
+        shot(f"shared_play_{id_ or 'first'}"); seen = [q["fps"] for q in watch(lambda: None, 4)][-15:]; print("     FPS", title, min(seen), "to", max(seen), "MB", memory())
+    for title, id_ in (("First colours", "first"), ("Shared test", "shared"), ("First colours", "first"), ("Shared test", "shared")):   # twice each, so that a warm phone does not decide
+        tap("Phone"); tap("Hero"); tap("Tiger"); tap(title); tap("Play as Tiger"); tap("Phone"); tap("Rain"); tap("Close"); time.sleep(5)
+        seen = sorted(q["fps"] for q in watch(lambda: None, 6)); print("     FPS in rain", title, seen[0], "middle", seen[len(seen) // 2], "to", seen[-1]); shot(f"shared_rain_{id_}")
+    tap("Phone"); tap("Sun"); tap("Map"); tap("Beach island"); time.sleep(3); shore = state()["at"]; shot("shared_beach")
+    until("walks into the sea", 840, -90, lambda q: q["swim"], fast=True); until("comes out wet", shore[0], shore[2], lambda q: not q["swim"] and q["at"][1] >= -2, fast=True); let_go("controls released"); shot("shared_wet"); time.sleep(50); shot("shared_dry")
+    tap("Phone"); tap("Start"); tap("Hero"); tap("Tiger"); tap("First colours"); tap("Play as Tiger"); expect("first colours again", hero="Tiger", skin="", screen="play")
 
 def menus():
     tap("Phone"); expect("phone opens", screen="phone"); shot("phone")
@@ -727,7 +743,30 @@ def air():
     rates = sorted(q["fps"] for q in trail if q["fps"]); print(f"     {count} pictures, FPS lowest {rates[0]}, middle {rates[len(rates) // 2]}, most triangles {max(q['tris'] or 0 for q in trail)}")
     tap("Phone"); tap("Start"); tap("Hero"); tap("Tiger"); tap("Play as Tiger")
 
-parts = dict(air=air, swim=swim, growth=growth, move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, poses_men=lambda: poses("Men"), poses_women=lambda: poses("Women"), powers=powers, flight=flight, climb=climb, loads=loads, outfits=outfits, skins=skins, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
+def freeze():
+    """Where does the picture stand still? Every kind of weather, every place on the map, a run and a ride. host/frame_pacing.gd writes one FREEZE line for each frame over 120 ms."""
+    def seen(what, act):
+        found = lambda: [l[l.index("FREEZE"):] for l in log("godot").splitlines() if "FREEZE" in l]; before = len(found()); act(); time.sleep(1); lines = found()[before:]; worst = max([int(l.split()[1]) for l in lines], default=0)
+        check(f"no freeze: {what}", worst < 250, f"{len(lines)} freezes, worst {worst} ms"); [print("       ", l[:230]) for l in lines]
+    def pick(*steps):
+        for step in steps: tap(step)
+        time.sleep(3)
+    ahead = lambda: during("tap", *stick, *free, "--hold-ms", "5000")
+    def go(place):
+        tap("Phone"); tap("Map"); time.sleep(.6)
+        for _ in range(4):   # the last places are further down in the list, and a half hidden button does not count
+            if f'"{place}"' in run(DEVICE, "snapshot", "-i").stdout and int(spot(place)[1]) < 640: break
+            x = str(int(spot("Close")[0])); run(DEVICE, "swipe", x, "560", x, "330"); time.sleep(.8)
+        tap(place); time.sleep(3)
+    only = os.environ.get("PLACES", "").split(",") if os.environ.get("PLACES") else None
+    on_foot(); time.sleep(3)
+    for look in () if only else ("Rain", "Night", "Sun"): seen(look, lambda: pick("Phone", look, "Close"))
+    if not only: seen("run", ahead); tap("Phone"); tap("Start"); tap("Close"); seen("get in", lambda: tap("Enter")); seen("drive", lambda: tap("Forward", 5000)); tap("Exit")
+    for place in list(dict.fromkeys(q[0] for q in json.load(open(os.path.join(ROOT, "app/src/places.json")))["places"])):
+        if only and place not in only: continue
+        seen(f"{place}, arriving", lambda: go(place)); shot("at_" + place.replace(" ", "_")); seen(f"{place}, running", ahead)
+
+parts = dict(freeze=freeze, shared=shared, air=air, swim=swim, growth=growth, move=move, fight=fight, ride=ride, garage=garage, ramp=ramp, heroes=heroes, poses_men=lambda: poses("Men"), poses_women=lambda: poses("Women"), powers=powers, flight=flight, climb=climb, loads=loads, outfits=outfits, skins=skins, menus=menus, phone=phone, rate=rate, closing=closing, missions=missions, shops=shops, signals=signals, police=police, soak=soak)
 for _ in range(60):   # right after a start the device tool may still see an old screen
     if '"Change view"' in run(DEVICE, "snapshot").stdout:
         break

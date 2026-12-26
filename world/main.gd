@@ -152,12 +152,23 @@ func _warm_up(parts: Array) -> void:
 		ids.append(part.get_instance_id())
 	parts.clear()
 	get_viewport().use_occlusion_culling = false  # every material must be drawn once, also behind a wall
+	var looks := preload("res://world/first_look.gd").new()
+	cam_rig.camera.add_child(looks)
+	var all := looks.count() + ids.size() + 1.0
+	for i in looks.count():
+		looks.show_one(i)
+		await tree.process_frame
+		if not is_inside_tree() or is_queued_for_deletion():
+			return
+		loading = (i + 1.0) / all
+	looks.show_one(-1)
+	weather_mgr.quality_changed.connect(func(_level: int) -> void: looks.again())
 	for i in ids.size():
 		for frame in 2:
 			await tree.process_frame
 			if not is_inside_tree() or is_queued_for_deletion():
 				return
-		loading = (i + 1.0) / (ids.size() + 1.0)
+		loading = (looks.count() + i + 1.0) / all
 		var part := instance_from_id(ids[i]) as Node3D
 		if part != null and not part.is_queued_for_deletion():
 			part.visible = true

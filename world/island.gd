@@ -12,6 +12,7 @@ const NO_WALL_BAND := ["tower_glass", "tower_round", "tower_spire", "tower_slant
 const Things := preload("res://scripts/things.gd")
 const Cover := preload("res://world/cover.gd")
 const Shadows := preload("res://scripts/ground_shadows.gd")
+const GrassCover := preload("res://world/grass.gd")
 const PATH := "res://assets/island/"
 const TILE := 250.0
 const SOLID_REACH := 60.0  ## metres of solid ground at once after a start or a journey, more than people stay awake
@@ -21,6 +22,7 @@ const CELL := 62.5  ## near things are grouped per cell, so the ones behind the 
 const MEAN := ["#60841b", "#edc77f", "#305a21", "#525024", "#756e66", "#55753c", "#745e48", "#634326", "#45413e", "#9fa09d", "#9f694d", "#7e6c55", "#a99017", "#578438", "#566f14", "#3d6230"]
 ## Metres one picture covers. Real sizes: concrete slab 1.5 m, paving brick 0.4 by 0.2 m, stone sett 0.6 by 0.45 m.
 const SIZE := [4.0, 5.0, 4.0, 5.0, 9.0, 8.0, 4.0, 5.0, 5.0, 3.0, 1.2, 1.5, 4.0, 6.0, 9.0, 9.0]
+const SLOPE := 0.9  ## metres a pavement takes to run out into the land
 const STONE := 9  ## concrete, for bridges
 const BANK := 6
 ## kind of building: model, when it is made. The others stand as plain boxes until then.
@@ -87,6 +89,7 @@ var data: Dictionary
 var _feet := {}  # kind of object -> Rect2 of the part on the ground
 var _scatter_src := {}  # model name -> [verts, norms, uvs, indices]
 var _scatter_mats := {}  # set name -> Material
+var _grass_cover: Node3D
 var reach := 1  ## tiles kept around the player in every direction
 var _things := {}  # tile -> places in the list
 var _houses := {}
@@ -198,6 +201,9 @@ func _ready() -> void:
 			_prop_path[what] = Things.SETS[Things.set_of(what)] + ".tres"
 	_measure_feet()
 	_load_scatter_sources()
+	_grass_cover = GrassCover.new()
+	add_child(_grass_cover)
+	_grass_cover.setup(self)
 	_far_ground()
 	_far_things()
 	var cover := Cover.new()
@@ -330,6 +336,9 @@ func _paint(raw: PackedByteArray) -> void:
 	_road.shader = load(PATH + "Road.gdshader")
 	_road.set_shader_parameter("paint", load(PATH + "Ground.jpg"))
 	_road.set_shader_parameter("mean", PackedColorArray(mean))
+	_road.set_shader_parameter("surfaces", kinds)
+	_road.set_shader_parameter("size", PackedFloat32Array(SIZE))
+	_road.set_shader_parameter("frame", Vector4(origin.x, origin.y, step, 0.0))
 
 
 ## A flat grid. The shader lifts it. Its rim hangs down a little, so no gap shows beside a coarser piece.
@@ -820,6 +829,8 @@ func _detail_trees(at: Vector3) -> void:
 ## Low, Medium or High: how far trees are real.
 func set_quality(level: int) -> void:
 	_level = clampi(level, 0, 2)
+	if _grass_cover != null:
+		_grass_cover.set_quality(_level)
 	_reach = REACH[_level] * (0.7 if _less else 1.0)
 	for paint: ShaderMaterial in _reaching:
 		paint.set_shader_parameter("reach", _reach)
@@ -1098,8 +1109,12 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 			if end.size() > 9:
 				width = end[8]
 				toe = end[9]
+			if raised:
+				# A pavement runs out gently, so nobody has to jump onto it. On a dam it needs more room.
+				var rim := edge + out * (width + SLOPE)
+				toe = width + SLOPE + clampf((edge.y - height(rim.x, rim.z) - 0.4) * 1.5, 0.0, 1.0)
 			var foot := edge + out * toe
-			foot.y = height(foot.x, foot.z) - .25 if extra > 0.0 else end[3 + side]
+			foot.y = height(foot.x, foot.z) - (.25 if extra > 0.0 else .08) if extra > 0.0 or raised else end[3 + side]
 			var kerb := edge
 			if pull_in:
 				# Two eight-metre tapers open the bank onto a 24 m parking apron.
@@ -1121,6 +1136,7 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 						foot.y = height(foot.x, foot.z) - .015
 			rows.append([kerb, kerb + out * 0.12 + Vector3.UP * top,
 					kerb + out * 0.28 + Vector3.UP * top, kerb + out * width + Vector3.UP * top, foot])
+		var paved: float = Vector2(rows[0][3].x - ends[0][0].x, rows[0][3].z - ends[0][0].z).length() - half
 		if pull_in:
 			for k: int in ([0, 1, 2, 1, 3, 2] if side == 1 else [0, 2, 1, 1, 2, 3]):
 				var j := k / 2
@@ -1132,7 +1148,7 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 			for row: Array in rows:
 				footpaths.append(row[2].lerp(row[3], 0.5))
 		var soil := (int(ends[0][6]) >> (6 * side)) & 15
-		var bands := [32, 32, 10, 16 + soil] if town else [6, 6, 6, 16 + soil]
+		var bands := [32, 32, 10, 16.25 + soil] if town else [6, 6, 6, 16 + soil]
 		if truck:
 			bands = [8, 8, 8, 8]
 		# The east-facing openings replace the sloped bank with three steps.
@@ -1153,7 +1169,8 @@ func _bank(tool: SurfaceTool, ends: Array, half: float, first := 0, stairs := fa
 				var row := k / 2
 				var point: Vector3 = rows[row][start if k % 2 == 0 else band + 1]
 				var distance: float = (point - ends[row][0]).dot(ends[row][1]) * sign_ - half
-				_corner(tool, point, Vector2(distance, ends[row][2]), Vector2(half * 2.0, bands[band]), normal)
+				var across := paved if band == 3 and town else half * 2.0
+				_corner(tool, point, Vector2(distance, ends[row][2]), Vector2(across, bands[band]), normal)
 
 
 ## A stepped court around the well, using the arcade's sandstone treads.
@@ -1576,7 +1593,6 @@ func _prepare(tile: Vector2i) -> void:
 		var hpatch := _foot_for_house(kind, i, at, yaw)
 		if not hpatch.is_empty():
 			foot_entries.append(hpatch)
-			_dress_house_foot(nat_cells, kind, i, at, yaw)
 	var ground: ConcavePolygonShape3D = null
 	if not faces.is_empty():
 		ground = ConcavePolygonShape3D.new()
@@ -1658,16 +1674,10 @@ func _ground_kind(at: Vector3) -> int:
 	return kinds_of_ground[j * wide + i] & 127
 
 
-## True on natural grass/earth ground (not road, concrete, sand or water).
-func _is_earth_or_grass(at: Vector3) -> bool:
-	var k := _ground_kind(at)
-	return k in [0, 3, 5, 6, 7, 13, 14, 15]
-
-
 ## Reads vertex arrays and materials once on the main thread for off-thread scatter building.
 func _load_scatter_sources() -> void:
-	for name: String in ["DryLeaves", "Grass", "PebblePatch"]:
-		var m := Things.mesh("Grass_Mid" if name == "Grass" and Things.has("Grass_Mid") else name)
+	for name: String in ["DryLeaves", "PebblePatch"]:
+		var m := Things.mesh(name)
 		if m == null or m.get_surface_count() == 0:
 			continue
 		var arr := m.surface_get_arrays(0)
@@ -1746,8 +1756,7 @@ func _dress_foot(nat_cells: Dictionary, fld_cells: Dictionary, sort: String, idx
 		return  # Old City and stunt park have their own paving and running lines
 	var is_tree := TRUNK.has(sort)
 	var is_stone := sort in ["StoneWell", "StoneWall", "StoneCairn", "StoneLion", "Rocks", "Milestone"]
-	var is_bench := sort.contains("Bench")
-	if not is_tree and not is_stone and not is_bench:
+	if not is_tree and not is_stone:
 		return
 	var foot: Rect2 = _feet[sort]
 	var radius := maxf(foot.size.x, foot.size.y) * 0.5 * turn.x.length() + 0.35
@@ -1767,29 +1776,6 @@ func _dress_foot(nat_cells: Dictionary, fld_cells: Dictionary, sort: String, idx
 		elif is_stone and k == 0:
 			var pbasis := Basis(Vector3.UP, yaw).scaled(Vector3.ONE * (0.38 + fmod(float(idx) * 0.11, 0.24)))
 			_append_scatter(_scatter_cell_buf(fld_cells, p), "PebblePatch", Transform3D(pbasis, p))
-		elif _is_earth_or_grass(p):
-			_append_scatter(_scatter_cell_buf(nat_cells, p), "Grass", Transform3D(basis, p))
-
-
-func _dress_house_foot(nat_cells: Dictionary, kind: String, idx: int, at: Vector3, yaw: float) -> void:
-	if at.x >= -150.0 and at.x < 150.0 and at.z >= -150.0 and at.z < 150.0:
-		return
-	var room: Array = data.sizes[kind]
-	var hx := float(room[0]) * 0.5
-	var hz := float(room[1]) * 0.5
-	var hturn := Basis(Vector3.UP, yaw)
-	# Place 1-2 tufts in wall cracks on the side/back faces (never in front of the door at -z/+z center).
-	var n := 1 + (idx % 2)
-	for k in n:
-		var side := -1.0 if ((idx + k) % 2 == 0) else 1.0
-		var along := (fmod(float(idx * 7 + k * 3) * 0.37, 1.0) - 0.5) * hz * 1.3
-		var p := at + hturn * Vector3(side * (hx + 0.25), 0.0, along)
-		p.y = height(p.x, p.z)
-		if absf(p.y - at.y) > 0.35 or not _is_earth_or_grass(p):
-			continue
-		var gyaw := fmod(float(idx * 3 + k * 9) * 1.41, TAU)
-		var sc := 0.38 + fmod(float(idx + k) * 0.19, 0.28)
-		_append_scatter(_scatter_cell_buf(nat_cells, p), "Grass", Transform3D(Basis(Vector3.UP, gyaw).scaled(Vector3.ONE * sc), p))
 
 
 func _add(groups: Dictionary, what: String, at: Vector3, spot: Transform3D) -> void:

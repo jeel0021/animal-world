@@ -21,11 +21,17 @@ var _factor := 1.0
 var _air := false
 var _frames := 0
 var _start := 0
+var _drawing := 0  ## when the last picture began and ended, for the freeze report
+var _drawn := 0
+var _last := 0
+var _held := {}
 var _host: Object = Engine.get_singleton("JungleCityHost") if Engine.has_singleton("JungleCityHost") else null
 
 
 func _ready() -> void:
 	process_mode = PROCESS_MODE_ALWAYS
+	RenderingServer.frame_pre_draw.connect(func() -> void: _drawing = Time.get_ticks_usec())
+	RenderingServer.frame_post_draw.connect(func() -> void: _drawn = Time.get_ticks_usec())
 	set_playing(false)
 
 
@@ -49,6 +55,7 @@ func set_quality(level: int) -> void:
 func set_playing(playing: bool) -> void:
 	_request(_target if playing else MENU_RATE)
 	set_process(playing)
+	_last = 0
 	_reset()
 
 
@@ -91,9 +98,25 @@ func _ask(pixels: float) -> void:
 		_host.call("renderPixels", roundi(pixels))
 
 
+## One line in the log for every frame that froze: how long the scripts, the drawing and the waiting took, and what was new.
+func _freeze(now: int) -> void:
+	var held := {"nodes": Performance.get_monitor(Performance.OBJECT_NODE_COUNT), "things": Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT),
+		"MB": roundi(Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0), "draws": Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME)}
+	if _last > 0 and now - _last > 120000:
+		var new := {}
+		for key: String in held:
+			new[key] = held[key] - _held.get(key, 0)
+		var eye := get_viewport().get_camera_3d()
+		print("FREEZE %d ms: scripts %d, drawing %d, after %d, new %s at %s" % [(now - _last) / 1000, (_drawing - _last) / 1000, (_drawn - _drawing) / 1000,
+			(now - _drawn) / 1000, new, eye.global_position.round() if eye != null else Vector3.ZERO])
+	_held = held
+	_last = now
+
+
 func _process(_delta: float) -> void:
 	_frames += 1
 	var now := Time.get_ticks_usec()
+	_freeze(now)
 	var elapsed := now - _start
 	if elapsed < 2000000:
 		return

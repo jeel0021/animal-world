@@ -4,6 +4,7 @@ render_mode diffuse_lambert, cull_disabled;
 global uniform float monsoon_wetness;
 uniform sampler2D paint : source_color, repeat_disable, filter_linear_mipmap;
 uniform vec3 mean[16] : source_color;  // average colour of each surface, for far away
+#include "Ground.gdshaderinc"
 varying vec3 world_pos;
 
 void vertex() {
@@ -15,17 +16,9 @@ float line(float x, float at, float half_wide) {
 	return 1.0 - smoothstep(half_wide, half_wide + soft, abs(x - at));
 }
 
-// One surface from the sheet of 4 x 4, repeated without a visible join. dx, dy: how fast uv changes on the screen.
+// The same picture sheet as the land.
 vec3 coat(int kind, vec2 uv, vec2 dx, vec2 dy) {
-	vec2 scale = vec2(480.0 / 2048.0);
-	dx *= scale;
-	dy *= scale;
-	float fast = max(length(dx), length(dy)) * 2048.0;  // stop at the third mip, the rim is not wider
-	float hold = min(1.0, (kind == 10 || kind == 11 ? 12.0 : 8.0) / max(fast, 0.001));
-	// Fine stones are thinner than a pixel far away. Go over to their average colour, or they flicker.
-	float seen = kind == 10 || kind == 11 ? 1.0 - 0.85 * smoothstep(24.0, 110.0, fast) : 1.0;
-	vec3 close = textureGrad(paint, (vec2(ivec2(kind % 4, kind / 4)) * 512.0 + 16.0) / 2048.0 + fract(uv) * scale, dx * hold, dy * hold).rgb;
-	return mix(mean[kind], close, seen);
+	return sheet_coat(kind, uv, dx, dy);
 }
 
 // How much of a lane is left at this point. outer: 0 in the middle, 1 at the rim. The joints wear away before the
@@ -166,23 +159,26 @@ void fragment() {
 		ALBEDO = block * mix(0.93, 1.04, slow_var);
 		ROUGHNESS = 0.88;
 	} else if (UV2.y > 15.5) {
-		// Use world-space UVs so the sloped outer bank never stretches into a bright strip.
-		vec3 earth = coat(int(UV2.y - 15.5), wp / 4.0, wdx / 4.0, wdy / 4.0);
-		vec3 gravel = coat(6, wp / 3.0, wdx / 3.0, wdy / 3.0);
-		float bank_mix = smoothstep(0.55, 2.35, UV.x + wear + edge_noise * 1.4);
-		vec3 col = mix(gravel, earth, bank_mix);
-		float rim = 1.0 - smoothstep(0.0, 0.40, abs(bank_mix - 0.5));
-		col = mix(col, dust_col, rim * 0.28);
-		ALBEDO = col * mix(0.92, 1.04, slow_var);
-		ROUGHNESS = 0.95;
+		// The outer bank carries the paint of the land beside it, so there is no line where they meet.
+		vec3 land = ground_colour(world_pos, vec3(0.0, 1.0, 0.0), dFdx(world_pos), dFdy(world_pos), clamp(1.6 - length(VERTEX) / 170.0, 0.0, 1.0), length(VERTEX));
+		if (fract(UV2.y) > 0.1) {
+			// Behind a pavement of UV2.x metres its stones run out into the land with a broken edge.
+			vec3 pave = coat(10, UV.yx / 1.2, dx.yx / 1.2, dy.yx / 1.2) * mix(vec3(0.94, 0.91, 0.86), vec3(1.05, 1.02, 0.96), slow_var);
+			pave = mix(pave, dust_col, 0.35);
+			ALBEDO = mix(pave, land, smoothstep(0.0, 0.55, UV.x - UV2.x + edge_noise * 0.7)) * (1.0 - 0.28 * monsoon_wetness);
+		} else {
+			vec3 gravel = coat(6, wp / 3.0, wdx / 3.0, wdy / 3.0) * mix(0.92, 1.04, slow_var);
+			ALBEDO = mix(gravel, land, smoothstep(0.55, 2.0, UV.x + wear + edge_noise * 1.4)) * (1.0 - 0.28 * monsoon_wetness);
+		}
+		ROUGHNESS = mix(0.95, 0.6, monsoon_wetness);
 	} else if (UV2.y > 9.5 && UV2.y < 10.5) {
 		// Footpath paving: dust, soil and grass creep over the outer 0.4-0.7 m with a broken edge.
 		vec3 pave = coat(10, UV.yx / 1.2, dx.yx / 1.2, dy.yx / 1.2);  // long side along the path
 		pave *= mix(vec3(0.94, 0.91, 0.86), vec3(1.05, 1.02, 0.96), slow_var);
 		pave *= mix(1.0, 0.84, stain * 0.55);
-		float creep = smoothstep(1.50, 2.25, UV.x + edge_noise * 0.85);
+		float creep = 0.45 * smoothstep(1.50, 2.25, UV.x + edge_noise * 0.85);
 		float green_patch = smoothstep(0.42, 0.82, 0.5 + 0.5 * sin(wp.y * 0.58 + wp.x * 1.15));
-		vec3 edge_cover = mix(dust_col, grass_tint, green_patch * 0.55);
+		vec3 edge_cover = mix(dust_col, grass_tint, green_patch * 0.3);
 		pave = mix(pave, edge_cover, creep * 0.82);
 		ALBEDO = pave;
 		ROUGHNESS = mix(0.93, 0.52, monsoon_wetness);

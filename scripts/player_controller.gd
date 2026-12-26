@@ -17,6 +17,7 @@ var foe: CharacterBody3D  ## an angry person close by, or null
 var climb := preload("res://scripts/climb.gd").new()
 var swim := preload("res://scripts/swim.gd").new()
 var special := preload("res://scripts/special.gd").new()
+var body_weather := preload("res://scripts/body_weather.gd").new()
 var _step_timer := 0.0
 var _air := 0.0
 
@@ -108,6 +109,7 @@ func _ready() -> void:
 	reactions.pace = 1.45
 	climb.body = self
 	special.body = self
+	add_child(body_weather)
 	reactions.struck.connect(func(_from: Vector3): flight.stop())
 
 
@@ -118,6 +120,7 @@ func set_character(hero: String) -> void:
 	super(hero)
 	flight.bind_body(self)
 	swim.bind_body(self)
+	body_weather.bind_body(self)
 	if special.body != null:
 		special.stop()
 		special.rested()

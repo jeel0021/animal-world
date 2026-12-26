@@ -15,6 +15,7 @@ const SLOW_DOWN := 26.0
 const STEPS := ["walk", "run", "sprint", "run_scared"]
 const GRAVITY := 18.0
 const SEAT_Y_OFFSET := -0.625
+const STEP := 0.35  ## metres the feet go up by themselves: kerbs, sills, low steps
 const HARD_LANDING := 11.0  ## m/s downwards
 const ROLL := 8.5  ## a runner rolls when landing faster than this
 const ROLL_END := 16.0  ## and falls when landing faster than this
@@ -40,6 +41,7 @@ var watching := Vector3.ZERO  ## flat way to face while moving another way, or z
 var _walk := Vector3.ZERO  # own speed on the ground, without pushes
 var _current_anim := ""
 var _was_on_floor := true
+var _rise := 0.0  # what the look is still behind after a step up
 var _col := CollisionShape3D.new()
 
 
@@ -185,6 +187,9 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 	velocity.z = _walk.z + push.z
 	if not is_on_floor():
 		velocity.y = velocity.y - GRAVITY * delta
+	if _rise > 0.0:
+		_rise = move_toward(_rise, 0.0, delta * maxf(1.6, _rise * 14.0))
+		visual_root.position.y = -_rise
 	# Resting on level ground needs no new sweep until the next support
 	# check. Animation, reactions and any movement still run every tick.
 	if speed == 0.0 and velocity == Vector3.ZERO and is_on_floor() and _was_on_floor and get_platform_velocity() == Vector3.ZERO and (Engine.get_physics_frames() + get_instance_id()) % 6 != 0:
@@ -192,7 +197,10 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 			_play_movement(transition, speed)
 		return
 	var falling := -velocity.y
+	var wish := velocity
 	move_and_slide()
+	if speed > 0.0 and is_on_wall() and falling > -0.1 and falling < 2.0 and _step_up(dir):
+		velocity = Vector3(wish.x, 0.0, wish.z)
 	_walk = Vector3(velocity.x, 0.0, velocity.z) - push
 	if is_on_floor() and not _was_on_floor:
 		_land(falling, speed)
@@ -201,6 +209,24 @@ func move(delta: float, dir: Vector3, speed: float) -> void:
 		set_meta("ground", Plane(get_floor_normal(), global_position))
 	if reactions.rank == Reactions.Rank.FREE:
 		_play_movement(transition, speed)
+
+
+## A foot goes up a low edge by itself, where the round body would stop. The look follows a moment later, without a jerk.
+func _step_up(way: Vector3) -> bool:
+	var lift := Vector3.UP * STEP
+	var ahead := way.normalized() * 0.3
+	if test_move(global_transform, lift) or test_move(global_transform.translated(lift), ahead):
+		return false  # a wall, or something overhead
+	var hit := KinematicCollision3D.new()
+	if not test_move(global_transform.translated(lift + ahead), -lift, hit) or hit.get_normal().y < cos(floor_max_angle) or not hit.get_collider() is StaticBody3D:
+		return false
+	var up := STEP + hit.get_travel().y
+	if up < 0.004:
+		return false
+	global_position.y += up + 0.002
+	_rise = minf(_rise + up, STEP)
+	visual_root.position.y = -_rise
+	return true
 
 
 func _land(falling: float, speed: float) -> void:
