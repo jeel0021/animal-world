@@ -115,7 +115,7 @@ def block(root, looks, sets, sizes, share, reach, city_house_reach):
         yield 'ground cover',x+8.75,z+3.25,small+cell/2+cell/np.sqrt(2)+6+9.4,looks[kind][0],0,False
     for (atlas,i,j,distance),items in groups.items():
         # Mesh centre can lie anywhere within the cell plus an overhang.
-        yield atlas,(i+.5)*cell,(j+.5)*cell,distance+cell/2+cell/np.sqrt(2)+6,sum(looks[k][0] for k,_,_ in items),1,False
+        yield atlas,(i+.5)*cell,(j+.5)*cell,distance+cell*.75+cell/np.sqrt(2)+6,sum(looks[k][0] for k,_,_ in items),1,False
 
     loose = ['WoodCrate']*5+re.findall(r'\["(\w+)",',source.split('func _loose()')[1].split('func _row')[0])
     yield 'loose',0,-30,small+66,sum(looks[k][0] for k in loose),len(loose),False

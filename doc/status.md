@@ -22,7 +22,8 @@ Night is equally bright on Low and High too.
 **Do next:**
 
 1. Look at the far buildings from the air and in a full freeze tour with the next build. So far the new grass was toured at the lake, jungle, farmland and wetlands.
-2. Shared material: one street of houses uses it, see [guide](shared_material.md). The author decides whether all buildings follow. That could take the app from 159 MB to about 90 MB.
+2. Shared material: every building uses it now, see [guide](shared_material.md). Seen on the emulator by day, at night and in rain, 55 to 60 FPS on Low. The app went from 159 to 143 MB. Still to do: a real phone.
+   **Lake edge:** the land east of the lake (about 750 to 765, -680 to -615) lies up to 2 m under the water level, and the water ends there with straight edges in the air. Raise the bank in `island.py`, not the water. Same look at 310 to 325, -830 to -815.
 3. A shorter first start: fewer different shaders. Taking out the "Shared test" costume saves one.
 4. Read the ears, beards and mouths of the other heads again with the ruler, 5 mm for faces, as done for the Nilgai.
 5. Peacock's feet are too close together. Fox and Wolf still have their old models; the unfinished new ones are in `tmp/wip`.

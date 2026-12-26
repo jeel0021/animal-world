@@ -8,8 +8,11 @@ const Signals := preload("res://world/signals.gd")
 var signals := Signals.new()
 var _highway := preload("res://world/highway_bits.gd").new()
 var _windows := {}
+const OF_STONE := ["city_wall", "city_wall_tower", "city_gate", "fort_gate", "fort_tower", "fort_ruin", "fort_wall_broken", "red_temple", "temple_tower", "round_dome", "mahal", "step_tower", "dam", "sea_wall"]
+const OF_WOOD := ["village_hut", "farm_barn", "watch_hut", "hideout", "chai_tapri", "beach_cafe", "hill_lodge", "fish_pier", "pan_shop", "juice_stall"]
 const NO_WALL_BAND := ["tower_glass", "tower_round", "tower_spire", "tower_slant", "tower_fins", "tower_slab", "cargo_ship", "airliner", "small_plane", "tug_boat", "jet_bridge", "port_crane", "cricket_ground", "sea_wall", "fish_pier", "storage_tank", "chimney", "control_tower"]
 const Things := preload("res://scripts/things.gd")
+const Fade := preload("res://scripts/fade.gd")
 const Cover := preload("res://world/cover.gd")
 const Shadows := preload("res://scripts/ground_shadows.gd")
 const GrassCover := preload("res://world/grass.gd")
@@ -55,9 +58,6 @@ const CITY_HOUSE_REACH := 64.0  ## dense courtyard facades have textured skyline
 const VILLAGE_REACH := 61.0  ## the textured copies show the same tiled roofs down the lane
 const JOIN_CELL := 24.0  ## hand-placed houses of one kind this near are drawn together
 const ROW_REACH := 48.0  ## metres to which the houses of a joined row are real
-## Trial: the houses in a row on this one street (x and z in metres) share one material. Layer of each kind in its sheets.
-const SHARED_STREET := Rect2(-10.0, -248.0, 85.0, 86.0)
-const SHARED_LAYER := {"tile_house_a": 0, "shop_house": 1}
 ## houses of the joined rows: width, depth and height of the walls of the model
 const ROW := {"tile_house_a": [6.0, 5.75, 6.6], "shop_house": [5.36, 4.33, 7.9]}
 const ROW_TINTS := [Color("#ffffff"), Color("#ffe3cf"), Color("#f6d2bd"), Color("#fff1d6"), Color("#e9dccb"), Color("#dfe6e4")]
@@ -857,17 +857,7 @@ func set_quality(level: int) -> void:
 func near_house(part: GeometryInstance3D, kind: String) -> void:
 	if part.material_override is StandardMaterial3D:
 		if not _windows.has(kind):
-			var original := part.material_override as StandardMaterial3D
-			var paint := ShaderMaterial.new()
-			if kind in ["apartment", "village_house"]:
-				paint.shader = preload("res://world/windows.gdshader")
-				paint.set_shader_parameter("village", kind == "village_house")
-			else:
-				paint.shader = preload("res://world/wall_base.gdshader")
-				paint.set_shader_parameter("soil_band", 0.0 if kind in NO_WALL_BAND else 1.0)
-			paint.set_shader_parameter("paint", original.albedo_texture)
-			paint.set_shader_parameter("rma", original.roughness_texture)
-			_windows[kind] = paint
+			_windows[kind] = house_paint(kind, part.material_override)
 		part.material_override = _windows[kind]
 	if part.material_override is ShaderMaterial:
 		part.material_override.set_shader_parameter("reach", real_reach(kind))
@@ -878,6 +868,20 @@ func near_house(part: GeometryInstance3D, kind: String) -> void:
 	part.visibility_range_end = real_reach(kind) * _share + room
 	part.ignore_occlusion_culling = true  # seen along a row, a house was hidden for single frames and flickered
 	part.add_to_group("near_houses")
+
+
+## The shared material with the paint of one building.
+static func house_paint(kind: String, original: StandardMaterial3D) -> ShaderMaterial:
+	kind = kind.trim_prefix("row:")
+	var paint := ShaderMaterial.new()
+	paint.shader = preload("res://assets/shared/Houses.gdshader")
+	paint.set_shader_parameter("paint", original.albedo_texture)
+	paint.set_shader_parameter("rma", original.roughness_texture)
+	paint.set_shader_parameter("grain", preload("res://assets/shared/WallGrain.webp"))
+	paint.set_shader_parameter("kind", Vector3(0, 0, 1) if kind in OF_STONE else Vector3(0, 1, 0) if kind in OF_WOOD else Vector3(1, 0, 0))
+	paint.set_shader_parameter("soil_band", 0.0 if kind in NO_WALL_BAND else 1.0)
+	paint.set_shader_parameter("panes", {"apartment": 1, "village_house": 2}.get(kind, 0))
+	return paint
 
 
 ## Dots for a metre in the paint of the light copy, so that the real house can start just as soft.
@@ -1935,50 +1939,13 @@ func _place(tile: Vector2i, id: int, what: String, spots: Array) -> bool:
 		else:
 			items.append([local, _row_tint(spot.origin), Color.WHITE] if row else [local])
 	var paint: Material = signals.faces(what,look[1]) if signal_head else look[1]
-	var draws := [[paint, items]]
-	if row:
-		var ours := func(item: Array) -> bool: return SHARED_STREET.has_point(Vector2(item[0].origin.x + middle.x, item[0].origin.z + middle.z))
-		var shared := items.filter(ours)
-		if not shared.is_empty():
-			for item: Array in shared:
-				item[2] = Color(SHARED_LAYER[what.trim_prefix("row:")] / 8.0, 0.0, 0.0)
-			draws = [[_shared_houses(), shared], [paint, items.filter(func(item: Array) -> bool: return not ours.call(item))]]
-	for draw: Array in draws:
-		if draw[1].is_empty():
-			continue
-		var part := _group(look[0], draw[0], draw[1], signal_head or row)
-		part.position = middle
-		part.visibility_range_end = look[2]
-		if row or data.sizes.has(what) and what != "fort_wall":
-			if draw[0] is ShaderMaterial and row:
-				part.material_override = paint  # so the old paint is ready for show_shared()
-				near_house(part, what)
-				part.material_override = draw[0]
-				draw[0].set_shader_parameter("reach", real_reach(what))
-				part.set_meta("shared", what)
-			else:
-				near_house(part, what)
-		body.add_child(part)
+	var part := _group(look[0], paint, items, signal_head or row)
+	part.position = middle
+	part.visibility_range_end = look[2]
+	if row or data.sizes.has(what) and what != "fort_wall":
+		near_house(part, what)
+	body.add_child(part)
 	return true
-
-
-## Trial only: the same street with its own old paints or with the shared material, for pictures side by side.
-func show_shared(on: bool) -> void:
-	for part: GeometryInstance3D in get_tree().get_nodes_in_group("near_houses"):
-		if part.has_meta("shared"):
-			part.material_override = _shared_houses() if on else _windows[part.get_meta("shared")]
-
-
-## The one material of the shared street.
-func _shared_houses() -> ShaderMaterial:
-	if not _windows.has("shared"):
-		var paint := ShaderMaterial.new()
-		paint.shader = load("res://assets/shared/Houses.gdshader")
-		paint.set_shader_parameter("paintings", load("res://assets/shared/RowHouses.webp"))
-		paint.set_shader_parameter("masks", load("res://assets/shared/RowHouses_MASK.webp"))
-		paint.set_shader_parameter("grain", load("res://assets/shared/Detail.webp"))
-		_windows["shared"] = paint
-	return _windows["shared"]
 
 
 ## Walls of the houses in a row, up to the eaves of each.
@@ -2008,8 +1975,7 @@ func _draw_static(scenery: Scenery, mesh: Mesh, paint: Material, spots: Array, d
 	var base := mesh.get_rid()
 	var bounds := AABB()
 	if spots.size() == 1:
-		if plant:
-			bounds = pose * mesh.get_aabb()
+		bounds = pose * mesh.get_aabb()
 	else:
 		pose.basis = Basis.IDENTITY
 		var batch := MultiMesh.new()
@@ -2022,17 +1988,19 @@ func _draw_static(scenery: Scenery, mesh: Mesh, paint: Material, spots: Array, d
 			batch.set_instance_transform(i, spot)
 		scenery.batches.append(batch)
 		base = batch.get_rid()
-		if plant:
-			bounds = batch.get_aabb()
+		bounds = batch.get_aabb()
 	var instance := RenderingServer.instance_create2(base, get_world_3d().scenario)
 	scenery.instances.append(instance)
 	RenderingServer.instance_set_transform(instance, pose)
-	RenderingServer.instance_geometry_set_material_override(instance, paint.get_rid())
+	var fading := paint if plant else Fade.paint(paint, distance, false, maxf(mesh.get_aabb().size.x, mesh.get_aabb().size.z) > 2.0 and mesh.get_aabb().position.y > -0.2)
+	RenderingServer.instance_geometry_set_material_override(instance, fading.get_rid())
 	RenderingServer.instance_geometry_set_cast_shadows_setting(instance, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	var room := bounds.size.length() / 2.0 + 1.0
 	if plant:
-		var room := bounds.size.length() / 2.0 + 1.0
 		scenery.plants[instance] = room
 		distance = _reach + room
+	elif fading != paint:
+		distance += room  # each thing goes by itself, the group only when all are gone
 	_range_end(instance, distance)
 
 

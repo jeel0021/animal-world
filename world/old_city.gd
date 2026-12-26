@@ -8,6 +8,7 @@ const Users := preload("res://scripts/road_users.gd")
 const Roads := preload("res://world/old_roads.gd")
 const StuntPark := preload("res://world/stunt_park.gd")
 const Things := preload("res://scripts/things.gd")
+const Fade := preload("res://scripts/fade.gd")
 const Shadows := preload("res://scripts/ground_shadows.gd")
 
 const SPAWN := Vector3(0.0, 0.1, 6.0)
@@ -290,16 +291,7 @@ func _house(house: String, at: Vector3, yaw: float) -> void:
 	var mat := load(path + ".tres") as Material
 	if mat is StandardMaterial3D:
 		if not _wall_mats.has(house):
-			var original := mat as StandardMaterial3D
-			var paint := ShaderMaterial.new()
-			if house == "apartment/Apartment":
-				paint.shader = preload("res://world/windows.gdshader")
-				paint.set_shader_parameter("village", false)
-			else:
-				paint.shader = preload("res://world/wall_base.gdshader")
-			paint.set_shader_parameter("paint", original.albedo_texture)
-			paint.set_shader_parameter("rma", original.roughness_texture)
-			_wall_mats[house] = paint
+			_wall_mats[house] = Island.house_paint(house.get_slice("/", 0), mat)
 		mat = _wall_mats[house]
 	part.material_override = mat
 	part.transform = place
@@ -414,6 +406,7 @@ func _toss(thing: String, at: Vector3, mass: float) -> void:
 	body.mass = mass
 	var part := Things.node(thing)
 	part.visibility_range_end = SMALL
+	part.material_override = Fade.paint(part.material_override, SMALL)
 	body.add_child(part)
 	var bounds := Things.mesh(thing).get_aabb()
 	var box := BoxShape3D.new()
@@ -439,10 +432,10 @@ func _commit() -> void:
 	add_child(dark)
 	add_child(Shadows.new())
 	for key: Array in _cells:
-		var part := Things.merge(_cells[key], key[0])
+		var part := Things.merge(_cells[key], key[0], key[3])
 		if key[0] == "nature":
 			part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-		part.visibility_range_end = key[3] + CELL / 2.0  # measured from the middle of the cell
+		part.visibility_range_end = key[3] + CELL * 0.75  # measured from the middle of the cell; each thing fades by itself before that
 		add_child(part)
 	var lines := PackedVector3Array()
 	for i in _wires.size() - 2:

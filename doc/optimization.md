@@ -25,6 +25,7 @@ Far houses, planes, ships and trees are light copies. They must look like the re
 
 - Houses come into focus. The real house starts with its paint as soft as its light copy and sharpens with every step ([focus.gdshaderinc](../world/focus.gdshaderinc)). Every shader for a building includes that file and reads its paint with `blur`. `_copy_dots()` measures how soft each copy is, so a new building needs no setting.
 - Trees are woven in pixel by pixel (`handover` and `weave` in `Canopy.gdshaderinc`). Houses do not do that, because leaving out pixels on large walls is slow on phones.
+- Small things (benches, fences, lamps, pots) grow from their own origin over the last 15 % of their reach, fences and railings only rise so the row stays closed, marks on the road come in dot by dot. [fade.gd](../scripts/fade.gd) makes the fading twin of a prop paint, `Fade.gdshader` draws it. Things joined to one mesh carry the way from their own origin in `CUSTOM0`, so each one still goes by itself. The group is hidden only after the last of its things.
 - To check: stops `at_x_z_yaw` in steps of 4 to 6 m towards the object, front and back, pictures side by side.
 - `PROJECTION_MATRIX[1][1]` is negative in this renderer. Use `abs()`.
 

@@ -58,8 +58,6 @@ func visit(world: Node, request: String) -> void:
 		# Any spot of the map: at_x_z_yaw in whole metres and degrees.
 		var spot := stop.trim_prefix("at_").split("_")
 		await world._teleport_actor(Vector3(float(spot[0]), world.island.height(float(spot[0]), float(spot[1])), float(spot[1])), deg_to_rad(float(spot[2])))
-	elif stop in ["shared_on", "shared_off"]:
-		world.island.show_shared(stop == "shared_on")
 	elif stop == "climb":
 		# Start of the parkour course, facing the vault box.
 		await world._teleport_actor(Vector3(-14, 0.1, 11), 0.0, true)

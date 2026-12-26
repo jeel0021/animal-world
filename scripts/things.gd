@@ -2,6 +2,7 @@ extends RefCounted
 ## Shared sets for street props, plants, rocks and temple gardens. Each set uses one material.
 ## Use merge() for things that never move and node() for things that do.
 
+const Fade := preload("res://scripts/fade.gd")
 const SETS := {
 	"mission_props": "res://assets/mission_props/MissionProps",
 	"wall_city": "res://assets/wall_city/WallCity",
@@ -119,14 +120,28 @@ static func _merge_plants(items: Array, kind: String) -> MeshInstance3D:
 
 
 ## One mesh for many things of one set. items: arrays of [name, transform].
-static func merge(items: Array, kind: String) -> MeshInstance3D:
+static func merge(items: Array, kind: String, reach := 0.0) -> MeshInstance3D:
 	if kind in ["nature", "wild"]:
 		return _merge_plants(items, kind)
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var arms := PackedFloat32Array()  # from each thing's own origin to its points, for Fade.gdshader
 	for item: Array in items:
-		tool.append_from(mesh(item[0]), 0, item[1])
+		var one := mesh(item[0])
+		tool.append_from(one, 0, item[1])
+		if reach > 0.0:
+			for point: Vector3 in one.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]:
+				var arm: Vector3 = item[1].basis * point
+				arms.append_array([arm.x, arm.y, arm.z])
 	var part := MeshInstance3D.new()
-	part.mesh = tool.commit()
 	part.material_override = paint(kind)
+	if reach > 0.0:
+		var arrays := tool.commit_to_arrays()
+		arrays[Mesh.ARRAY_CUSTOM0] = arms
+		var made := ArrayMesh.new()
+		made.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, Mesh.ARRAY_CUSTOM_RGB_FLOAT << Mesh.ARRAY_FORMAT_CUSTOM0_SHIFT)
+		part.mesh = made
+		part.material_override = Fade.paint(part.material_override, reach, true)
+	else:
+		part.mesh = tool.commit()
 	return part
