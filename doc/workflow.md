@@ -91,6 +91,17 @@ Anything seen beyond 40 m needs a lighter LOD. Repeated props use MultiMesh.
 | Top | from straight above, no walls visible | front points down |
 | Bottom | from straight below, front points up | only when it can be seen from below: planes, boats, bridges, cranes, balconies, canopies, open roofs, things on legs, things that can tip over |
 
+### Five views from one prompt
+
+For buildings, stalls and other things made of flat sides. An image model does not measure, so it gets the size as a picture.
+
+1. Write the object as plain blocks in metres, example: [beach_cafe_sheet.json](../concept/buildings/beach_cafe_sheet.json). Door, window, post, step, roof, and one block for **everything that sits on one side only** (flowers, sign, tank). What has no block lands on the wrong side.
+2. `python -B scripts/tools/view_sheet.py make spec.json tmp/sheet/name` draws `guide.png` with all five views at one scale and writes `prompt.txt` with the exact boxes. Needs numpy, Blender's Python has it.
+3. The image agent edits `guide.png` with that prompt, word for word, once. Never the prompt alone.
+4. `view_sheet.py check tmp/sheet/name picture.ppm` measures the outline of every view. Over 10 cm on a house: paint again. It does not see doors and windows inside the outline, so lay the picture beside the guide and look.
+
+Measured on the beach cafe, 9 m wide: the prompt alone was off by 34 cm or more and moved the door, with the guide 8 cm at a flower, 4 cm elsewhere. One dot is 1.3 cm. Big buildings need two pictures to stay sharp. Characters, vehicles and trees still need the twelve angles.
+
 Before a set of views is accepted, the lead checks:
 
 1. One scale. Front and back are equally wide, right and left equally deep, and top is as wide as the front and as deep as the side, within 2 percent.
