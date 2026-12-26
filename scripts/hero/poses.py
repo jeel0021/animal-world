@@ -47,8 +47,12 @@ def gap(p, ids, t):
         q, n, _, d = t.find_nearest(p[i], .3)
         if q is None: continue
         k = (p[i]-q).dot(n)   # beside the open edge of a part the normal says nothing about in and out
-        low = min(low, -d if k < -.8*d and d < .12 else d)
+        low = min(low, -d if k < -.8*d and d < .12 and (d < .006 or inside(p[i], t)) else d)
     return low
+def inside(o, t):
+    """A folded crease at an elbow or hem faces inwards. A point is really inside when most ways out meet the back of a face."""
+    hits = [(t.ray_cast(o, V(w), 1), V(w)) for w in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]
+    return sum(h[1] is not None and h[1].dot(w) > 0 for h, w in hits) > 3
 
 # ---- the body in numbers, in metres. x is measured to the side of the arm it is used for.
 rest = put(dict(REST))[2]; torso_tree = tree(rest, 'torso')
@@ -73,7 +77,7 @@ def crossed():
 def hips(): return dict(stand(.07, 0, 0, -3), armL=hip(), armR=hip(), curl=26, head=(-5, 0, 0), lid=.12)
 def one_hip(): return dict(stand(.02, -18, .05 if FEM else .03, -2), armR=hip(), armL=loose(), curl=22, footL=(.03, .07, 0, 0, 20), lid=.15, head=(-3, 6, 6))
 def fist(at, way, thumb, pole): return ('on', 'Chest', at, way, thumb, pole)
-def flexed(k=1): return fist((W+ARM*.40*k, -.10, top+.20), (-.55, -.12, .8), (.5, .75, .2), (1, .1, -.45))
+def flexed(k=1): return fist((W+ARM*.40*k, -.10, top+.20), None, (.5, .75, .2), (1, .1, -.45))
 def flex(): return dict(stand(.07, -10, .015, -4), armR=flexed(), armL=hip(), curlR=88, curlL=24, thumbR=34, thumb=30, head=(-3, -20, 0), lid=.2, jaw=4)
 def strong(): return dict(stand(.09, 0, 0, -5), armR=flexed(), armL=flexed(), curl=88, thumb=34, head=(-4, 0, 0), lid=.25, brow=6, jaw=5)
 def think():
@@ -86,7 +90,7 @@ def guard():
     k = front+.12
     return dict(stand(.04, -24, 0, 5), footL=(.05, .13, 0, 0, 10), footR=(.05, -.14, 0, 10, 34), hips=(0, 0, -.05), armL=fist((.10, -k-.09, top-.03), (-.18, -.35, .92), (-.25, .95, .30), (.7, .1, -1)),
                 armR=fist((.09, -k+.02, top-.06), (-.25, -.25, .92), (-.25, .95, .20), (.8, .2, -1)), curl=88, thumb=34, head=(3, 0, 0), lid=.25, brow=8)
-def cheer(): return dict(stand(.05, -12, .025, -5), armR=fist((W+.10, -.06, top+ARM*.86), (.04, -.12, 1), (-.8, -.6, 0), (1, .2, 0)), armL=hip(), curlR=88, thumbR=34, curlL=24, head=(-8, 0, 3), jaw=11, lid=.05)
+def cheer(): return dict(stand(.05, -12, .025, -5), armR=fist((W+.10, -.06, top+ARM*.86), None, (-1, .25, 0), (1, .2, 0)), armL=hip(), curlR=88, thumbR=34, curlL=24, head=(-8, 0, 3), jaw=11, lid=.05)
 def cool():
     """One hand behind the head."""
     return dict(stand(.05, 14, -.025, -3), armR=('on', 'Head', (.155, .10, chin.z+.12), (-.72, .45, .5), (.3, .3, .9), (1, .25, .35)), armL=hip(), curlR=18, curlL=24, head=(-4, 0, -7), lid=.22, jaw=3)

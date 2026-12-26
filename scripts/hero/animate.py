@@ -73,7 +73,7 @@ def pose(over):
             elif a[0] == 'on':   # wrist, fingers, thumb side and elbow held to one bone of the body, all given in the rest pose
                 _, bone, at, way, thumb, pole = a; side = lambda v: V((sg*v[0], *v[1:]))
                 solve(put, D, P, UA, LA, P[bone]+D[bone] @ (side(at)-H0[bone]), D[bone] @ side(pole), FWD, HA)
-                Dh = D[bone] @ frame(side(way), side(thumb)) @ frame(hd, wd).inverted()
+                Dh = (D[bone] @ frame(side(way), side(thumb)) if way else frame(D[LA] @ (H0[HA]-H0[LA]), D[bone] @ side(thumb))) @ frame(hd, wd).inverted()      # no way: the wrist stays straight
             elif a[0] == 'wing':
                 _, rise, sweep, bend, wrist, tip, elbow_rise = a
                 upper_plane = E(0,0,-sg*rise)
@@ -108,11 +108,13 @@ def pose(over):
         ax0 = (H0[HA]-H0[LA]).normalized(); q = D[LA].inverted() @ Dh; pr = V((q.x, q.y, q.z)).dot(ax0); ang = 2*math.atan2(pr, q.w); ang = (ang+pi) % (2*pi)-pi
         put('LowerArmTwist'+sd, Q(ax0, ang*.55)); put(HA, d=Dh)
         nm = hd.cross(wd); nm = nm if nm.x*sg > 0 else -nm; cx = hd.cross(-nm); c = p['curl'+sd] if 'curl'+sd in p else p['curl']
+        shut = 0 if isinstance(a, dict) else smooth((c-48)/36)      # how far the hand is closed to a fist
         for i, (n, k) in enumerate(FINGERS):
             for j in range(k):
                 b = n+(str(j+1) if j else '')+sd
-                if n == 'Thumb': put(b, Q(hd, math.radians(sg*(p['thumb']*1.1 if not j else 0))) @ Q(cx, math.radians(c*.35+4)))
-                else: put(b, Q(cx, wrap[n][j] if isinstance(a, dict) else math.radians(c*(1+.05*(i-2))*(.85, 1.1, .75)[j])))
+                if n == 'Thumb':
+                    q = Q(hd, math.radians(sg*(p['thumb']*1.1 if not j else 0))) @ Q(cx, math.radians(c*.35+4)); put(b, q.slerp(thumb_over(sd, c, hd, wd, nm, cx)[j], shut) if shut else q)
+                else: put(b, Q(cx, wrap[n][j] if isinstance(a, dict) else folded(c, i, j)))
     w, ph = p['tailw']
     for i in range(8):   # each bone lags the one before it, and the tip travels furthest
         k = (i+1.5)/8; put(f'Tail{i}', d=E(tail_curve(p['tail'], i)-tail_curve(TAIL_REST, i)+w*.3*k*sin(2*ph-i*.55), p['hipsR'][1]*.6+tail_curve(p['taz'], i)+w*1.6*k*sin(ph-i*.55)))
@@ -120,6 +122,20 @@ def pose(over):
         if n not in L: put(n, I)
     basis = {n: RQ[n].inverted() @ L[n] @ RQ[n] for n in ORDER}
     return basis, RQ['Hips'].inverted() @ (P['Hips']-H0['Hips']), P, D
+def folded(c, i, j):
+    """The turn of joint j of finger i. The knuckles of a fist turn a full right angle."""
+    return math.radians(c*(1+.05*(i-2))*((.85, 1.1, .75)[j]+(.13*smooth((c-48)/36) if not j else 0)))
+OVER = {}
+def thumb_over(sd, c, hd, wd, nm, cx):
+    """Both thumb joints of a fist: the thumb lies across the folded index and middle finger."""
+    if (sd, round(c)) in OVER: return OVER[sd, round(c)]
+    half = {f[0]: f[5]*S['hand']['scale'] for f in S['hand']['fingers']}; at = V()
+    for i, n, share in ((1, 'Index', .45), (2, 'Middle', .55)):
+        p1, p2, p3 = (H0[n+q+sd] for q in ('', '2', '3')); a, b = folded(c, i, 0), folded(c, i, 1); k2 = p1+Q(cx, a) @ (p2-p1); k3 = k2+Q(cx, a+b) @ (p3-p2)
+        out = (Q(cx, a+b) @ -nm); out = out if out.dot(nm) < 0 else -out; at += (k2.lerp(k3, .55)+out*(half[n]+half['Thumb'])*.92)*share
+    root, joint, tip = H0['Thumb'+sd], H0['Thumb2'+sd], T0['Thumb2'+sd]; one, two = (joint-root).length, (tip-joint).length; d = at-root; far = min(d.length, (one+two)*.995); d.normalize(); at = root+d*far
+    x = (one*one-two*two+far*far)/(2*far); pole = (wd-nm); pole = (pole-d*pole.dot(d)).normalized(); knee = root+d*x+pole*math.sqrt(max(0, one*one-x*x))
+    q1 = (joint-root).rotation_difference(knee-root); q2 = (tip-joint).rotation_difference(at-knee); OVER[sd, round(c)] = q1, q1.inverted() @ q2; return OVER[sd, round(c)]
 FISTS = {}
 def fist(sd, bar):
     """The four fingers closed round a bar of this radius: the middle of the bar seen from the wrist, and the turn of every finger joint."""

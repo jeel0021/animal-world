@@ -7,9 +7,9 @@ from outline import figure
 MARKS = dict(tiger=[129, 153, 246, 330, 502, 690, 841, 915], tigress=[135, 162, 240, 311, 474, 690, 846, 916])
 BODY = [None, None, None, None, None, 1.02, 1, 1, .95, .88, .84, .74, .37]          # torso narrows inside the coat
 BACK = [6, 2, 0, 0, 0, 0, 0, 2, 7, 16, 23, 25, 38]; FRONT = [-9, -4, 0, 0, 0, 0, 0, -1, -5, -9, -13, -14, -28]
-def mask(key, n):
+def mask(key, n, tol=.07):
     im = bpy.data.images.load(str(Path.cwd()/f'concept/heroes/{key}_{n}.webp')); w, h = im.size
-    m = figure(np.array(im.pixels[:], np.float32).reshape(h, w, 4)[::-1, :, :3]); bpy.data.images.remove(im); return m
+    m = figure(np.array(im.pixels[:], np.float32).reshape(h, w, 4)[::-1, :, :3], tol); bpy.data.images.remove(im); return m
 def run(m, y, x):
     """Outline to the left and right of x on row y."""
     r = m[int(round(y))]; a = b = int(round(x))

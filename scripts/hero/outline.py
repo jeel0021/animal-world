@@ -12,5 +12,5 @@ def reach(open_):
             q = r.T if t else r; hit = np.zeros(k[-1, -1]+1, bool); hit[k[q]] = True; q |= hit[k]
         r &= open_
         if r.sum() == n: return r
-def figure(p):
-    bg = np.median(p[:8].reshape(-1, 3), 0); return ~reach(np.abs(p-bg).max(2) <= .07)
+def figure(p, tol=.07):
+    bg = np.median(p[:8].reshape(-1, 3), 0); return ~reach(np.abs(p-bg).max(2) <= tol)

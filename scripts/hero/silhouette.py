@@ -16,7 +16,7 @@ def profile(key,sole,top):
     """The first profile in the turnaround. Register the centre of the hips and the sole."""
     path = root/f'concept/people/npc_{key}_views.webp'
     if not path.exists(): return None
-    m = mask('../people/npc_'+key,'views')
+    m = mask('../people/npc_'+key,'views',.03)
     return align(m[:,:int(m.shape[1]*.285)],sole,top)
 
 
@@ -28,6 +28,15 @@ def align(m,sole,top):
     right = sample.shape[1]-sample[:,::-1].argmax(1)
     mid = np.median((left+right)[sole//2:sole//2+50])/2
     return np.stack([left-mid,right-mid],axis=1)/k
+
+
+def collar(side,neck,throat=False):
+    """Beside the throat the side drawing shows the snout and the hair. Keep the collar within the chest and the back below it."""
+    side = side.copy(); rows = slice(max(0,neck-34),neck+60); below = side[neck+60:neck+100]
+    side[rows,0] = np.maximum(side[rows,0],below[:,0].min()); side[rows,1] = np.minimum(side[rows,1],below[:,1].max())
+    if throat:      # the chest leans back towards the throat, so nothing stands out under the chin
+        y = np.arange(max(0,neck-34),neck+34); side[y,0] = np.minimum(np.maximum(side[y,0],below[:,0].min()+(neck+34-y)*.75),side[y,1]-12)
+    return side
 
 
 def bounds(points,edges,rows):
@@ -43,21 +52,22 @@ def bounds(points,edges,rows):
     return span
 
 
-def fit_depth(verts,wts,faces,side,sole,s,neck,front,cx):
-    """Fit the side drawing at each row without changing front or back width."""
+def fit_depth(verts,wts,faces,side,sole,s,neck,front,cx,head=0,whole=False,moved=lambda row: 0):
+    """Fit the side drawing at each row without changing front or back width. moved(row): how far the legs stand outside of the drawing, in its pixels. The first points are the head: its lower edge closes inside the neck."""
     points = np.array([v[:] for v in verts])/s
     points[:,2] = sole-points[:,2]
     edges = np.array([(f[i-1],v) for f in faces for i,v in enumerate(f)])
     span = bounds(points[:,[1,2]],edges,sole)
     for i,v in enumerate(verts):
         owner = max(wts[i],key=wts[i].get)
-        if owner.startswith(('Hand','Middle','Index','Pinky','Ring','Thumb')): continue
+        if owner.startswith(('LowerArm','Hand','Middle','Index','Pinky','Ring','Thumb')): continue
+        if i<head and (points[i,2]>neck-32 or whole): continue
         row = round(points[i,2])
         if sole-180 < row < sole:
             # The cuffs and the ankle shaft must taper together, even on narrow hooves.
             x = np.flatnonzero(front[row,cx:])
             if len(x):
-                outside = x[-1]+2
+                outside = x[-1]+2+moved(row)
                 width = abs(v.x)/s
                 v.x = np.sign(v.x)*s*min(width,outside+max(0,10-(row-sole+180)*.1))
         if row<neck-32 or row>=sole-15: continue
@@ -65,7 +75,7 @@ def fit_depth(verts,wts,faces,side,sole,s,neck,front,cx):
         a,b = side[row]
         if not np.isfinite(l) or r-l<4: continue
         amount = min(1,(row-neck+32)/24,(sole-15-row)/31)
-        v.y += (s*(a+(b-a)*(points[i,1]-l)/(r-l))-v.y)*amount
+        v.y += (s*(a+(b-a)*min(1,max(0,(points[i,1]-l)/(r-l))))-v.y)*amount
 
 
 def finish_profile(ob, profile, sole, s, neck):
@@ -87,7 +97,7 @@ def finish_profile(ob, profile, sole, s, neck):
         edges = np.array([[v.index for v in e.verts] for e in bm.edges if e.verts[0].index not in tail and e.verts[1].index not in tail])
         span = bounds(a,edges,sole)
         delta = abs(span-profile)
-        delta[:neck] = delta[sole-47:] = 0
+        delta[:neck+60] = delta[sole-47:] = 0       # the head has its own shape
         row,col = np.unravel_index(delta.argmax(),delta.shape)
         if delta[row,col]<13: break
         target = profile[row,col]
@@ -140,7 +150,7 @@ def read(path):
     w,h = im.size
     p = np.array(im.pixels[:],np.float32).reshape(h,w,4)[::-1,:,:3]
     bpy.data.images.remove(im)
-    return figure(p)
+    return figure(p,.03 if 'people' in str(path) else .07)
 
 
 def check(name):

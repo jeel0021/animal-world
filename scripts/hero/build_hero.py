@@ -255,32 +255,15 @@ for sd_, sg in SIDES:
     ring_loft(rows, 12, corner, w, (0, 0), first=armhole(sg))
 
 # ---------- hands: painted back and palm share one outline
-H = S['hand']; hs_ = H['scale']
+from hands import shape
+H = S['hand']
 def hand(sd_, sg):
-    M = bone('Hand'+sd_); P = hand_frame(S, M, (M-bone('LowerArm'+sd_)).normalized(), sg)
-    def C(x, y, back):
+    M = bone('Hand'+sd_)
+    def C(part, x, y, across, along, back):
         bx = H['back']; u, v = (x-bx[0])/(bx[2]-bx[0]), (y-bx[1])/(bx[3]-bx[1])
         if back: return (at('handB', u, v), [('parts', x, y, 1)])
         return (at('handP', u, v), [('parts', H['px']+(H['ix']-x)*H['pk'], H['py']+(y-H['wrist'])*1.01, 1)])
-    def tube(rows, n, wf, tip=None):
-        g = []
-        for k, (x, y, hw, th, o) in enumerate(rows): g.append([vert(P(x-hw*cos(2*pi*i/n), y, o+th*sin(2*pi*i/n)), wf(k)) for i in range(n)])
-        for k in range(len(rows)-1):
-            for i in range(n):
-                q = [(k, i), (k, i+1), (k+1, i+1), (k+1, i)]; bk = i < n//2
-                face([g[a][b % n] for a, b in q], [C(rows[a][0]-rows[a][2]*.9*spread(cos(2*pi*b/n)), rows[a][1], bk) for a, b in q])
-        x, y, o = tip; t = vert(P(x, y, o), wf(len(rows)-1)); k = len(rows)-1
-        for i in range(n):
-            bk = i < n//2
-            face([g[k][i], g[k][(i+1) % n], t], [C(rows[k][0]-rows[k][2]*.8*cos(2*pi*b/n), rows[k][1], bk) for b in (i, i+1)]+[C(x, y-4, bk)])
-    HN = 'Hand'+sd_
-    tube([(x, y, hw, th, 0) for x, y, hw, th in H['palm']], 10, lambda k: {HN: 1}, (H['cx'], H['palm'][-1][1]+14, 0))
-    for nm, x0, y0, x1, y1, hw, cl in H['fingers']:
-        B = nm+sd_; L = y1-y0; th = hw*hs_*.95; curl = lambda q: -.030*q*q
-        rows = [(x0+(x1-x0)*q, y0+L*q, hw*k, th*k, curl(q)) for q, k in ((0, .95), (.38, 1.02), (.75, .95), (.97, .62))]
-        J_ = [nm+q+sd_ for q in ('', '2', '3')[:dict(FINGERS)[nm]]]
-        W_ = [mix(HN, J_[0], .45), mix(J_[0], J_[1], .5), mix(J_[1], J_[-1], .5), {J_[-1]: 1}]
-        tube(rows, 6, lambda k, W_=W_: W_[k], (x1+cl[0], y1+cl[1], curl(1)-.008))
+    shape(S, hand_frame(S, M, (M-bone('LowerArm'+sd_)).normalized(), sg), sd_, vert, face, C)
 for sd_, sg in SIDES: hand(sd_, sg)
 
 # ---------- feet: top painting, real toes and claws
@@ -296,7 +279,8 @@ def foot(sd_, sg):
     for iy, z0, z1, hw in rows:
         y = yy(iy); g.append([])
         for i in range(n):
-            a = 2*pi*i/n; c, q = cos(a), sin(a); g[-1].append(vert((ax+sg*c*hw*fs, y, max(0, z0+(z1-z0)*(.5+.62*q))), fw(y)))
+            a = 2*pi*i/n; c, q = cos(a), sin(a); c, q = math.copysign(abs(c)**.55, c), math.copysign(abs(q)**.8, q)       # a full, round heel with a flat sole, no edge at the side
+            g[-1].append(vert((ax+sg*c*hw*fs, y, max(0, z0+(z1-z0)*(.5+.62*q))), fw(y)))
     for k in range(len(rows)-1):
         for i in range(n):
             top = i < n//2; q = [(k, i), (k, i+1), (k+1, i+1), (k+1, i)]

@@ -215,10 +215,6 @@ def build(name, street=False):
             fullness = (.062+.031*math.sin(math.pi*t))*taper
             camber = (.049+.026*outer)*math.sin(math.pi*d)
             q = shoulder+axis*reach+down*(sweep+d*chord)+back*(.042+camber+fullness*z+.042*outer*d*d)
-            # Match the palm's bind roll so the dorsal banks follow the same
-            # arc as the shoulder and forearm in the flight actions.
-            roll = math.radians(54*sign)*weights[hand]
-            q = wrist+Matrix.Rotation(roll,3,axis)@(q-wrist)
             # Closed, the wing waits inside the arm. Where two bones share a row it sits
             # on their joint, which no bend can move, so nothing sticks out of an elbow.
             joint = bones[lo].head_local

@@ -67,10 +67,16 @@ static func dress(model: String, id: String, paint: StandardMaterial3D) -> Mater
 	if skin.is_empty():
 		return paint
 	var look := ShaderMaterial.new()
-	look.shader = load("res://assets/skins/Skin.gdshader")
-	look.set_shader_parameter("paint", paint.albedo_texture)
-	look.set_shader_parameter("rma", paint.roughness_texture)
-	look.set_shader_parameter("mask", load("res://assets/skins/%s_MASK.webp" % model))
+	if skin.get("shared", false):  # small sheet, shared grain, reacts to water and dust
+		look.shader = load("res://assets/shared/Shared.gdshader")
+		look.set_shader_parameter("paint", load("res://assets/shared/%s.webp" % model))
+		look.set_shader_parameter("mask", load("res://assets/shared/%s_MASK.webp" % model))
+		look.set_shader_parameter("grain", load("res://assets/shared/Grain.webp"))
+	else:
+		look.shader = load("res://assets/skins/Skin.gdshader")
+		look.set_shader_parameter("paint", paint.albedo_texture)
+		look.set_shader_parameter("rma", paint.roughness_texture)
+		look.set_shader_parameter("mask", load("res://assets/skins/%s_MASK.webp" % model))
 	var tint := PackedVector4Array()
 	var old := PackedVector2Array()
 	for part: String in PARTS:

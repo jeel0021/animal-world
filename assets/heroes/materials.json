@@ -5,42 +5,42 @@
       "motion": "motion/HeroMotion_Bear.res",
       "albedo": "textures/Bear.webp",
       "linear_RMA": "textures/Bear_RMA.webp",
-      "triangles": 5016
+      "triangles": 5040
     },
     "Doe": {
       "material": "Doe",
       "motion": "motion/HeroMotion_Doe.res",
       "albedo": "textures/Doe.webp",
       "linear_RMA": "textures/Doe_RMA.webp",
-      "triangles": 4860
+      "triangles": 4884
     },
     "SheBear": {
       "material": "SheBear",
       "motion": "motion/HeroMotion_SheBear.res",
       "albedo": "textures/SheBear.webp",
       "linear_RMA": "textures/SheBear_RMA.webp",
-      "triangles": 5024
+      "triangles": 5048
     },
     "Stag": {
       "material": "Stag",
       "motion": "motion/HeroMotion_Stag.res",
       "albedo": "textures/Stag.webp",
       "linear_RMA": "textures/Stag_RMA.webp",
-      "triangles": 5068
+      "triangles": 5092
     },
     "Tiger": {
       "material": "Tiger",
       "motion": "motion/HeroMotion_Male.res",
       "albedo": "textures/Tiger.webp",
       "linear_RMA": "textures/Tiger_RMA.webp",
-      "triangles": 5010
+      "triangles": 5034
     },
     "Tigress": {
       "material": "Tigress",
       "motion": "motion/HeroMotion_Female.res",
       "albedo": "textures/Tigress.webp",
       "linear_RMA": "textures/Tigress_RMA.webp",
-      "triangles": 5014
+      "triangles": 5038
     }
   },
   "master_layout": "R roughness, G metallic, B ambient occlusion",

@@ -8,7 +8,8 @@
 {"id":"forest","title":"Forest","main":"#2B6146","second":"#CDB98C"},
 {"id":"midnight","title":"Midnight","main":"#22242E","second":"#30323E","trim":"#C4CCD6","shine":0.25},
 {"id":"bandhani","title":"Bandhani","main":"#B2321F","second":"#F0DDB4","print":"bandhani","print_colour":"#F7D774","print_size":9},
-{"id":"snow","title":"Snow tiger","fur":"#E9E6E0","main":"#4E7F93","second":"#E3E8EA","trim":"#D5DCE3"}
+{"id":"snow","title":"Snow tiger","fur":"#E9E6E0","main":"#4E7F93","second":"#E3E8EA","trim":"#D5DCE3"},
+{"id":"shared","title":"Shared test","shared":true}
 ],
 "Tigress": [
 {"id":"peacock","title":"Peacock","main":"#0E6A72","second":"#E8DCC2"},
