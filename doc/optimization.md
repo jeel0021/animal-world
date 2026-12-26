@@ -21,6 +21,13 @@ Measure first. Compare the same device, resolution, quality, weather and view. R
 
 Far houses, planes, ships and trees are light copies. They must look like the real model: same outline, same colours, made from the real model by script and never by hand. The far and near version fade into each other. A sudden swap is a fault.
 
+**No sudden change.** By the author's order nothing may jump from soft to sharp in one step while the player walks towards it.
+
+- Houses come into focus. The real house starts with its paint as soft as its light copy and sharpens with every step ([focus.gdshaderinc](../world/focus.gdshaderinc)). Every shader for a building includes that file and reads its paint with `blur`. `_copy_dots()` measures how soft each copy is, so a new building needs no setting.
+- Trees are woven in pixel by pixel (`handover` and `weave` in `Canopy.gdshaderinc`). Houses do not do that, because leaving out pixels on large walls is slow on phones.
+- To check: stops `at_x_z_yaw` in steps of 4 to 6 m towards the object, front and back, pictures side by side.
+- `PROJECTION_MATRIX[1][1]` is negative in this renderer. Use `abs()`.
+
 ## Rules for every phone
 
 These hold for all changes. The game must run on phones with little memory, not only on new ones.

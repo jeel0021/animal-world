@@ -61,7 +61,7 @@ const SHARED_LAYER := {"tile_house_a": 0, "shop_house": 1}
 ## houses of the joined rows: width, depth and height of the walls of the model
 const ROW := {"tile_house_a": [6.0, 5.75, 6.6], "shop_house": [5.36, 4.33, 7.9]}
 const ROW_TINTS := [Color("#ffffff"), Color("#ffe3cf"), Color("#f6d2bd"), Color("#fff1d6"), Color("#e9dccb"), Color("#dfe6e4")]
-const HOUSE_SHARE := [0.5, 0.8, 1.0]  ## of that distance, for Low, Medium and High
+const HOUSE_SHARE := [0.7, 0.85, 1.0]  ## of that distance, for Low, Medium and High
 const ROCKS := ["CliffTall", "CliffWide", "SeaRock"]  ## seen from everywhere
 const SWAYS := ["Banana", "Hibiscus", "Reed", "Bracken", "Fern", "Grass"]
 ## size of the solid trunk
@@ -142,6 +142,7 @@ var _row_walls := {}  # tile -> shapes of the houses in rows
 var _used := {}  # tile -> building and prop resources used by its rendering instances
 var _far_looks := {}  # kind of building -> its light copy
 var _far_paint: ShaderMaterial
+var _far_dots := {}
 var _share: float = HOUSE_SHARE[0]
 var _less := false
 var _hurry := false
@@ -845,15 +846,16 @@ func set_quality(level: int) -> void:
 	for scenery: Scenery in _scenery.values():
 		for instance: RID in scenery.plants:
 			_range_end(instance, _reach + scenery.plants[instance])
-	_share = HOUSE_SHARE[_level] * (0.7 if _less else 1.0)
+	_share = HOUSE_SHARE[_level]  # the same with little memory: the models are loaded by map tile either way
 	_far_paint.set_shader_parameter("share", _share)
+	RenderingServer.global_shader_parameter_set("house_share", _share)
 	for part: GeometryInstance3D in get_tree().get_nodes_in_group("near_houses"):
 		part.visibility_range_end = float(part.get_meta("reach")) * _share + float(part.get_meta("room"))
 
 
 ## A real house. It is drawn a little longer than its light copy is hidden, so there is never a gap.
 func near_house(part: GeometryInstance3D, kind: String) -> void:
-	if part.material_override is StandardMaterial3D and not (kind in NO_WALL_BAND):
+	if part.material_override is StandardMaterial3D:
 		if not _windows.has(kind):
 			var original := part.material_override as StandardMaterial3D
 			var paint := ShaderMaterial.new()
@@ -862,16 +864,41 @@ func near_house(part: GeometryInstance3D, kind: String) -> void:
 				paint.set_shader_parameter("village", kind == "village_house")
 			else:
 				paint.shader = preload("res://world/wall_base.gdshader")
+				paint.set_shader_parameter("soil_band", 0.0 if kind in NO_WALL_BAND else 1.0)
 			paint.set_shader_parameter("paint", original.albedo_texture)
 			paint.set_shader_parameter("rma", original.roughness_texture)
 			_windows[kind] = paint
 		part.material_override = _windows[kind]
+	if part.material_override is ShaderMaterial:
+		part.material_override.set_shader_parameter("reach", real_reach(kind))
+		part.material_override.set_shader_parameter("copy", _copy_dots(kind))
 	var room := _room(part)
 	part.set_meta("reach", real_reach(kind))
 	part.set_meta("room", room)
 	part.visibility_range_end = real_reach(kind) * _share + room
 	part.ignore_occlusion_culling = true  # seen along a row, a house was hidden for single frames and flickered
 	part.add_to_group("near_houses")
+
+
+## Dots for a metre in the paint of the light copy, so that the real house can start just as soft.
+func _copy_dots(kind: String) -> float:
+	kind = kind.trim_prefix("row:")
+	if not _far_dots.has(kind):
+		var look: Array = _far_looks.get(kind, [])
+		var ground := 0.0
+		var sheet := 0.0
+		if not look.is_empty() and look[Mesh.ARRAY_TEX_UV][0].x >= 0.0:
+			var spots: PackedVector3Array = look[Mesh.ARRAY_VERTEX]
+			var dots: PackedVector2Array = look[Mesh.ARRAY_TEX_UV]
+			var corners: PackedInt32Array = look[Mesh.ARRAY_INDEX]
+			for i in range(0, corners.size(), 3):
+				var a := corners[i]
+				var b := corners[i + 1]
+				var c := corners[i + 2]
+				ground += (spots[b] - spots[a]).cross(spots[c] - spots[a]).length()
+				sheet += absf((dots[b] - dots[a]).cross(dots[c] - dots[a]))
+		_far_dots[kind] = sqrt(sheet / ground) * 2048.0 if ground > 0.0 and sheet > 0.0 else 3.3
+	return _far_dots[kind]
 
 
 ## Hand-placed houses. Neighbours of one kind become one draw. houses: kind, place and look of each.
@@ -1666,7 +1693,8 @@ func _foot_for_house(kind: String, idx: int, at: Vector3, yaw: float) -> Array:
 	var rim := 0.9
 	var paint := _worn(at)
 	paint.a = 0.5
-	var xf := Shadows.slope_transform(at, _slope_normal(at), yaw, Vector2(room[0], room[1]) + Vector2.ONE * rim * 2.0)
+	var middle := at + Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, -float(room[1]) / 2.0)  # it stands behind the middle of its front
+	var xf := Shadows.slope_transform(middle, _slope_normal(at), yaw, Vector2(room[0], room[1]) + Vector2.ONE * rim * 2.0)
 	return [xf, paint, Color(fmod(idx * 0.381966 + 0.17, 1.0), rim, 0.8, 0.55)]
 
 
@@ -1926,6 +1954,7 @@ func _place(tile: Vector2i, id: int, what: String, spots: Array) -> bool:
 				part.material_override = paint  # so the old paint is ready for show_shared()
 				near_house(part, what)
 				part.material_override = draw[0]
+				draw[0].set_shader_parameter("reach", real_reach(what))
 				part.set_meta("shared", what)
 			else:
 				near_house(part, what)

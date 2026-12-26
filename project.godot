@@ -49,6 +49,10 @@ pointing/emulate_touch_from_mouse=false
 
 [shader_globals]
 
+house_share={
+"type": "float",
+"value": 0.7
+}
 monsoon_wind={
 "type": "vec2",
 "value": Vector2(0.5, 0.2)
