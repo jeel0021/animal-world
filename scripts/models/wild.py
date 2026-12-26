@@ -36,7 +36,7 @@ rock('SeaRock', 6.5, (.01, .06, .13, .22, .32, .45, .60, .78, .997), 12, 9)
 
 import trees_tall, trees_jungle, plants_small
 for make in (trees_jungle.jungle_tree, trees_jungle.banana, trees_tall.pine, trees_tall.mangrove, trees_tall.coconut, plants_small.reed, plants_small.bracken, plants_small.hibiscus): make()
-save('Wild', 'wild'); far_pictures('assets/wild/Far.json', dict(Coconut=13, JungleTree=15, Pine=13, Mangrove=6.2, Banana=3.6, CliffTall=17, CliffWide=11, SeaRock=6.5))
+save('Wild', 'wild'); far_pictures('assets/wild/Far.json', dict(Coconut=13, JungleTree=15, Pine=13, Mangrove=6.2, Banana=3.6, CliffTall=17, CliffWide=11, SeaRock=6.5)); far_trees('wild')
 if 'show' in sys.argv:
     from mathutils import Matrix
     for i, o in enumerate(made): o.scale = [4/max(o.dimensions)]*3; o.location = ((i % 6)*4.6, (i//6)*-5, 0)

@@ -20,3 +20,15 @@ vec3 crown_light(vec3 normal, vec3 light_dir, vec3 view_dir, vec3 light_color, f
 	vec3 trans = vec3(1.05, 1.15, 0.65) * back * 0.42;
 	return (ndl + wrap + trans) * light_color * atten / PI;  // the engine hands over the light times PI
 }
+
+// Which pixels of a tree that is changing show the new version. The other version uses the same pattern the other way round,
+// so together they always cover every pixel once.
+float weave(vec2 pixel) {
+	return fract(52.9829189 * fract(dot(floor(pixel), vec2(0.06711056, 0.00583715))));
+}
+
+// 0 while the nearer version is shown, 1 when the further one has taken over at reach.
+float handover(float dist, float reach_) {
+	float room = min(12.0, reach_ * 0.25);
+	return smoothstep(reach_ - room, reach_, dist);
+}

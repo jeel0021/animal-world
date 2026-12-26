@@ -6,6 +6,7 @@ render_mode world_vertex_coords, cull_disabled, diffuse_lambert, specular_disabl
 uniform sampler2D paint : source_color, filter_linear_mipmap, repeat_disable;
 uniform float reach = 60.0;
 varying vec2 canopy;
+varying float change;
 
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
@@ -20,7 +21,8 @@ void vertex() {
 	// down. An upright plane otherwise vanishes in the overhead view.
 	vec3 crown = at + right*(UV.x-.5)*wide + vec3(back.x,.0,back.y)*(UV.y-.5)*wide*.83;
 	crown.y += high*.78;
-	VERTEX = far < reach ? at : mix(upright,crown,overhead);
+	change = handover(far, reach);
+	VERTEX = change <= 0.0 ? at : mix(upright,crown,overhead);
 	vec2 uv = vec2(UV.x,UV.y*mix(1.0,.58,overhead));
 	canopy = crown_style(at.xz)*vec2(smoothstep(1.5,4.0,(1.0-uv.y)*high),1.0);
 	NORMAL = normalize(vec3(back.x * .35*(1.0-overhead), 1.0, back.y * .35*(1.0-overhead)));
@@ -29,7 +31,7 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(paint, UV);
-	if (c.a < 0.4) discard;
+	if (c.a < 0.4 || weave(FRAGCOORD.xy) >= change) discard;
 	ALBEDO = shade_crown(c.rgb, canopy) * COLOR.rgb;
 }
 

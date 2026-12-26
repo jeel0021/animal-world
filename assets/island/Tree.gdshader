@@ -9,6 +9,7 @@ uniform float min_reach = 0.0;
 uniform float reach = 60.0;
 uniform bool joined = false; // many plants in one mesh: UV2 says where each stands, or 1e6 for things that are never swapped
 varying vec2 canopy;
+varying vec2 change; // how far the version behind and the version in front have taken over
 
 void vertex() {
 	vec3 at = MODEL_MATRIX[3].xyz;
@@ -16,7 +17,8 @@ void vertex() {
 	if (joined) at.xz = always ? floor(VERTEX.xz) : UV2;
 	float dist = distance(at.xz, CAMERA_POSITION_WORLD.xz);
 	canopy = crown_style(at.xz) * vec2(smoothstep(1.5, 4.0, VERTEX.y),1.0);
-	if (!always && (dist > reach || dist <= min_reach)) {
+	change = always ? vec2(0.0, 1.0) : vec2(handover(dist, reach), min_reach > 0.0 ? handover(dist, min_reach) : 1.0);
+	if (change.x >= 1.0 || change.y <= 0.0) {
 		VERTEX = vec3(0.0);
 	} else {
 		// Uncoloured meshes arrive with A = 1.0; coloured plants keep A in [0.05, 0.90].
@@ -45,7 +47,8 @@ void vertex() {
 
 void fragment() {
 	vec4 c = texture(paint, UV);
-	if (c.a < 0.45) discard;
+	float here = weave(FRAGCOORD.xy);
+	if (c.a < 0.45 || here < change.x || here >= change.y) discard;
 	ALBEDO = shade_crown(c.rgb, canopy);
 }
 

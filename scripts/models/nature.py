@@ -25,7 +25,7 @@ for u, v, r in lab:   # each stone is a lump whose top is its own picture
     for q, z in ((1.0, 0), (.95, .3), (.72, .58), (.3, .72)): rings.append([c+V((math.cos(TAU*j/9)*R*q, math.sin(TAU*j/9)*R*q, z*R)) for j in range(9)])
     top_ = lambda pts, _: [px('Rocks', u+(p.x-c.x)/w/s*(.92-.5*p.z/R), v-(p.y-c.y)/h/s*(.92-.5*p.z/R)) for p in pts]; m.loft(rings, top_, False); m.face(rings[-1], top_)
 done('Rocks', m)
-save('Nature', 'nature'); far_pictures('assets/nature/Far.json', dict(Banyan=11, Neem=8.5, Palm=9.5, Gulmohar=7.5))
+save('Nature', 'nature'); far_pictures('assets/nature/Far.json', dict(Banyan=11, Neem=8.5, Palm=9.5, Gulmohar=7.5)); far_trees('nature')
 if 'show' in sys.argv:
     for i, o in enumerate(made): k = (2.2 if i < 4 else 1)/max(o.dimensions); o.scale = (k, k, k); o.location = (i*2.4 if i < 4 else (i-4) % 8*1.25, 2.6 if i < 4 else (i-4)//8*-1.7, 0 if o.name not in ('Vine', 'Bougainvillea') else 1)
     bpy.ops.wm.save_as_mainfile(filepath=str(ROOT/'tmp/nature.blend'))
