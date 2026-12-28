@@ -1,0 +1,35 @@
+# Budget-phone realism pilot
+
+## Decision
+
+Aim for a convincing photographic *impression* at normal gameplay distance on a budget Android phone. A desktop Unreal showcase across the open world is not a credible target for the present Compatibility renderer or the existing phone budget. Unreal's own Lumen-on-mobile path is experimental and limited to high-end Android devices using its desktop renderer [1]. Godot Compatibility supports conventional materials, reflection probes, baked lightmaps and SSAO, but not screen-space reflections or real-time GI [2]. None of those missing features fixes a wrong silhouette or stretched paint.
+
+This is a feasibility decision, not a claim that the pilot already looks realistic or meets frame time on a physical phone.
+
+## Trial scene
+
+- **Hero:** Tiger in the current suit, using the existing 77-bone rig, clips and one-material character budget. Preserve the rig names and animation contract. Inspect face, muzzle, ears, coat edges, hands and feet in motion before considering fine fur or fabric detail. Current body is 5,010 triangles with a 1024 colour atlas and 512 RMA source; phone import limits still apply.
+- **Place:** the Old City square and the first stretch of bazaar visible from the spawn. One fixed walking route and fixed camera stops, with the same framing in sun, rain and night. This includes nearby shop houses, street and paving, foliage, wires, props, people and a vehicle. It is a representative *sample*, not a new quality setting for the entire island.
+- **Baseline:** capture the current APK on the target budget phone at Low. Record screenshots, resolution, average FPS, 1% low, frame time, draw calls and peak memory for the same route and weather. Existing emulator results and the 2026-12-23 phone report do not establish this build's current phone headroom.
+
+## Order of work
+
+1. Compare the game's actual screenshots with the approved Tiger and Old City pictures at matched camera angles. Record the five most visible mismatches in shape, scale, UV placement, colour and light. A concept image is a target, not proof of an in-game result.
+2. Correct Tiger's visible silhouette and UV faults on the existing rig. Use measured guides and all required views. Paint albedo without directional lighting; derive roughness and metal values from the surface type. Add normal/height detail only if it survives import and improves the phone image. Rebuild, run the hero quality checks and inspect poses and four angles.
+3. Fix one near shop front, its ground contact and one representative prop before changing the whole district. Real geometry carries large edges and recesses; texture carries fine wear. Bake onto final UVs and run the existing checks. Reject a candidate if source views leave more than 1% of visible paint unseen, as in the BeachCafe trial.
+4. Tune the scene as a whole: exposure, sun/sky balance, material response and atmospheric depth for day, rain and night. Keep one lighting vocabulary across hero, buildings and ground. Do not add expensive effects to conceal asset faults.
+5. Compare identical in-app views against baseline on the budget phone. Accept only if shape and paint improve visibly at gameplay distance, the walking view remains stable, and the existing 33 ms frame and memory budgets hold. If not, reduce texture/material/shadow cost or revert the candidate.
+
+## Constraints and stop conditions
+
+- Keep Compatibility and Low-quality limits during this experiment. Do not assume Lumen, Nanite, screen-space reflections, TAA or real-time GI are available.
+- Keep one material for Tiger and reuse district materials where possible. At normal camera distance, silhouette, correct UVs and contact lighting have priority over tiny texture detail.
+- Keep candidates separate until verified. The BeachCafe repaint produced 8% unseen texels and visible bake artifacts, so it did not replace the approved asset.
+- A single attractive still does not pass. Tiger must animate and the scene must hold up from multiple positions and in all three weather/light states on the actual phone.
+- If the current phone has no performance or memory headroom, the pilot can still improve art quality by replacing weak assets within the same cost; do not raise the budget without a measured trade-off.
+
+## Sources
+
+1. Epic, [Lumen on Mobile](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-lumen-global-illumination-on-mobile-in-unreal-engine).
+2. Godot, [Overview of renderers](https://docs.godotengine.org/en/stable/tutorials/rendering/renderers.html).
+3. Project [optimization](optimization.md), [asset workflow](workflow.md), [hero](hero.md), [status](status.md), and [Old City scene](../world/old_city.gd).
