@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-26. Progress on the 47 pictures is in the [asset checklist](assets.md).
+Updated 2026-12-28. Progress on the 47 pictures is in the [asset checklist](assets.md).
 
 ## Start here next time
 
@@ -23,8 +23,7 @@ Night is equally bright on Low and High too.
 
 1. Look at the far buildings from the air and in a full freeze tour with the next build. So far the new grass was toured at the lake, jungle, farmland and wetlands.
 2. Shared material: every building uses it now, see [guide](shared_material.md). Seen on the emulator by day, at night and in rain, 55 to 60 FPS on Low. The app went from 159 to 143 MB. Still to do: a real phone.
-   **Lake edge:** the land east of the lake (about 750 to 765, -680 to -615) lies up to 2 m under the water level, and the water ends there with straight edges in the air. Raise the bank in `island.py`, not the water. Same look at 310 to 325, -830 to -815.
-   **Budget is over on Low:** worst Old City view 142,831 triangles (limit 120,000), 174 groups (160), 18 models (16). It came mostly with `HOUSE_SHARE` 0.7 for Low, a little with the fading small things. 0.55 alone is not enough (126,664 and 162). The emulator still holds 55 to 60 FPS, a weak phone may not. Never raise the limit.
+   **Lake edge and Low budget (2026-12-28):** the local terrain change raises the two reported bank sections while preserving the cascade's submerged bed. The Low scan is now below all three limits: 119,233 triangles (120,000), 155 groups (160), 16 models (16). The Budget Phone emulator showed 59–60 FPS at the lake and 60 FPS in Old City; a focused Lake, Old City and Fishing Village freeze tour passed. A weak real phone is still required. Do not raise the limits.
 3. A shorter first start: fewer different shaders. Taking out the "Shared test" costume saves one.
 4. Read the ears, beards and mouths of the other heads again with the ruler, 5 mm for faces, as done for the Nilgai.
 5. Peacock's feet are too close together. Fox and Wolf still have their old models; the unfinished new ones are in `tmp/wip`.
@@ -33,6 +32,8 @@ Night is equally bright on Low and High too.
 8. Masks for the outfits and the townspeople. Sound: the author listens and says what is wrong.
 
 **Open question for the author:** 12 painted angles for every object, or a rig of 40 to 50 virtual cameras.
+
+**Asset repaint trial (2026-12-28):** a five-view image edited from BeachCafe's actual mesh produced an attractive flat sheet, but rebaking it to the existing UVs left visible artifacts on the railing, counter and roof, and 8% of used texels had no source view. The candidate was rejected and the game keeps the approved texture. `scripts/tools/repaint.py` now writes candidates only and reports failure above 1% unseen paint. The measured guide, depth/height, material-map and review sequence for future and existing assets is in [workflow](workflow.md#repaint-on-measured-guides-then-bake). Do not bulk-replace existing assets until one planar and one occluded asset pass the full sequence and phone cost check.
 
 **Known small faults:** a thin brown tip at Eagle's collar and orange at the Nilgai's ear root, a dark rectangle near the waterfall road, the far stadium is plain white, field outlines are dark red, a small elbow fold on Parrot, printed patterns stretch a little on the shoulder top.
 
