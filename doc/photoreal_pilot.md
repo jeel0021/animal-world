@@ -6,6 +6,12 @@ Aim for a convincing photographic *impression* at normal gameplay distance on a 
 
 This is a feasibility decision, not a claim that the pilot already looks realistic or meets frame time on a physical phone.
 
+## Live baseline, 2026-12-28
+
+The installed app was opened on the Android 11 **Budget_Phone emulator** at 1600 × 720. From the Old City spawn, the front, side and back of Tiger and the surrounding square were inspected in daylight. The concept reference has recessed shops, varied paving and strong depth cues. The in-app view instead shows visibly repeated paving, facades that read as broad painted planes, and softness across nearby assets. Tiger's shape and face read at this distance, but his coat and face detail are reduced by the displayed size and image softness. Correcting tiny fur detail first would have little effect on this gameplay view. The first art trial should address one shop front's depth and UVs, paving variation and contact, then the Tiger silhouette/paint at a closer camera position.
+
+The FPS label varied between 15 and 39 while the emulator was loading and the camera was turned. This is **not** a stable benchmark and does not predict performance on a physical budget phone. No rain or night comparison, frame-time capture or real-phone result was taken. The captured front-facing view is in `tmp/realism_baseline.png` (local, ignored by Git).
+
 ## Trial scene
 
 - **Hero:** Tiger in the current suit, using the existing 77-bone rig, clips and one-material character budget. Preserve the rig names and animation contract. Inspect face, muzzle, ears, coat edges, hands and feet in motion before considering fine fur or fabric detail. Current body is 5,010 triangles with a 1024 colour atlas and 512 RMA source; phone import limits still apply.
@@ -27,6 +33,12 @@ This is a feasibility decision, not a claim that the pilot already looks realist
 - Keep candidates separate until verified. The BeachCafe repaint produced 8% unseen texels and visible bake artifacts, so it did not replace the approved asset.
 - A single attractive still does not pass. Tiger must animate and the scene must hold up from multiple positions and in all three weather/light states on the actual phone.
 - If the current phone has no performance or memory headroom, the pilot can still improve art quality by replacing weak assets within the same cost; do not raise the budget without a measured trade-off.
+
+## Native code and repository size
+
+The Android app already combines React Native/Hermes with an embedded Godot game and a Java host/plugin bridge. A JSI module can reduce JavaScript-to-native call overhead for frequent data exchange, but it does not change Godot's renderer or make a surface photorealistic. Use C/C++ through a narrow Godot or app-native extension only after profiling identifies a CPU or bridge bottleneck that existing Java/GDScript cannot meet. Objective-C/Objective-C++ is relevant to a future iOS host, not to Android image quality. Keep any such package isolated with a measurable before/after cost.
+
+Repository files measured locally: 175 tracked Python scripts total about 2.5 MB; tracked Blender sources total about 394 MB; tracked assets about 213 MB; `.git` is about 3.4 GB, while ignored `build/` is about 1.3 GB on disk. Python is a *build-time* tool here, notably for Blender asset generation, not a Python runtime dependency shipped in the Android app. Replacing these scripts with C++ would not materially shrink the repository and would put the reproducible asset builders at risk. If repository transfer or disk size is the problem, measure large Git objects and generated files first, then decide on LFS, history handling or build cleanup separately. Do not rewrite history or delete source assets as part of the realism pilot.
 
 ## Sources
 
