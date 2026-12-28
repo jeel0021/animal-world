@@ -321,6 +321,12 @@ for centre, radius in ROUND:
     deck = laid[closest][1][distances[closest].argmin()]
     for (_, y), distance in zip(laid, distances):
         y += (deck-y)*step(radius+48, radius+1, distance)
+# A road beside the lake lies above the water, or it pulls the shore down
+# and the lake ends in the air. Behind the dam the valley stays low.
+for p, y in laid:
+    i, j = np.clip(((p[:, 0]-X0)/STEP).astype(int), 0, NX-1), np.clip(((p[:, 1]-Z0)/STEP).astype(int), 0, NZ-1)
+    beside = (to_lake[j, i] < 60) & (dam_axis[j, i] < -20)
+    y[beside] = np.maximum(y[beside], LAKE+.8)
 # Roundabout transitions can themselves steepen a short approach.
 for p, y in laid:
     rise = .116*np.r_[0., np.linalg.norm(np.diff(p, axis=0), axis=1).cumsum()]
@@ -412,6 +418,22 @@ for _ in range(6):   # the ground never shows through a road
             x, z = q['p'][ok, 0]-t[ok, 1]*o, q['p'][ok, 1]+t[ok, 0]*o; over = height(x, z)-(q['y'][ok]-.12)
             for a, c, e in zip(x[over > 0], z[over > 0], over[over > 0]):
                 i, j = int((a-X0)/STEP), int((c-Z0)/STEP); s = h[j:j+2, i:i+2]; m = ~block[j:j+2, i:i+2]; s[m] -= e
+# Water is drawn only across quads with four lake vertices. The outer
+# vertices of those quads must reach the water surface after road and river
+# carving, or the sheet ends in mid-air against a submerged bank.
+lake_cover = blur(lake.astype(float), 14) > .06
+lake_quads = lake_cover[:-1, :-1] & lake_cover[1:, :-1] & lake_cover[:-1, 1:] & lake_cover[1:, 1:]
+rim_quads = lake_quads.copy()
+rim_quads[1:] &= lake_quads[:-1]
+rim_quads[:-1] &= lake_quads[1:]
+rim_quads[:, 1:] &= lake_quads[:, :-1]
+rim_quads[:, :-1] &= lake_quads[:, 1:]
+rim_quads = lake_quads & ~rim_quads
+lake_rim = np.zeros_like(lake)
+lake_rim[:-1, :-1] |= rim_quads; lake_rim[1:, :-1] |= rim_quads
+lake_rim[:-1, 1:] |= rim_quads; lake_rim[1:, 1:] |= rim_quads
+lake_rim &= falls > 4  # the cascade begins inside the lake and its centre bed stays submerged
+h[lake_rim] = np.maximum(h[lake_rim], LAKE+.35)
 # A flat apron meets the runway at grade. Keep the narrow verge below
 # the road mesh, leaving a continuous surface for the aircraft.
 h[area['airport'] & (near > 9)] = 1.
@@ -967,6 +989,14 @@ for i,(k,x,_,z,yaw) in enumerate(houses):
     plot = np.hypot(np.maximum(abs(u)-w/2,0),np.maximum(np.maximum(v,-v-depth),0))
     pad_fade = np.where(pad_dist>0, pad_fade*step(STEP*1.5,STEP*1.5+6,plot), pad_fade)
 h[:] = h*(1. - pad_fade) + GROUND*pad_fade
+# Plot and landing levelling can lower the same narrow rim again. Enforce
+# the water contact on the final terrain before placing shoreline props.
+h[lake_rim] = np.maximum(h[lake_rim], LAKE+.35)
+lake_corner = lake_rim.copy()
+lake_corner[1:] |= lake_rim[:-1]; lake_corner[:-1] |= lake_rim[1:]
+lake_corner[:, 1:] |= lake_rim[:, :-1]; lake_corner[:, :-1] |= lake_rim[:, 1:]
+lake_corner &= (dam_axis < -20) & (falls > 4)  # keep the dam and connected river bed below their water
+h[lake_corner] = np.maximum(h[lake_corner], LAKE+.35)
 print('Stadium pad fade slope max', round(float(np.hypot(*np.gradient(np.where(pad_fade>0, h, GROUND), STEP))[pad_fade>0].max()), 3))
 plaza_sites = markets.plazas(roads,(gx,gz),h,s)
 assert not h[block & protected].any()

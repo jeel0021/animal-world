@@ -54,14 +54,14 @@ const DETAIL_ROOM := 4.0  ## metres the camera may move before the trees around 
 const DETAIL_CELL := 32.0
 const CRANE_REACH := 500.0
 const HOUSE_REACH := 86.0  ## metres to which small buildings are full models
-const CITY_HOUSE_REACH := 64.0  ## dense courtyard facades have textured skyline copies
+const CITY_HOUSE_REACH := 50.0  ## dense courtyard facades have textured skyline copies
 const VILLAGE_REACH := 61.0  ## the textured copies show the same tiled roofs down the lane
 const JOIN_CELL := 24.0  ## hand-placed houses of one kind this near are drawn together
-const ROW_REACH := 48.0  ## metres to which the houses of a joined row are real
+const ROW_REACH := 38.0  ## metres to which the houses of a joined row are real
 ## houses of the joined rows: width, depth and height of the walls of the model
 const ROW := {"tile_house_a": [6.0, 5.75, 6.6], "shop_house": [5.36, 4.33, 7.9]}
 const ROW_TINTS := [Color("#ffffff"), Color("#ffe3cf"), Color("#f6d2bd"), Color("#fff1d6"), Color("#e9dccb"), Color("#dfe6e4")]
-const HOUSE_SHARE := [0.7, 0.85, 1.0]  ## of that distance, for Low, Medium and High
+const HOUSE_SHARE := [0.6, 0.85, 1.0]  ## of that distance, for Low, Medium and High
 const ROCKS := ["CliffTall", "CliffWide", "SeaRock"]  ## seen from everywhere
 const SWAYS := ["Banana", "Hibiscus", "Reed", "Bracken", "Fern", "Grass"]
 ## size of the solid trunk

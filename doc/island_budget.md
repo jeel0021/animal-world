@@ -1,5 +1,7 @@
 # Island rendering on Low
 
+Current near-pass scan, 2026-12-28: 119,233 triangles, 155 groups and 16 visible models against limits of 120,000, 160 and 16. The Old City reduction uses a 0.6 Low house distance share, 50 m for city houses, 38 m for joined rows and 28 m for small things. A focused emulator freeze tour of Old City, Lake and Fishing Village passed at 59–60 FPS; a weak real phone still needs a transition and speed check. The historical measurements below describe an earlier build.
+
 Snapshot of the 3,402-building, 47,817-thing island. Run `python3 scripts/world/budget.py --audit` with NumPy to regenerate the counts after a map change. Exit 1 means a budget was exceeded.
 
 ## Findings

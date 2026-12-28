@@ -23,6 +23,26 @@ def check_shore_and_airport():
     shore = tiles.any((2,3)) & ~tiles.all((2,3))
     assert np.lib.stride_tricks.sliding_window_view(mask,(2,2))[shore].all()
     assert np.all(mask[wet & (samples>data['sea']-5.3) & (np.arange(w)%4==0)])
+    # The lake mesh uses four flagged vertices per quad. A low vertex at its
+    # outer edge makes the water end in the air. The cascade channel and dam
+    # are the two intended submerged joins to other water geometry.
+    lake_cells = np.lib.stride_tricks.sliding_window_view((np.fromfile(root/'ground.bin','u1',w*h,offset=w*h*4).reshape(h,w) > 127),(2,2)).all((2,3))
+    interior = lake_cells.copy()
+    interior[1:] &= lake_cells[:-1]; interior[:-1] &= lake_cells[1:]
+    interior[:,1:] &= lake_cells[:,:-1]; interior[:,:-1] &= lake_cells[:,1:]
+    outer = lake_cells & ~interior
+    rim = np.zeros_like(samples,bool)
+    rim[:-1,:-1] |= outer; rim[1:,:-1] |= outer
+    rim[:-1,1:] |= outer; rim[1:,1:] |= outer
+    jj,ii = np.where(rim & (samples < data['lake']-.01))
+    river_lines = np.concatenate([np.array(strip['line']).reshape(-1,3)[:,[0,2]] for strip in data['rivers']])
+    dam = next(place[4:6] for place in data['places'] if place[0]=='Dam')
+    bad = []
+    for j,i in zip(jj,ii):
+        x,z = data['origin'][0]+i*data['step'],data['origin'][1]+j*data['step']
+        if np.hypot(x-dam[0],z-dam[1]) > 20 and np.hypot(river_lines[:,0]-x,river_lines[:,1]-z).min() > 4:
+            bad.append((x,z,round(float(samples[j,i]),2)))
+    assert not bad, f'lake edge below water: {bad[:12]}'
     names = np.array(data['sorts'])[props[:,0].astype(int)]
     gear = ['WindSock','BaggageTug','StairsTruck','FuelPump','GasCage','PalletStack','LuggageTrolley']
     apron = (props[:,1]>-310)&(props[:,1]<340)&(props[:,3]>=487)&(props[:,3]<=735)
@@ -38,7 +58,7 @@ def check_shore_and_airport():
         line = np.array(road['line']).reshape(-1,5)[:,[0,2]]
         gap = np.linalg.norm(active[:,None,[1,3]]-line,axis=2).min(1)-road['wide']/2
         assert min(gap)>3
-    print('Shoreline cells',shore.sum(),'airport fence panels',len(panels),'windsocks 2, aircraft service clear')
+    print('Shoreline cells',shore.sum(),'lake edges sound','airport fence panels',len(panels),'windsocks 2, aircraft service clear')
 
 
 def check_lanes():
