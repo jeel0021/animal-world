@@ -59,10 +59,11 @@ def deck(x0,x1,w,bottom,rows):
     m.face([(x,y,Z(bottom)) for x,y in outline[::-1]],DARK,True)
     for i in range(4):
         m.face([(*outline[k],Z(z)) for k,z in ((i-1,bottom),(i,bottom),(i,742),(i-1,742))],paint,True)
-deck(402,1078,W-.03,822,16)
+deck(402,1078,W-.04,822,16)
 # back wall with an open window
 def wall(x0, x1, r0, r1): q = [V((x, Y(68+(493-r)/257*40 if r < 493 else 68), Z(r))) for x, r in ((x0, r0), (x0, r1), (x1, r1), (x1, r0))]; m.face(q[::-1], back, True); m.face([p-V((0, .03, 0)) for p in q], CANVAS if r0 < 493 else GREEN, True)
-E = W-.004; wall(-E, E, 493, 795); wall(-E, -W*.72, 236, 493); wall(W*.72, E, 236, 493); wall(-W*.72, W*.72, 236, 262)
+E = W-t-.004   # up to the side plates, not through them: two faces in one place flicker
+wall(-E, E, 493, 795); wall(-E, -W*.72, 236, 493); wall(W*.72, E, 236, 493); wall(-W*.72, W*.72, 236, 262)
 # nose: bent sheet, rows from the top down, open where the windscreen is
 A_ = (-90, -74, -58, -40, -20, 0, 20, 40, 58, 74, 90)
 def bend(r, f, s, w): return [V((w*math.copysign(abs(math.sin(math.radians(a)))**.62, a), Y(s+(f-s)*max(0, math.cos(math.radians(a)))**.62), Z(r))) for a in A_]

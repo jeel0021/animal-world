@@ -20,9 +20,9 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.1%, open edge 0.00 m, plain 0%"
  },
  "AutoRickshaw": {
-  "mark": "b5fccaf8f48a7e2b",
+  "mark": "560880cd60c4bca9",
   "passed": true,
-  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.9%, open edge 12.14 m, plain 0%"
+  "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.9%, open edge 11.79 m, plain 0%"
  },
  "BeachCafe": {
   "mark": "ee93641b08a53fc5",
@@ -40,12 +40,12 @@
   "note": "background 0.00%, pulled 3.5%, leaning 0.0%, inwards 0.4%, open edge 0.72 m, plain 1%"
  },
  "BirdMotion_Female": {
-  "mark": "30edb86f6219c862",
+  "mark": "d0320ef88edb7460",
   "passed": true,
   "note": "flight contacts and joint limits"
  },
  "BirdMotion_Male": {
-  "mark": "654d5135539411c4",
+  "mark": "298ddb3942e7017b",
   "passed": true,
   "note": "flight contacts and joint limits"
  },
@@ -270,32 +270,32 @@
   "note": "background 0.00%, pulled 0.0%, leaning 0.0%, inwards 0.0%, open edge 0.80 m, plain 0%"
  },
  "HeroMotion_Bear": {
-  "mark": "7a72b4d7375904d8",
+  "mark": "9a45055b7a3e41ca",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Doe": {
-  "mark": "280960f06ce0365e",
+  "mark": "2155bb0be8abf6ad",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Female": {
-  "mark": "70fad3fb3245b1b5",
+  "mark": "915b96990f8d0d20",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Male": {
-  "mark": "828f5a15bc3bd8d9",
+  "mark": "35ef4338323ee3fb",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_SheBear": {
-  "mark": "e12930b68665d6ef",
+  "mark": "0d6ae118adf75449",
   "passed": true,
   "note": "touches every vehicle"
  },
  "HeroMotion_Stag": {
-  "mark": "2233a7a40b0992e8",
+  "mark": "13b61cee90f17419",
   "passed": true,
   "note": "touches every vehicle"
  },
