@@ -28,6 +28,21 @@ func _point(p: Vector3, depth: float, inland: float, foam := 0.0, along := Vecto
 	colors.append(Color(clampf(.25+depth/8.0,0,1),inland,foam,0))
 	uv.append(along)
 
+func _terrain(grid: PackedFloat32Array, w: int, h: int, start: Vector2, step: float, x: float, z: float) -> float:
+	var u := clampf((x-start.x)/step,0.0,w-1.001)
+	var v := clampf((z-start.y)/step,0.0,h-1.001)
+	var i := int(u)
+	var j := int(v)
+	u -= i
+	v -= j
+	var at := j*w+i
+	if u+v<1.0:
+		return grid[at]+(grid[at+1]-grid[at])*u+(grid[at+w]-grid[at])*v
+	var far := grid[at+w+1]
+	return far+(grid[at+w]-far)*(1.0-u)+(grid[at+1]-far)*(1.0-v)
+
+
+
 
 func build(grid: PackedFloat32Array, types: PackedByteArray, data: Dictionary) -> ArrayMesh:
 	var w := int(data.size[0])
@@ -121,6 +136,9 @@ func build(grid: PackedFloat32Array, types: PackedByteArray, data: Dictionary) -
 				if ends and line[-1].y<lake:
 					across *= lerpf(.12,1.0,smoothstep(0,4,line.size()-1-i))
 				var p := line[i]+side*across
+				var ground := _terrain(grid,w,h,start,step,p.x,p.z)
+				if p.y-ground>.4:
+					p.y = ground-.05
 				# The last pool empties onto the lake. Avoid a coplanar patch.
 				if absf(p.y-lake)<.08:
 					p.y = lake+.08

@@ -3,9 +3,11 @@ extends RefCounted
 
 const Ground := preload("res://world/old_city.gd")
 const Things := preload("res://scripts/things.gd")
+const Seating := preload("res://world/seating.gd")
 const HABITS := {
 	"Bench": ["sit_bench"], "ViewBench": ["sit_bench"], "BusStop": ["wait"],
 	"ChaiTapri": ["talk"], "PaanStall": ["talk"], "CoconutStall": ["talk"],
+	"MarketStall": ["sell", "talk"], "HandCart": ["sell", "talk"], "Telescope": ["look_around"],
 	"FruitStand": ["talk"], "NewsStand": ["talk"], "Shop": ["talk"],
 	"Port Bandar": ["clap", "wait", "carry"], "Farmland": ["sweep", "stretch"],
 	"Hill fort": ["look_around"], "Stadium": ["look_around"],
@@ -73,6 +75,13 @@ func _stop(kind: String, spot: Transform3D) -> void:
 	var front := spot.basis.z.normalized()
 	var depth := 0.0 if kind == "Shop" else Things.mesh(kind).get_aabb().end.z * spot.basis.z.length()
 	var p := spot.origin + front * (depth + (0.4 if seat else 0.95))
+	var hip := Vector3.ZERO
+	if seat:
+		var shape: Dictionary = Seating.measure(kind)
+		hip = spot * shape.centre
+		front = (spot.basis * Vector3(0.0, 0.0, shape.front)).normalized()
+		p = hip + front * maxf(0.8, shape.depth * spot.basis.z.length() * 0.5 + 0.4)
+		p.y = spot.origin.y
 	if inside(p) and not allowed(p):
 		return
 	var cell := Vector2i(floori(p.x / 32), floori(p.z / 32))
@@ -81,8 +90,8 @@ func _stop(kind: String, spot: Transform3D) -> void:
 	# Keep the capsule in front of the solid bench. The seated hips are over its slats.
 	var offset := Vector3.ZERO
 	if seat:
-		var top := (0.5 if kind == "Bench" else 0.393) * spot.basis.y.length()
-		offset = Vector3(0, top - 0.45, depth + 0.4)
+		var yaw := atan2(-front.x, -front.z)
+		offset = Basis(Vector3.UP, yaw).inverse() * (hip - p - Vector3.UP * 0.45)
 	stops[cell].append([kind, p, front if seat else -front, offset])
 
 

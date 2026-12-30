@@ -8,6 +8,9 @@ const LEDGE := 0.1  ## seconds after a ledge in which a jump still works
 
 var weather_mgr: Node
 var camera_ref: Camera3D
+var seat_camera: Node3D
+var seated := false
+var _seat_first := false
 var move_input := Vector2.ZERO
 var sprint_held := false
 var jump_held := false
@@ -31,6 +34,7 @@ var _seat_blend := 0.0
 const SEAT_TIME := .25
 
 func start_cab(vehicle: CharacterBody3D, up: bool) -> void:
+	stand_up()
 	climb.cancel()
 	special.stop()
 	reactions.stop()
@@ -72,6 +76,48 @@ func _seat_pose(weight: float) -> void:
 	visual_root.transform = landing.interpolate_with(global_transform.affine_inverse()*seat,weight)
 
 
+func sit_at(seat: Dictionary) -> void:
+	if seated or not is_on_floor() or not reactions.can_move() or not anim_player.has_animation("sit_bench"):
+		return
+	climb.cancel()
+	special.stop()
+	reactions.stop()
+	var standing: Vector3 = seat.standing
+	var front: Vector3 = seat.front
+	global_position = standing
+	rotation.y = atan2(-front.x, -front.z)
+	velocity = Vector3.ZERO
+	_walk = Vector3.ZERO
+	visual_root.rotation = Vector3(0.0, PI, 0.0)  # the model faces +Z
+	# The fitted sit_bench clip puts the underside of every hero's thighs
+	# 0.45 m over its root; put that plane on the actual seat surface.
+	var seat_at: Vector3 = seat.at
+	visual_root.position = global_basis.inverse() * (seat_at - global_position - Vector3.UP * 0.45)
+	seated = true
+	if seat_camera != null:
+		_seat_first = seat_camera.first
+		if _seat_first:
+			seat_camera.set_first(false)
+		seat_camera.set_calm(true)
+	_play_anim("sit_bench", 0.18)
+	reset_physics_interpolation()
+
+
+func stand_up() -> void:
+	if not seated:
+		return
+	seated = false
+	visual_root.position = Vector3.ZERO
+	visual_root.rotation = Vector3(0.0, PI, 0.0)
+	if seat_camera != null:
+		seat_camera.set_calm(false)
+		if _seat_first:
+			seat_camera.set_first(true)
+		_seat_first = false
+	_play_anim("idle", 0.15)
+	reset_physics_interpolation()
+
+
 func _cab_step(delta: float) -> void:
 	var clip := "cab_up" if _going_up else "cab_down"
 	if _going_up and _seat_blend>0:
@@ -104,6 +150,7 @@ func _cab_step(delta: float) -> void:
 func _ready() -> void:
 	super()
 	reactions.struck.connect(func(_from: Vector3): cancel_cab())
+	reactions.struck.connect(func(_from: Vector3): stand_up())
 	agility = 1.8
 	reactions.quick = true
 	reactions.pace = 1.45
@@ -114,6 +161,7 @@ func _ready() -> void:
 
 
 func set_character(hero: String) -> void:
+	stand_up()
 	flight.stop()
 	jump_held = false
 	cancel_cab()
@@ -129,6 +177,9 @@ func set_character(hero: String) -> void:
 
 
 func trigger_jump() -> void:
+	if seated:
+		stand_up()
+		return
 	if flight.active:
 		flight.unfold()
 		return
@@ -211,6 +262,14 @@ func _physics_process(delta: float) -> void:
 	if in_vehicle != null:
 		swim.active = false
 		return
+	if seated:
+		if move_input.length_squared() > 0.025 or reactions.rank >= Reactions.Rank.HIT:
+			stand_up()
+		else:
+			velocity = Vector3.ZERO
+			_walk = Vector3.ZERO
+			_play_anim("sit_bench", 0.15)
+			return
 	if gifts.move == "Fly" and flight.step(delta):
 		_air = 0.0 if is_on_floor() else _air + delta
 		return

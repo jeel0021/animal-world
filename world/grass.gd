@@ -5,10 +5,10 @@ const CELL := 8.0
 const SIDE := 101
 const COUNT := SIDE * SIDE
 ## Two layers for Low, Medium and High: full clumps around the player, and few and broader blades that carry the field on into the distance.
-const NEAR := [16.0, 24.0, 32.0]
-const FAR := [34.0, 52.0, 68.0]
+const NEAR := [11.0, 24.0, 32.0]
+const FAR := [22.0, 52.0, 68.0]
 const FAR_SPACING := 1.6
-const DENSITY := [0.92, 0.96, 1.0]
+const DENSITY := [0.55, 0.96, 1.0]
 const PAVED := [6, 8, 9, 10, 11]  ## weeds grow here only in the joint behind the pavement
 const GROUND := [0, 2, 3, 5, 7, 13, 14, 15]
 
@@ -19,6 +19,8 @@ var _reach := NEAR
 var _road_cells := {}
 var _house_cells := {}
 var _batches: Array[MultiMesh] = []
+var _full_meshes: Array[Mesh] = []
+var _low_meshes: Array[Mesh] = []
 var _materials: Array[ShaderMaterial] = []
 var _active := {}
 var _cells_by_kind := [[], [], []]
@@ -57,6 +59,10 @@ func setup(owner: Node3D) -> void:
 	var meshes: Array[Mesh] = [_clump(24, 0.62, 0.24, 0.58, 0.085, 0.0), _clump(24, 0.56, 0.45, 0.78, 0.07, 0.12), _clump(15, 0.54, 0.78, 1.05, 0.035, 1.0)]
 	if distant:
 		meshes = [_clump(11, 1.05, 0.22, 0.50, 0.10, 0.0), _clump(11, 1.0, 0.45, 0.78, 0.10, 0.0), _clump(11, 1.0, 0.78, 1.05, 0.075, 0.0)]
+	_full_meshes = meshes
+	_low_meshes = [_clump(12, 0.62, 0.24, 0.58, 0.11, 0.0), _clump(12, 0.56, 0.45, 0.78, 0.09, 0.12), _clump(8, 0.54, 0.78, 1.05, 0.05, 1.0)]
+	if distant:
+		_low_meshes = [_clump(6, 1.05, 0.22, 0.50, 0.14, 0.0), _clump(6, 1.0, 0.45, 0.78, 0.14, 0.0), _clump(6, 1.0, 0.78, 1.05, 0.11, 0.0)]
 	var tips := ["#bdd069", "#b4cb5c", "#dcbc62"]
 	for kind in 3:
 		var material := ShaderMaterial.new()
@@ -117,7 +123,9 @@ func set_quality(level: int) -> void:
 	_side = mini(SIDE, ceili(_reach[_level] / spacing) * 2 + 1)
 	for material in _materials:
 		material.set_shader_parameter("range", _reach[_level])
-	for batch in _batches:
+	for i in _batches.size():
+		var batch := _batches[i]
+		batch.mesh = (_low_meshes if _level == 0 else _full_meshes)[i]
 		batch.visible_instance_count = 0
 	_active.clear()
 	for cells: Array in _cells_by_kind:

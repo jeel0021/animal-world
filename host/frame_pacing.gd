@@ -1,15 +1,14 @@
 extends Node
-## Picture rate and size. The phone itself draws the 3D picture smaller and stretches it over the screen, see
-## MainActivity.renderPixels. Never use scaling_3d_scale: together with smooth edges it leaks memory in every frame
-## on Android (Godot 4.7, issue 126228), which closed the game on real phones.
+## Picture rate and size. Reduce the 3D viewport internally; keep Android's SurfaceView buffer at its laid-out size.
+## Scaled MSAA can leak memory in every frame on Android (Godot 4.7, issue 126228), so turn it off below full scale.
 ## Low aims at the highest rate the screen can show. If the phone cannot hold it, the picture first loses pixels,
 ## then the target falls to a steady lower rate.
 
-const PIXELS := [520000.0, 760000.0, 921600.0]  ## Low about 1070x480 on a long screen
+const PIXELS := [400000.0, 760000.0, 921600.0]  ## Low about 940x420 on a long screen
 const STRONG_PIXELS := [800000.0, 1100000.0, 1500000.0]  ## for phones with much memory
 const STRONG := 5500  ## MB
 const MENU_PIXELS := 1200000.0  ## the hero turntable is looked at closely
-const SMALLEST := 0.6
+const SMALLEST := 0.5
 const AIR := 0.75  ## share of the pixels while a bird flies. Speed hides it, and the phone keeps room for loading
 const ROUGH := [3.0, 1.5, 1.0]  ## points a simpler version of a model may differ from the full one
 const MENU_RATE := 30
@@ -94,8 +93,13 @@ func _resize() -> void:
 
 
 func _ask(pixels: float) -> void:
-	if _host != null:
-		_host.call("renderPixels", roundi(pixels))
+	var viewport := get_viewport()
+	var size := get_window().size
+	if size.x <= 0 or size.y <= 0:
+		return
+	var scale := clampf(sqrt(pixels / (size.x * size.y)), SMALLEST, 1.0)
+	viewport.scaling_3d_scale = scale
+	viewport.msaa_3d = Viewport.MSAA_DISABLED if scale < 0.999 else (Viewport.MSAA_DISABLED if _level == 0 else Viewport.MSAA_2X)
 
 
 ## One line in the log for every frame that froze: how long the scripts, the drawing and the waiting took, and what was new.

@@ -107,6 +107,8 @@ static func create(hero: String, street := false, skin := "") -> Node3D:
 		_lift_tail(skeleton, TAIL_LIFT[model])
 	if mesh.find_blend_shape_by_name("Wings") >= 0:
 		skeleton.set_meta("tail_inside", true)  # a bird shows its tail only with open wings
+		# Closed wings and tail are folded to almost nothing, so detail reduction drops them and they open as stumps.
+		mesh.lod_bias = 128.0
 	var paint := load(path + ".tres") as StandardMaterial3D
 	if COLOURS.has(hero):
 		paint = paint.duplicate() as StandardMaterial3D

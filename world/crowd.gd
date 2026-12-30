@@ -20,7 +20,7 @@ const DISTRICTS := {
 	"Airport": [7, 0.23, ["Fox", "Peahen", "Goat"]],
 	"Beach island": [6, 0.25, ["Macaque", "Goat", "Fox"]],
 	"Pahadi Hills": [2, 0.05, []],
-	"Hill fort": [3, 0.08, []],
+	"Hill fort": [8, 0.27, ["Macaque", "Peahen", "Fox", "Goat", "Wolf"]],
 	"Jungle reserve": [2, 0.05, []],
 	"Wetlands": [3, 0.08, []],
 }

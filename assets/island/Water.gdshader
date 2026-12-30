@@ -74,12 +74,12 @@ void fragment() {
 	float sea_depth = depth + (wander * 1.3 + high * 0.25) * smoothstep(0.1, 2.0, depth);
 	vec3 sea_col = mix(vec3(0.38, 0.40, 0.29), vec3(0.27, 0.52, 0.45), smoothstep(0.0, 0.35, sea_depth));
 	sea_col = mix(sea_col, vec3(0.10, 0.47, 0.45), smoothstep(0.25, 1.1, sea_depth));
-	sea_col = mix(sea_col, vec3(0.035, 0.33, 0.40), smoothstep(0.9, 3.0, sea_depth));
-	sea_col = mix(sea_col, vec3(0.012, 0.115, 0.205), smoothstep(2.4, 7.2, sea_depth));
+	sea_col = mix(sea_col, vec3(0.022, 0.31, 0.39), smoothstep(0.9, 3.0, sea_depth));
+	sea_col = mix(sea_col, vec3(0.010, 0.135, 0.235), smoothstep(2.4, 7.2, sea_depth));
 	// Rivers, lake, wetland: the last half metre goes over into the brown-green of the bank.
 	vec3 bank = vec3(0.24, 0.27, 0.16);
-	vec3 in_col = mix(bank, vec3(0.08, 0.29, 0.27), smoothstep(0.0, 0.48, depth + wander * 0.1));
-	in_col = mix(in_col, vec3(0.020, 0.135, 0.180), smoothstep(0.45, 4.2, depth + wander * 0.6));
+	vec3 in_col = mix(bank, vec3(0.050, 0.34, 0.36), smoothstep(0.0, 0.48, depth + wander * 0.1));
+	in_col = mix(in_col, vec3(0.012, 0.165, 0.250), smoothstep(0.45, 4.2, depth + wander * 0.6));
 	vec3 col = mix(sea_col, in_col, inland);
 	float marsh = COLOR.a * (1.0 - step(0.001, COLOR.b));
 	float pool = smoothstep(0.12, 0.66, UV.x) * marsh;
@@ -95,7 +95,7 @@ void fragment() {
 	// Every wave mirrors its own part of the sky: pale near the horizon, blue above.
 	vec3 mirror = reflect(-VIEW, NORMAL);
 	float above = clamp((INV_VIEW_MATRIX * vec4(mirror, 0.0)).y, 0.0, 1.0);
-	vec3 sky = mix(vec3(0.60, 0.76, 0.88), vec3(0.17, 0.40, 0.74), sqrt(above));
+	vec3 sky = mix(vec3(0.74, 0.74, 0.68), vec3(0.14, 0.42, 0.72), sqrt(above));
 	sky = mix(sky, mix(vec3(0.50, 0.57, 0.62), vec3(0.28, 0.35, 0.42), above), rain);
 	sky = mix(sky, vec3(0.07, 0.11, 0.22), night);
 	float fresnel = 0.03 + 0.97 * pow(1.0 - facing, 5.0) * mix(1.0, 0.62, far);

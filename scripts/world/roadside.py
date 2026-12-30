@@ -100,7 +100,9 @@ def dress(roads, rounds, arrivals, houses, kinds, sizes, front, things, sorts,
     repeatable = set('HighwayLamp StreetLamp PowerPole Bollard CrashBarrier FootRail Neem Coconut Palm Banana Hibiscus Grass Fern Bracken'.split())
     def place(region,name,x,z,yaw):
         r = RADII.get(name,1.2)
-        gap = 150 if name=='StoneWell' else 25
+        # Fort furniture is deliberately grouped; the ordinary roadside spacing
+        # would leave its large court almost empty.
+        gap = 150 if name=='StoneWell' else 3.2 if region=='Hills' and math.hypot(x-fort[0],z-fort[1])<82 else 25
         if name not in repeatable and any((x-u)**2+(z-v)**2<gap**2 for u,v in repeated[name]): return False
         bin_ = key(x,z)
         if max(abs(x),abs(z))<151: return False
@@ -186,6 +188,17 @@ def dress(roads, rounds, arrivals, houses, kinds, sizes, front, things, sorts,
                             ('Telescope','Hills',fort[0]+27,fort[1]-13)]:
         for u in range(25):
             if place(region,item,x+u%5*3,z+u//5*3,0): break
+    # Small, irregular sightseeing stops: gate refreshments, inner ruins and
+    # the lookout. The existing prop scatter shares each mesh and material.
+    clusters = [
+        ((-47, -30), [('PaanStall',0,0),('HandCart',5,3),('TeaBasket',3,-2),('ViewBench',-5,4)]),
+        ((-28, 7), [('ViewBench',0,0),('RuinedPillar',-5,-4),('StoneCairn',3,5)]),
+        ((8, -28), [('ViewBench',0,0),('StoneWall',-4,3),('RuinedPillar',-5,-4)]),
+        ((31, 14), [('ViewBench',0,0),('HandCart',-6,4),('TeaBasket',-3,5)]),
+        ((29, -14), [('ViewBench',-3,5),('StoneWall',4,3),('StoneCairn',-5,-3)])]
+    for (u,v), group in clusters:
+        for j,(item,dx,dz) in enumerate(group):
+            place('Hills',item,fort[0]+u+dx,fort[1]+v+dz,(j*1.37+u*.03)%math.tau)
     # Shade the court and edge the paths between the ruined walls.
     for u,v in [(-19,6),(-23,-9),(-6,23),(16,-8),(1,-30),(33,8),(-24,31),(20,24)]:
         for j,item in enumerate(('Neem','StoneCairn','RuinedPillar','Hibiscus')):

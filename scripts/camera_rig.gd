@@ -32,6 +32,7 @@ var _rest := 0.0
 var _focus := Vector3.ZERO
 var _inside := false  ## a wall pushed the camera so close that the target is hidden
 var fight := false  ## step aside and up, so the hero does not hide the opponent
+var calm := false  ## a seated player controls the view without automatic recentering
 var _aside := 0.0  ## 0 to 1
 var _roll := 0.0
 var _spread := 0.0
@@ -45,6 +46,11 @@ func set_first(on: bool) -> void:
 	_hide_target(false)
 	rider.visible = not first
 	reset_behind_target()
+
+
+func set_calm(on: bool) -> void:
+	calm = on
+	_distance = 6.2 if on else 4.8
 
 
 ## The place of the eyes: above the feet on foot, above the seat in a vehicle.
@@ -133,7 +139,9 @@ func _process(delta: float) -> void:
 	_spread = lerpf(_spread, target.velocity.length() / 30.0 if flying else 0.0, _ease(3.0, delta))
 	_rest -= delta
 	if _rest <= 0.0:
-		if not _driving and first:
+		if calm:
+			pass
+		elif not _driving and first:
 			pass  # only the finger turns the eyes
 		elif flying:
 			_yaw_goal = lerp_angle(_yaw_goal, heading, _ease(3.0, delta))

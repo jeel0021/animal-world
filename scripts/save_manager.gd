@@ -16,6 +16,8 @@ var data: Dictionary = {
 	"points": 0,
 	"finished": [],
 	"best_times": {},
+	"at": [],  # where the player stood last, for Load game
+	"yaw": 0.0,
 }
 
 

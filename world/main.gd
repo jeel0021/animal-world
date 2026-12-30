@@ -50,6 +50,8 @@ var street_lights := preload("res://world/street_lights.gd").new()
 var traffic := preload("res://world/traffic.gd").new()
 var missions := preload("res://world/missions.gd").new()
 var crowd := preload("res://world/crowd.gd").new()
+var seating := preload("res://world/seating.gd").new()
+var rock_throw := preload("res://world/rock_throw.gd").new()
 var _groups: Array[Array] = [bystanders, people, crowd.pool]
 var life := preload("res://world/small_life.gd").new()
 var island: Node3D
@@ -57,6 +59,58 @@ var _dry := Ground.SPAWN  ## the last place on land
 var _dry_yaw := 0.0
 
 var loading := 0.0  ## 0 to 1, the game can be played at 1
+var telescope: Camera3D
+var telescope_at := Vector3.INF
+var looking := false
+var telescope_zoom := 1
+var _telescope_yaw := 0.0
+var _telescope_pitch := -0.12
+var _telescope_home := 0.0
+
+
+func telescope_near() -> bool:
+	return not looking and active_vehicle == null and telescope_at != Vector3.INF and player.global_position.distance_to(telescope_at) < 3.2
+
+
+func telescope_start() -> void:
+	if not telescope_near():
+		return
+	looking = true
+	var outward: Vector3 = Vector3(40.0 - telescope_at.x, 0.0, -20.0 - telescope_at.z).normalized()
+	# Start beyond the tube and above the rampart, even on the low camera quality.
+	telescope.global_position = telescope_at + outward * 25.0 + Vector3.UP * 28.0
+	_telescope_home = atan2(telescope.global_position.x - 40.0, telescope.global_position.z + 20.0)
+	_telescope_yaw = _telescope_home
+	_telescope_pitch = -0.025
+	telescope_zoom = 1
+	telescope.fov = 18.0
+	_telescope_aim()
+	telescope.make_current()
+
+
+func telescope_stop() -> void:
+	if looking:
+		looking = false
+		cam_rig.camera.make_current()
+
+
+func telescope_look(swipe: Vector2) -> void:
+	if not looking:
+		return
+	_telescope_yaw = clampf(_telescope_yaw - swipe.x * 0.004 / float(telescope_zoom), _telescope_home - 0.9, _telescope_home + 0.9)
+	_telescope_pitch = clampf(_telescope_pitch - swipe.y * 0.004 / float(telescope_zoom), -0.18, 0.18)
+	_telescope_aim()
+
+
+func telescope_zoom_step(direction: int) -> void:
+	if not looking:
+		return
+	telescope_zoom = clampi(telescope_zoom * 2 if direction > 0 else int(telescope_zoom / 2), 1, 8)
+	telescope.fov = 18.0 / float(telescope_zoom)
+
+
+func _telescope_aim() -> void:
+	telescope.rotation = Vector3(_telescope_pitch, _telescope_yaw, 0.0)
 
 
 func _ready() -> void:
@@ -83,7 +137,9 @@ func _ready() -> void:
 
 	weather_mgr = WeatherMgrScript.new()
 	weather_mgr.name = "WeatherManager"
-	weather_mgr.current_mood = str(save_mgr.get_value("weather", "sunny"))
+	var saved_weather := str(save_mgr.get_value("weather", "auto"))
+	weather_mgr.current_mood = "sunny" if saved_weather == "auto" else saved_weather
+	weather_mgr.auto_enabled = saved_weather == "auto"
 	weather_mgr.current_quality = clampi(int(save_mgr.get_value("quality", 0)), 0, 2)
 	add_child(pacing)
 	pacing.set_quality(weather_mgr.current_quality)
@@ -103,6 +159,16 @@ func _ready() -> void:
 	add_child(life)
 	weather_mgr.quality_changed.connect(island.set_quality)
 	island.follow(Ground.SPAWN, true)
+	# Read the actual generated prop position so the activity stays attached
+	# if the fort dressing is moved by a later map generation.
+	for i in int(island.data.things):
+		if island.data.sorts[int(island._plants[i * 6])] == "Telescope":
+			telescope_at = Vector3(island._plants[i * 6 + 1], island._plants[i * 6 + 2], island._plants[i * 6 + 3])
+			break
+	telescope = Camera3D.new()
+	telescope.fov = 18.0
+	telescope.far = 3000.0
+	add_child(telescope)
 	var ground := Ground.new()
 	add_child(ground)
 	island.add_trees(ground.trees)
@@ -125,7 +191,10 @@ func _ready() -> void:
 	add_child(clock)
 	clock.start(1.0)
 	_build_player_and_vehicles()
+	seating.build(self, ground)
 	_build_bystanders()
+	add_child(rock_throw)
+	rock_throw.build(self)
 	_connect_commands()
 	audio_mgr.follow(self)
 
@@ -238,9 +307,43 @@ func _keep_dry() -> void:
 
 ## Travel to a place of the map.
 func go(index: int) -> void:
+	telescope_stop()
 	var p: Array = Island.places[index]
 	_teleport_actor(Vector3(p[4], 0.0, p[5]), island.data.arrival_yaw[index])
 	commands.say(p[0])
+
+
+## Load game is offered once something was played.
+func has_save() -> bool:
+	var data: Dictionary = save_mgr.data
+	return data.at.size() == 3 or data.points > 0 or not data.finished.is_empty()
+
+
+func keep_place() -> void:
+	if loading < 1.0:
+		return
+	var body: Node3D = active_vehicle if active_vehicle != null else player
+	var at := body.global_position
+	save_mgr.data.at = [snappedf(at.x, 0.1), snappedf(at.y, 0.1), snappedf(at.z, 0.1)]
+	save_mgr.set_value("yaw", body.global_rotation.y)
+
+
+## Back to the place where the player left.
+func resume() -> void:
+	var at: Array = save_mgr.get_value("at", [])
+	if at.size() == 3:
+		_teleport_actor(Vector3(at[0], at[1], at[2]), float(save_mgr.get_value("yaw", 0.0)))
+
+
+## New game: points and jobs are forgotten, costumes and settings stay.
+func start_over() -> void:
+	missions.end()
+	save_mgr.data.points = 0
+	save_mgr.data.finished = []
+	save_mgr.data.best_times = {}
+	save_mgr.set_value("at", [])
+	missions.refresh()
+	_teleport_actor(Ground.SPAWN, 0.0)
 
 
 func _build_player_and_vehicles() -> void:
@@ -252,6 +355,7 @@ func _build_player_and_vehicles() -> void:
 	player.audio_mgr = audio_mgr
 	player.weather_mgr = weather_mgr
 	player.camera_ref = cam_rig.camera
+	player.seat_camera = cam_rig
 	player.reactions.jolt.connect(cam_rig.jolt)
 	player.position = Ground.SPAWN
 	add_child(player)
@@ -273,6 +377,31 @@ func _build_bystanders() -> void:
 	for i in Ground.PEOPLE.size():
 		var entry: Array = Ground.PEOPLE[i]
 		people.append(_add_person("Person%d" % i, entry[0], entry[1], entry[2], entry[3], entry[4], entry[5] if entry.size() > 5 else null))
+	# Fixed sightseeing roles use the same nearby-only visibility and triangle
+	# budget as every other person. The pool can fill any remaining slots.
+	var fort_visitors: Array = [
+		["Macaque",Vector2(89,-1168),"sell"], ["Peahen",Vector2(99,-1152),"look_around"],
+		["Goat",Vector2(103,-1172),"idle"], ["Fox",Vector2(112,-1147),"look_around"],
+		["Nilgai",Vector2(119,-1155),"idle"], ["SheGoat",Vector2(123,-1171),"talk"],
+		["Fox",Vector2(117,-1180),"look_around"], ["Peahen",Vector2(122,-1177),"idle"],
+		["Wolf",Vector2(138,-1147),"look_around"], ["Macaque",Vector2(136,-1183),"sell"],
+		["Peahen",Vector2(145,-1170),"look_around"], ["Goat",Vector2(148,-1203),"idle"],
+		["Fox",Vector2(160,-1198),"look_around"], ["SheWolf",Vector2(167,-1176),"talk"],
+		["Macaque",Vector2(159,-1179),"look_around"], ["Nilgai",Vector2(141,-1209),"idle"]]
+	for i in fort_visitors.size():
+		var visitor: Array = fort_visitors[i]
+		var point: Vector2 = visitor[1]
+		var at: Vector3 = Vector3(point.x, Island.height(point.x, point.y), point.y)
+		people.append(_add_person("FortVisitor%d" % i, visitor[0], false, at, float(i) * 1.7, visitor[2]))
+	for i in int(island.data.houses):
+		var k: int = i * 5
+		if island.data.kinds[int(island._built[k])] == "fort_gate":
+			var gate_yaw: float = island._built[k + 4]
+			var gate: Vector3 = Vector3(island._built[k + 1], island._built[k + 2], island._built[k + 3])
+			var post: Vector3 = gate + Basis(Vector3.UP, gate_yaw) * Vector3(9.0, 0.0, 9.0)
+			post.y = Island.height(post.x, post.z)
+			people.append(_add_person("FortGuard", "Wolf", true, post, gate_yaw, "wait"))
+			break
 	patrol = PatrolScript.new()
 	patrol.vehicle = vehicles.back()
 	patrol.officer = _add_person("Officer", "Lion", true, Ground.PATROL[0], 0.0)
@@ -335,8 +464,8 @@ func _connect_commands() -> void:
 	commands.toggle_booster_requested.connect(_on_toggle_booster)
 	commands.toggle_monster_requested.connect(_on_toggle_monster)
 	commands.weather_requested.connect(func(mood: String):
-		weather_mgr.apply_weather(mood)
-		audio_mgr.set_weather(mood)
+		weather_mgr.select_weather(mood)
+		audio_mgr.set_weather(weather_mgr.current_mood)
 		save_mgr.set_value("weather", mood)
 	)
 	commands.teleport_garage_requested.connect(func():
@@ -616,6 +745,7 @@ func _ground_at(at: Vector3, from: float) -> float:
 
 
 func _teleport_actor(pos: Vector3, yaw: float, mission_start := false) -> void:
+	player.stand_up()
 	cancel_cab()
 	if not mission_start:
 		missions.end()

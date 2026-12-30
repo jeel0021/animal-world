@@ -20,7 +20,13 @@ def state():
     lines = re.findall(r"JungleCity: state (\{.*\})", log("JungleCity"))
     return json.loads(lines[-1]) if lines else {}
 
+# The phone shows one group at a time: a button in a group needs the group opened first.
+GROUPS = {name: group for group, names in {"Vehicles": "Bike,Auto,Car,Jeep,Police,Rocket,Monster",
+          "World": "Start,Stunt park,Sun,Rain,Night,Practice,Wave", "Settings": "Low,Medium,High,Music,Sound,Report"}.items() for name in names.split(",")}
+
 def tap(name, hold=0):
+    if name in GROUPS:
+        tap(GROUPS[name])
     for _ in range(6):   # a new screen may still be opening
         out = run(DEVICE, "press", f'label="{name}"', *(["--hold-ms", str(hold)] if hold else []))
         if out.returncode == 0 or "did not match" not in out.stdout + out.stderr:
@@ -109,13 +115,18 @@ def launch(name, **want):
     start = time.time()
     run(DEVICE, "open", "com.multicodegenius.junglecity", "--relaunch", "--no-snapshot",
         "--launch-args", "--ez", "--launch-args", "jc_probe", "--launch-args", "true")
-    expect(name, wait=120, screen="play", **want)
+    expect("main menu", wait=120, screen="menu")
     if failed and not state():
         sys.exit("The game did not start:\n" + "\n".join(log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E").splitlines()[:12]))
     while time.time() - start < 120:   # the game can be ready while the start picture still covers it
-        if run(DEVICE, "get", "attrs", 'label="Phone"').returncode == 0:
+        if run(DEVICE, "get", "attrs", 'role=button label="Load game"').returncode == 0:
             break
         time.sleep(.3)
+    if state().get("saved"):
+        tap("Load game"); expect("load game", screen="play"); tap("Phone"); tap("Start"); tap("Close")
+    else:
+        tap("New game"); tap("Play as Tiger")
+    expect(name, wait=30, screen="play", **want)
     print(f"     playable after {time.time() - start:.0f} s")
 
 def machines(when):
@@ -150,7 +161,7 @@ def move():
     seen = during("tap", *stick, *spot("Jump"), "--hold-ms", "1200")
     check("run and jump together", "jump_start" in {q["clip"] for q in seen} and bool({"run", "run_start"} & {q["clip"] for q in seen}), str({q["clip"] for q in seen})); let_go("nothing sticks after jump")
     tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)   # out in the open: a policeman in reach would hit back
-    seen = during("tap", *spot("Attack"), *free, "--hold-ms", "300")
+    seen = during("tap", *spot("Punch"), *free, "--hold-ms", "300")
     check("attack", "punch" in {q["clip"] for q in seen}); expect("attack ends", clip="idle")
     tap("Phone"); tap("Start"); tap("Close"); time.sleep(.5)
     yaw = state()["yaw"]; x, y = free
@@ -168,7 +179,7 @@ def move():
     check("camera steps in front of a wall", min(q["arm"] for q in seen) < 2.5, str(seen[-1]["arm"])); shot("wall")
 
 def fight():
-    fists = spot("Attack")   # practice partners: a bear that hits back, a doe that runs
+    fists = spot("Punch")   # practice partners: a bear that hits back, a doe that runs
     def practice():
         tap("Phone"); tap("Practice"); tap("Close"); expect("practice", screen="play", foe=True, others=["idle", "idle"])
     def saw(name, found, *want):
@@ -489,7 +500,7 @@ def closing():
     launch("opens after a crash"); time.sleep(1); check("says that it closed", "closed last time" in log("JungleCity")); shot("closed")
     note = run(*ADB, "shell", "dumpsys", "activity", "exit-info", "com.multicodegenius.junglecity").stdout
     check("notes what the game was doing", "state=empty" not in note.split("ApplicationExitInfo #1")[0], note[:600])
-    tap("Phone"); tap("Report"); time.sleep(1.5); shot("report"); run(DEVICE, "back"); time.sleep(.5); expect("back from the share sheet", screen="phone"); tap("Close")
+    tap("Phone"); tap("Report"); time.sleep(1.5); shot("report"); run(DEVICE, "back", "--system"); time.sleep(.5); expect("back from the share sheet", screen="phone"); tap("Close")
 
 def wait_for(name, matches, seconds=5):
     end = time.monotonic() + seconds
@@ -581,7 +592,7 @@ def missions():
         visit("goal")
         mission_step("fight", "Win the friendly bouts")
         visit("goal"); expect("opponent spawned", contact=True)
-        tap("Attack"); shot("mission_fight")
+        tap("Punch"); shot("mission_fight")
         tap("Phone"); tap("Hero"); tap("Doe"); tap("Play as Doe")
         expect("change hero ends bout", screen="play", hero="Doe", mission=None)
         visit("start_crane_skyline")
@@ -663,7 +674,7 @@ def soak():
         hero, *cloth = looks[turn % len(looks)]
         tap("Phone"); tap("Hero"); tap(hero); [tap(c) for c in cloth]; tap(f"Play as {hero}")
         tap("Phone"); tap(("Sun", "Rain", "Night")[turn % 3]); tap(("Low", "Medium", "High")[turn // 2 % 3]); tap("Practice"); tap("Close")
-        during("tap", *spot("Attack"), *free, "--count", "8", "--hold-ms", "60", "--pause-ms", "300")
+        during("tap", *spot("Punch"), *free, "--count", "8", "--hold-ms", "60", "--pause-ms", "300")
         during("tap", *stick, *free, "--hold-ms", "4000")
         tap("Phone"); tap("Start"); tap(("Bike", "Auto", "Car", "Jeep")[turn % 4]); tap("Close"); tap("Enter")
         tap("Forward", 5000); tap("Backward", 3000); tap("Exit")

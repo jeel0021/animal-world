@@ -129,6 +129,7 @@ var _reach: float = REACH[0]
 class Scenery:
 	var instances: Array[RID] = []
 	var batches: Array[MultiMesh] = []
+	var cairns: Array[Dictionary] = []
 	var plants := {}  # instance -> bounding radius
 	var trees := {}  # square of 32 m -> [[kind, place], ...], for the ones shown with every twig
 
@@ -137,6 +138,7 @@ class Scenery:
 			RenderingServer.free_rid(instance)
 
 var _scenery := {}
+var _fallen_cairns: Array[Dictionary] = []
 var _bodies := {}  # tile -> solid groups
 var _row_walls := {}  # tile -> shapes of the houses in rows
 var _used := {}  # tile -> building and prop resources used by its rendering instances
@@ -346,14 +348,14 @@ func _paint(raw: PackedByteArray) -> void:
 
 
 ## A flat grid. The shader lifts it. Its rim hangs down a little, so no gap shows beside a coarser piece.
-func _grid(size: float, parts: int, hole := false) -> ArrayMesh:
+func _grid(size: float, parts: int, hole := false, skirt := -5.0) -> ArrayMesh:
 	var points := PackedVector3Array()
 	var index := PackedInt32Array()
 	var row := parts + 3
 	for j in row:
 		for i in row:
 			var rim := i == 0 or j == 0 or i == row - 1 or j == row - 1
-			points.append(Vector3(clampf((i - 1.0) / parts, 0.0, 1.0) * size, -5.0 if rim else 0.0, clampf((j - 1.0) / parts, 0.0, 1.0) * size))
+			points.append(Vector3(clampf((i - 1.0) / parts, 0.0, 1.0) * size, skirt if rim else 0.0, clampf((j - 1.0) / parts, 0.0, 1.0) * size))
 	for j in row - 1:
 		for i in row - 1:
 			if hole and i >= 1 and j >= 1 and i <= parts and j <= parts:
@@ -382,17 +384,32 @@ func _show(mesh: Mesh, paint: Material, at := Vector3.ZERO, box := AABB()) -> Me
 
 
 func _far_ground() -> void:
-	var grid := _grid(CHUNK, 10)
+	var grid := _grid(CHUNK, 10, false, -14.0)
+	var crags := _grid(CHUNK, 32, false, -14.0)
+	var stream_ground := _grid(CHUNK, 100, false, -14.0)
 	var z := origin.y
 	while z < origin.y + (deep - 1) * step:
 		var x := origin.x
 		while x < origin.x + (wide - 1) * step:
+			var holds_stream := false
+			for river: Dictionary in data.rivers:
+				var line: Array = river.line
+				for k in range(0,line.size(),3):
+					if line[k] >= x - 20.0 and line[k] <= x + CHUNK + 20.0 and line[k+2] >= z - 20.0 and line[k+2] <= z + CHUNK + 20.0:
+						holds_stream = true
+						break
+				if holds_stream:
+					break
 			var top := -100.0
-			for j in 11:
-				for i in 11:
-					top = maxf(top, height(x + i * 50.0, z + j * 50.0))
+			var steep := 0.0
+			for j in 21:
+				for i in 21:
+					var y := height(x + i * 25.0, z + j * 25.0)
+					top = maxf(top, y)
+					steep = maxf(steep, absf(y - height(x + i * 25.0 + 15.0, z + j * 25.0)) + absf(y - height(x + i * 25.0, z + j * 25.0 + 15.0)))
 			if top > sea - 1.0:
-				_show(grid, _far, Vector3(x, 0.0, z), AABB(Vector3(0.0, -25.0, 0.0), Vector3(CHUNK, top + 26.0, CHUNK)))
+				# A mountain needs its crests: one point every 10 m, not every 50 m.
+				_show(stream_ground if holds_stream else crags if steep > 12.0 and top > 30.0 else grid, _far, Vector3(x, 0.0, z), AABB(Vector3(0.0, -25.0, 0.0), Vector3(CHUNK, top + 26.0, CHUNK)))
 			x += CHUNK
 		z += CHUNK
 	var near := _grid(TILE, side_cells)
@@ -833,6 +850,8 @@ func _detail_trees(at: Vector3) -> void:
 ## Low, Medium or High: how far trees are real.
 func set_quality(level: int) -> void:
 	_level = clampi(level, 0, 2)
+	_near.set_shader_parameter("cheap_ground", _level == 0)
+	_far.set_shader_parameter("cheap_ground", _level == 0)
 	if _grass_cover != null:
 		_grass_cover.set_quality(_level)
 	_reach = REACH[_level] * (0.7 if _less else 1.0)
@@ -1515,6 +1534,8 @@ func _finish_near(at: Vector3) -> void:
 
 
 func _drop(tile: Vector2i) -> void:
+	for cairn: Dictionary in _scenery[tile].cairns:
+		_fallen_cairns.erase(cairn)
 	for solid: RID in _bodies.get(tile, []):
 		PhysicsServer3D.free_rid(solid)
 	_bodies.erase(tile)
@@ -1549,6 +1570,37 @@ func _inside(tile: Vector2i) -> bool:
 
 
 func _process(_delta: float) -> void:
+	var now: int = Time.get_ticks_msec()
+	for i in range(_fallen_cairns.size() - 1, -1, -1):
+		var cairn: Dictionary = _fallen_cairns[i]
+		if now >= cairn.until:
+			for stone: Dictionary in cairn.stones:
+				cairn.batch.set_instance_transform(stone.index, stone.original)
+				stone.pose = stone.original
+				stone.active = false
+			cairn.until = 0
+			_fallen_cairns.remove_at(i)
+		else:
+			for stone: Dictionary in cairn.stones:
+				if not stone.active:
+					continue
+				var velocity: Vector3 = stone.velocity + Vector3.DOWN * 15.0 * _delta
+				var pose: Transform3D = stone.pose
+				pose.origin += velocity * _delta
+				pose.basis = pose.basis.rotated(stone.axis, stone.spin * _delta)
+				var floor_y: float = height(pose.origin.x, pose.origin.z)
+				var box: AABB = pose * stone.bounds
+				if box.position.y <= floor_y:
+					pose.origin.y += floor_y - box.position.y
+					velocity.y = absf(velocity.y) * 0.32
+					velocity.x *= 0.58
+					velocity.z *= 0.58
+					stone.spin *= 0.55
+					if velocity.length() < 0.7:
+						stone.active = false
+				stone.pose = pose
+				stone.velocity = velocity
+				cairn.batch.set_instance_transform(stone.index, pose)
 	if _waiting.is_empty() and _steps.is_empty():
 		return
 	var until := Time.get_ticks_usec() + (850 if _level == 0 and not _hurry else 1500)
@@ -1922,7 +1974,7 @@ func _place(tile: Vector2i, id: int, what: String, spots: Array) -> bool:
 	var middle: Vector3 = spots[0].origin
 	var signal_head := what.trim_suffix("Far") in Signals.MODELS
 	if not signal_head and not row and not data.sizes.has(what):
-		_draw_static(_scenery[tile], look[0], look[1], spots, look[2], TRUNK.has(what))
+		_draw_static(_scenery[tile], look[0], look[1], spots, look[2], TRUNK.has(what), what)
 		return true
 	var items := []
 	for spot: Transform3D in spots:
@@ -1970,15 +2022,20 @@ func _range_end(instance: RID, distance: float) -> void:
 
 ## Same cell, material and culling distance as a MultiMeshInstance3D. A lone
 ## prop can use the original mesh directly, without a one-element MultiMesh.
-func _draw_static(scenery: Scenery, mesh: Mesh, paint: Material, spots: Array, distance: float, plant: bool) -> void:
+func _draw_static(scenery: Scenery, mesh: Mesh, paint: Material, spots: Array, distance: float, plant: bool, what: String) -> void:
+	if what == "StoneCairn":
+		_draw_cairns(scenery, spots, distance)
+		return
 	var pose: Transform3D = spots[0]
+	var cairn_spots: Array = spots.duplicate() if what == "StoneCairn" else []
 	var base := mesh.get_rid()
 	var bounds := AABB()
+	var batch: MultiMesh
 	if spots.size() == 1:
 		bounds = pose * mesh.get_aabb()
 	else:
 		pose.basis = Basis.IDENTITY
-		var batch := MultiMesh.new()
+		batch = MultiMesh.new()
 		batch.transform_format = MultiMesh.TRANSFORM_3D
 		batch.mesh = mesh
 		batch.instance_count = spots.size()
@@ -1992,6 +2049,12 @@ func _draw_static(scenery: Scenery, mesh: Mesh, paint: Material, spots: Array, d
 	var instance := RenderingServer.instance_create2(base, get_world_3d().scenario)
 	scenery.instances.append(instance)
 	RenderingServer.instance_set_transform(instance, pose)
+	for i in cairn_spots.size():
+		var original: Transform3D = cairn_spots[i]
+		if batch != null:
+			original.origin -= pose.origin
+		scenery.cairns.append({"at": cairn_spots[i].origin, "original": original,
+			"batch": batch, "index": i, "instance": instance, "until": 0})
 	var fading := paint if plant else Fade.paint(paint, distance, false, maxf(mesh.get_aabb().size.x, mesh.get_aabb().size.z) > 2.0 and mesh.get_aabb().position.y > -0.2)
 	RenderingServer.instance_geometry_set_material_override(instance, fading.get_rid())
 	RenderingServer.instance_geometry_set_cast_shadows_setting(instance, RenderingServer.SHADOW_CASTING_SETTING_OFF)
@@ -2002,6 +2065,66 @@ func _draw_static(scenery: Scenery, mesh: Mesh, paint: Material, spots: Array, d
 	elif fading != paint:
 		distance += room  # each thing goes by itself, the group only when all are gone
 	_range_end(instance, distance)
+
+
+func _cairn_pose(cairn: Dictionary, pose: Transform3D) -> void:
+	if cairn.batch != null:
+		cairn.batch.set_instance_transform(cairn.index, pose)
+	else:
+		RenderingServer.instance_set_transform(cairn.instance, pose)
+
+
+func topple_cairn(at: Vector3) -> bool:
+	for scenery: Scenery in _scenery.values():
+		for cairn: Dictionary in scenery.cairns:
+			if cairn.at.distance_to(at) < 1.25 and cairn.until == 0:
+				for j in cairn.stones.size():
+					var stone: Dictionary = cairn.stones[j]
+					if j == 0:
+						continue
+					stone.active = true
+					var away: Vector3 = (stone.pose.origin - at).slide(Vector3.UP).normalized()
+					var angle: float = randf() * TAU
+					stone.velocity = away * (2.0 + randf() * 2.2) + Vector3(cos(angle), 2.5 + randf() * 2.0, sin(angle))
+					stone.axis = Vector3(randf(), randf(), randf()).normalized()
+					stone.spin = randf_range(4.0, 10.0)
+				cairn.until = Time.get_ticks_msec() + 18000
+				_fallen_cairns.append(cairn)
+				return true
+	return false
+
+
+func _draw_cairns(scenery: Scenery, spots: Array, distance: float) -> void:
+	var mesh: Mesh = Things.mesh("Boulder")
+	var paint: Material = Things.paint(Things.set_of("Boulder"))
+	var bounds: AABB = mesh.get_aabb()
+	var batch := MultiMesh.new()
+	batch.transform_format = MultiMesh.TRANSFORM_3D
+	batch.mesh = mesh
+	batch.instance_count = spots.size() * 4
+	for i in spots.size():
+		var spot: Transform3D = spots[i]
+		var pile := {"at": spot.origin, "batch": batch, "stones": [], "until": 0}
+		var level: float = spot.origin.y
+		for j in 4:
+			var scale: float = [0.20, 0.17, 0.15, 0.13][j]
+			var yaw: float = fmod(float(i * 19 + j * 11) * 1.73, TAU)
+			var side: Vector3 = Vector3(sin(yaw) * 0.09, 0.0, cos(yaw) * 0.08)
+			var pose := Transform3D(Basis(Vector3.UP, yaw).scaled(Vector3.ONE * scale), spot.origin + side)
+			pose.origin.y = level - bounds.position.y * scale
+			level += bounds.size.y * scale
+			var index: int = i * 4 + j
+			batch.set_instance_transform(index, pose)
+			pile.stones.append({"index": index, "original": pose, "pose": pose,
+				"bounds": bounds, "velocity": Vector3.ZERO,
+				"axis": Vector3.RIGHT, "spin": 0.0, "active": false})
+		scenery.cairns.append(pile)
+	scenery.batches.append(batch)
+	var instance := RenderingServer.instance_create2(batch.get_rid(), get_world_3d().scenario)
+	scenery.instances.append(instance)
+	RenderingServer.instance_geometry_set_material_override(instance, paint.get_rid())
+	RenderingServer.instance_geometry_set_cast_shadows_setting(instance, RenderingServer.SHADOW_CASTING_SETTING_OFF)
+	_range_end(instance, distance + 3.0)
 
 
 ## Reads a building on another thread, so the picture never waits for it. True when look and solid parts are ready.

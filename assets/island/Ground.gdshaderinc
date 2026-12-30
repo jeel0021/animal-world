@@ -2,6 +2,7 @@
 uniform sampler2D surfaces : filter_nearest, repeat_disable;
 uniform vec4 frame;  // origin x and z, step, and 1 for the far mesh
 uniform float size[16];  // metres one picture covers
+uniform bool cheap_ground = false;
 
 int surface(ivec2 c) {
 	return int(texelFetch(surfaces, clamp(c, ivec2(0), textureSize(surfaces, 0) - 1), 0).r * 255.0 + 0.5) & 127;  // the top bit marks the lake
@@ -30,6 +31,18 @@ vec3 laid(int kind, vec2 uv, vec2 dx, vec2 dy, float near) {
 	return mix(mean[kind], sheet_coat(kind, uv * k, dx * k, dy * k), near);
 }
 
+// A picture laid on a steep face from the sides, so it is not drawn out into streaks.
+vec3 cliff_coat(int kind, vec3 place, vec3 facing, vec3 dx, vec3 dy, float metres) {
+	vec2 w = facing.xz * facing.xz + 0.02;
+	w = w * w;
+	w /= w.x + w.y;
+	float k = 1.0 / metres;
+	vec3 col = vec3(0.0);
+	if (w.x > 0.22) col += w.x * sheet_coat(kind, vec2(place.z, -place.y) * k, vec2(dx.z, -dx.y) * k, vec2(dy.z, -dy.y) * k);
+	if (w.y > 0.22) col += w.y * sheet_coat(kind, vec2(place.x, -place.y) * k, vec2(dx.x, -dx.y) * k, vec2(dy.x, -dy.y) * k);
+	return col / (step(0.22, w.x) * w.x + step(0.22, w.y) * w.y);
+}
+
 // Surface IDs follow SURFACES in scripts/world/island.py.
 float green_cover(int kind) {
 	return (kind == 0 || kind == 2 || kind == 5 || (kind >= 13 && kind <= 15)) ? 1.0 : 0.0;
@@ -37,6 +50,13 @@ float green_cover(int kind) {
 
 float stone_cover(int kind) {
 	return (kind == 4 || kind == 6 || (kind >= 9 && kind <= 11)) ? 1.0 : 0.0;
+}
+
+// Fresh sunlit green, as in the painting of the island.
+vec3 lush(vec3 color, float green) {
+	float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+	color = max(mix(vec3(luma), color, 1.0 + 0.12 * green), vec3(0.0));
+	return color * mix(vec3(1.03), vec3(1.07, 1.07, 0.90), green);
 }
 
 float relief(vec3 color, int kind) {
@@ -48,6 +68,40 @@ float relief(vec3 color, int kind) {
 // place: point in the world, dx, dy: how fast it changes on the screen, near: 0 for the average colours of far land,
 // away: metres from the eye.
 vec3 ground_colour(vec3 place, vec3 facing, vec3 dx, vec3 dy, float near, float away) {
+	if (cheap_ground) {
+		vec2 ground = place.xz + 2.8 * sin(place.zx * vec2(0.035, 0.041));
+		vec2 grid = (ground - frame.xy) / frame.z;
+		ivec2 cell = ivec2(floor(grid));
+		int kind = surface(cell);
+		vec2 blend = smoothstep(vec2(0.15), vec2(0.85), fract(grid));
+		vec3 average = mix(mix(mean[kind], mean[surface(cell + ivec2(1, 0))], blend.x),
+			mix(mean[surface(cell + ivec2(0, 1))], mean[surface(cell + ivec2(1, 1))], blend.x), blend.y);
+		// Let the blended cell colours carry the shape. A single crisp tile per cell makes square grass and striped beaches.
+		float texture_weight = kind == 1 ? 0.16 : 0.30;
+		texture_weight *= smoothstep(0.78, 0.92, facing.y);
+		vec3 col = average;
+		if (texture_weight * near > 0.0) col = mix(average, laid(kind, ground, dx.xz, dy.xz, near), texture_weight * near);
+		if (kind == 4 || kind == 6) col *= vec3(1.30, 1.10, 0.84);  // warm sunlit stone, not slate
+		// A low steep bank is bare earth and stone. Cells seen from above would run down it in stripes.
+		if (place.y <= 6.0) col = mix(col, mean[4] * vec3(1.20, 1.04, 0.82), smoothstep(0.08, 0.22, 1.0 - facing.y));
+		// Preserve the rocky silhouette and its broad colour changes with one atlas sample.
+		if (place.y > 6.0 && facing.y < 0.93 && kind != 9 && kind != 10 && kind != 11) {
+			float rock = smoothstep(0.07, 0.30, 1.0 - facing.y);
+			bool east = abs(facing.x) > abs(facing.z);
+			vec2 uv = east ? place.zy : place.xy;
+			vec2 ux = east ? dx.zy : dx.xy;
+			vec2 uy = east ? dy.zy : dy.xy;
+			vec3 stone = mix(mean[4], sheet_coat(4, uv / 19.0, ux / 19.0, uy / 19.0), 0.90);
+			float strata = 0.5 + 0.5 * sin(place.y * 0.31 + place.x * 0.035 + place.z * 0.02);
+			stone *= mix(vec3(1.00, 0.88, 0.74), vec3(1.22, 1.06, 0.86), strata);
+			// Green lies on the shoulders in broad uneven patches.
+			float patchy = 0.5 + 0.5 * sin(place.x * 0.061 + sin(place.z * 0.047) * 2.1) * sin(place.z * 0.053 + sin(place.y * 0.09));
+			float moss = smoothstep(0.50, 0.84, facing.y) * smoothstep(0.25, 0.70, patchy);
+			stone = mix(stone, mean[0] * vec3(1.05, 1.18, 0.70), moss * 0.75);
+			col = mix(col, stone, rock);
+		}
+		return lush(col, green_cover(kind));
+	}
 	vec2 g = (place.xz - frame.xy) / frame.z;
 	// Warp the sample grid in world space so borders cross tile seams in a wide 1-3 m broken band.
 	vec2 ground = place.xz;
@@ -119,10 +173,33 @@ vec3 ground_colour(vec3 place, vec3 facing, vec3 dx, vec3 dy, float near, float 
 	float grad = mix(wave_mid, wave_far, 0.55);
 	float height_f = clamp(place.y / 65.0, 0.0, 1.0);
 	float slope_f = clamp((1.0 - facing.y) * 2.8, 0.0, 1.0);
+	// Mountain sides: rock seen from the side it faces, in two sizes, with moss on its
+	// shoulders, rubble below the walls and grass on the benches.
+	if (place.y > 6.0 && facing.y < 0.93 && (a == 0 || a == 2 || a == 4 || a == 5 || a == 6 || a == 7 || (a == 1 && facing.y < 0.82))) {
+		float wander = 0.5 * sin(place.x * 0.043 + sin(place.z * 0.029) * 2.3 + sin(place.y * 0.11))
+			+ 0.5 * sin(place.z * 0.057 - place.x * 0.021 + sin(place.y * 0.067 + place.x * 0.013) * 1.7);
+		float fine = sin(place.x * 0.19 + sin(place.z * 0.13) * 1.9) * sin(place.z * 0.17 + sin(place.y * 0.23));
+		float tilt = 1.0 - facing.y;
+		float cliff = smoothstep(0.13, 0.30, tilt + 0.06 * wander + 0.04 * fine);
+		float broken = smoothstep(0.05, 0.16, tilt + 0.05 * fine) * (1.0 - cliff);
+		vec3 stone = cliff_coat(4, place, facing, dx, dy, 17.0);
+		vec3 great = cliff_coat(4, place + vec3(31.0, 12.0, 7.0), facing, dx, dy, 61.0);
+		float light = dot(great, vec3(0.333)) / max(dot(mean[4], vec3(0.333)), 0.05);
+		stone *= clamp(0.35 + 0.68 * light, 0.55, 1.45);   // the big cracks and faces of the wall
+		stone *= mix(vec3(0.90, 0.93, 1.00), vec3(1.34, 1.14, 0.90), smoothstep(-0.5, 0.6, wander));
+		float mossy = smoothstep(0.05, 0.55, -wander + 0.35 * fine + (facing.y - 0.62) * 1.6);
+		if (mossy > 0.0) stone = mix(stone, cliff_coat(5, place, facing, dx, dy, 21.0) * vec3(1.02, 0.96, 0.80), mossy * 0.85);
+		vec3 rubble = sheet_coat(6, place.xz / 9.0, dx.xz / 9.0, dy.xz / 9.0);
+		vec3 turf = sheet_coat(0, place.xz / 6.0, dx.xz / 6.0, dy.xz / 6.0) * vec3(0.92, 0.82, 0.70);
+		col = mix(col, mix(turf, rubble, smoothstep(-0.25, 0.35, wander + 0.4 * fine)), broken);
+		col = mix(col, stone, cliff);
+		green_amt *= 1.0 - max(cliff, broken);
+		soil_amt *= 1.0 - max(cliff, broken);
+	}
 
 	// Calm overly bright/neon grass and crop, then shift cool green -> warm yellow-green.
 	float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-	float calm = clamp(green_amt * 0.18 + crop_amt * 0.24, 0.0, 0.30);
+	float calm = clamp(crop_amt * 0.16, 0.0, 0.20);
 	col = mix(col, vec3(luma), calm);
 	vec3 green_shift = mix(vec3(0.88, 0.99, 0.96), vec3(1.06, 1.02, 0.84), grad);
 	col *= mix(vec3(1.0), green_shift, clamp(green_amt + crop_amt * 0.5, 0.0, 1.0));
@@ -145,5 +222,5 @@ vec3 ground_colour(vec3 place, vec3 facing, vec3 dx, vec3 dy, float near, float 
 	clumps *= 1.0 - smoothstep(45.0, 130.0, away);
 	vec3 tips = mix(vec3(0.51, 0.63, 0.14), vec3(0.72, 0.50, 0.12), ripe);
 	col = mix(col, tips, clamp(green_amt + ripe, 0.0, 1.0) * blades * (0.27 + 0.10 * clumps));
-	return col;
+	return lush(col, green_amt);
 }
