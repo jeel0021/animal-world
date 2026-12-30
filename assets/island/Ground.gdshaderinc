@@ -1,5 +1,6 @@
 // The paint of the open ground, for the land itself and for everything that must run into it without a line.
 uniform sampler2D surfaces : filter_nearest, repeat_disable;
+uniform sampler2D ground_relief : filter_linear_mipmap, repeat_disable;
 uniform vec4 frame;  // origin x and z, step, and 1 for the far mesh
 uniform float size[16];  // metres one picture covers
 uniform bool cheap_ground = false;
@@ -43,6 +44,27 @@ vec3 cliff_coat(int kind, vec3 place, vec3 facing, vec3 dx, vec3 dy, float metre
 	return col / (step(0.22, w.x) * w.x + step(0.22, w.y) * w.y);
 }
 
+// The soil picture is a ploughed field with straight furrows. Bare earth on a hill is loose gravel instead.
+int natural(int kind, float height) {
+	return kind == 7 && height > 8.0 ? 6 : kind;
+}
+
+// Average colour of a surface on Low. Stone is warm and sunlit, not slate.
+vec3 tone(int kind) {
+	return kind == 4 || kind == 6 ? mean[kind] * vec3(1.18, 1.08, 0.88) : mean[kind];
+}
+
+// Random patches that never come round again, unlike waves. 0 to 1.
+float spot(vec2 p) {
+	vec2 i = floor(p);
+	vec2 f = fract(p);
+	f = f * f * (3.0 - 2.0 * f);
+	vec4 h = fract(vec4(i.x, i.x + 1.0, i.x, i.x + 1.0) * 0.1031 + vec4(i.y, i.y, i.y + 1.0, i.y + 1.0) * 0.11369);
+	h *= h + 33.33;
+	h = fract(h * (h + h));
+	return mix(mix(h.x, h.y, f.x), mix(h.z, h.w, f.x), f.y);
+}
+
 // Surface IDs follow SURFACES in scripts/world/island.py.
 float green_cover(int kind) {
 	return (kind == 0 || kind == 2 || kind == 5 || (kind >= 13 && kind <= 15)) ? 1.0 : 0.0;
@@ -55,8 +77,8 @@ float stone_cover(int kind) {
 // Fresh sunlit green, as in the painting of the island.
 vec3 lush(vec3 color, float green) {
 	float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-	color = max(mix(vec3(luma), color, 1.0 + 0.12 * green), vec3(0.0));
-	return color * mix(vec3(1.03), vec3(1.07, 1.07, 0.90), green);
+	color = max(mix(vec3(luma), color, 1.0 + 0.05 * green), vec3(0.0));
+	return color * mix(vec3(1.03), vec3(1.02, 1.03, 0.93), green);
 }
 
 float relief(vec3 color, int kind) {
@@ -67,23 +89,65 @@ float relief(vec3 color, int kind) {
 
 // place: point in the world, dx, dy: how fast it changes on the screen, near: 0 for the average colours of far land,
 // away: metres from the eye.
-vec3 ground_colour(vec3 place, vec3 facing, vec3 dx, vec3 dy, float near, float away) {
+vec3 ground_colour(vec3 place, vec3 facing, vec3 dx, vec3 dy, float near, float away, out vec3 detail_normal, out float detail_rough) {
+	detail_normal = vec3(0.0, 1.0, 0.0);
+	detail_rough = 0.9;
 	if (cheap_ground) {
 		vec2 ground = place.xz + 2.8 * sin(place.zx * vec2(0.035, 0.041));
+		vec2 ground_dx = dFdx(ground);
+		vec2 ground_dy = dFdy(ground);
 		vec2 grid = (ground - frame.xy) / frame.z;
 		ivec2 cell = ivec2(floor(grid));
-		int kind = surface(cell);
+		int kind = natural(surface(cell), place.y);
 		vec2 blend = smoothstep(vec2(0.15), vec2(0.85), fract(grid));
-		vec3 average = mix(mix(mean[kind], mean[surface(cell + ivec2(1, 0))], blend.x),
-			mix(mean[surface(cell + ivec2(0, 1))], mean[surface(cell + ivec2(1, 1))], blend.x), blend.y);
-		// Let the blended cell colours carry the shape. A single crisp tile per cell makes square grass and striped beaches.
-		float texture_weight = kind == 1 ? 0.16 : 0.30;
-		texture_weight *= smoothstep(0.78, 0.92, facing.y);
-		vec3 col = average;
-		if (texture_weight * near > 0.0) col = mix(average, laid(kind, ground, dx.xz, dy.xz, near), texture_weight * near);
-		if (kind == 4 || kind == 6) col *= vec3(1.30, 1.10, 0.84);  // warm sunlit stone, not slate
+		// The same footprint and capped mip as the colour sample: one relief read near the eye.
+		if (near > 0.0 && away < 38.0 && facing.y > 0.80) {
+			float k = 1.0 / size[kind];
+			vec2 uv = ground * k;
+			vec2 scale = vec2(240.0 / 1024.0);
+			vec2 ux = ground_dx * k * scale;
+			vec2 uy = ground_dy * k * scale;
+			float fast = max(length(ux), length(uy)) * 1024.0;
+			float hold = min(1.0, 8.0 / max(fast, 0.001));
+			vec4 relief_tex = textureGrad(ground_relief,
+				(vec2(ivec2(kind % 4, kind / 4)) * 256.0 + 8.0) / 1024.0 + fract(uv) * scale,
+				ux * hold, uy * hold);
+			float fade = (1.0 - smoothstep(22.0, 38.0, away)) * near;
+			vec2 slope = (relief_tex.rg * 2.0 - 1.0) * fade;
+			detail_normal = normalize(vec3(slope.x, 1.0, slope.y));
+			detail_rough = mix(0.9, relief_tex.a, fade);
+			// Height moves the cell edge in opposite directions around its center.
+			vec2 edge = fract(grid) + vec2((relief_tex.b - 0.5) * 0.27);
+			blend = smoothstep(vec2(0.15), vec2(0.85), edge);
+		}
+		vec3 col = mix(mix(tone(kind), tone(natural(surface(cell + ivec2(1, 0)), place.y)), blend.x),
+			mix(tone(natural(surface(cell + ivec2(0, 1)), place.y)), tone(natural(surface(cell + ivec2(1, 1)), place.y)), blend.x), blend.y);
+		// The colours of the cells run softly into each other. A picture only adds its light and dark, so no square shows.
+		float weight = 0.85 * near * smoothstep(0.70, 0.86, facing.y) * (kind == 7 || kind >= 12 ? 0.25 : 1.0);
+		if (weight > 0.0) {
+			vec3 luma = vec3(0.2126, 0.7152, 0.0722);
+			float detail = dot(laid(kind, ground, ground_dx, ground_dy, near), luma) / max(dot(mean[kind], luma), 0.02);
+			col *= mix(1.0, clamp(detail, 0.5, 1.6), weight);
+		}
+		// Uneven ground: clumps a few steps wide, dry or damp patches many steps wide.
+		vec2 turned = vec2(place.x * 0.80 - place.z * 0.60, place.x * 0.60 + place.z * 0.80);
+		float clump = spot(turned / 2.6);
+		float patch_ = spot(place.xz / 11.0 + 7.3);
+		float wide = spot(turned / 41.0 + 19.1);
+		float fine_fade = 1.0 - smoothstep(40.0, 120.0, away);
+		col *= 1.0 + (clump - 0.5) * 0.30 * fine_fade + (patch_ - 0.5) * 0.22;
+		float dry = smoothstep(0.52, 0.80, 0.6 * wide + 0.4 * patch_);
+		col = mix(col, col * vec3(1.30, 1.06, 0.72), dry * 0.55);
+		col *= mix(vec3(1.0), vec3(0.80, 0.90, 0.84), smoothstep(0.55, 0.85, 1.0 - wide) * patch_);
 		// A low steep bank is bare earth and stone. Cells seen from above would run down it in stripes.
-		if (place.y <= 6.0) col = mix(col, mean[4] * vec3(1.20, 1.04, 0.82), smoothstep(0.08, 0.22, 1.0 - facing.y));
+		if (place.y <= 6.0 && facing.y < 0.94) {
+			float bank = smoothstep(0.06, 0.19, 1.0 - facing.y);
+			float broken = sin(place.x * 0.19 + place.y * 0.37 + sin(place.z * 0.11)) * sin(place.z * 0.23 - place.y * 0.26);
+			float ledge = sin(place.y * 1.8 + sin(place.x * 0.31 + place.z * 0.17) * 1.8);
+			vec3 shore = mean[4] * mix(vec3(0.94, 0.86, 0.73), vec3(1.28, 1.12, 0.91), smoothstep(-0.5, 0.6, broken + 0.28 * ledge));
+			shore = mix(shore, mean[6] * vec3(1.10, 0.98, 0.79), smoothstep(0.32, 0.76, broken) * 0.38);
+			col = mix(col, shore, bank);
+		}
 		// Preserve the rocky silhouette and its broad colour changes with one atlas sample.
 		if (place.y > 6.0 && facing.y < 0.93 && kind != 9 && kind != 10 && kind != 11) {
 			float rock = smoothstep(0.07, 0.30, 1.0 - facing.y);
@@ -91,13 +155,18 @@ vec3 ground_colour(vec3 place, vec3 facing, vec3 dx, vec3 dy, float near, float 
 			vec2 uv = east ? place.zy : place.xy;
 			vec2 ux = east ? dx.zy : dx.xy;
 			vec2 uy = east ? dy.zy : dy.xy;
-			vec3 stone = mix(mean[4], sheet_coat(4, uv / 19.0, ux / 19.0, uy / 19.0), 0.90);
-			float strata = 0.5 + 0.5 * sin(place.y * 0.31 + place.x * 0.035 + place.z * 0.02);
-			stone *= mix(vec3(1.00, 0.88, 0.74), vec3(1.22, 1.06, 0.86), strata);
+			float gullies = sin(place.x * 0.085 + sin(place.z * 0.057) * 2.1) * sin(place.z * 0.073 - place.y * 0.052);
+			float strata = 0.5 + 0.5 * sin(place.y * (0.26 + 0.07 * gullies) + sin(place.x * 0.14 + place.z * 0.09) * 2.3);
+			float shelf = smoothstep(0.68, 0.92, strata) * smoothstep(0.56, 0.80, facing.y);
+			vec2 rock_uv = uv / 19.0 + vec2(spot(uv / 23.0), spot(uv / 31.0 + 4.7)) * 0.35;
+			vec3 stone = mix(mean[4], sheet_coat(4, rock_uv, ux / 19.0, uy / 19.0), 0.78);
+			stone *= mix(vec3(0.76, 0.78, 0.74), vec3(1.30, 1.13, 0.91), strata);
+			stone *= 1.0 - 0.19 * smoothstep(0.35, 0.82, gullies);
+			stone *= 0.72 + 0.56 * mix(patch_, clump, 0.4);  // broken faces: no two stretches alike
 			// Green lies on the shoulders in broad uneven patches.
 			float patchy = 0.5 + 0.5 * sin(place.x * 0.061 + sin(place.z * 0.047) * 2.1) * sin(place.z * 0.053 + sin(place.y * 0.09));
 			float moss = smoothstep(0.50, 0.84, facing.y) * smoothstep(0.25, 0.70, patchy);
-			stone = mix(stone, mean[0] * vec3(1.05, 1.18, 0.70), moss * 0.75);
+			stone = mix(stone, mean[0] * vec3(1.05, 1.18, 0.70), max(moss * 0.75, shelf * 0.32));
 			col = mix(col, stone, rock);
 		}
 		return lush(col, green_cover(kind));
@@ -116,7 +185,7 @@ vec3 ground_colour(vec3 place, vec3 facing, vec3 dx, vec3 dy, float near, float 
 	vec2 ux = flat_ ? dx.xz : (east ? dx.zy : dx.xy) * vec2(1.0, -1.0);
 	vec2 uy = flat_ ? dy.xz : (east ? dy.zy : dy.xy) * vec2(1.0, -1.0);
 	ivec2 i = ivec2(c);
-	int a = surface(i), b = surface(i + ivec2(1, 0)), d = surface(i + ivec2(0, 1)), e = surface(i + ivec2(1, 1));
+	int a = natural(surface(i), place.y), b = natural(surface(i + ivec2(1, 0)), place.y), d = natural(surface(i + ivec2(0, 1)), place.y), e = natural(surface(i + ivec2(1, 1)), place.y);
 	vec3 col;
 	float green_amt;
 	float soil_amt;
@@ -223,4 +292,10 @@ vec3 ground_colour(vec3 place, vec3 facing, vec3 dx, vec3 dy, float near, float 
 	vec3 tips = mix(vec3(0.51, 0.63, 0.14), vec3(0.72, 0.50, 0.12), ripe);
 	col = mix(col, tips, clamp(green_amt + ripe, 0.0, 1.0) * blades * (0.27 + 0.10 * clumps));
 	return lush(col, green_amt);
+}
+
+vec3 ground_colour(vec3 place, vec3 facing, vec3 dx, vec3 dy, float near, float away) {
+	vec3 unused_normal;
+	float unused_rough;
+	return ground_colour(place, facing, dx, dy, near, away, unused_normal, unused_rough);
 }

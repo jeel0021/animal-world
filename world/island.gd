@@ -114,6 +114,7 @@ var _head := 0
 var _covered := -1  # reach already scheduled around _centre
 var _rock_hulls := {}  # shared across tile workers, guarded by _lock
 var _rock_points := {}  # original hull points before size rounding
+var _rock_paint: ShaderMaterial
 var _solids := {}  # kind of building -> [[shape, transform], ...]
 var _meshes := {}
 var _reaching: Array[ShaderMaterial] = []
@@ -327,6 +328,7 @@ func _paint(raw: PackedByteArray) -> void:
 		var paint := ShaderMaterial.new()
 		paint.shader = load(PATH + "Terrain.gdshader")
 		paint.set_shader_parameter("paint", load(PATH + "Ground.jpg"))
+		paint.set_shader_parameter("ground_relief", load(PATH + "GroundRelief.png"))
 		paint.set_shader_parameter("heights", up)
 		paint.set_shader_parameter("waves", load(PATH + "Waves.tga"))
 		paint.set_shader_parameter("surfaces", kinds)
@@ -705,12 +707,13 @@ func _far_trees() -> void:
 				var i := list[k] * 6
 				var q: Array = look[data.sorts[int(_plants[i])]]
 				var size := _plants[i + 5]
+				var variation := _plant_variation(Vector3(_plants[i + 1], _plants[i + 2], _plants[i + 3]))
 				var o := k * 20
-				values[o] = float(q[4]) * size
+				values[o] = float(q[4]) * size * variation.x
 				values[o + 3] = _plants[i + 1]
-				values[o + 5] = float(q[5]) * size
+				values[o + 5] = float(q[5]) * size * variation.y
 				values[o + 7] = _plants[i + 2]
-				values[o + 10] = float(q[4]) * size
+				values[o + 10] = float(q[4]) * size * variation.z
 				values[o + 11] = _plants[i + 3]
 				var shade := 0.72 + 0.28 * absf(sin(i * 1.7))
 				values[o + 12] = shade
@@ -719,7 +722,7 @@ func _far_trees() -> void:
 				values[o + 15] = 1.0
 				for n in 4:
 					values[o + 16 + n] = q[n]
-				top = maxf(top, _plants[i + 2] + float(q[5]) * size)
+				top = maxf(top, _plants[i + 2] + float(q[5]) * size * variation.y)
 				low = minf(low, _plants[i + 2])
 			many.buffer = values
 			var part := MultiMeshInstance3D.new()
@@ -731,23 +734,41 @@ func _far_trees() -> void:
 
 
 ## Far rocks and their near collision hulls share the same slope and roll.
+static func _plant_variation(at: Vector3) -> Vector3:
+	var seed := Vector2(roundf(at.x * 2.0), roundf(at.z * 2.0))
+	return Vector3(0.96 + 0.08 * absf(sin(seed.dot(Vector2(0.127, 0.319)))),
+		0.95 + 0.10 * absf(sin(seed.dot(Vector2(0.271, 0.163)))),
+		0.96 + 0.08 * absf(sin(seed.dot(Vector2(0.397, 0.109)))))
+
+
 func _plant_basis(i: int, sort: String, at: Vector3) -> Basis:
 	var turn := Basis(Vector3.UP, _plants[i * 6 + 4])
 	if data.tilt.has(str(i)):
 		var slope: Array = data.tilt[str(i)]
 		var up := Vector3(-float(slope[0]), 1.0, -float(slope[1])).normalized()
 		var along := Vector3(1.0, float(slope[0]), 0.0).normalized()
-		return turn * Basis(along, up, along.cross(up))
-	if data.mark_pitch.has(str(i)):
-		return turn * Basis(Vector3.RIGHT, float(data.mark_pitch[str(i)]))
-	if sort == "CliffWide" and at.z < -1173.5:
+		turn = turn * Basis(along, up, along.cross(up))
+	elif data.mark_pitch.has(str(i)):
+		turn = turn * Basis(Vector3.RIGHT, float(data.mark_pitch[str(i)]))
+	elif sort == "CliffWide" and at.z < -1173.5:
 		var rise := height(at.x + 5.0, at.z) - height(at.x - 5.0, at.z)
 		var run := height(at.x, at.z + 5.0) - height(at.x, at.z - 5.0)
 		var normal := Vector3(-rise, 18.0, -run).normalized()
 		turn = Basis(Quaternion(Vector3.UP, normal)) * turn
 		if i % 4 == 0:
 			turn = turn * Basis(Vector3.RIGHT, PI * 0.5)
-	return turn.scaled(Vector3.ONE * _plants[i * 6 + 5])
+	if not data.tilt.has(str(i)) and not data.mark_pitch.has(str(i)) and not ROCKS.has(sort) and sort != "Boulder":
+		var lean := 0.025 * sin(at.x * 0.73 + at.z * 0.19)
+		turn = turn * Basis(Vector3.FORWARD, lean)
+	return turn.scaled(_plant_variation(at) * _plants[i * 6 + 5])
+
+
+func _rock_material() -> ShaderMaterial:
+	if _rock_paint == null:
+		_rock_paint = ShaderMaterial.new()
+		_rock_paint.shader = load(PATH + "Rock.gdshader")
+		_rock_paint.set_shader_parameter("paint", (Things.paint("wild") as StandardMaterial3D).albedo_texture)
+	return _rock_paint
 
 
 ## Cliffs are part of the shape of the land, so they are never hidden.
@@ -771,7 +792,7 @@ func _far_rocks() -> void:
 		var middle: Vector3 = cells[key][0][0].origin
 		for item: Array in cells[key]:
 			item[0].origin -= middle
-		var part := _group(Things.mesh(key[0]), Things.paint("wild"), cells[key], false)
+		var part := _group(Things.mesh(key[0]), _rock_material(), cells[key], false)
 		part.position = middle
 		part.lod_bias = 0.35
 		add_child(part)
@@ -2026,6 +2047,8 @@ func _draw_static(scenery: Scenery, mesh: Mesh, paint: Material, spots: Array, d
 	if what == "StoneCairn":
 		_draw_cairns(scenery, spots, distance)
 		return
+	if _rock_points.has(what):
+		paint = _rock_material()
 	var pose: Transform3D = spots[0]
 	var cairn_spots: Array = spots.duplicate() if what == "StoneCairn" else []
 	var base := mesh.get_rid()
@@ -2096,7 +2119,7 @@ func topple_cairn(at: Vector3) -> bool:
 
 func _draw_cairns(scenery: Scenery, spots: Array, distance: float) -> void:
 	var mesh: Mesh = Things.mesh("Boulder")
-	var paint: Material = Things.paint(Things.set_of("Boulder"))
+	var paint: Material = _rock_material()
 	var bounds: AABB = mesh.get_aabb()
 	var batch := MultiMesh.new()
 	batch.transform_format = MultiMesh.TRANSFORM_3D

@@ -523,15 +523,22 @@ s[area['wetland'] & (h < -1.9)] = S['mud']; s[(stony > .42) | (slope > .62)] = S
 # Cover follows exposure and drainage, with irregular bands instead of one
 # map-wide rock patch. The shader softens these five-metre cell boundaries.
 mountain = (h > 17) & (d > 25) & ~built & ~lake
-band = noise(32, 125) + .5*noise(14, 126) + .24*np.sin(h*.21)
-s[mountain & (slope < .38) & (band > -.20)] = S['grass']
-s[mountain & (slope < .58) & (band < -.34)] = S['soil']
-s[mountain & (slope >= .38) & (slope < .82) & (band > -.28)] = S['gravel']
-s[mountain & (slope >= .30) & (slope < .68) & (band > .38)] = S['moss']
+smoothed = blur(h, 11)
+rise_z, rise_x = np.gradient(smoothed, STEP)
+curvature = (blur(h, 27)-smoothed)/12.0  # positive in sheltered hollows
+flow = np.clip(curvature + .12*blur((slope > .42).astype(float), 22), -.6, .6)
+exposure = np.clip(.55*rise_x-.35*rise_z-curvature, -.8, .8)
+band = .72*noise(39, 125) + .24*noise(18, 126) + .18*np.sin(h*.16)
+bare = slope*.85 + exposure*.38 - flow*.42 - band*.32
+moist = flow*.8 - exposure*.45 + band*.28
+s[mountain & (slope < .43) & (bare < .50)] = S['grass']
+s[mountain & (slope < .72) & (bare > .42) & (bare < .82) & (band < .26)] = S['soil']
+s[mountain & (slope > .27) & (bare > .68)] = S['gravel']
+s[mountain & (slope < .69) & (moist > .20)] = S['moss']
 s[mountain & (slope > .85)] = S['rock']
 fort_ledges = (fort > 155) & (fort < 290) & (d > 23) & (approach > 22) & (slope < .48)
-s[fort_ledges & (band > -.30)] = S['grass']
-s[fort_ledges & (band <= -.30)] = S['soil']
+s[fort_ledges & (bare < .57)] = S['grass']
+s[fort_ledges & (bare >= .57) & (band < .18)] = S['soil']
 # Ground that now stands above the shore is rock and scrub, never beach.
 risen = lifted & (h > 1.0) & np.isin(s, [S['sand'], S['mud']]) & ~lake
 s[risen] = S['rock']; s[risen & (slope < .7) & (noise(26, 193) > 0)] = S['moss']; s[risen & (slope < .35)] = S['grass']
@@ -1087,8 +1094,14 @@ h[lake_corner] = np.maximum(h[lake_corner], LAKE+.35)
 # Later plot levelling can cut through a stream bank. Restore contact at
 # the actual ribbon edge, including the first grid vertex inside the bank.
 # Leave the centre of each fall below its water sheet.
-river_edge = np.isfinite(bank) & (room > -9.0) & (room < 12.0) & ~lake & (near > 5)
-h[river_edge] = np.maximum(h[river_edge], bank[river_edge]+.55)
+# Keep the channel bed below the actual strips after all terrain edits.
+# The former edge mask also raised the *middle* of 10-14 m channels, which
+# put rock through their surface. A narrow transition lets the rock bank
+# overlap the ribbon edge while the sampled centre remains wet.
+river_bed = np.isfinite(bank) & (room < 2.5) & ~lake & (near > 5)
+h[river_bed] = np.minimum(h[river_bed], bank[river_bed]-.38)
+river_edge = np.isfinite(bank) & (room >= 2.5) & (room < 12.0) & ~lake & (near > 5)
+h[river_edge] = np.maximum(h[river_edge], bank[river_edge]+.35)
 print('Stadium pad fade slope max', round(float(np.hypot(*np.gradient(np.where(pad_fade>0, h, GROUND), STEP))[pad_fade>0].max()), 3))
 plaza_sites = markets.plazas(roads,(gx,gz),h,s)
 assert not h[block & protected].any()
@@ -1444,6 +1457,34 @@ s[open_marsh & (tufts<.31) & (bank_wet<.2)] = S['grass']
 s[open_marsh & (tufts>.31) & (tufts<.44) & (bank_wet>.09)] = S['mud']
 s[marsh_verge & (tufts>.52)] = S['moss']
 s[marsh_verge & (bank_wet>.28)&(tufts<.28)] = S['mud']
+
+# Loose rock collects at the feet of the placed cliffs. Each apron widens
+# downhill and fades into soil; the curved mask avoids a square footprint.
+noise_fan = noise(10, 731)
+for kind,x,_,z,_,size in things:
+    if int(kind) not in (N['CliffTall'], N['CliffWide']): continue
+    j, i = int(round((z-Z0)/STEP)), int(round((x-X0)/STEP))
+    if not (4 <= j < NZ-4 and 4 <= i < NX-4): continue
+    dz, dx = -rise_z[j,i], -rise_x[j,i]
+    length = math.hypot(dx,dz)
+    if length < .04: continue
+    dx, dz = dx/length, dz/length
+    radius = min(8, max(4, int(2.4*size+3)))
+    part = np.s_[max(0,j-radius):min(NZ,j+radius+1), max(0,i-radius):min(NX,i+radius+1)]
+    zz, xx = np.mgrid[part]
+    along = ((xx-i)*dx+(zz-j)*dz)*STEP
+    across = ((xx-i)*dz-(zz-j)*dx)*STEP
+    width = 5.0+2.8*size+.25*np.maximum(along,0)
+    fan = (along > 1) & (along < 11+5*size) & (np.abs(across) < width)
+    fan &= (along/(11+5*size))**2+(across/width)**2 < 1.15
+    fan &= (any_road[part]>8) & ~built[part] & ~lake[part] & (d[part]>12)
+    fan &= np.isin(s[part], [S['grass'],S['moss'],S['soil'],S['gravel'],S['rock']])
+    edge = noise_fan[part]
+    fan &= edge+.45 > .23*np.maximum(along,0)/(11+5*size)
+    patch = s[part]
+    patch[fan & (along < 4+2*size)] = S['gravel']
+    patch[fan & (along >= 4+2*size) & (edge < .25)] = S['soil']
+    patch[fan & (along >= 4+2*size) & (edge >= .25)] = S['gravel']
 
 # Let bare stone, loose sand and crop headlands break into nearby
 # ground over an irregular band. The authored yards and road pads

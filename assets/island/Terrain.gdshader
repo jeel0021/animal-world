@@ -34,7 +34,13 @@ void vertex() {
 
 void fragment() {
 	float near = (1.0 - frame.w) * clamp(1.6 - length(VERTEX) / 170.0, 0.0, 1.0);
-	vec3 col = ground_colour(place, facing, dFdx(place), dFdy(place), near, length(VERTEX));
+	vec3 detail_normal;
+	float detail_rough;
+	vec3 col = ground_colour(place, facing, dFdx(place), dFdy(place), near, length(VERTEX), detail_normal, detail_rough);
+	if (cheap_ground && near > 0.0) {
+		vec3 world_normal = normalize(facing + vec3(detail_normal.x, 0.0, detail_normal.z) * 0.8);
+		NORMAL = normalize((VIEW_MATRIX * vec4(world_normal, 0.0)).xyz);
+	}
 	// The sea washes up the beach and runs back. Water.gdshader goes on with the same swash below the waterline.
 	float above = place.y + 3.0;
 	float damp = 0.0;
@@ -51,6 +57,6 @@ void fragment() {
 		col = mix(col, vec3(0.86, 0.91, 0.90), froth * 0.85);
 	}
 	ALBEDO = col * (1.0 - 0.28 * monsoon_wetness);
-	ROUGHNESS = mix(mix(0.95, 0.45, damp), 0.6, monsoon_wetness);
+	ROUGHNESS = mix(mix(detail_rough, 0.45, damp), 0.6, monsoon_wetness);
 	SPECULAR = 0.25;
 }
