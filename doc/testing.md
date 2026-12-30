@@ -4,7 +4,7 @@ We test the real app on the Android emulator, by touch. Do not open Godot or run
 
 ## Every change
 
-Every test starts from a fresh app: `emulator.sh` uninstalls before it installs, so there is no old save or shader cache. Report the cold launch time and the frame rate from that first run. A test save may be put in afterwards only to reach a place.
+This is compulsory, for every single test and every single view: run `sh scripts/tools/fresh_app.sh [save.json]` before each launch. Never measure or judge a launch that uses a cache. Every test starts from a fresh app: `emulator.sh` uninstalls before it installs, so there is no old save or shader cache. Report the cold launch time and the frame rate from that first run. A test save may be put in afterwards only to reach a place.
 
 1. Close the emulator. Building beside it fills the Mac's memory, and that eats disk space.
 2. `python3 scripts/tools/build_app.py`. It takes about a minute, checks storage and memory of the Mac before and after, and stops itself below 15 GB free. Look in `tmp/build.log` for script errors.
