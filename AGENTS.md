@@ -41,6 +41,14 @@ A script that will be used again goes in `scripts/`. Everything else goes in `tm
 
 **Reuse.** By the author's order, use what the game already has before making anything. Every object is in [things](doc/things.md): place it, turn it, recolour it, combine it. Shops, streets, missions and vehicles share the same objects, and nothing is modelled twice. Only when something is truly missing, and nothing we own can stand in for it, may a new one be made, after a yes from the lead agent, and then so that it can be reused everywhere. After adding one, run `python3 scripts/models/catalogue.py`.
 
+**Tools.** Read [tools](doc/tools.md) before building any new system.
+- Use what Godot 4.7 already contains before adding a library.
+- For a third-party library, check its current release and licence, including bundled dependencies.
+- Confirm Godot 4.7 Compatibility renderer support on Android arm64 through this app build.
+- State whether it needs a GDExtension, custom engine build or only an offline tool.
+- Measure or budget APK size, memory and frame-time cost on the target phone.
+- Show the lead the benefit and costs, and get a yes before adding it.
+
 **Images.** Pictures come first, for everything: concept, then model, then its place in the game. A picture is made from a prompt that the author passes on or the lead agent sends. Mesh, UV, rig, materials, animation and code are built in this project. Prompts wait in [prompts](concept/prompts.md).
 
 **All views.** Must follow, for every object in the game, by the author's order. Before anything is modelled, the image agent draws it with its image tool as an engineering drawing: **front, right, back, left and top**, and the **bottom** whenever it can be seen from below. All views at one scale and matching each other. A view that is missing is ordered first. No agent guesses it, stretches another view over it, or mirrors a side instead. See [source pictures](doc/workflow.md#source-pictures).
