@@ -26,7 +26,17 @@ After the auto post fix, its scan shows **0 exposed / 4 buried pairs**. The
 model quality inspection passes (background 0%, stretched paint 0%, inward
 faces 0.9%). The check image still marks a broad rear-side inward-facing
 triangle; the existing quality gate accepts it, so that visual warning remains
-for review. The clean-install emulator ride test passed, but another suite was
-using the same emulator concurrently; do not use that run as a final performance
-or regression result. Reserve one device session and rerun after the other suite
-finishes.
+for review. A later ride test passed on a fresh APK install with exclusive
+emulator use.
+
+A proposed bulk repair moved coplanar faces apart in 97 models and passed its
+within-node scan, but is not integrated. A cross-node scan of its `DomeHall`
+still found 462 exposed candidate pairs. Its sampled world triangle peak was
+152,521, above the 120,000 budget (current main: 120,731 in a different
+sample). A targeted repair needs to preserve the silhouette and triangle budget
+while checking faces across mesh nodes.
+
+The 2026-12-30 clean-install freeze route completed all locations, but four
+segments exceeded its 250 ms pause threshold. The worst pause was 636 ms at
+Pahadi Hills on the Budget_Phone emulator. Most of that frame was measured
+after drawing finished; the reason for the wait is not yet established.
