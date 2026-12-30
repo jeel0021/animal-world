@@ -16,8 +16,14 @@ void sky() {
 	// Heaped clouds from two looks at one noise picture: no ray marching and no screen pass.
 	if (height > 0.02 && cloud_amount > 0.0) {
 		vec2 p = EYEDIR.xz / (height + 0.22);
-		float body = texture(puffs, p * 0.22).r * 0.72 + texture(puffs, p * 0.83 + vec2(0.37, 0.11)).r * 0.28;
-		float cover = smoothstep(0.50, 0.66, body) * smoothstep(0.02, 0.14, height) * cloud_amount;
+		// The two layers slide at their own speeds, so the clouds travel and change shape.
+		// Whole turns per 3600 s: TIME starts again there and nothing may jump.
+		vec2 wind = vec2(TIME / 3600.0);
+		float body = texture(puffs, p * 0.22 + wind * vec2(15.0, 5.0)).r * 0.72
+			+ texture(puffs, p * 0.83 + vec2(0.37, 0.11) + wind * vec2(-11.0, 23.0)).r * 0.28;
+		// Some minutes are clearer than others.
+		float more = 0.045 * sin(TIME * 6.283185 * 7.0 / 3600.0);
+		float cover = smoothstep(0.50, 0.66, body + more) * smoothstep(0.02, 0.14, height) * cloud_amount;
 		// Bright rims, shaded hearts.
 		vec3 heap = mix(cloud_color, mix(cloud_color, zenith, 0.38), smoothstep(0.66, 0.84, body));
 		color = mix(color, heap, clamp(cover, 0.0, 1.0));

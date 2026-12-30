@@ -43,13 +43,12 @@ func setup(env_node: WorldEnvironment, sun_node: DirectionalLight3D, cam: Camera
 	_sky_mat = ShaderMaterial.new()
 	_sky_mat.shader = preload("res://assets/island/EveningSky.gdshader")
 	var sky := Sky.new()
-	sky.radiance_size = Sky.RADIANCE_SIZE_32  # the light changes all day: keep its sky copy small
 	_sky_mat.set_shader_parameter("puffs", _cloud_noise())
 	sky.sky_material = _sky_mat
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = sky
-	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	_env.ambient_light_sky_contribution = 0.20
+	_env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR  # no copy of the moving sky is made for light
+	_env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	_env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	_env.tonemap_exposure = 0.94
 	_env.fog_enabled = true
