@@ -8,12 +8,12 @@ from car import finish
 start(); S = .00222; X0, FLOOR = 780, 952; W = .66; XS = .00325; K = 867/668   # the end views are smaller, and a little too narrow for two passengers. The scale leaves room for the bear's head
 F = 'vehicles/auto_side.webp'; E = 'vehicles/auto_ends.webp'; P = 'vehicles/auto_parts.webp'
 # The front photograph includes a complete lamp. The mesh supplies that lamp;
-# replace the painted disc with the surrounding green band and its gold lines.
+# replace the painted disc with the piece of flower band next to it.
 ends = picture(E)
 for y in range(500, 605):
     for x in range(253, 372):
         if ((x-312)/55)**2 + ((y-550)/53)**2 < 1:
-            ends[y, x] = ends[y, 253] * (372-x)/119 + ends[y, 372] * (x-253)/119
+            ends[y, x] = ends[y, x-118]   # the band beside the lamp: blending across it drew a stripe
 crop = ends[198:872, 100:518]; real = painted(crop, studio(ends))
 A = Atlas(dict(side=(F, 64, 82, 1454, 956, 1), front=(spread(crop, 48, real), 100, 198, 518, 872, .85), back=(E, 596, 196, 1022, 846, .85), top=(E, 1106, 36, 1446, 878, .5), wheel=(P, 72, 60, 438, 434, .6), bar=(P, 538, 68, 990, 448, .55), bench=(P, 56, 562, 456, 964, .55), lens=(P, 556, 650, 762, 868, .5)), masks={'front': object_mask(crop, studio(ends)) | real})
 M = material('AutoRickshaw', A); GLASS = bpy.data.materials.new('Glass')
