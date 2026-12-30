@@ -27,7 +27,9 @@ LAND = dict(grass=(150, 171, 104), sand=(233, 211, 160), jungle=(88, 126, 78), m
     asphalt=(196, 188, 170), concrete=(203, 198, 184), paving=(214, 200, 170), stone=(196, 182, 154), ripe=(214, 188, 98), green=(140, 178, 92), tea=(104, 156, 92), lily=(110, 148, 110))
 img = np.zeros((H, W, 3), np.float32); total = np.zeros((H, W), np.float32)
 for i, name in enumerate(d['surfaces']):
-    if (surface == i).any(): share = soft(spread(surface == i)); img += np.array(LAND[name], np.float32)*share[..., None]; total += share
+    if (surface == i).any():
+        share = soft(spread(surface == i), 6)
+        img += np.array(LAND[name], np.float32)*share[..., None]; total += share
 img /= np.maximum(total, .01)[..., None]
 h = soft(spread(height), 3); slope = np.gradient(h, M)
 img *= np.clip(1+.55*(-slope[1]-slope[0])*.7, .62, 1.28)[..., None]   # light from the north-west
@@ -45,17 +47,21 @@ lay((246, 232, 190), np.clip(1-np.abs(h-d['sea']-.4)/.7, 0, 1)*.8)
 img += (shallow+(deep-shallow)*depth**.6-img)*sea[..., None]
 lay((74, 142, 162), np.clip(soft(spread(lake & (height < d['lake'])))*3-1, 0, 1))
 
-def distance(points):   # metres to a line, only near it
-    out = np.full((H, W), 99., np.float32)
+def distance(points, out=None, radius=40):   # metres to a line, only near it
+    if out is None: out = np.full((H, W), 99., np.float32)
     for (ax, az), (bx, bz) in zip(points[:-1], points[1:]):
-        r = 40; i0, i1 = int((min(ax, bx)-r-left)/M), int((max(ax, bx)+r-left)/M)+1; j0, j1 = int((min(az, bz)-r-top)/M), int((max(az, bz)+r-top)/M)+1
+        r = radius; i0, i1 = int((min(ax, bx)-r-left)/M), int((max(ax, bx)+r-left)/M)+1; j0, j1 = int((min(az, bz)-r-top)/M), int((max(az, bz)+r-top)/M)+1
         i0, j0, i1, j1 = max(i0, 0), max(j0, 0), min(i1, W), min(j1, H)
         if i0 >= i1 or j0 >= j1: continue
         x, z = X[i0:i1][None], Z[j0:j1][:, None]; ux, uz = bx-ax, bz-az; t = np.clip(((x-ax)*ux+(z-az)*uz)/max(ux*ux+uz*uz, 1e-6), 0, 1)
         q = out[j0:j1, i0:i1]; np.minimum(q, np.hypot(x-ax-t*ux, z-az-t*uz), out=q)
     return out
 for r in d['rivers']:
-    q = np.array(r['line'], np.float32).reshape(-1, 3)[:, [0, 2]]; lay((74, 142, 162), np.clip((r['wide']/2-distance(q))/M+.5, 0, 1))
+    q = np.array(r['line'], np.float32).reshape(-1, 3)[:, [0, 2]]
+    far = distance(q)
+    lay((74, 142, 162), np.clip((r['wide']/2-far)/M+.5, 0, 1))
+    if r.get('spill'):
+        lay((205, 224, 207), np.clip((min(r['wide']*.2, 3)-far)/M+.5, 0, 1)*.72)
 
 size = d['sizes']; kinds = d['kinds']
 
@@ -169,8 +175,12 @@ def walk(q):   # a walking lane as world/island.gd reads it, in tenths of a metr
     if q[0] != '~': return np.frombuffer(raw, '<i2').reshape(-1, 2).astype(np.float32)/10
     return np.vstack([np.frombuffer(raw[:4], '<i2')[None], np.frombuffer(raw[4:], np.int8).reshape(-1, 2)]).cumsum(0).astype(np.float32)/10
 lanes = np.full((H, W), 99., np.float32)
-for q in d.get('city_walks', [])+d.get('village_walks', []): np.minimum(lanes, distance(walk(q)), out=lanes)
-lay((120, 98, 68), np.clip((3.1-lanes)/M+.5, 0, 1)*.7); lay((250, 234, 198), np.clip((1.7-lanes)/M+.5, 0, 1))
+for q in d.get('city_walks', [])+d.get('village_walks', []): distance(walk(q), lanes, 10)
+for q in d.get('footpaths', []):
+    points = np.asarray(q, np.float32).reshape(-1, 3)[:, [0, 2]]
+    distance(points, lanes, 10)
+lay((113, 98, 72), np.clip((4.2-lanes)/M+.5, 0, 1)*.65)
+lay((240, 224, 188), np.clip((2.5-lanes)/M+.5, 0, 1))
 
 lines = []
 for r in d['roads']:

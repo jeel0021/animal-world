@@ -118,13 +118,19 @@ void fragment() {
 	foam = max(foam, wake);
 	vec2 ux = dFdx(UV), uy = dFdy(UV);
 	if (COLOR.b > 0.001) {
-		// UV.y is the downhill distance, continuous through pools. Long threads fall fast over slower ones.
+		// UV.y follows the channel downhill. Two differently scaled flows
+		// shear past one another, so no pale band can sit still on a fall.
 		vec2 thin = vec2(1.0 / 5.0, 1.0 / 23.0), thick = vec2(1.0 / 11.0, 1.0 / 41.0);
 		float quick = textureGrad(waves, UV * thin - vec2(0.0, TIME * 0.36), ux * thin, uy * thin).b;
 		float slow = textureGrad(waves, UV * thick + vec2(0.31, -TIME * 0.13), ux * thick, uy * thick).a;
-		float sheets = COLOR.a * (0.50 + 0.36 * quick + 0.24 * slow);
-		float spray = COLOR.b * (0.28 + 0.48 * quick + 0.24 * slow);
-		foam = max(foam, clamp(max(sheets, spray), 0.0, 1.0));
+		float streak = smoothstep(0.43, 0.73, quick * 0.68 + slow * 0.32);
+		float torn = smoothstep(0.30, 0.66, quick * 0.45 + slow * 0.55);
+		float bank_edge = smoothstep(0.0, 1.2, abs(UV.x));
+		float sheets = COLOR.a * (0.12 + 0.72 * streak) * (1.0 - 0.35 * bank_edge);
+		float spray = COLOR.b * (0.08 + 0.72 * torn);
+		foam = max(foam, clamp(max(sheets, spray), 0.0, 0.88));
+		// Moving dark troughs separate the white threads, especially on steep faces.
+		col = mix(col, vec3(0.018, 0.23, 0.30), COLOR.a * (1.0 - streak) * 0.62);
 	}
 	vec3 water = mix(col, vec3(0.83, 0.92, 0.94), foam);
 	float lilies = 0.0;

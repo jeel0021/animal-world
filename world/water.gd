@@ -129,23 +129,30 @@ func build(grid: PackedFloat32Array, types: PackedByteArray, data: Dictionary) -
 				width = (width + float(data.rivers[river_index - 1].wide)) * .5
 			elif i == line.size() - 1 and not ends:
 				width = (width + float(data.rivers[river_index + 1].wide)) * .5
-			for q: float in [-.5,.5]:
-				var across := q*width
+			for q: float in [-.5,-.38,0.0,.38,.5]:
+				var edge_wobble := (0.22 * sin(run * 0.83 + q * 7.0) + 0.12 * sin(run * 1.71 - q * 11.0)) * smoothstep(0.15,0.55,drop)
+				var across := q*width + signf(q) * edge_wobble * smoothstep(.38,.5,absf(q))
 				if begins and not river.get("spill",false):
 					across *= lerpf(.12,1.0,smoothstep(0,3,i))
 				if ends and line[-1].y<lake:
 					across *= lerpf(.12,1.0,smoothstep(0,4,line.size()-1-i))
 				var p := line[i]+side*across
-				var ground := _terrain(grid,w,h,start,step,p.x,p.z)
-				if p.y-ground>.4:
-					p.y = ground-.05
+				if absf(q) > .38 and drop < .4:
+					# Set the quiet-water rim onto the actual bank. The inner
+					# rows keep the water level and conceal this narrow slope.
+					var ground := _terrain(grid,w,h,start,step,p.x,p.z)
+					p.y = lerpf(p.y,minf(p.y,ground+.08),1.0-smoothstep(.12,.4,drop))
+				# Falls cross open air between their lip and foot. The terrain
+				# builder carves the bed; forcing these vertices under the
+				# cliff was making isolated white triangles in the rock.
 				# The last pool empties onto the lake. Avoid a coplanar patch.
 				if absf(p.y-lake)<.08:
 					p.y = lake+.08
 				_point(p,1.8,1,froth,Vector2(across,run))
 				colors[-1].a = drop
 			if i:
-				indices.append_array(PackedInt32Array([k-2,k-1,k,k-1,k+1,k]))
+				for n in 4:
+					indices.append_array(PackedInt32Array([k-5+n,k-4+n,k+n,k-4+n,k+1+n,k+n]))
 		previous_point = line[-2]
 		last = line[-1]
 	var arrays := []
