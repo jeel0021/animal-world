@@ -32,8 +32,8 @@ def load(path):
     for r in j['scenes'][j.get('scene', 0)]['nodes']: walk(r, np.eye(4))
     return out
 
-def shared(a, b):
-    """Area two triangles share, in the plane both lie in (2D, both anticlockwise)."""
+def intersection(a, b):
+    """Polygon shared by two triangles in their plane (both anticlockwise)."""
     poly = list(a)
     for i in range(3):
         p, q = b[i], b[(i+1) % 3]; side = lambda v: (q[0]-p[0])*(v[1]-p[1])-(q[1]-p[1])*(v[0]-p[0])
@@ -43,8 +43,23 @@ def shared(a, b):
             if (su >= 0) != (sv >= 0): new.append(u+(v-u)*(su/(su-sv)))
             if sv >= 0: new.append(v)
         poly = new
-        if not poly: return 0.0
-    return abs(sum(poly[i-1][0]*v[1]-v[0]*poly[i-1][1] for i, v in enumerate(poly)))/2
+        if not poly: return []
+    return poly
+
+def visible(point, triangles, skip):
+    """Test six exterior views; an intervening triangle hides the shared patch."""
+    directions = np.vstack((np.eye(3), -np.eye(3)))
+    edges1 = triangles[:, 1]-triangles[:, 0]; edges2 = triangles[:, 2]-triangles[:, 0]
+    for direction in directions:
+        h = np.cross(direction, edges2); det = np.einsum('ij,ij->i', edges1, h)
+        ok = np.abs(det) > 1e-9; ok[list(skip)] = False
+        inv = np.divide(1, det, out=np.zeros_like(det), where=ok)
+        s = point-triangles[:, 0]; u = np.einsum('ij,ij->i', s, h)*inv
+        q = np.cross(s, edges1); v = (q @ direction)*inv
+        t = np.einsum('ij,ij->i', edges2, q)*inv
+        if not np.any(ok & (u >= -1e-7) & (v >= -1e-7) & (u+v <= 1+1e-7) & (t > .006)):
+            return True
+    return False
 
 def check(path):
     tris = load(path)
@@ -63,8 +78,13 @@ def check(path):
                 if tris[i][0] != tris[j][0] or n @ N[j] < .9995 or np.abs((T[j]-T[i][0]) @ n).max() > GAP: continue
                 u = T[i][1]-T[i][0]; u /= np.linalg.norm(u); v = np.cross(n, u)
                 flat = lambda t: np.stack(((t-T[i][0]) @ u, (t-T[i][0]) @ v), 1)
-                area = shared(flat(T[i]), flat(T[j]))
-                if area > AREA: found.append((area, tris[i][0], tris[j][0], T[i].mean(0).round(2).tolist(), n.round(1).tolist()))
+                poly = intersection(flat(T[i]), flat(T[j]))
+                if not poly: continue
+                area = abs(sum(poly[k-1][0]*p[1]-p[0]*poly[k-1][1] for k, p in enumerate(poly)))/2
+                if area > AREA:
+                    center = np.mean(poly, axis=0)
+                    point = T[i][0]+center[0]*u+center[1]*v
+                    found.append((area, tris[i][0], tris[j][0], point.round(2).tolist(), n.round(1).tolist(), visible(point, T, (i, j))))
     return sorted(found, reverse=True, key=lambda f: f[0])
 
 if __name__ == '__main__':
@@ -74,8 +94,10 @@ if __name__ == '__main__':
         except Exception as e: print('ERR', path, repr(e)[:100]); continue
         if found: total.append((sum(f[0] for f in found), len(found), path, found))
     total.sort(reverse=True)
-    print(len(total), 'of', len(sys.argv)-1, 'models have flickering faces')
-    for area, count, path, found in total: print(f'{area:8.3f} m2 {count:5d} pairs  {path}')
+    print(len(total), 'of', len(sys.argv)-1, 'models have overlapping faces')
+    for area, count, path, found in total:
+        seen = [f for f in found if f[5]]
+        print(f'{sum(f[0] for f in seen):8.3f} m2 {len(seen):5d} visible / {count:5d} total pairs  {path}')
     for _, _, path, found in total:
         if 'AutoRickshaw' in path:
-            for f in found[:12]: print('   ', round(f[0], 4), f[1], f[2], f[3], f[4])
+            for f in found[:12]: print('   ', round(f[0], 4), f[1], f[2], f[3], f[4], 'visible' if f[5] else 'buried')
