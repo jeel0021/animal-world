@@ -5,6 +5,7 @@ import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.Display;
+import android.view.KeyEvent;
 import android.view.Surface;
 import android.view.SurfaceView;
 import android.view.View;
@@ -43,7 +44,7 @@ public final class MainActivity extends ReactActivity implements GodotHost {
     final ConcurrentLinkedQueue<String> commands = new ConcurrentLinkedQueue<>();
     private final JSONObject snapshot = new JSONObject();
     private String safeArea;
-    private int rate = 30, pixels, drawnWide, drawnHigh;
+    private int rate = 30;
     private boolean diagnostics;
     private boolean playing;
     private ImageView splash;
@@ -95,6 +96,9 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         // Over a 3D surface Android skips every part of the window that had nothing on it at the last layout. React adds
         // buttons without a new layout, so they were cut off after a quality change. An empty view keeps the whole window drawn.
         root.addView(new View(this), 2, new FrameLayout.LayoutParams(-1, -1));
+        // The menu is up before the engine, so it has to know already whether there is a game to load.
+        try { snapshot.put("saved", getPreferences(MODE_PRIVATE).getBoolean("saved", false)); }
+        catch (JSONException impossible) { throw new AssertionError(impossible); }
         // Starting the engine holds this thread for a second or two. Two frames later the picture is on the screen.
         root.postOnAnimation(() -> root.postOnAnimation(() -> root.post(() -> {
             if (isFinishing() || isDestroyed()) return;
@@ -106,11 +110,22 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         update.offer(() -> playing);
     }
 
+    /** The engine's view holds the keyboard focus and would close the game on Back. The app answers it instead. */
+    @Override public boolean dispatchKeyEvent(KeyEvent event) {
+        if (event.getKeyCode() != KeyEvent.KEYCODE_BACK) return super.dispatchKeyEvent(event);
+        if (event.getAction() == KeyEvent.ACTION_UP && !event.isCanceled()) onBackPressed();
+        return true;
+    }
+
     private void immersive() {
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         bars.setSystemBarsBehavior(WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
         bars.hide(WindowInsetsCompat.Type.systemBars());
+        // The line above does not yet hold while the engine starts: the first touch then only brought the bars back, and was lost.
+        View window = getWindow().getDecorView();
+        window.setSystemUiVisibility(window.getSystemUiVisibility() | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_FULLSCREEN);
     }
 
     @Override public void onNewIntent(Intent intent) {
@@ -160,22 +175,6 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         getWindow().setAttributes(window);
     }
 
-    /** Draws the 3D picture with about this many pixels. The screen hardware stretches it, which costs the game nothing. */
-    void renderPixels(int pixels) {
-        this.pixels = pixels;
-        Godot engine = getGodot();
-        if (engine == null || engine.getRenderView() == null || pixels <= 0) return;
-        SurfaceView view = engine.getRenderView().getView();
-        int wide = view.getWidth(), high = view.getHeight();
-        if (wide == 0 || high == 0) { view.post(() -> { if (view.getWidth() > 0) renderPixels(this.pixels); }); return; }
-        double scale = Math.min(1, Math.sqrt(pixels / ((double) wide * high)));
-        int x = (int) Math.round(wide * scale / 8) * 8, y = (int) Math.round(high * scale / 8) * 8;
-        if (x == drawnWide && y == drawnHigh) return;
-        drawnWide = x;
-        drawnHigh = y;
-        view.getHolder().setFixedSize(x, y);
-    }
-
     /** The phone runs out of memory: ask the game to keep less around the player. */
     @Override public void onTrimMemory(int level) {
         super.onTrimMemory(level);
@@ -210,6 +209,7 @@ public final class MainActivity extends ReactActivity implements GodotHost {
                     String key = keys.next();
                     snapshot.put(key, patch.get(key));
                 }
+                if (patch.has("saved")) getPreferences(MODE_PRIVATE).edit().putBoolean("saved", patch.getBoolean("saved")).apply();
             } catch (JSONException error) {
                 android.util.Log.e("JungleCity", "Invalid state update", error);
                 return;
@@ -220,7 +220,8 @@ public final class MainActivity extends ReactActivity implements GodotHost {
         ReactContext context = getReactHost().getCurrentReactContext();
         if (context == null || !context.hasActiveReactInstance()) return;
         context.emitDeviceEvent("JC_" + event, payload);
-        if (!playing && state && "play".equals(snapshot.optString("screen"))) {
+        String screen = snapshot.optString("screen");
+        if (!playing && state && ("menu".equals(screen) || "play".equals(screen))) {
             playing = true;
             runOnUiThread(this::endSplash);
             if (CloseReport.takeUnexpected()) publish("notice", "{\"message\":\"The game closed last time. Phone, then Report\",\"duration\":8}");

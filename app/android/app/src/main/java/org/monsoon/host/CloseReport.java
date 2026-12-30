@@ -113,6 +113,8 @@ final class CloseReport {
         String text = (System.currentTimeMillis() - started) / 60000 + "min " + Debug.getNativeHeapAllocatedSize() / 1048576 + "MB " + state;
         if (text.length() > 120) text = text.substring(0, 120);
         try {
+            // A report shared while the game is running must include its current sample.
+            notes().edit().putString("latest", time(System.currentTimeMillis()) + " " + text).apply();
             if (Build.VERSION.SDK_INT >= 30)
                 app.getSystemService(ActivityManager.class).setProcessStateSummary(text.getBytes(StandardCharsets.US_ASCII));
             else notes().edit().putString("doing", text).putBoolean("open", true).apply();
@@ -158,6 +160,8 @@ final class CloseReport {
         String head = "Animal World " + version + "\n" + Build.MANUFACTURER + " " + Build.MODEL + ", Android " + Build.VERSION.RELEASE
                 + ", " + memory.totalMem / 1048576 + " MB, free " + memory.availMem / 1048576 + " MB, " + Build.SUPPORTED_ABIS[0]
                 + ", " + notes().getString("graphics", "graphics unknown") + "\n\n";
-        try { return head + (file.isFile() ? read() : "No closing noted yet."); } catch (Exception error) { return head + error; }
+        String latest = notes().getString("latest", "no live sample yet");
+        try { return head + "Latest gameplay sample (updated about every 5 seconds; sampled FPS is a 30 second window):\n" + latest
+                + "\n\nExit history:\n" + (file.isFile() ? read() : "No closing noted yet."); } catch (Exception error) { return head + error; }
     }
 }

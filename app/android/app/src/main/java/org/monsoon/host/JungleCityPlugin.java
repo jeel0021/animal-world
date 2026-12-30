@@ -34,7 +34,6 @@ public final class JungleCityPlugin extends GodotPlugin {
     /** Memory of the phone in MB. */
     @UsedByGodot public int memory() { return CloseReport.phoneMemory(); }
     @UsedByGodot public void graphics(String name) { CloseReport.graphics(name); }
-    @UsedByGodot public void renderPixels(int pixels) { activity.runOnUiThread(() -> activity.renderPixels(pixels)); }
     @UsedByGodot public void setTargetFrameRate(int fps) {
         activity.runOnUiThread(() -> activity.requestRate(fps));
     }

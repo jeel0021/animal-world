@@ -8,6 +8,8 @@ An offline open-world action game for Android, in the spirit of GTA and Indian o
 
 Grown-up, stylized-realistic. The locked reference is [hero_style](style/hero_style.webp). About 70% everyday India, 20% exaggerated comedy, 10% fantasy. Three moods: sunny, monsoon and night.
 
+The [Old City visual target](quality_target_old_city.webp) is the benchmark for the realism pilot: stronger facade depth, clearer materials and less repeated paving at gameplay distance. It is an image-generated mockup based on an emulator view, not a game capture or a proven budget-phone performance result. Keep the established hero design and test every proposed improvement in the app before adopting it elsewhere.
+
 ## Playable heroes
 
 Every species has a male and a female with equal abilities and clearly different outfits, builds and colours. Players can switch any time without losing progress.

@@ -9,9 +9,12 @@ public final class JungleCityModule extends ReactContextBaseJavaModule {
     JungleCityModule(ReactApplicationContext context) { super(context); }
     @Override public String getName() { return "JungleCityBridge"; }
 
-    @ReactMethod public void command(String json) {
+    @ReactMethod(isBlockingSynchronousMethod = true)
+    public boolean command(String json) {
         MainActivity game = MainActivity.active;
-        if (game != null) game.commands.add(json);
+        if (game == null) return false;
+        game.commands.add(json);
+        return true;
     }
 
     @ReactMethod(isBlockingSynchronousMethod = true)

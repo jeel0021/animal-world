@@ -2,15 +2,21 @@
   "name": "jungle-city",
   "private": true,
   "version": "0.4.0",
-  "scripts": {"android:apk": "node android/build.js"},
-  "dependencies": {"react": "19.3.0", "react-native": "0.89.0"},
+  "scripts": {
+    "android:apk": "node android/build.js"
+  },
+  "dependencies": {
+    "react": "19.3.0",
+    "react-native": "0.89.0",
+    "react-native-svg": "15.16.2"
+  },
   "devDependencies": {
     "@babel/core": "7.29.17",
     "@babel/runtime": "7.29.17",
-    "@react-native/community-cli-plugin": "0.89.0",
-    "@react-native/babel-preset": "0.89.0",
-    "@react-native/metro-config": "0.89.0",
     "@react-native-community/cli": "21.1.2",
-    "@react-native-community/cli-platform-android": "21.1.2"
+    "@react-native-community/cli-platform-android": "21.1.2",
+    "@react-native/babel-preset": "0.89.0",
+    "@react-native/community-cli-plugin": "0.89.0",
+    "@react-native/metro-config": "0.89.0"
   }
 }

@@ -1,7 +1,8 @@
 // The whole look of the interface lives here. Rules: doc/interface.md
 const React = require('react');
 const h = React.createElement;
-const {Image, View, Text, Pressable, StyleSheet} = require('react-native');
+const {View, Text, Pressable, StyleSheet, useWindowDimensions} = require('react-native');
+const {default:Svg, Path} = require('react-native-svg');
 const icons = require('./icons');
 const {useTouch} = require('../touch');
 const color = {glass:'#0D101185', solid:'#0D1011F2', line:'#FFF3E026', cream:'#FFF3E0',
@@ -10,7 +11,12 @@ const size = {small:44, normal:58, large:80};
 const row = {flexDirection:'row', alignItems:'center', gap:8};
 const fill = StyleSheet.absoluteFill;
 
-const icon = (name, px) => h(Image, {source:icons[name], fadeDuration:0, style:{width:px, height:px}});
+const icon = (name, px) => {
+  const [viewBox, d] = icons[name] || icons.help;
+  return h(Svg, {width:px, height:px, viewBox}, h(Path, {d, fill:color.cream}));
+};
+/** A short screen: 320 to 360 dp of height in landscape. */
+const useTight = () => useWindowDimensions().height < 380;
 
 const label = (text, style) => h(Text, {style:[{fontWeight:'600', fontSize:14, color:color.cream}, style],
   numberOfLines:1}, text);
@@ -23,11 +29,11 @@ function surface(active, pressed) {
 
 const disc = big => ({width:size[big], height:size[big], borderRadius:size[big] / 2});
 const button = title => ({accessible:true, accessibilityRole:'button', accessibilityLabel:title});
-const art = (glyph, big) => icon(glyph, Math.round(size[big] * .46));
+const art = (glyph, big) => icon(glyph, Math.round(size[big] * .54));
 
 /** Round menu button. */
 function round(title, glyph, onPress, big = 'normal') {
-  return h(Pressable, {key:title, ...button(title), hitSlop:4, onPress,
+  return h(Pressable, {key:title, ...button(title), hitSlop:4, onPressIn:onPress,
     style:({pressed}) => ({...surface(false, pressed), ...disc(big)})}, art(glyph, big));
 }
 
@@ -74,4 +80,4 @@ function swatch({title, colours:[left, right], event}, active, onPress) {
     h(View,{style:{flex:1,flexDirection:'row',borderRadius:18,overflow:'hidden'}},half(left),half(right)),
     event && h(View,{style:{position:'absolute',top:-2,right:-2,width:10,height:10,borderRadius:5,backgroundColor:color.marigold}}));
 }
-module.exports = {h, icon, color, size, row, fill, label, round, control, pill, swatch};
+module.exports = {h, useTight, icon, color, size, row, fill, label, round, control, pill, swatch};

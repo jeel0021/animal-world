@@ -1,4 +1,5 @@
 <resources>
+    <color name="jungle_icon_background">#173B35</color>
     <item type="id" name="game_surface"/>
     <style name="JungleTheme" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:windowBackground">#0D1011</item>

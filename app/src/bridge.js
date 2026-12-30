@@ -1,8 +1,17 @@
 const {NativeModules, DeviceEventEmitter} = require('react-native');
 const native = NativeModules.JungleCityBridge;
+let sequence = 0;
+let onCommand = () => {};
 
 function command(action, value) {
-  native.command(JSON.stringify({action, value}));
+  const seq = ++sequence;
+  // The synchronous native call only enqueues; Godot still owns every game mutation.
+  native.command(JSON.stringify({action, value, seq}));
+  onCommand(action, value, seq);
+}
+function watchCommands(listener) {
+  onCommand = listener;
+  return () => { if (onCommand === listener) onCommand = () => {}; };
 }
 
 function subscribe(handlers) {
@@ -61,4 +70,4 @@ function look(x, y) {
 function report() {
   native.shareReport();
 }
-module.exports = {report, command, subscribe, hold, guard, moveStick, setSprint, toggleSprint, watchSprint, look};
+module.exports = {report, command, subscribe, watchCommands, hold, guard, moveStick, setSprint, toggleSprint, watchSprint, look};
