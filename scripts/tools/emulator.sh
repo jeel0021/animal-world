@@ -17,4 +17,6 @@ until [ "$(perl -e 'alarm 5; exec @ARGV' $ADB shell getprop sys.boot_completed 2
   i=$((i+1)); [ $i -gt 60 ] && { echo "FAIL: emulator did not start, see tmp/emulator.log"; exit 1; }; sleep 1
 done
 $ADB shell dumpsys SurfaceFlinger | grep GLES: | grep -q SwiftShader && { echo "FAIL: emulator draws on the CPU. Close it and run this again."; exit 1; }
-$ADB install -r build/JungleCity.apk | tail -1
+# Always a fresh app: old data and shader cache hide slow launches, first-run stutter and low frame rates.
+$ADB uninstall com.multicodegenius.junglecity >/dev/null 2>&1 || true
+$ADB install build/JungleCity.apk | tail -1

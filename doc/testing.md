@@ -4,6 +4,8 @@ We test the real app on the Android emulator, by touch. Do not open Godot or run
 
 ## Every change
 
+Every test starts from a fresh app: `emulator.sh` uninstalls before it installs, so there is no old save or shader cache. Report the cold launch time and the frame rate from that first run. A test save may be put in afterwards only to reach a place.
+
 1. Close the emulator. Building beside it fills the Mac's memory, and that eats disk space.
 2. `python3 scripts/tools/build_app.py`. It takes about a minute, checks storage and memory of the Mac before and after, and stops itself below 15 GB free. Look in `tmp/build.log` for script errors.
 3. `rm -rf build/hybrid`, then `sh scripts/tools/emulator.sh`. This starts Budget_Phone (Android 11, 720 x 1600, 60 Hz, 2 GB) with the Mac graphics chip and installs the app. `RAM=1536` in front gives it less memory. `BIG=1` starts Pixel_8_Pro (Android 17, 120 Hz, 4 GB), then test with `HZ=120`. Started any other way, it may draw on the CPU and take minutes to load.
