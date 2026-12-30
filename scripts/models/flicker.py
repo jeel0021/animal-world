@@ -75,7 +75,7 @@ def check(path):
             near = ids[a+1:][np.all((lo[a+1:] < hi[a]) & (hi[a+1:] > lo[a]), axis=1)]
             for j in near:
                 n = N[i]
-                if tris[i][0] != tris[j][0] or n @ N[j] < .9995 or np.abs((T[j]-T[i][0]) @ n).max() > GAP: continue
+                if n @ N[j] < .9995 or np.abs((T[j]-T[i][0]) @ n).max() > GAP: continue
                 u = T[i][1]-T[i][0]; u /= np.linalg.norm(u); v = np.cross(n, u)
                 flat = lambda t: np.stack(((t-T[i][0]) @ u, (t-T[i][0]) @ v), 1)
                 poly = intersection(flat(T[i]), flat(T[j]))
@@ -93,11 +93,11 @@ if __name__ == '__main__':
         try: found = check(path)
         except Exception as e: print('ERR', path, repr(e)[:100]); continue
         if found: total.append((sum(f[0] for f in found), len(found), path, found))
-    total.sort(reverse=True)
+    total.sort(key=lambda row: sum(f[0] for f in row[3] if f[5]), reverse=True)
     print(len(total), 'of', len(sys.argv)-1, 'models have overlapping faces')
     for area, count, path, found in total:
         seen = [f for f in found if f[5]]
-        print(f'{sum(f[0] for f in seen):8.3f} m2 {len(seen):5d} visible / {count:5d} total pairs  {path}')
+        print(f'{sum(f[0] for f in seen):8.3f} m2 {len(seen):5d} exposed / {count:5d} total pairs  {path}')
     for _, _, path, found in total:
         if 'AutoRickshaw' in path:
             for f in found[:12]: print('   ', round(f[0], 4), f[1], f[2], f[3], f[4], 'visible' if f[5] else 'buried')
