@@ -157,10 +157,10 @@ func apply_weather(mood: String) -> void:
 		"sunny":
 			_set_sky(Color(0.13, 0.42, 0.80), Color(0.96, 0.80, 0.62), Color(0.70, 0.74, 0.72), Color(1.0, 0.91, 0.78), 0.95, 1.0)
 			sun.rotation_degrees = Vector3(-24.0, 34.0, 0.0)
-			sun.light_color = Color(1.0, 0.82, 0.60)
-			_sunshine = 1.62
-			_env.ambient_light_color = Color(0.55, 0.66, 0.78)
-			_env.ambient_light_energy = 0.66
+			sun.light_color = Color(1.0, 0.78, 0.50)
+			_sunshine = 1.82
+			_env.ambient_light_color = Color(0.56, 0.66, 0.80)
+			_env.ambient_light_energy = 0.74
 			_env.fog_light_color = Color(0.70, 0.74, 0.72)
 			RenderingServer.global_shader_parameter_set("monsoon_wetness", 0.0)
 			RenderingServer.global_shader_parameter_set("monsoon_night", 0.0)
@@ -288,7 +288,7 @@ func set_air(amount: float) -> void:
 func _set_haze() -> void:
 	camera_ref.far = lerpf(VIEW[current_quality], AIR_VIEW[current_quality], _air)
 	var end := camera_ref.far * (0.58 if current_mood == "monsoon" else 0.88)
-	_env.fog_depth_begin = end * lerpf(0.18, 0.28, _air)
+	_env.fog_depth_begin = end * lerpf(0.34, 0.40, _air)  # near land keeps its full colour
 	_env.fog_depth_end = end
 	_env.fog_depth_curve = 1.4
 

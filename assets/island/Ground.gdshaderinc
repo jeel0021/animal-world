@@ -139,13 +139,15 @@ vec3 ground_colour(vec3 place, vec3 facing, vec3 dx, vec3 dy, float near, float 
 		float dry = smoothstep(0.52, 0.80, 0.6 * wide + 0.4 * patch_);
 		col = mix(col, col * vec3(1.30, 1.06, 0.72), dry * 0.55);
 		col *= mix(vec3(1.0), vec3(0.80, 0.90, 0.84), smoothstep(0.55, 0.85, 1.0 - wide) * patch_);
-		// A low steep bank is bare earth and stone. Cells seen from above would run down it in stripes.
-		if (place.y <= 6.0 && facing.y < 0.94) {
-			float bank = smoothstep(0.06, 0.19, 1.0 - facing.y);
-			float broken = sin(place.x * 0.19 + place.y * 0.37 + sin(place.z * 0.11)) * sin(place.z * 0.23 - place.y * 0.26);
-			float ledge = sin(place.y * 1.8 + sin(place.x * 0.31 + place.z * 0.17) * 1.8);
-			vec3 shore = mean[4] * mix(vec3(0.94, 0.86, 0.73), vec3(1.28, 1.12, 0.91), smoothstep(-0.5, 0.6, broken + 0.28 * ledge));
-			shore = mix(shore, mean[6] * vec3(1.10, 0.98, 0.79), smoothstep(0.32, 0.76, broken) * 0.38);
+		// A low steep bank: loose earth and pebbles with tufts hanging on. Only random patches, no waves and no
+		// cell colours, so nothing runs down it in teeth or stripes.
+		if (place.y <= 6.0 && facing.y < 0.97) {
+			float bank = smoothstep(0.03, 0.12, 1.0 - facing.y + (clump - 0.5) * 0.05);
+			vec3 shore = mix(mean[6] * vec3(0.95, 0.90, 0.80), mean[4] * vec3(1.05, 0.95, 0.80), patch_);
+			shore *= 0.80 + 0.40 * clump;
+			float tuft = smoothstep(0.50, 0.68, spot(turned / 5.0 + 3.1)) * smoothstep(-1.5, 2.5, place.y);
+			shore = mix(shore, mean[0] * (0.75 + 0.45 * clump), tuft);
+			shore *= mix(0.62, 1.0, smoothstep(-2.9, -2.0, place.y + (patch_ - 0.5)));  // wet at the waterline
 			col = mix(col, shore, bank);
 		}
 		// Preserve the rocky silhouette and its broad colour changes with one atlas sample.
