@@ -32,5 +32,13 @@ if __name__ == '__main__':
     if '--fix' in sys.argv and open_models(): subprocess.run(['sh', str(ROOT/'scripts/models/inspect.sh'), *[f'{p.parent.name}/{p.stem}' for p, _ in open_models() if p not in motions()]])
     if '--fix' in sys.argv:
         for p, _ in open_models():
-            if p in motions(): subprocess.run(['blender', '-b', str(ROOT/f'blender/heroes/{p.stem.replace("Motion", "Rig")}.blend'), '-P', str(ROOT/'scripts/hero/check_motion.py')], cwd=ROOT, capture_output=True)
+            if p in motions():
+                rig = p.stem.replace('Motion', 'Rig')
+                source = ROOT / ('tmp' if rig.startswith('BirdRig_') else 'blender/heroes') / f'{rig}.blend'
+                if not source.exists():
+                    print('MISSING RIG', source, '- regenerate it with scripts/hero/animate.py', flush=True)
+                    continue
+                result = subprocess.run(['blender', '-b', str(source), '--python-exit-code', '1', '-P', str(ROOT/'scripts/hero/check_motion.py')], cwd=ROOT, capture_output=True, text=True)
+                if result.returncode:
+                    print('MOTION FAILED', p.stem, '\n', result.stdout[-2000:], result.stderr[-1000:], flush=True)
     todo = open_models(); [print('NOT PASSED', p.relative_to(ROOT), '-', why) for p, why in todo]; print('QUALITY', 'OPEN' if todo else 'ALL PASSED', len(models()), 'models'); sys.exit(bool(todo))
