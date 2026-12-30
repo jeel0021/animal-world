@@ -31,3 +31,5 @@ Launch, tap and take screenshots only with `agent-device`. Use `adb` only to ins
 ## What the emulator cannot tell
 
 Its FPS and loading time are not a phone's. At the end of a phase, build with `--phone` and give the author `build/JungleCity.apk` to try. Realme C21Y is the low-end target.
+
+The release performance gate is **60 FPS (16.7 ms per frame) on the target budget phone at Low quality** in menus and every playable region and activity, including combat, driving, flight, day, rain and night. Record the same route, view, resolution, average FPS, 1% low, stalls, draw calls, memory and temperature after loading and during a 30-minute soak. The author's report of 22 FPS on a phone for the current build fails this gate; the exact device and bottleneck still need measurement. Emulator FPS is diagnostic only.

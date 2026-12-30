@@ -123,6 +123,8 @@ Files, all lossless WebP, 1536 x 1024. The first name holds front and right, `_b
 - **Ground surface**: only seen from above, so one top view that tiles with itself.
 - **Map district** in `concept/map/`: mood image, plus a list of the buildings and props it needs.
 
+**Procedural ground materials.** Keep an Infinigen or Blender procedural scene as the source and bake game maps from it, then inspect the flat maps before import. Record the seed, physical coverage in metres, colour space and map channels. Check opposite edges for continuity and test several repetitions at the intended world scale; a single attractive render is insufficient. Place the candidate on one existing ground or road mesh in its actual region, with the approved material retained for a same-camera comparison. Inspect seams, repetition, colour and form in the Android app at gameplay distance, and measure texture, memory and frame cost on the target device before extending it. Generated tree masters are source assets: reduce geometry and bake materials before any mobile-scene import. Reject a sample that fails the visual or device gate, and generate a new seed or revise the bake rather than applying it across the map.
+
 Things made before this rule keep their place in the game. Their missing views are ordered when they are next worked on.
 
 ### Repaint on measured guides, then bake

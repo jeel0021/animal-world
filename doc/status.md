@@ -2,6 +2,8 @@
 
 Updated 2026-12-28. Progress on the 47 pictures is in the [asset checklist](assets.md).
 
+**Current performance gate:** the author reported about 22 FPS on a phone at Low quality for the current APK. The target is now 60 FPS in every rendering mode and playable activity on the budget phone. This build has not passed that gate; the phone model, frame-time breakdown and thermal state have not yet been measured. Emulator 60 FPS is not a substitute for the phone result.
+
 ## Start here next time
 
 Work goes on since 2026-12-26. Everything up to the evening build of that day is committed and pushed, by the author's order.

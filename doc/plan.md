@@ -9,7 +9,7 @@ One phase at a time. A phase starts when the one before it passes on the emulato
 | Phase | Player can now | Pictures needed | State |
 |---:|---|---|---|
 | 0 | Open the app, walk, ride, change hero and weather | none | done |
-| 1 | Move, look around and act with proper mobile controls | Batch 6, done | done, 60 FPS at Low on the author's phone |
+| 1 | Move, look around and act with proper mobile controls | Batch 6, done | controls built; historical 60 FPS report does not pass the current build |
 | 2 | Fight, get hit, fall, get up, get scared | none | built |
 | 3 | Play as Bear, SheBear, Stag or Doe | Batch 1, done | done |
 | 4 | Drive across the whole island in plain grey shapes | Batch 2, done | map approved |
@@ -77,7 +77,7 @@ One phase at a time. A phase starts when the one before it passes on the emulato
 - Every release needs a higher `versionCode` in `app/android/app/build.gradle`, the same app id and the same signing key. It works only for copies installed from the Play Store.
 - Before the first upload: the author's own signing key instead of the debug key, an app bundle (`.aab`), and the author's yes to the app id. `com.multicodegenius.junglecity`, from the author's web address, is temporary. The id can never change after that upload.
 - Test the update with two versions through Play's internal app sharing. The emulator with an installed APK can only show that the game starts normally without Play's answer.
-- Pass: 30 minutes of play on a low-end phone without a crash, overheating or a drop below 30 FPS.
+- Pass: 30 minutes of play on the target low-end phone without a crash or overheating, sustaining 60 FPS in every gameplay and menu view at Low quality. Record average FPS, 1% low and frame-time stalls for each region and activity; a drop below 60 FPS fails the performance target.
 
 ## How each phase ends
 

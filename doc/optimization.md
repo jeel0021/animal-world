@@ -1,6 +1,6 @@
 # Optimization
 
-Measure first. Compare the same device, resolution, quality, weather and view. Record frame time, average FPS, 1% low, draw calls and memory. The budget is 33 ms a frame on a low-end phone and 16.7 ms on a mid-range one.
+Measure first. Compare the same device, resolution, quality, weather and view. Record frame time, average FPS, 1% low, draw calls and memory. **Every gameplay and menu view on the target budget phone must sustain 60 FPS, a 16.7 ms frame budget, at Low quality.** This includes Old City, other regions, combat, driving, flight, weather and transitions after loading. Record 1% lows and stalls separately. A 60 FPS emulator result does not pass the phone gate; the reported 22 FPS on a real phone is a current failure to investigate, not a new target.
 
 - Draw only what the camera can see. Four steps do it, from cheap to dear:
   1. Behind the camera or beside the picture: skipped by the engine. Keep groups small (62.5 m cells) so whole groups drop out.
@@ -8,6 +8,7 @@ Measure first. Compare the same device, resolution, quality, weather and view. R
   3. Far away: simple copies, see `world/island.gd`.
   4. Behind something nearer inside the picture: the graphics chip drops these points itself, because solid things are drawn first and from near to far. So use see-through materials and cut-out pictures only where needed.
 - The phone renderer (Compatibility) has no deferred or Forward+ lighting, G-buffer, visibility buffer, mesh shaders, TAA or FSR 2. Do not plan with them. A depth pre-pass is off on phones on purpose, their chips do that job themselves.
+- Keep `limits/opengl/max_renderable_lights` and `max_lights_per_object` at 2 in `project.godot`. The game has only the sun. At the engine's 32 and 8, every new material carried empty lamp lists into each shader it prepared: a cold start on the Budget_Phone emulator took 79 s, at 2 it took 16 s (2026-12-29). Raise them only together with a real lamp, and time a cold start again. A real phone is not measured yet.
 - Fewer materials beat fewer triangles. Share one atlas per district.
 - Batch repeated props with MultiMesh, grouped by area so hidden groups are skipped.
 - Use LODs and visibility ranges. Check for popping. In the first block things lower than a person end at 65 m, poles at 150 m, people at 90 m, vehicles at 170 m.
