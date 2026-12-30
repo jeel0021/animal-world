@@ -1,6 +1,6 @@
 # Animal World: Jungle City · rules for every agent
 
-An Indian open-world action game for phones, in the spirit of GTA, with many playable animal heroes. Godot 4.7, Compatibility renderer.
+An Indian open-world action game for phones, in the spirit of GTA, with many playable animal heroes. Godot 4.8, Compatibility renderer.
 
 ## Before you start
 
@@ -42,9 +42,9 @@ A script that will be used again goes in `scripts/`. Everything else goes in `tm
 **Reuse.** By the author's order, use what the game already has before making anything. Every object is in [things](doc/things.md): place it, turn it, recolour it, combine it. Shops, streets, missions and vehicles share the same objects, and nothing is modelled twice. Only when something is truly missing, and nothing we own can stand in for it, may a new one be made, after a yes from the lead agent, and then so that it can be reused everywhere. After adding one, run `python3 scripts/models/catalogue.py`.
 
 **Tools.** Read [tools](doc/tools.md) before building any new system.
-- Use what Godot 4.7 already contains before adding a library.
+- Use what Godot 4.8 already contains before adding a library.
 - For a third-party library, check its current release and licence, including bundled dependencies.
-- Confirm Godot 4.7 Compatibility renderer support on Android arm64 through this app build.
+- Confirm Godot 4.8 Compatibility renderer support on Android arm64 through this app build.
 - State whether it needs a GDExtension, custom engine build or only an offline tool.
 - Measure or budget APK size, memory and frame-time cost on the target phone.
 - Show the lead the benefit and costs, and get a yes before adding it.

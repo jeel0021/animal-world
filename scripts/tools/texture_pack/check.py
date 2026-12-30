@@ -1,4 +1,4 @@
-"""Reject missing or partial Android texture remaps in a Godot 4.7 pack or APK."""
+"""Reject missing or partial Android texture remaps in a Godot 4.8 pack or APK."""
 import re
 from pathlib import Path
 from struct import unpack

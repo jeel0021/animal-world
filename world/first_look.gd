@@ -9,7 +9,7 @@ const ALONE := 1
 const GROUP := 2
 const SHADERS := {
 	"res://assets/island/Terrain.gdshader": ALONE, "res://assets/island/Road.gdshader": ALONE, "res://assets/island/Lane.gdshader": ALONE,
-	"res://assets/island/Water.gdshader": ALONE, "res://assets/island/Tree.gdshader": ALONE | GROUP, "res://assets/island/FarTree.gdshader": GROUP,
+	"res://assets/island/Water.gdshader": ALONE, "res://assets/island/Rock.gdshader": ALONE | GROUP, "res://assets/island/Tree.gdshader": ALONE | GROUP, "res://assets/island/FarTree.gdshader": GROUP,
 	"res://assets/island/FarHouse.gdshader": ALONE, "res://assets/small_life/SmallLife.gdshader": GROUP, "res://assets/skins/Skin.gdshader": ALONE,
 	"res://assets/shared/Shared.gdshader": ALONE, "res://assets/shared/Houses.gdshader": ALONE | GROUP,
 	"res://assets/shared/Fade.gdshader": ALONE | GROUP, "res://assets/shared/Fade_holes.gdshader": ALONE | GROUP,
