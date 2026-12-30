@@ -328,7 +328,7 @@ func _paint(raw: PackedByteArray) -> void:
 		var paint := ShaderMaterial.new()
 		paint.shader = load(PATH + "Terrain.gdshader")
 		paint.set_shader_parameter("paint", load(PATH + "Ground.jpg"))
-		paint.set_shader_parameter("ground_relief", load(PATH + "GroundRelief.png"))
+		paint.set_shader_parameter("ground_relief", load(PATH + "GroundRelief.webp"))
 		paint.set_shader_parameter("heights", up)
 		paint.set_shader_parameter("waves", load(PATH + "Waves.tga"))
 		paint.set_shader_parameter("surfaces", kinds)

@@ -73,9 +73,11 @@ def relief_sheet():
         colour[yy:yy+SIDE, xx:xx+SIDE] = np.pad(
             np.uint8(np.clip(rgb * cavity[:,:,None] * 255, 0, 255)),
             ((RIM,RIM),(RIM,RIM),(0,0)), mode='wrap')
-    subprocess.run(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgba',
-                    '-s','2048x2048','-i','-','-vf','scale=1024:1024:flags=area','-frames:v','1',
-                    'assets/island/GroundRelief.png'], input=packed.tobytes(), check=True)
+    small = subprocess.run(['ffmpeg','-v','error','-f','rawvideo','-pix_fmt','rgba',
+                            '-s','2048x2048','-i','-','-vf','scale=1024:1024:flags=area','-frames:v','1',
+                            '-f','image2pipe','-c:v','png','-'], input=packed.tobytes(), capture_output=True, check=True).stdout
+    # WebP, not PNG: the app export leaves every .png out
+    subprocess.run(['cwebp','-quiet','-lossless','-exact','-o','assets/island/GroundRelief.webp','--','-'], input=small, check=True)
     subprocess.run(['ffmpeg','-v','error','-y','-f','rawvideo','-pix_fmt','rgb24',
                     '-s','2048x2048','-i','-','-frames:v','1','-q:v','2',
                     '-pix_fmt','yuvj444p','assets/island/Ground.jpg'],

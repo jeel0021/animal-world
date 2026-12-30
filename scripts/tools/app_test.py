@@ -23,19 +23,44 @@ def state():
 # The phone shows one group at a time: a button in a group needs the group opened first.
 GROUPS = {name: group for group, names in {"Vehicles": "Bike,Auto,Car,Jeep,Police,Rocket,Monster",
           "World": "Start,Stunt park,Sun,Rain,Night,Practice,Wave", "Settings": "Low,Medium,High,Music,Sound,Report"}.items() for name in names.split(",")}
+PLACES = {place[0] for place in json.load(open(os.path.join(ROOT, 'app/src/places.json')))['places']}
+SKIN_TITLES = {skin['title'] for skins in json.load(open(os.path.join(ROOT, 'assets/skins/skins.json'))).values() for skin in skins}
 
 def tap(name, hold=0):
     if name in GROUPS:
         tap(GROUPS[name])
-    for _ in range(6):   # a new screen may still be opening
-        out = run(DEVICE, "press", f'label="{name}"', *(["--hold-ms", str(hold)] if hold else []))
+    if name in PLACES and state().get('screen') == 'map':
+        for _ in range(6):
+            snapshot = run(DEVICE, 'snapshot', '-i').stdout
+            match = re.search(r'(@e[\w-]+) \[button\] "' + re.escape(name) + r'"', snapshot)
+            if match:
+                out = run(DEVICE, 'press', match[1], '--settle')
+                if out.returncode == 0:
+                    return
+            run(DEVICE, 'gesture', 'pan', '1300', '600', '0', '-430', '500', '--settle')
+        # The list can already be below the target after a previous trip; use
+        # the distinct map marker before declaring the destination unreachable.
+        marker = run(DEVICE, 'press', f'label="{name} on the map"', '--settle')
+        if marker.returncode == 0:
+            return
+        raise RuntimeError(f'{name} not visible in map list or on map')
+    for attempt in range(60):   # first launch and vehicle changes can show a loading screen for many seconds
+        for pick in (f'label="{name}"', f'role=button label="{name}"'):   # a button's words can be listed a second time
+            out = run(DEVICE, "press", pick, *(["--hold-ms", str(hold)] if hold else []))
+            if "AMBIGUOUS_MATCH" not in out.stdout + out.stderr:
+                break
+        if name in SKIN_TITLES and 'off-screen element' in out.stdout + out.stderr:
+            run(DEVICE, 'gesture', 'pan', '1390', '590', '-510', '0', '500', '--settle')
+            continue
         if out.returncode == 0 or "did not match" not in out.stdout + out.stderr:
             break
         time.sleep(.5)
     if "wrong protocol" in out.stdout + out.stderr:   # the press was sent, only the reply was lost. The next check shows whether it worked
         print("NOTE reply lost for button", name)
     elif out.returncode:
-        check(f"button {name}", False, (out.stdout + out.stderr).strip()[:160])
+        detail = (out.stdout + out.stderr).strip()[:160]
+        check(f"button {name}", False, detail)
+        raise RuntimeError(f'button {name}: {detail}')
 
 def check(name, ok, detail=""):
     print("PASS" if ok else "FAIL", name, detail if not ok else "")
@@ -64,7 +89,7 @@ def box(name):
         time.sleep(.5)
     if not found:
         check(f"{name} found", False, out[:200])
-        return {"x": 0, "y": 0, "width": 0, "height": 0}
+        raise RuntimeError(f'{name} not found on the current screen')
     return json.loads(found.group(1))
 
 def spot(name, up=0.0):
@@ -100,21 +125,17 @@ def shot(name):
     run(DEVICE, "screenshot", os.path.join(ROOT, f"tmp/test_{name}.png"), "--scale", "0.4")
 
 def launch(name, **want):
-    run(DEVICE, "close", "com.multicodegenius.junglecity")
-    run(*ADB, "shell", "am", "force-stop", "com.multicodegenius.junglecity")   # close alone may leave it talking
-    for _ in range(20):
-        if not run(*ADB, "shell", "pidof", "com.multicodegenius.junglecity").stdout.strip():
-            break
-        time.sleep(.5)
-    time.sleep(.5); run(*ADB, "logcat", "-G", "8M")   # the app is gone, so nothing old can be read as new
+    run(*ADB, "logcat", "-G", "8M")
     for _ in range(10):   # Android sometimes refuses to clear the log
         run(*ADB, "logcat", "-c")
         if not state():
             break
         time.sleep(.3)
     start = time.time()
-    run(DEVICE, "open", "com.multicodegenius.junglecity", "--relaunch", "--no-snapshot",
-        "--launch-args", "--ez", "--launch-args", "jc_probe", "--launch-args", "true")
+    opened = run(DEVICE, "open", "com.multicodegenius.junglecity", "--relaunch", "--no-snapshot",
+                 "--launch-args", "--ez", "--launch-args", "jc_probe", "--launch-args", "true")
+    if opened.returncode:
+        sys.exit("Device launch failed: " + (opened.stdout + opened.stderr).strip()[:500])
     expect("main menu", wait=120, screen="menu")
     if failed and not state():
         sys.exit("The game did not start:\n" + "\n".join(log("godot:E", "AndroidRuntime:E", "ReactNativeJS:E").splitlines()[:12]))
@@ -346,6 +367,8 @@ def swim():
     on_foot()
     for place, deep, surface in (("Lake", (600, -690), 14), ("Beach island", (840, -90), -3)):
         tap("Phone"); tap("Map"); tap(place); time.sleep(3)
+        if place == 'Beach island':
+            at = state()['at']; check('travel to Beach island', 850 < at[0] < 1100 and -250 < at[2] < 0, str(at))
         shore = state()["at"]
         until(f"walks into the water at {place}", *deep, lambda q: q["swim"], fast=True)
         at = state()["at"]
@@ -354,15 +377,17 @@ def swim():
         check("swims ahead", far > 8 and bool(clips(seen) & {"swim", "swim_fast"}), f"{far:.0f} m, {clips(seen)}")
         check("stays at the surface", all(-2.6 < q["at"][1] - surface < .2 for q in seen if q["swim"]), str([q["at"][1] for q in seen]))
         name = f"tmp/test_swim_{place.split()[0].lower()}.png"
-        look = threading.Timer(2.2, lambda: open(os.path.join(ROOT, name), "wb").write(subprocess.run([*ADB, "exec-out", "screencap", "-p"], capture_output=True).stdout))
+        look = threading.Timer(2.2, lambda: run(DEVICE, "screenshot", os.path.join(ROOT, name)))
         look.start(); toward(*deep, 4000); look.join()   # the picture is taken in the middle of a stroke
-        look = threading.Timer(2.6, lambda: open(os.path.join(ROOT, name.replace(".png", "_fast.png")), "wb").write(subprocess.run([*ADB, "exec-out", "screencap", "-p"], capture_output=True).stdout))
+        look = threading.Timer(2.6, lambda: run(DEVICE, "screenshot", os.path.join(ROOT, name.replace(".png", "_fast.png"))))
         look.start(); seen = toward(*deep, 4000, *spot("Sprint")); look.join()
         time.sleep(2); check("treads water", state()["clip"] == "swim_idle", state()["clip"]); shot(f"swim_{place.split()[0].lower()}_still")
         until(f"comes out at {place}", shore[0], shore[2], lambda q: not q["swim"] and q["at"][1] >= surface, fast=True)
         shot(f"swim_{place.split()[0].lower()}_out"); let_go("swim controls released")
     for step in ("Phone", "Hero", "Women", "Peahen", "Play as Peahen", "Phone", "Map", "Beach island"):
         tap(step)
+    time.sleep(3)
+    at = state()['at']; check('bird at Beach island', 850 < at[0] < 1100 and -250 < at[2] < 0, str(at))
     time.sleep(3); tap("Fly"); wait_for("airborne", lambda q: q["clip"].startswith("fly_"))
     for _ in range(25):   # short pushes, the view turns with the bird
         toward(800, -90, 1200, *(spot("Climb") if (state().get("fly") or {"height": 0})["height"] < 14 else free))

@@ -46,7 +46,7 @@ function Chart({at, yaw, jobs, mission}) {
       onResponderMove:move, onResponderRelease:() => { last.current = null; }},
     shown && h(Image, {source:require('../../assets/island.jpg'), resizeMode:'stretch', fadeDuration:0,
       style:{position:'absolute', ...on(0, 0), width:WIDE * shown.k, height:HIGH * shown.k}}),
-    shown && shown.k > .4 && names.map(([name, x, y], index) => h(Pressable, {key:name, accessibilityRole:'button',accessibilityLabel:name,
+    shown && shown.k > .4 && names.map(([name, x, y], index) => h(Pressable, {key:name, accessibilityRole:'button',accessibilityLabel:name + ' on the map',   // the list has the plain name
       onPress:() => command('go',places.findIndex(p=>p[0]===name)), style:{position:'absolute', ...around(on(x, y), 140, 22)}},
       label(name, {textAlign:'center', fontSize:11, textShadowColor:'#0D1011', textShadowRadius:6}))),
     shown && [...jobs.list.filter(j => !j.done && j.id !== mission?.id), ...(mission ? [mission] : [])].map(j => {
