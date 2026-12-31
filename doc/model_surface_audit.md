@@ -40,3 +40,9 @@ The 2026-12-30 clean-install freeze route completed all locations, but four
 segments exceeded its 250 ms pause threshold. The worst pause was 636 ms at
 Pahadi Hills on the Budget_Phone emulator. Most of that frame was measured
 after drawing finished; the reason for the wait is not yet established.
+
+On 2026-12-31 all 25 touch parts passed on a clean install of one build on the
+Budget_Phone emulator. The map travel part failed its first run (three arrivals
+over 250 ms, worst 471 ms) and passed on the rerun, so the pauses are not
+consistent and their cause is still unknown. One screenshot, `shop_garage`,
+shows the camera behind a wall that covers about a third of the screen.
